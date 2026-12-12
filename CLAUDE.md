@@ -1,0 +1,88 @@
+# Chess Trainer (web)
+
+A chess training app that runs entirely in the browser: play and practise
+against Stockfish, game reviews with a plain-English coach, training
+(lessons, puzzles, opening drills), your mistakes as spaced-repetition
+puzzles, and a lesson plan built from your own games.
+
+- **Live:** https://el-g33.github.io/chess-trainer/ (unlisted: `noindex`, keep it that way)
+- **Stack:** Vite + TypeScript, [chessops](https://github.com/niklasf/chessops),
+  [chessground](https://github.com/lichess-org/chessground), Stockfish 19 (lite, WASM) in a web worker.
+- **Licence:** GPL-3.0-or-later. The owner has chosen to stay open source
+  (Stockfish, chessground and chessops are GPL-3.0 too).
+- Nothing leaves the user's device: games, reviews, mistakes, the plan and
+  settings live in the browser's localStorage.
+
+## Commands
+
+```bash
+npm ci                 # install (also copies Stockfish into public/stockfish)
+npm run dev            # dev server on :5173
+npx tsc --noEmit -p .  # type-check
+npm test               # tests/node/run.mjs: all 6 files must pass
+npm run build          # production build into dist/ (+ offline copy)
+```
+
+## Where things are
+
+- `src/review.ts` move ratings; `src/analyser.ts` Stockfish pool (depths: quick, deep, light)
+- `src/narrate.ts`, `src/tactics.ts`, `src/reasons.ts`, `src/better.ts` the coach's words
+  (concrete facts only: loose pieces, forks, pins, threats, look-ahead lines)
+- `src/plan.ts` lesson plan: slip themes, diagnosis, the 4-week plan; `src/rateGame.ts`
+  rates a whole game without the screen (shared by the app and `tools/`)
+- `src/app/` the screens: `coach.ts` (views, history), `matches.ts` (games, result card),
+  `openingDemos.ts` (practice / Your mistakes), `train.ts` (lessons, puzzles),
+  `lessonPlan.ts` (the plan's screens and sessions), `keyMoments.ts` (turning points),
+  `backNav.ts` (Back), `sidebar.ts` (desktop layout), `onlineGames.ts` (imports)
+- `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
+- `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`
+- `tools/` batch reviewer and lesson-plan stress tests (Node, run with the
+  owner's games in `batch/`, which is not committed: see "Data" below)
+
+## Publishing (a push to main publishes the site)
+
+Always ask the owner before publishing. Then, stopping on any failure:
+
+1. Bump `package.json` to the next `3.N.0` (minor for features, patch for fixes).
+2. Add a `"3.N"` entry at the top of `RELEASES` in `src/whatsNew.ts` (a test fails
+   without it). Spell out each gameplay change (what it does, how to use it); fold
+   all look-and-feel changes into one item: "A streamlined look ... for a better experience".
+3. `set -e`; type-check, `npm test` (grep for "All 6 test files passed"), `npm run build`.
+4. Commit, ending the message with
+   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, and push to `main`.
+   GitHub Actions (`.github/workflows/pages.yml`) tests, builds and deploys.
+5. Confirm it's live: the `assets/index-*.js` name in `dist/index.html` must appear
+   in the live page (`curl -s https://el-g33.github.io/chess-trainer/`).
+6. Tell the owner the new version number (they check it in Settings).
+
+From a cloud session, work on a branch and merge to `main` when the owner says
+publish. There's no phone test page in the cloud: check UI changes in the
+session's browser preview if there is one, otherwise publish (the site is
+unlisted) and let the owner check on their phone.
+
+## The owner's standing rules
+
+- **Your role:** the owner won't review coach lines move by move. Act as a
+  world-class chess coach: judge the coach's words against Stockfish and change
+  them in code.
+- **Coach language:** plain English one-liners; never "Stockfish would play";
+  no move notation in the coach bubble (square names and "knight to e5" are fine);
+  real chess terms, no engine-speak. Only concrete reasons that hold up on the
+  board; a quiet engine preference is just "a little more accurate". Never invent a reason.
+- **chess.com:** no chess.com references on statistics and no chess.com feature
+  names; keep the "not affiliated" statement. Importing from chess.com's API stays
+  off in the app (`CHESSCOM_IMPORT = false`) until chess.com gives written
+  permission; users bring chess.com games in as a PGN file (Game history, Import PGN).
+- **Other players' games** are for development only: never committed, never shown
+  or named anywhere.
+- **Pasted games:** refer to the players by colour. Use they/them for the owner.
+- Never put the owner's email address in requests or User-Agent strings.
+- Ask before any download. Show mockups before big UI changes.
+
+## Data (not in this repo)
+
+The owner's own games and their Stockfish reviews (for `tools/`), the development
+notes and the chess.com fetch scripts are in the **private** repo
+`el-g33/chess-trainer-data`. To use them, clone it beside this repo and copy its
+`batch/` here (`batch/` is git-ignored). After each publish, add a line to its
+`notes/web-version.md`. If that repo isn't reachable from your session, skip it.

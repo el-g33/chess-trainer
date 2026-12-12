@@ -1,0 +1,389 @@
+<title>Coach Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one column of position cards (board left, the coach's words and
+   Stockfish's numbers right), a sticky filter bar on top. */
+:root {
+  --bg: #f2eee8;
+  --card: #fbf9f6;
+  --text: #2a2521;
+  --muted: #7a7067;
+  --line: #e2dad0;
+  --accent: #d9672e;
+  --accent-soft: #f6e1d4;
+  --good: #2f8f5b;
+  --good-soft: #dcefe3;
+  --bad: #c23b2f;
+  --bad-soft: #f6dcd8;
+  --unclear: #8a6d1f;
+  --unclear-soft: #f3ead0;
+  --sq-light: #ecd8b8;
+  --sq-dark: #b98c62;
+  --arrow-played: rgba(194, 59, 47, 0.8);
+  --arrow-best: rgba(47, 143, 91, 0.85);
+  --r-inaccuracy: #c9a114;
+  --r-mistake: #e07b22;
+  --r-blunder: #c23b2f;
+  --r-miss: #c4548d;
+  --r-good: #6b8f71;
+  --r-key: #5a67c9;
+  --display: "Fraunces", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1917; --card: #24211e; --text: #ece6df; --muted: #a39a90; --line: #38332e;
+    --accent: #ef8552; --accent-soft: #3d2a1f; --good: #5cc38a; --good-soft: #1f3328; --bad: #ef7366; --bad-soft: #3d2320;
+    --unclear: #d8b85c; --unclear-soft: #3a3220; --sq-light: #cdb595; --sq-dark: #8d6a4b;
+    --r-inaccuracy: #e3c04a; --r-mistake: #f0994d; --r-blunder: #ef7366; --r-miss: #e07fb3; --r-good: #8fb595; --r-key: #9aa5f0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1917; --card: #24211e; --text: #ece6df; --muted: #a39a90; --line: #38332e;
+  --accent: #ef8552; --accent-soft: #3d2a1f; --good: #5cc38a; --good-soft: #1f3328; --bad: #ef7366; --bad-soft: #3d2320;
+  --unclear: #d8b85c; --unclear-soft: #3a3220; --sq-light: #cdb595; --sq-dark: #8d6a4b;
+  --r-inaccuracy: #e3c04a; --r-mistake: #f0994d; --r-blunder: #ef7366; --r-miss: #e07fb3; --r-good: #8fb595; --r-key: #9aa5f0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 15px/1.5 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+header { display: grid; gap: 6px; margin-bottom: 14px; }
+h1 { font: 600 30px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); margin: 0; max-width: 62ch; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 16px; font: 500 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tally b { color: var(--text); font-weight: 500; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 4px; }
+.chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 4px 11px; font: 600 13px var(--body); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.chip:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="search"] { flex: 1 1 200px; min-width: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 6px 10px; font: 14px var(--body); }
+details.lines { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+details.lines summary { cursor: pointer; font-weight: 600; }
+.lines ol { margin: 8px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+.lines li button { all: unset; cursor: pointer; display: flex; gap: 10px; align-items: baseline; width: 100%; }
+.lines li button:hover .t { text-decoration: underline; }
+.lines .n { font: 500 12px var(--mono); color: var(--muted); min-width: 3.5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.list { display: grid; gap: 14px; margin-top: 14px; }
+.moment { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; }
+.moment[data-verdict="right"] { border-color: var(--good); }
+.moment[data-verdict="wrong"] { border-color: var(--bad); }
+.moment[data-verdict="unclear"] { border-color: var(--unclear); }
+@media (max-width: 640px) { .moment { grid-template-columns: minmax(0, 1fr); } .board { max-width: 340px; } }
+.board { position: relative; width: 100%; aspect-ratio: 1; max-width: 100%; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border-radius: 4px; overflow: hidden; user-select: none; }
+.sq { display: flex; align-items: center; justify-content: center; font-size: clamp(18px, 3.6vw, 27px); line-height: 1; position: relative; }
+.sq.l { background: var(--sq-light); }
+.sq.d { background: var(--sq-dark); }
+.sq .pc { font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif; }
+.pc.w { color: #fffdf8; text-shadow: 0 0 1px #2a2521, 0 0 1px #2a2521, 0 0 2px #2a2521; }
+.pc.b { color: #231f1c; }
+.coord { position: absolute; left: 2px; bottom: 0; font: 500 9px var(--mono); color: rgba(42, 37, 33, 0.6); }
+.board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.info { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.mv { font: 600 20px var(--display); }
+.rating { font: 600 12px var(--body); text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 999px; color: var(--card); }
+.game { font-size: 13px; color: var(--muted); }
+.game a { color: var(--muted); }
+.bubble { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.bubble small { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+.engine { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; font-size: 13px; }
+.engine dt { color: var(--muted); }
+.engine dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.verdict { display: flex; flex-wrap: wrap; gap: 6px; }
+.verdict button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 6px 12px; font: 600 14px var(--body); cursor: pointer; }
+.verdict button[data-v="right"][aria-pressed="true"] { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.verdict button[data-v="wrong"][aria-pressed="true"] { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.verdict button[data-v="unclear"][aria-pressed="true"] { background: var(--unclear-soft); border-color: var(--unclear); color: var(--unclear); }
+textarea { width: 100%; min-height: 54px; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 8px 10px; font: 14px var(--body); resize: vertical; }
+.was { font-size: 13px; color: var(--muted); font-style: italic; }
+.saved { font-size: 12px; color: var(--muted); min-height: 1.2em; }
+.more { justify-self: center; margin-top: 8px; }
+.empty { color: var(--muted); padding: 24px 0; }
+.note { font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .moment { transition: border-color 0.2s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Coach Check</h1>
+    <p class="lede">Each card is one of your moves that opens a coach card in the app: the position before it, your move (red) and Stockfish's choice (green), what the coach says, and the numbers behind it. Each line is marked Right (true and helpful), Unclear (true but vague) or Wrong (false or misleading), with what the coach should say instead in the note.</p>
+    <div class="tally" id="tally">Loading your games…</div>
+  </header>
+
+  <div class="bar">
+    <div class="row" id="cards"><span class="label">Card</span></div>
+    <div class="row" id="ratings"><span class="label">Rating</span></div>
+    <div class="row">
+      <button class="chip" id="unjudged" aria-pressed="false">Not marked yet</button>
+      <button class="chip" data-mark="wrong" aria-pressed="false">Wrong</button>
+      <button class="chip" data-mark="unclear" aria-pressed="false">Unclear</button>
+      <button class="chip" data-mark="right" aria-pressed="false">Right</button>
+      <input type="search" id="search" placeholder="Find a coach line, move or opponent" aria-label="Search">
+    </div>
+  </div>
+
+  <details class="lines" id="lines-box" style="margin-top:14px">
+    <summary>Most repeated coach lines</summary>
+    <ol id="lines"></ol>
+  </details>
+
+  <div class="list" id="list"></div>
+  <button class="chip more" id="more" hidden>Show 20 more</button>
+</div>
+
+<script>
+const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const RATING_COLOUR = { Inaccuracy: "--r-inaccuracy", Mistake: "--r-mistake", Blunder: "--r-blunder", Miss: "--r-miss", "Missed Win": "--r-miss", Good: "--r-good", Excellent: "--r-good", Great: "--r-key", Brilliant: "--r-key" };
+const CARD_NAMES = { "Slip card": "Slip", "See the best move": "Best move", "Why it works": "Key move" };
+const cardKind = (card) => card.startsWith("Slip card") ? "Slip card" : card.startsWith("See the best move") ? "See the best move" : card;
+
+let data = { games: [], moments: [] };
+let verdicts = {};
+let db = null;
+const state = { cards: new Set(["Slip card"]), ratings: new Set(), unjudged: false, marks: new Set(), search: "", line: "", shown: 20 };
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fileOf = (sq) => sq.charCodeAt(0) - 97;
+const rankOf = (sq) => Number(sq[1]) - 1;
+
+function boardOf(fen, user, uci, bestUci) {
+  const rows = fen.split(" ")[0].split("/");
+  const squares = []; // [rank][file]
+  rows.forEach((row, i) => {
+    const rank = 7 - i; let file = 0; squares[rank] = [];
+    for (const c of row) {
+      if (/\d/.test(c)) { for (let k = 0; k < Number(c); k++) squares[rank][file++] = ""; }
+      else squares[rank][file++] = c;
+    }
+  });
+  const flip = user === "black";
+  const board = el("div", "board");
+  board.setAttribute("role", "img");
+  board.setAttribute("aria-label", `Position before ${uci}`);
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+    const rank = flip ? r : 7 - r; const file = flip ? 7 - f : f;
+    const sq = el("div", `sq ${(rank + file) % 2 ? "l" : "d"}`);
+    const piece = squares[rank][file];
+    if (piece) sq.append(el("span", `pc ${piece === piece.toUpperCase() ? "w" : "b"}`, GLYPH[piece.toLowerCase()]));
+    if (f === 0) { const c = el("span", "coord", String(rank + 1)); c.style.top = "1px"; c.style.bottom = "auto"; sq.append(c); }
+    if (r === 7) { const c = el("span", "coord", "abcdefgh"[file]); c.style.left = "auto"; c.style.right = "2px"; sq.append(c); }
+    board.append(sq);
+  }
+  const centre = (sq) => { const f = fileOf(sq); const r = rankOf(sq); const x = flip ? 7 - f : f; const y = flip ? r : 7 - r; return [x + 0.5, y + 0.5]; };
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 8 8");
+  const defs = document.createElementNS(ns, "defs");
+  svg.append(defs);
+  const arrow = (move, colour, id) => {
+    if (!move) return;
+    const marker = document.createElementNS(ns, "marker");
+    marker.setAttribute("id", id); marker.setAttribute("viewBox", "0 0 10 10"); marker.setAttribute("refX", "5"); marker.setAttribute("refY", "5");
+    marker.setAttribute("markerWidth", "3"); marker.setAttribute("markerHeight", "3"); marker.setAttribute("orient", "auto");
+    const head = document.createElementNS(ns, "path"); head.setAttribute("d", "M0,0 L10,5 L0,10 z"); head.setAttribute("fill", colour);
+    marker.append(head); defs.append(marker);
+    const [x1, y1] = centre(move.slice(0, 2)); const [x2, y2] = centre(move.slice(2, 4));
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1; const cut = 0.35;
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", x1); line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2 - ((x2 - x1) / len) * cut); line.setAttribute("y2", y2 - ((y2 - y1) / len) * cut);
+    line.setAttribute("stroke", colour); line.setAttribute("stroke-width", "0.16"); line.setAttribute("stroke-linecap", "round");
+    line.setAttribute("marker-end", `url(#${id})`);
+    svg.append(line);
+  };
+  const css = getComputedStyle(document.documentElement);
+  const uid = Math.random().toString(36).slice(2);
+  if (bestUci && bestUci !== uci) arrow(bestUci, css.getPropertyValue("--arrow-best").trim(), "b" + uid);
+  arrow(uci, css.getPropertyValue("--arrow-played").trim(), "p" + uid);
+  board.append(svg);
+  return board;
+}
+
+function matches(m) {
+  const v = verdicts[m.id];
+  if (state.unjudged && v?.verdict) return false;
+  if (state.marks.size && !state.marks.has(v?.verdict)) return false;
+  if (state.cards.size && !state.cards.has(cardKind(m.card))) return false;
+  if (state.ratings.size && !state.ratings.has(m.rating)) return false;
+  if (state.line && m.bubble !== state.line) return false;
+  if (state.search) {
+    const g = data.games[m.g];
+    const hay = `${m.bubble} ${m.move} ${m.best ?? ""} ${g.white} ${g.black} ${g.opening}`.toLowerCase();
+    if (!hay.includes(state.search)) return false;
+  }
+  return true;
+}
+
+function renderTally() {
+  const all = data.moments.length;
+  const marks = Object.values(verdicts).filter((v) => v.verdict);
+  const count = (k) => marks.filter((v) => v.verdict === k).length;
+  const t = $("tally"); t.replaceChildren();
+  const add = (label, n) => { const s = el("span"); s.append(`${label} `); s.append(el("b", "", String(n))); t.append(s); };
+  add("games", data.games.length); add("moves", all); add("marked", marks.length); add("right", count("right")); add("wrong", count("wrong")); add("unclear", count("unclear"));
+  if (!db) t.append(el("span", "", "· marks can't be saved in this view"));
+}
+
+function renderChips() {
+  const cards = $("cards"); cards.querySelectorAll(".chip").forEach((c) => c.remove());
+  for (const card of ["Slip card", "See the best move", "Why it works"]) {
+    const n = data.moments.filter((m) => cardKind(m.card) === card).length;
+    const b = el("button", "chip", `${CARD_NAMES[card]} · ${n}`);
+    b.setAttribute("aria-pressed", String(state.cards.has(card)));
+    b.onclick = () => { state.cards.has(card) ? state.cards.delete(card) : state.cards.add(card); state.shown = 20; render(); };
+    cards.append(b);
+  }
+  const ratings = $("ratings"); ratings.querySelectorAll(".chip").forEach((c) => c.remove());
+  const order = ["Blunder", "Mistake", "Miss", "Missed Win", "Inaccuracy", "Good", "Excellent", "Great", "Brilliant"];
+  for (const r of order) {
+    const n = data.moments.filter((m) => m.rating === r && (!state.cards.size || state.cards.has(cardKind(m.card)))).length;
+    if (!n) continue;
+    const b = el("button", "chip", `${r} · ${n}`);
+    b.setAttribute("aria-pressed", String(state.ratings.has(r)));
+    b.onclick = () => { state.ratings.has(r) ? state.ratings.delete(r) : state.ratings.add(r); state.shown = 20; render(); };
+    ratings.append(b);
+  }
+  $("unjudged").setAttribute("aria-pressed", String(state.unjudged));
+}
+
+function renderLines() {
+  const counts = new Map();
+  for (const m of data.moments) if (!state.cards.size || state.cards.has(cardKind(m.card))) counts.set(m.bubble, (counts.get(m.bubble) ?? 0) + 1);
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 20);
+  const ol = $("lines"); ol.replaceChildren();
+  if (state.line) {
+    const li = el("li"); const b = el("button"); b.append(el("span", "n", "×")); b.append(el("span", "t", `Showing only: "${state.line}" (tap to clear)`));
+    b.onclick = () => { state.line = ""; state.shown = 20; render(); }; li.append(b); ol.append(li);
+  }
+  for (const [line, n] of top) {
+    const li = el("li"); const b = el("button");
+    b.append(el("span", "n", String(n))); b.append(el("span", "t", line));
+    b.onclick = () => { state.line = line; state.shown = 20; render(); };
+    li.append(b); ol.append(li);
+  }
+}
+
+function momentCard(m) {
+  const g = data.games[m.g];
+  const v = verdicts[m.id] ?? {};
+  const card = el("article", "moment");
+  if (v.verdict) card.dataset.verdict = v.verdict;
+  const left = el("div");
+  left.append(boardOf(m.fen, g.user, m.uci, m.bestUci));
+  const legend = el("div", "legend");
+  const l1 = el("span"); const i1 = el("i"); i1.style.background = "var(--arrow-played)"; l1.append(i1, "your move"); legend.append(l1);
+  if (m.bestUci && m.bestUci !== m.uci) { const l2 = el("span"); const i2 = el("i"); i2.style.background = "var(--arrow-best)"; l2.append(i2, "Stockfish"); legend.append(l2); }
+  left.append(legend);
+  const info = el("div", "info");
+  const head = el("div", "head");
+  head.append(el("span", "mv", m.move));
+  const r = el("span", "rating", m.rating); r.style.background = `var(${RATING_COLOUR[m.rating] ?? "--muted"})`; head.append(r);
+  info.append(head);
+  const game = el("div", "game");
+  const link = el("a", "", `${g.white} – ${g.black}`); link.href = g.url; link.target = "_blank"; link.rel = "noopener";
+  game.append(link, ` · ${g.result} · ${g.speed} · ${g.date}${g.opening ? " · " + g.opening : ""}`);
+  info.append(game);
+  const bubble = el("div", "bubble"); bubble.append(el("small", "", `Coach · ${m.card}`)); bubble.append(m.bubble); info.append(bubble);
+  // (the line the verdict was given on, when the coach now says something else)
+  if (v.line && v.line !== m.bubble) info.append(el("div", "was", `Marked on the old line: "${v.line}"`));
+  const dl = el("dl", "engine");
+  const row = (k, val) => { if (val === undefined || val === null || val === "") return; dl.append(el("dt", "", k), el("dd", "", String(val))); };
+  row("Best", m.best ? `${m.best}  (${m.sb ?? "?"})` : undefined);
+  row("Second", m.second ? `${m.second}  (${m.ss ?? "?"})` : undefined);
+  row("After yours", m.sa);
+  row("Win chance", `${m.cb}% → ${m.ca}%`);
+  row("Their reply", m.reply);
+  info.append(dl);
+  info.append(el("div", "note", "Scores are from White's side, in pawns."));
+  const verdict = el("div", "verdict");
+  const saved = el("div", "saved");
+  const note = el("textarea"); note.id = `note-${m.id}`; note.placeholder = "What should the coach say? (optional)"; note.value = v.note ?? "";
+  const save = async (patch) => {
+    verdicts[m.id] = { ...verdicts[m.id], ...patch };
+    if (!db) { saved.textContent = "Not saved: marks need the page open on claude.ai while signed in."; return; }
+    saved.textContent = "Saving…";
+    try {
+      verdicts[m.id].line = m.bubble;
+      await db.collection("verdicts").doc(m.id).set({ ...verdicts[m.id], move: m.move, line: m.bubble, card: m.card, rating: m.rating, game: g.id, at: new Date().toISOString() });
+      saved.textContent = "Saved";
+    } catch (e) { saved.textContent = `Not saved (${e.code ?? "error"}). Try again in a moment.`; }
+  };
+  for (const [key, label] of [["right", "Right"], ["wrong", "Wrong"], ["unclear", "Unclear"]]) {
+    const b = el("button", "", label); b.dataset.v = key; b.setAttribute("aria-pressed", String(v.verdict === key));
+    b.onclick = async () => {
+      const next = verdicts[m.id]?.verdict === key ? "" : key;
+      verdict.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === next)));
+      if (next) card.dataset.verdict = next; else delete card.dataset.verdict;
+      await save({ verdict: next, note: note.value });
+      renderTally();
+    };
+    verdict.append(b);
+  }
+  let timer;
+  note.oninput = () => { clearTimeout(timer); timer = setTimeout(() => save({ note: note.value, verdict: verdicts[m.id]?.verdict ?? "" }), 900); };
+  info.append(verdict, note, saved);
+  card.append(left, info);
+  return card;
+}
+
+function render() {
+  renderTally(); renderChips(); renderLines();
+  const list = $("list"); list.replaceChildren();
+  const found = data.moments.filter(matches);
+  if (!found.length) list.append(el("p", "empty", data.moments.length ? "Nothing matches these filters." : "No moves yet: the games are still being reviewed."));
+  for (const m of found.slice(0, state.shown)) list.append(momentCard(m));
+  $("more").hidden = found.length <= state.shown;
+  $("more").textContent = `Show 20 more (${found.length - state.shown} left)`;
+}
+
+document.querySelectorAll("[data-mark]").forEach((b) => {
+  b.onclick = () => {
+    const mark = b.dataset.mark;
+    state.marks.has(mark) ? state.marks.delete(mark) : state.marks.add(mark);
+    b.setAttribute("aria-pressed", String(state.marks.has(mark)));
+    state.shown = 20; render();
+  };
+});
+$("unjudged").onclick = () => { state.unjudged = !state.unjudged; state.shown = 20; render(); };
+let searchTimer;
+$("search").oninput = (e) => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.search = e.target.value.trim().toLowerCase(); state.shown = 20; render(); }, 250); };
+$("more").onclick = () => { state.shown += 20; render(); };
+
+async function start() {
+  try {
+    const response = await fetch("moments.json");
+    data = await response.json();
+  } catch {
+    $("tally").textContent = "Couldn't load the games. Reload the page to try again.";
+    return;
+  }
+  render();
+  try {
+    db = window.claude ? await window.claude.use("db") : null;
+  } catch { db = null; }
+  if (!db) { renderTally(); return; }
+  const timeout = setTimeout(() => { $("tally").append(el("span", "", "· your marks are still loading")); }, 10000);
+  db.collection("verdicts").onSnapshot((snap) => {
+    if (!snap.metadata.fromCache) clearTimeout(timeout);
+    let changed = false;
+    for (const d of snap.docs) {
+      const body = d.data();
+      const next = { verdict: body.verdict, note: body.note, line: body.line };
+      if (JSON.stringify(verdicts[d.id]) !== JSON.stringify(next)) { verdicts[d.id] = next; changed = true; }
+    }
+    if (changed) render();
+  }, () => { clearTimeout(timeout); renderTally(); });
+}
+start();
+</script>
