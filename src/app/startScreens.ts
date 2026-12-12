@@ -157,6 +157,7 @@ export function drawHome() {
   for (const button of menu.querySelectorAll<HTMLButtonElement>("#learn-colour button")) {
     button.classList.toggle("on", button.dataset.colour === learnColour);
   }
+  $("learn-note").textContent = `Lessons and drills for ${DEMOS.length} openings, White and Black`;
   const tiles = $("opening-tiles");
   tiles.replaceChildren(...DEMOS.filter((d) => REPERTOIRE.find((o) => o.name === d.opening)?.colour === learnColour).map((d) => {
     // The opening's popular name ("Italian", "Black Lion"); the lesson's intro says the rest
@@ -351,5 +352,7 @@ export function resetBoard(newGame: Game, headers: Headers = { White: "?", Black
   set.result("");
   set.showReply(false);
   set.plyNotes(new Map());
+  set.comeBack(null); // (a starter that knows where to come back to sets it again after this)
+  set.sparring(null);
   set.game(newGame);
 }

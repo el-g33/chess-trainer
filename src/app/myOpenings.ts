@@ -17,7 +17,7 @@ import {
   type OpeningCard, type OftenPosition, type Section, type Summary, type SummaryGame, SECTION_TITLES,
   moveWords, openingDetail, sparReplies, sparTarget, summarise, summaryWords,
 } from "../openingSummary";
-import { isStartPosition } from "../openings";
+import { currentName, isStartPosition } from "../openings";
 import { readPgn } from "../pgn";
 import { OPENING_PLIES, STILL_FINE, loadGamePlans, loadRepertoire } from "../repertoire";
 import { winningChance } from "../review";
@@ -26,8 +26,11 @@ import { element, loadHistory } from "./coach";
 import { $, menu, themeBox } from "./dom";
 import { keyOfGame, startSpar } from "./matches";
 import { startPractice } from "./openingDemos";
+import { openRepertoire } from "./repertoireSettings";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
+import { type ComeBack, set } from "./state";
+import { refresh } from "./draw";
 
 const CHECK_SECONDS = 2;
 
@@ -47,12 +50,25 @@ interface Verdict {
   words: string;
 }
 
-export function openMyOpenings(from: "train" | "home") {
+export function openMyOpenings(from: "train" | "home", card: OpeningCard | null = null) {
   returnTo = from;
-  open = null;
+  open = card; // (draw finds it again in the latest summary)
   if (from === "home") showMenu();
   for (const section of menu.querySelectorAll<HTMLElement>(".screen")) section.hidden = section.dataset.screen !== "my-openings";
   void draw();
+}
+
+/** Where finishing something started from this opening's page comes back to. */
+function backTo(card: OpeningCard): ComeBack {
+  const from = returnTo;
+  return {
+    label: `Back to ${card.name}`,
+    run: () => {
+      showMenu();
+      if (from === "train") set.homeChoice("train"); // (its Back goes on to Training)
+      openMyOpenings(from, card);
+    },
+  };
 }
 
 export function setupMyOpenings() {
@@ -166,7 +182,7 @@ const monthWords = (month?: string) => {
 };
 
 function overview(found: Summary): HTMLElement[] {
-  const parts: HTMLElement[] = [coachRow(summaryWords(found))];
+  const parts: HTMLElement[] = [coachRow(summaryWords(found)), repertoireBox()];
   const sections = [...new Set(found.cards.map((c) => c.section))] as Section[];
   for (const section of sections) {
     parts.push(element("h3", "mo-section", SECTION_TITLES[section]));
@@ -184,6 +200,64 @@ function overview(found: Summary): HTMLElement[] {
     parts.push(element("p", "mo-note", notes.join(" ")));
   }
   return parts;
+}
+
+/** Training's Your openings card: each opening in your repertoire and how it's
+ *  scoring (the scores fill in once your games are read). */
+export async function drawYourOpenings() {
+  const lines = $("yo-lines");
+  const saved = loadRepertoire();
+  const wanted: [Section, string, string][] = [];
+  for (const slot of ["white", "white2", "white3"] as const) {
+    const choice = saved[slot];
+    if (choice) wanted.push(["white", "White", choice.opening]);
+  }
+  if (saved.e4) wanted.push(["e4", "Against 1.e4", saved.e4.opening]);
+  if (saved.d4) wanted.push(["d4", "Against 1.d4", saved.d4.opening]);
+  if (saved.other) wanted.push(["other", "Against others", saved.other.opening]);
+  const show = (found: Summary | null) => {
+    if (!wanted.length) {
+      lines.replaceChildren(element("span", "yo-line unset", "Choose your openings to see how each one scores"));
+      return;
+    }
+    lines.replaceChildren(...wanted.map(([section, label, opening]) => {
+      const name = currentName(opening);
+      const card = found?.cards.find((c) => c.section === section && (c.opening?.name === name || c.name === name));
+      const line = element("span", "yo-line");
+      line.append(element("span", "yo-slot", `${label} · `), element("b", "", card?.name ?? name),
+        element("span", "yo-score", card ? `${card.score}%` : found ? "No games yet" : ""));
+      return line;
+    }));
+  };
+  show(summary);
+  if (!wanted.length) return;
+  const found = await currentSummary();
+  if (!lines.isConnected) return;
+  show(found);
+}
+
+/** Your repertoire, with the way in to change it. */
+function repertoireBox(): HTMLElement {
+  const box = element("div", "mo-box mo-rep");
+  const text = element("div", "");
+  text.append(element("h3", "", "Your repertoire"));
+  const list = element("dl", "");
+  const saved = loadRepertoire();
+  const rows: [string, string[]][] = [
+    ["As White", (["white", "white2", "white3"] as const).map((slot) => saved[slot]?.opening).filter((o): o is string => !!o)],
+    ["Against 1.e4", saved.e4 ? [saved.e4.opening] : []],
+    ["Against 1.d4", saved.d4 ? [saved.d4.opening] : []],
+    ["Against others", saved.other ? [saved.other.opening] : []],
+  ];
+  for (const [label, names] of rows) {
+    list.append(element("dt", "", label), element("dd", names.length ? "" : "unset", names.length ? names.map(currentName).join(", ") : "Not set"));
+  }
+  text.append(list);
+  const edit = element("button", "", "Edit");
+  edit.type = "button";
+  edit.addEventListener("click", () => openRepertoire(() => openMyOpenings(returnTo)));
+  box.append(text, edit);
+  return box;
 }
 
 function cardButton(card: OpeningCard): HTMLElement {
@@ -240,7 +314,10 @@ function detailView(card: OpeningCard): HTMLElement[] {
     if (target) {
       const spar = element("button", "mo-spar accent", `Spar against ${target.name.toLowerCase()}`);
       spar.type = "button";
-      spar.addEventListener("click", () => startSpar(sparOf(card, [...table.line, target.san], target.name.toLowerCase(), target.score)));
+      spar.addEventListener("click", () => {
+        startSpar(sparOf(card, [...table.line, target.san], target.name.toLowerCase(), target.score));
+        set.comeBack(backTo(card));
+      });
       box.append(spar);
     }
     parts.push(box);
@@ -318,7 +395,10 @@ function oftenBox(card: OpeningCard, often: OftenPosition): HTMLElement {
         kind: "miss", phase: "opening", source: `your ${card.name}`,
       }]);
       const mistake = loadMistakes().find((m) => m.fen === often.fen && m.best === makeUci(move));
-      if (mistake) startPractice([mistake], `Your ${card.name}`);
+      if (!mistake) return;
+      startPractice([mistake], `Your ${card.name}`);
+      set.comeBack(backTo(card));
+      refresh();
     };
   };
   const id = `${often.fen}|${card.name}`;

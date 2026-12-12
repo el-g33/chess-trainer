@@ -13,7 +13,12 @@ import type { TrainPhase } from "../lessons";
 import type { OpeningBook, OpeningInfo } from "../openings";
 import type { Headers, PgnGame } from "../pgn";
 import type { Review } from "../review";
-import type { Mode, Match, Analysis, DemoState, Quiz } from "../main";
+import type { Mode, Match, Analysis, DemoState, Quiz, Spar } from "../main";
+
+export interface ComeBack {
+  label: string; // "Back to Jobava", "Back to your review"
+  run: () => void;
+}
 import type { DrillState, Practice } from "./openingDemos";
 import type { EditorState, ExploreState, LessonState, PuzzleLevel, PuzzleState } from "./train";
 import type { CoachButton, Speech, Stepper } from "./coach";
@@ -61,6 +66,10 @@ export let learnColour: Color = "white";
 export let matchColour: Color = "white"; // your side in a practice match
 export let learnOpening: string | null = null;
 export let gameOrigin: HomeChoice | "learn" | null = null;
+// Where to go back to when what's on the board is done (Done, Back, the coach's
+// last button): the page or review it was started from; none: the usual way
+export let comeBack: ComeBack | null = null;
+export let sparring: Spar | null = null; // sparring against one of your lines (New: Spar again)
 export let prepWorked = false; // Stockfish had something to check (a game seen before opens at once)
 export let prepWatch = 0; // a timer that checks on the progress
 export let prepProgress = { key: "", since: 0 }; // the last progress seen, and when
@@ -152,6 +161,8 @@ export const set = {
   matchColour: (value: typeof matchColour) => (matchColour = value),
   learnOpening: (value: typeof learnOpening) => (learnOpening = value),
   gameOrigin: (value: typeof gameOrigin) => (gameOrigin = value),
+  comeBack: (value: typeof comeBack) => (comeBack = value),
+  sparring: (value: typeof sparring) => (sparring = value),
   prepWorked: (value: typeof prepWorked) => (prepWorked = value),
   prepWatch: (value: typeof prepWatch) => (prepWatch = value),
   prepProgress: (value: typeof prepProgress) => (prepProgress = value),

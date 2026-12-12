@@ -16,7 +16,7 @@ import {
   slotOf,
 } from "../repertoire";
 
-import { element, listener } from "./coach";
+import { element, listener, reviewComeBack } from "./coach";
 import { gameKey, watching } from "./matches";
 import { goTo } from "./moves";
 import { refresh } from "./draw";
@@ -113,7 +113,11 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
           kind: "miss", phase: "opening", source: `your ${opening.name}`,
         }]);
         const mistake = loadMistakes().find((m) => m.fen === fenOf(before) && m.best === makeUci(best));
-        if (mistake) startPractice([mistake], `Your ${opening.name}`);
+        if (!mistake) return;
+        const back = reviewComeBack();
+        startPractice([mistake], `Your ${opening.name}`);
+        set.comeBack(back);
+        refresh();
       });
       buttons.append(practise);
     }

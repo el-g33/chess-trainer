@@ -186,6 +186,56 @@
           <div id="progress" class="progress"></div>
         </section>
 
+        <!-- Your repertoire (from My openings): the openings you play -->
+        <section class="screen" data-screen="repertoire" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round home-link" id="rep-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2>Your repertoire</h2>
+            <span></span>
+          </div>
+          <div class="settings-grid rep-grid" id="rep-panel">
+            <div class="rep-coach wide">
+              <div id="rep-face" class="coach-face" aria-hidden="true"></div>
+              <p class="rep-bubble">What's your opening repertoire? Let's make it solid.</p>
+            </div>
+            <h4 class="settings-group wide">As White</h4>
+            <div class="rep-detected wide" id="rep-detected" hidden>
+              <p id="rep-detected-text"></p>
+              <button type="button" id="rep-detected-use">Use these</button>
+            </div>
+            <label for="rep-white">Your opening</label>
+            <select id="rep-white" data-rep-slot="white"></select>
+            <label for="rep-white-since" class="rep-since-label">Playing it since</label>
+            <input type="month" id="rep-white-since" data-rep-since="white" class="rep-since" />
+            <label for="rep-white2" data-rep-row="white2">Second opening</label>
+            <select id="rep-white2" data-rep-slot="white2" data-rep-row="white2"></select>
+            <label for="rep-white2-since" class="rep-since-label">Playing it since</label>
+            <input type="month" id="rep-white2-since" data-rep-since="white2" class="rep-since" />
+            <label for="rep-white3" data-rep-row="white3">Third opening</label>
+            <select id="rep-white3" data-rep-slot="white3" data-rep-row="white3"></select>
+            <label for="rep-white3-since" class="rep-since-label">Playing it since</label>
+            <input type="month" id="rep-white3-since" data-rep-since="white3" class="rep-since" />
+            <h4 class="settings-group wide">As Black</h4>
+            <label for="rep-e4">Against 1.e4</label>
+            <select id="rep-e4" data-rep-slot="e4"></select>
+            <label for="rep-e4-since" class="rep-since-label">Playing it since</label>
+            <input type="month" id="rep-e4-since" data-rep-since="e4" class="rep-since" />
+            <label for="rep-d4">Against 1.d4</label>
+            <select id="rep-d4" data-rep-slot="d4"></select>
+            <label for="rep-d4-since" class="rep-since-label">Playing it since</label>
+            <input type="month" id="rep-d4-since" data-rep-since="d4" class="rep-since" />
+            <label for="rep-other">Against other first moves</label>
+            <select id="rep-other" data-rep-slot="other"></select>
+            <label for="rep-other-since" class="rep-since-label">Playing it since</label>
+            <input type="month" id="rep-other-since" data-rep-since="other" class="rep-since" />
+            <p class="rep-note wide">Your game reviews check each game against the opening you chose here.</p>
+            <div class="rep-past wide" id="rep-past" hidden>
+              <button type="button" id="rep-past-go" class="accent">Check my past games</button>
+              <p class="rep-note">I'll sort your old games. You just confirm.</p>
+            </div>
+          </div>
+        </section>
+
         <section class="screen" data-screen="my-openings" hidden>
           <div class="setup-head">
             <button type="button" class="back-round home-link" id="mo-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
@@ -205,13 +255,29 @@
         </section>
 
         <section class="screen" data-screen="train" hidden>
-          <!-- The heading and tabs stay at the top while a long list scrolls under them -->
-          <div class="train-top">
-            <div class="setup-head">
-              <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
-              <h2>Training</h2>
-              <button type="button" class="back-round train-home" aria-label="Home" title="Home"><span data-ico="home"></span></button>
+          <div class="setup-head">
+            <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2>Training</h2>
+            <button type="button" class="back-round train-home" aria-label="Home" title="Home"><span data-ico="home"></span></button>
+          </div>
+          <!-- Today: your plan, and your mistakes while some are waiting (the plan fills the row without them) -->
+          <div class="train-today" id="train-today">
+            <h3 class="train-group">Today</h3>
+            <div class="today-tiles">
+              <button type="button" class="today-tile" id="train-plan">
+                <span class="tc-ico" data-ico="flag" data-ico-size="20"></span>
+                <b>Your lesson plan</b>
+                <small id="plan-row-note"></small>
+              </button>
+              <button type="button" class="today-tile" id="train-mistakes" hidden>
+                <span class="tc-ico" data-ico="target" data-ico-size="20"></span>
+                <b id="mistakes-title">Your mistakes</b>
+                <small><span id="mistakes-note"></span><span class="tr-go" id="mistakes-go">Practise</span></small>
+              </button>
             </div>
+          </div>
+          <!-- The tabs stay at the top while a long list scrolls under them -->
+          <div class="train-top">
             <div class="tabs" role="tablist">
               <button type="button" role="tab" data-train-tab="openings">Openings</button>
               <button type="button" role="tab" data-train-tab="middlegame">Middlegame</button>
@@ -219,39 +285,38 @@
             </div>
           </div>
           <div id="train-cards" class="train-cards">
-            <button type="button" class="train-row plan-row" id="train-plan">
-              <span class="tc-ico" data-ico="flag" data-ico-size="20"></span>
-              <span class="tr-label"><b>Your lesson plan</b><small id="plan-row-note"></small></span>
-              <span class="tr-go">Open</span>
-            </button>
-            <!-- Only there while some of your mistakes are waiting -->
-            <button type="button" class="train-row" id="train-mistakes" hidden>
-              <span class="tc-ico" data-ico="target" data-ico-size="20"></span>
-              <span class="tr-label"><b id="mistakes-title">Your mistakes</b><small id="mistakes-note"></small></span>
-              <span class="tr-go" id="mistakes-go">Practise</span>
-            </button>
+            <!-- Openings: how yours are going, learning one, traps; then (last) principles -->
+            <div id="train-openings" class="train-openings" hidden>
+              <button type="button" class="your-openings" id="train-my-openings">
+                <span class="yo-head"><span class="tc-ico" data-ico="chart" data-ico-size="20"></span><b>Your openings</b><span class="tr-go">See how they're going</span></span>
+                <span class="yo-lines" id="yo-lines"></span>
+                <small>Your score, the lines that cost you points, sparring, and positions to practise.</small>
+              </button>
+              <div class="train-row-box" id="learn-box">
+                <button type="button" class="train-row" id="learn-open" aria-expanded="false">
+                  <span class="tc-ico" data-ico="school" data-ico-size="20"></span>
+                  <span class="tr-label"><b>Learn an opening</b><small id="learn-note"></small></span>
+                  <span class="tr-go">Open</span>
+                </button>
+                <div class="learn-pick" id="learn-pick" hidden>
+                  <div class="seg" id="learn-colour">
+                    <button type="button" data-colour="white"><span class="seg-icon">♔</span>White</button>
+                    <button type="button" data-colour="black"><span class="seg-icon">♚</span>Black</button>
+                  </div>
+                  <div class="tiles" id="opening-tiles"></div>
+                </div>
+              </div>
+            </div>
             <button type="button" class="train-row" id="train-principles">
               <span class="tc-ico" data-ico="book" data-ico-size="20"></span>
               <span class="tr-label"><b>Principles</b><small id="principles-note"></small></span>
               <span class="tr-go">Open</span>
             </button>
-            <div id="train-openings" class="train-openings" hidden>
-              <button type="button" class="train-row" id="train-my-openings">
-                <span class="tc-ico" data-ico="chart" data-ico-size="20"></span>
-                <span class="tr-label"><b>My openings</b><small>Your score in each opening, and where the points slip</small></span>
-                <span class="tr-go">Open</span>
-              </button>
-              <div class="seg" id="learn-colour">
-                <button type="button" data-colour="white"><span class="seg-icon">♔</span>White</button>
-                <button type="button" data-colour="black"><span class="seg-icon">♚</span>Black</button>
-              </div>
-              <div class="tiles" id="opening-tiles"></div>
-            </div>
             <!-- Puzzles (Opening traps on the Openings tab): tap, then choose the level -->
             <div class="train-row-box" id="train-puzzles">
               <button type="button" class="train-row" id="puzzles-open" aria-expanded="false">
                 <span class="tc-ico" data-ico="puzzle" data-ico-size="20"></span>
-                <span class="tr-label"><b id="puzzles-title">Puzzles</b></span>
+                <span class="tr-label"><b id="puzzles-title">Puzzles</b><small id="puzzles-note"></small></span>
                 <span class="tr-go">Start</span>
               </button>
               <div class="puzzle-pick" id="puzzle-pick" hidden>
@@ -475,17 +540,16 @@
     </div>
 
     <!-- Settings (the gear) -->
-    <dialog id="settings-dialog" class="settings-dialog same-size">
+    <dialog id="settings-dialog" class="settings-dialog">
       <form method="dialog">
         <div class="settings-head">
           <h3>Settings</h3>
           <button value="close" class="round soft" aria-label="Close"><span data-ico="close"></span></button>
         </div>
-        <!-- Two tabs (like Training's); the panels share one space, so it keeps one size -->
+        <!-- Two tabs (like Training's), each as tall as what's on it -->
         <div class="tabs settings-tabs" role="tablist">
           <button type="button" role="tab" data-settings-tab="appearance">Appearance</button>
           <button type="button" role="tab" data-settings-tab="gameplay">Gameplay</button>
-          <button type="button" role="tab" data-settings-tab="repertoire">Repertoire</button>
         </div>
         <div class="settings-panels">
         <div class="settings-grid" data-settings-panel="appearance">
@@ -551,48 +615,6 @@
             <option value="quick">Quick</option>
             <option value="deep">Deep (slower)</option>
           </select>
-        </div>
-        <div class="settings-grid inactive" data-settings-panel="repertoire" aria-hidden="true">
-          <div class="rep-coach wide">
-            <div id="rep-face" class="coach-face" aria-hidden="true"></div>
-            <p class="rep-bubble">What's your opening repertoire? Let's make it solid.</p>
-          </div>
-          <h4 class="settings-group wide">As White</h4>
-          <div class="rep-detected wide" id="rep-detected" hidden>
-            <p id="rep-detected-text"></p>
-            <button type="button" id="rep-detected-use">Use these</button>
-          </div>
-          <label for="rep-white">Your opening</label>
-          <select id="rep-white" data-rep-slot="white"></select>
-          <label for="rep-white-since" class="rep-since-label">Playing it since</label>
-          <input type="month" id="rep-white-since" data-rep-since="white" class="rep-since" />
-          <label for="rep-white2" data-rep-row="white2">Second opening</label>
-          <select id="rep-white2" data-rep-slot="white2" data-rep-row="white2"></select>
-          <label for="rep-white2-since" class="rep-since-label">Playing it since</label>
-          <input type="month" id="rep-white2-since" data-rep-since="white2" class="rep-since" />
-          <label for="rep-white3" data-rep-row="white3">Third opening</label>
-          <select id="rep-white3" data-rep-slot="white3" data-rep-row="white3"></select>
-          <label for="rep-white3-since" class="rep-since-label">Playing it since</label>
-          <input type="month" id="rep-white3-since" data-rep-since="white3" class="rep-since" />
-          <h4 class="settings-group wide">As Black</h4>
-          <label for="rep-e4">Against 1.e4</label>
-          <select id="rep-e4" data-rep-slot="e4"></select>
-          <label for="rep-e4-since" class="rep-since-label">Playing it since</label>
-          <input type="month" id="rep-e4-since" data-rep-since="e4" class="rep-since" />
-          <label for="rep-d4">Against 1.d4</label>
-          <select id="rep-d4" data-rep-slot="d4"></select>
-          <label for="rep-d4-since" class="rep-since-label">Playing it since</label>
-          <input type="month" id="rep-d4-since" data-rep-since="d4" class="rep-since" />
-          <label for="rep-other">Against other first moves</label>
-          <select id="rep-other" data-rep-slot="other"></select>
-          <label for="rep-other-since" class="rep-since-label">Playing it since</label>
-          <input type="month" id="rep-other-since" data-rep-since="other" class="rep-since" />
-          <p class="rep-note wide">Your game reviews check each game against the opening you chose here.</p>
-          <div class="rep-past wide" id="rep-past" hidden>
-            <button type="button" id="rep-past-go" class="accent">Check my past games</button>
-            <p class="rep-note">I'll sort your old games. You just confirm.</p>
-          </div>
-          <p class="rep-summary wide"><button type="button" class="link-button" id="rep-summary-open">How are my openings going?</button></p>
         </div>
         </div>
         <div class="settings-foot">

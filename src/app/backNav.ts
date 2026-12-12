@@ -47,7 +47,7 @@ export function stepBack(): boolean {
   if (previous || currentView !== main) {
     set.viewBack(previous ?? main);
     refresh();
-  } else void onNewGame("Leave this game?");
+  } else void onNewGame("Leave this game?", true);
   return true;
 }
 

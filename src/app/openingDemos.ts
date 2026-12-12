@@ -32,7 +32,7 @@ import { play } from "../sounds";
 
 import {
   type CoachButton, type CoachSay, type StepFrame, closeOverlay, closeStepper, element, listener, loadHistory, para,
-  reviews, showLessonIntro, showOverlay,
+  reviewComeBack, reviews, showLessonIntro, showOverlay,
 } from "./coach";
 import { $, colourBox, demoPick, menuCard, myOpeningBox, opponentBox } from "./dom";
 import { arrowEnd, refresh } from "./draw";
@@ -44,7 +44,7 @@ import { openingInfo } from "./ratings";
 import { moveSound, showMenu } from "./startMenu";
 import { hideMenu, resetBoard, showScreen } from "./startScreens";
 import {
-  orientation, busy, deepMoves, deepNeeded, deepening, demo, drill, game, gameHeaders, lastReviews, match, menuOpen,
+  orientation, busy, comeBack, deepMoves, deepNeeded, deepening, demo, drill, game, gameHeaders, lastReviews, match, menuOpen,
   practice, puzzleLevel, replaying, reviewing, savedFromReview, set, trainTab, viewPly,
 } from "./state";
 import { setBusy } from "./strategyCoach";
@@ -915,7 +915,10 @@ export function practiseGameSlips() {
   const saved = savedFromReview;
   if (!saved) return;
   const ids = new Set(saved.ids);
+  const back = reviewComeBack();
   startPractice(loadMistakes().filter((m) => ids.has(m.id)));
+  if (practice) set.comeBack(back);
+  refresh();
 }
 
 /** Practise these positions, one after another. */
@@ -1167,8 +1170,10 @@ export function practiceSays(): CoachSay {
   const key = `practice:${p.index}:${p.state}:${p.tries}:${p.hints}:${p.note.length}`;
   if (p.state === "done") {
     const back = planReturn;
+    const to = comeBack;
     return { mood: p.mood, text: p.note, key, buttons: [back
       ? { ico: "flag", label: "Back to your plan", kind: "accent", run: () => { set.practice(null); back(); } }
+      : to ? { ico: "undo", label: to.label, kind: "accent", run: () => { set.practice(null); resetBoard(new Game()); to.run(); } }
       : { ico: "school", label: "Back to Training", kind: "accent", run: leavePractice }] };
   }
   if (p.state !== "solving") {

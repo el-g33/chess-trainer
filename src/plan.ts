@@ -115,7 +115,7 @@ export type Focus = "safety" | "tactics" | "conversion" | "opening" | "endgame" 
 export const FOCUS_WORDS: Record<Focus, string> = {
   safety: "Keep your pieces safe",
   tactics: "Spot what they leave",
-  conversion: "Win won games",
+  conversion: "Win the games you're winning",
   opening: "Your weakest opening",
   endgame: "Endgames",
   time: "Your clock",

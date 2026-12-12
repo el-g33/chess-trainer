@@ -47,7 +47,7 @@ import {
 } from "./dom";
 import { arrowEnd, refresh } from "./draw";
 import {
-  gameKey, jumpToGrade, onReviewGame, startReview, stopPreparing, watching, withBook, restoreAnalysis,
+  gameKey, jumpToGrade, onReviewGame, startReview, stopPreparing, watching, withBook, restoreAnalysis, startSpar, useDepth,
 } from "./matches";
 import { HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
 import { keyMomentsCard, turningPlies } from "./keyMoments";
@@ -66,6 +66,7 @@ import { analysisReview, moveReviews, openingInfo, reviewPly } from "./ratings";
 import { moveSound, showMenu } from "./startMenu";
 import { type HomeChoice, resetBoard, showScreen } from "./startScreens";
 import {
+  type ComeBack, comeBack, sparring,
   orientation, analysis, book, busy, canReview, clock, clockTimes, currentGameId, currentView, deepening, demo, drill, editor,
   errorText, explore, game, gameHeaders, gameOrigin, historyColour, lesson, match, mode, plyNotes, practice, preparing,
   preview, puzzle, quiz, result, reviewSide, reviewTitle, reviewing, savedFromReview, set, silentJump, speech,
@@ -2180,6 +2181,38 @@ export function historyRow(saved: SavedGame, showSource = true): HTMLButtonEleme
   return item;
 }
 
+/** The review on screen, to come back to after something started from it
+ *  (practising a position, your slips): the game, where you were, its analysis. */
+export function reviewComeBack(): ComeBack | null {
+  if (!reviewing || !game.length) return null;
+  const pgn = writePgn(game, gameHeaders);
+  const snap = {
+    headers: { ...gameHeaders }, id: currentGameId, side: orientation, origin: gameOrigin, ply: viewPly, view: currentView,
+    title: reviewTitle, depth: analyser.depth,
+  };
+  return {
+    label: "Back to your review",
+    run: () => {
+      const [parsed] = readPgn(pgn);
+      if (!parsed) return;
+      const { game: loaded } = parsed.load();
+      set.mode("practice");
+      resetBoard(loaded, snap.headers);
+      set.currentGameId(snap.id);
+      set.canReview(false);
+      set.reviewing(true);
+      set.reviewTitle(snap.title);
+      set.orientation(snap.side);
+      set.gameOrigin(snap.origin);
+      useDepth(snap.depth);
+      set.viewPly(snap.ply);
+      restoreAnalysis();
+      set.currentView(snap.view);
+      refresh();
+    },
+  };
+}
+
 /** Replay a saved game with the coach. */
 export function openSavedGame(saved: SavedGame) {
   const [parsed] = readPgn(saved.pgn);
@@ -2205,6 +2238,8 @@ export const inProgress = () => match !== null && game.length > 0 && !game.outco
 /** The New button's words for the mode you're in: in full, and shorter for a
  *  phone's narrow top bar (the arrow's menu spells it out). */
 export function newLabel(): { full: string; phone: string } {
+  if (sparring) return { full: "Spar again", phone: "Spar again" };
+  if (comeBack) return { full: "Done", phone: "Done" };
   switch (newWhat()) {
     case "match": return { full: "New match", phone: "New match" };
     case "review": return { full: "Review another game", phone: "New review" };
@@ -2275,7 +2310,22 @@ export function newWhat(): string {
 
 /** New game (or match, review...): the setup screen of the mode you're in.
  *  Back uses it too, asking "Leave this game?" instead. */
-export async function onNewGame(ask = `New ${newWhat()}?`) {
+export async function onNewGame(ask = `New ${newWhat()}?`, back = false) {
+  // Sparring: New plays the line again; Back (and Done) go where it was started from
+  if (sparring && !back) {
+    if (inProgress() && !(await message("Spar again?", "Are you sure? This game will end.", true))) return;
+    const again = sparring;
+    if (preparing) stopPreparing();
+    startSpar(again, false);
+    return;
+  }
+  if (comeBack) {
+    if (inProgress() && !(await message(back ? ask : "Done?", "Are you sure? This game will end.", true))) return;
+    const to = comeBack;
+    endGame();
+    to.run();
+    return;
+  }
   if (inProgress() && !(await message(ask, "Are you sure? This game will end.", true))) return;
   const learning = demo ? demo.demo.opening : drill ? drill.demo.opening : null;
   const inLesson = lesson;

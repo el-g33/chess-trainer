@@ -38,7 +38,7 @@ import { hideMenu, resetBoard } from "./startScreens";
 import { planReturn } from "./planHooks";
 import {
   book, canReview, clock, clockHistory, clockTimes, deepMoves, deepNeeded,
-  game, gameHeaders, gradeJump, match, matchCounter, mode, plyNotes, prepProgress, prepWatch, prepWorked, preparing,
+  comeBack, game, gameHeaders, gradeJump, match, matchCounter, mode, plyNotes, prepProgress, prepWatch, prepWorked, preparing,
   preparingSince, reviewSide, reviewTitle, reviewing, set, silentJump, stepper, stopLoading, thinking,
 } from "./state";
 
@@ -106,7 +106,10 @@ export function startSpar(spar: Spar, fromMenu = true) {
   set.mode("practice");
   set.canReview(false);
   set.reviewing(false);
+  const back = comeBack; // (playing it again keeps the way back)
   resetBoard(new Game());
+  set.comeBack(back);
+  set.sparring(spar);
   void play("start");
   const level = levelBox.selectedIndex;
   set.match({

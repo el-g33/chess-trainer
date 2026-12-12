@@ -150,7 +150,7 @@ const FOCUS_HOW: Record<Focus, string> = {
 };
 
 const GOALS: [Focus, string][] = [
-  ["safety", "Stop losing pieces"], ["tactics", "Spot tactics"], ["conversion", "Win won games"],
+  ["safety", "Stop losing pieces"], ["tactics", "Spot tactics"], ["conversion", "Win the games you're winning"],
   ["opening", "My openings"], ["endgame", "Endgames"], ["time", "My clock"],
 ];
 

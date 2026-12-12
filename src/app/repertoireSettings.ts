@@ -1,4 +1,4 @@
-// Settings > Repertoire: the openings you play, as White and as Black against
+// Your repertoire (My openings > Edit): the openings you play, as White and as Black against
 // each first move, and the month you took each one up. "Check my past games"
 // sorts your saved games into groups (kept to it, drifted into another
 // opening, a mix, not clear) so you confirm what you were trying in one go.
@@ -15,7 +15,7 @@ import {
 } from "../repertoire";
 
 import { loadHistory } from "./coach";
-import { $, settingsDialog } from "./dom";
+import { $, menu } from "./dom";
 import { keyOfGame } from "./matches";
 
 const NOT_SET = "";
@@ -50,14 +50,18 @@ export function setupRepertoireSettings() {
   showWhiteRows();
   $("rep-past-go").addEventListener("click", openPastGames);
   $("rep-detected-use").addEventListener("click", useDetected);
-  $("rep-summary-open").addEventListener("click", () => {
-    settingsDialog.close();
-    void import("./myOpenings").then((m) => m.openMyOpenings("home"));
-  });
   // What you play as White, worked out when the browser has a moment
   const later = (window as { requestIdleCallback?: (run: () => void) => void }).requestIdleCallback ?? ((run) => setTimeout(run, 1500));
   later(showDetected);
-  document.querySelector('[data-settings-tab="repertoire"]')?.addEventListener("click", showDetected);
+}
+
+/** Your repertoire's page: what you play, and what your games suggest. */
+export function openRepertoire(back: () => void) {
+  for (const section of menu.querySelectorAll<HTMLElement>(".screen")) section.hidden = section.dataset.screen !== "repertoire";
+  $("rep-back").onclick = back;
+  showDetected();
+  syncDropdowns();
+  menu.scrollTop = 0;
 }
 
 // -- What you play as White: suggested, never chosen for you ------------------------
