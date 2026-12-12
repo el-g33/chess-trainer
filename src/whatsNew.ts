@@ -11,6 +11,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.36",
+    items: [
+      { icon: "book", title: "Openings by the names you know", text: "Jobava, Black Lion, Italian, London, Pirc and the rest: short, popular names everywhere, and the opening in a review says \"Pirc\" rather than its long textbook name." },
+      { icon: "book", title: "Three openings split in two", text: "The Pirc and the King's Indian, the Caro-Kann and the Slav, and the Open Game and the Queen's Gambit Declined are now separate openings, each with its own lesson, side by side in Training." },
+      { icon: "target", title: "My repertoire", text: "In Settings, Repertoire: choose your opening as White, and as Black against 1.e4, 1.d4 and anything else, and since when you've played it." },
+      { icon: "search", title: "Did you keep to your opening?", text: "A game review now has a card for the opening you meant to play: your setup ticked off by move 12, and if you drifted (say a Pirc move in your Black Lion), the coach says when, and Stockfish checks whether your own move was still fine there. Show me, Practise this position, or I meant a Pirc. Change picks the opening for one game." },
+      { icon: "history", title: "Check my past games", text: "In Settings, Repertoire: your saved games sorted into kept to it, turned into another opening, mixed and not clear. Answer once for each group." },
+      { icon: "eye", title: "A streamlined look", text: "A third Settings tab that fits small phones, for a better experience." },
+    ],
+  },
+  {
     version: "3.35",
     items: [
       { icon: "eye", title: "See their move first", text: "Puzzles in your lesson plan open a move early: their move plays in, with the square it came from and the square it went to highlighted." },
