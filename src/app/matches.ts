@@ -380,10 +380,17 @@ export function gameFens(): Set<string> {
 
 /** A short key for the game: its positions, hashed. */
 export function gameKey(): string {
+  return keyOfGame(game);
+}
+
+/** The same key for any game (a game in your history, say). */
+export function keyOfGame(of: Game): string {
+  const fens = new Set<string>();
+  for (let ply = 0; ply <= of.length; ply++) fens.add(fenOf(of.positionAt(ply)));
   let hash = 2166136261;
-  const text = [...gameFens()].join("|");
+  const text = [...fens].join("|");
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
-  return `g${(hash >>> 0).toString(36)}-${game.length}`;
+  return `g${(hash >>> 0).toString(36)}-${of.length}`;
 }
 
 export function savedAnalyses(): Record<string, SavedAnalysis> {

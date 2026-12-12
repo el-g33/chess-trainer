@@ -3555,3 +3555,155 @@ dialog[open]::backdrop {
 .settings-grid [hidden] {
   display: none;
 }
+/* The review's opening card: your opening, the coach's word, the setup ticked off */
+.opening-check .oc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.opening-check .oc-name {
+  flex: 1 1 auto;
+}
+.opening-check .oc-label {
+  color: var(--muted);
+}
+.opening-check .oc-tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--current-move);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.opening-check .oc-change {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+.opening-check .oc-say {
+  margin: 10px 0 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  line-height: 1.45;
+}
+.opening-check .oc-list-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.opening-check .oc-goals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+.opening-check .oc-goals li.done {
+  color: var(--r-best);
+}
+.opening-check .oc-goals li.todo,
+.opening-check .oc-off {
+  color: var(--r-mistake);
+}
+.opening-check .oc-mark {
+  display: inline-block;
+  width: 1.1em;
+  font-weight: 700;
+}
+.opening-check .oc-off {
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+}
+.opening-check .oc-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.opening-check .oc-buttons button {
+  flex: 1;
+  min-height: 44px;
+}
+.opening-check .oc-meant {
+  display: block;
+  margin: 8px auto 0;
+  font-size: 0.85rem;
+}
+.opening-check .oc-choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.opening-check .oc-choose select {
+  flex: 1 1 10rem;
+}
+/* Check my past games: a card per group, a button per answer */
+.rep-past {
+  margin-top: 8px;
+}
+.rep-past button {
+  width: 100%;
+  min-height: 44px;
+}
+.rep-games .rep-coach {
+  margin-bottom: 8px;
+}
+.rep-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.rep-group {
+  padding: 10px 12px;
+  border-radius: var(--card-radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.rep-group-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rep-group-head span,
+.rep-group-what {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.rep-group-what,
+.rep-group-ask {
+  margin: 4px 0;
+}
+.rep-group-ask {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.rep-group-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rep-group-choices button {
+  min-height: 40px;
+  font-size: 0.86rem;
+}
+.rep-group-choices button.on {
+  background: var(--current-move);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.rep-games .rep-groups {
+  flex: 1 1 auto;
+}
+.rep-games .dialog-buttons {
+  flex: none;
+  margin-top: 10px;
+}
+.rep-games > form {
+  max-height: calc(100dvh - 96px);
+}

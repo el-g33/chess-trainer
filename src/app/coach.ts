@@ -51,6 +51,7 @@ import {
 } from "./matches";
 import { HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
 import { keyMomentsCard, turningPlies } from "./keyMoments";
+import { openingCheckCard } from "./openingCheck";
 import { analysisLineText, goTo } from "./moves";
 import {
   cap, depthButton, drillSays, lessonNotePages, openingShortName, practiceSays, scheduleDemo, showWhatYouGet, startDemoLine,
@@ -1872,6 +1873,9 @@ export function drawStats() {
   // the game's turning points, and the two ways in: just those, or every move
   if (reviewing) box.append(keyMomentsCard(withBook(list), startReview));
   box.append(card);
+  // the opening you meant to play, and how the game kept to it
+  const openingCard = reviewing ? openingCheckCard(drawStats) : null;
+  if (openingCard) box.append(openingCard);
   // Save this game: as a PGN, for elsewhere (Lichess, chess.com, a friend)
   const save = element("button", "link-button stats-save", "Save this game (PGN)");
   save.type = "button";

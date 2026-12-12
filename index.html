@@ -562,11 +562,34 @@
           <label for="rep-other-since" class="rep-since-label">Playing it since</label>
           <input type="month" id="rep-other-since" data-rep-since="other" class="rep-since" />
           <p class="rep-note wide">Your game reviews check each game against the opening you chose here.</p>
+          <div class="rep-past wide" id="rep-past" hidden>
+            <button type="button" id="rep-past-go" class="accent">Check my past games</button>
+            <p class="rep-note">I'll sort your old games. You just confirm.</p>
+          </div>
         </div>
         </div>
         <div class="settings-foot">
           <span><span id="app-version"></span> · <button type="button" class="link-button" id="whats-new-open">What's new</button></span>
           <button type="button" id="check-updates" class="link-button"><span data-ico="replay" data-ico-size="16"></span> <span class="cu-label">Check for updates</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Settings > Repertoire > Check my past games: your games in groups, you confirm what you were trying -->
+    <dialog id="rep-games" class="settings-dialog rep-games">
+      <form method="dialog">
+        <div class="settings-head">
+          <h3>Check my past games</h3>
+          <button value="close" class="round soft" aria-label="Close"><span data-ico="close"></span></button>
+        </div>
+        <div class="rep-coach">
+          <div id="rep-games-face" class="coach-face" aria-hidden="true"></div>
+          <p id="rep-games-say" class="rep-bubble"></p>
+        </div>
+        <div id="rep-groups" class="rep-groups"></div>
+        <div class="dialog-buttons">
+          <button value="cancel">Cancel</button>
+          <button value="save" id="rep-games-save" class="accent">Save</button>
         </div>
       </form>
     </dialog>

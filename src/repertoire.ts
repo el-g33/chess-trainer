@@ -198,12 +198,30 @@ export async function judgeDrift(engine: CoachEngine, before: Chess, system: Ope
   const [best] = await engine.analyse(before, CHECK_SECONDS);
   if (!best) return { kind: "forced" };
   const bestChance = winningChance(best.score, colour);
+  // The setup's own order comes first (the Lion's knight to d7 before ...e5):
+  // the first of its moves that was still fine, else the least costly
   let pick: { move: NormalMove; loss: number } | undefined;
   for (const move of unique) {
     const score = await engine.moveScore(before, move, CHECK_SECONDS);
     const loss = Math.max(0, bestChance - winningChance(score, colour));
+    if (loss <= STILL_FINE) {
+      pick = { move, loss };
+      break;
+    }
     if (!pick || loss < pick.loss) pick = { move, loss };
   }
   if (!pick) return { kind: "forced" };
   return { kind: pick.loss <= STILL_FINE ? "drift" : "forced", setupMove: pick.move, loss: pick.loss };
+}
+
+// -- Your past games, sorted for you to confirm ---------------------------------
+
+export type GroupKind = "kept" | "drift" | "mixed" | "unclear";
+
+/** Which group a game falls in: kept to the opening, drifted into another
+ *  (before much of the setup), a mix of both, or not clear by move 12. */
+export function groupOf(check: OpeningCheck): { kind: GroupKind; into?: string } {
+  const half = check.reached.length >= Math.ceil(check.system.setup.length / 2);
+  if (check.drift) return half ? { kind: "mixed", into: check.drift.into } : { kind: "drift", into: check.drift.into };
+  return { kind: half ? "kept" : "unclear" };
 }

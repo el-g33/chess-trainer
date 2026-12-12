@@ -7,7 +7,7 @@ import { RELEASES, newSinceLastVisit } from "../../src/whatsNew";
 import pkg from "../../package.json";
 import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
-import { checkOpening, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf } from "../../src/repertoire";
+import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf } from "../../src/repertoire";
 import { firstMoveOf, openingNamed } from "../../src/openings";
 
 export default async function run() {
@@ -122,6 +122,8 @@ export default async function run() {
   expect("repertoire: a game in your opening's time is judged against it", intendedOpening("black", "e4 d6", "2026.11.05")?.name === "Black Lion");
   expect("repertoire: an older game isn't", intendedOpening("black", "e4 d6", "2026.09.30") === undefined);
   expect("repertoire: not against another first move", intendedOpening("black", "d4 d5", "2026.11.05") === undefined);
+  expect("repertoire: groups", groupOf(pircCheck).kind === "drift" && groupOf(realCheck).kind === "kept" &&
+    groupOf(checkOpening(positionsOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 g6 O-O Bg7 a4 O-O").list, "black", lion, "e4 d6")).kind === "mixed");
   setGamePlan("g1", "Pirc");
   setGamePlan("g2", "");
   expect("repertoire: a game marked as something else", intendedOpening("black", "e4 d6", "2026.11.05", "g1")?.name === "Pirc");
