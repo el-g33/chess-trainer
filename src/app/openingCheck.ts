@@ -44,7 +44,8 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
   if (!colour || game.length < 6 || !isStartPosition(game.positionAt(0))) return null;
   const first = firstMoveOf(game.positionAt(0), gameMoves());
   const key = gameKey();
-  const opening = intendedOpening(colour, first, gameHeaders.Date, key);
+  const positions = Array.from({ length: game.length + 1 }, (_, ply) => game.positionAt(ply));
+  const opening = intendedOpening(colour, first, gameHeaders.Date, key, undefined, undefined, positions);
   const card = element("div", "stats-card opening-check");
   const head = element("div", "oc-head");
   const name = element("span", "oc-name");
@@ -60,7 +61,6 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
     card.append(head, element("p", "oc-say", "Which opening were you trying? Choose it, or set your openings in Settings > Repertoire."));
     return card;
   }
-  const positions = Array.from({ length: game.length + 1 }, (_, ply) => game.positionAt(ply));
   const check = checkOpening(positions, colour, opening, first);
   if (check.drift) head.append(element("span", "oc-tag", `Turned into a ${check.drift.into}`));
   head.append(change);

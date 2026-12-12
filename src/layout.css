@@ -3707,3 +3707,15 @@ dialog[open]::backdrop {
 .rep-games > form {
   max-height: calc(100dvh - 96px);
 }
+/* The coach stays under the tabs while the openings scroll beneath */
+.settings-dialog .rep-coach {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 0;
+  padding-bottom: 10px;
+  background: var(--card);
+}
+:root[data-ui="violet"] .settings-dialog .rep-coach {
+  background: #3f4277;
+}

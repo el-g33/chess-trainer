@@ -24,9 +24,11 @@ import type { CoachEngine } from "./strategy";
 export const REPERTOIRE_KEY = "chess-trainer-repertoire";
 export const GAME_PLANS_KEY = "chess-trainer-repertoire-games";
 
-/** Where a choice applies: as White, or as Black against a first move. */
-export type Slot = "white" | "e4" | "d4" | "other";
-export const SLOTS: Slot[] = ["white", "e4", "d4", "other"];
+/** Where a choice applies: as White (up to three openings), or as Black
+ *  against a first move. */
+export type Slot = "white" | "white2" | "white3" | "e4" | "d4" | "other";
+export const SLOTS: Slot[] = ["white", "white2", "white3", "e4", "d4", "other"];
+export const WHITE_SLOTS: Slot[] = ["white", "white2", "white3"];
 
 export interface Choice {
   opening: string;
@@ -68,7 +70,7 @@ export function saveRepertoire(repertoire: MyRepertoire) {
 
 /** The openings that fit a slot: White's openings, or Black's for that first move. */
 export function openingsForSlot(slot: Slot): Opening[] {
-  if (slot === "white") return REPERTOIRE.filter((o) => o.colour === "white");
+  if (WHITE_SLOTS.includes(slot)) return REPERTOIRE.filter((o) => o.colour === "white");
   const black = REPERTOIRE.filter((o) => o.colour === "black");
   if (slot === "other") return black;
   return black.filter((o) => (o.against ?? "").split(" ").includes(slot));
@@ -101,18 +103,30 @@ export function monthOf(date: string | undefined): string | undefined {
 }
 
 /** The opening you meant to play in a game: the game's own choice, else your
- *  repertoire's for its slot (if the game isn't from before you took it up). */
+ *  repertoire's for its slot (if the game isn't from before you took it up).
+ *  With more than one White opening, the one whose setup the game shows best
+ *  (that needs the game's positions; without them, the first). */
 export function intendedOpening(
   colour: Color, firstMove: string | null, date?: string, gameKey?: string,
-  repertoire = loadRepertoire(), plans = loadGamePlans(),
+  repertoire = loadRepertoire(), plans = loadGamePlans(), positions?: Chess[],
 ): Opening | undefined {
   if (gameKey && gameKey in plans) return plans[gameKey] ? openingNamed(plans[gameKey]) : undefined;
-  const choice = repertoire[slotOf(colour, firstMove)];
-  if (!choice) return undefined;
+  const slots = colour === "white" ? WHITE_SLOTS : [slotOf(colour, firstMove)];
   const month = monthOf(date);
-  if (choice.since && month && month < choice.since) return undefined;
-  const opening = openingNamed(choice.opening);
-  return opening?.colour === colour ? opening : undefined;
+  const candidates: Opening[] = [];
+  for (const slot of slots) {
+    const choice = repertoire[slot];
+    if (!choice || (choice.since && month && month < choice.since)) continue;
+    const opening = openingNamed(choice.opening);
+    if (opening?.colour === colour && !candidates.includes(opening)) candidates.push(opening);
+  }
+  if (candidates.length < 2 || !positions) return candidates[0];
+  // The setup you played most of, a drift out of it counting against it
+  const fit = (opening: Opening) => {
+    const check = checkOpening(positions, colour, opening, firstMove);
+    return check.reached.length / check.system.setup.length - (check.drift ? 0.5 : 0);
+  };
+  return candidates.reduce((best, o) => (fit(o) > fit(best) ? o : best));
 }
 
 // -- What doesn't belong: moves of a neighbouring opening -------------------

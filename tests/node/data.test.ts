@@ -124,6 +124,15 @@ export default async function run() {
   expect("repertoire: not against another first move", intendedOpening("black", "d4 d5", "2026.11.05") === undefined);
   expect("repertoire: groups", groupOf(pircCheck).kind === "drift" && groupOf(realCheck).kind === "kept" &&
     groupOf(checkOpening(positionsOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 g6 O-O Bg7 a4 O-O").list, "black", lion, "e4 d6")).kind === "mixed");
+  saveRepertoire({ white: { opening: "London" }, white2: { opening: "Jobava" } });
+  const jobava = positionsOf("d4 d5 Nc3 Nf6 Bf4 e6 e3 Bd6 Nf3 O-O Bd3 c5");
+  const london = positionsOf("d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 c3 O-O Bd3 c5");
+  expect("repertoire: with two White openings, a Jobava game is judged as the Jobava",
+    intendedOpening("white", jobava.first, undefined, undefined, undefined, undefined, jobava.list)?.name === "Jobava");
+  expect("repertoire: and a London game as the London",
+    intendedOpening("white", london.first, undefined, undefined, undefined, undefined, london.list)?.name === "London");
+  expect("repertoire: three White choices", openingsForSlot("white3").every((o) => o.colour === "white"));
+  saveRepertoire({ e4: { opening: "Black Lion (Philidor, Hanham)", since: "2026-10" } });
   setGamePlan("g1", "Pirc");
   setGamePlan("g2", "");
   expect("repertoire: a game marked as something else", intendedOpening("black", "e4 d6", "2026.11.05", "g1")?.name === "Pirc");

@@ -46,7 +46,23 @@ export function setupRepertoireSettings() {
     since.addEventListener("change", () => save(slot, box, since));
   }
   showPastButton();
+  showWhiteRows();
   $("rep-past-go").addEventListener("click", openPastGames);
+}
+
+/** A second White opening once the first is set, a third once the second is. */
+function showWhiteRows() {
+  const value = (slot: Slot) => document.querySelector<HTMLSelectElement>(`[data-rep-slot="${slot}"]`)?.value ?? "";
+  const show = { white2: !!value("white") || !!value("white2"), white3: (!!value("white") && !!value("white2")) || !!value("white3") };
+  for (const [slot, on] of Object.entries(show)) {
+    for (const node of document.querySelectorAll<HTMLElement>(`[data-rep-row="${slot}"]`)) node.hidden = !on;
+    const since = document.querySelector<HTMLInputElement>(`[data-rep-since="${slot}"]`);
+    if (since && !on) {
+      since.hidden = true;
+      const label = document.querySelector<HTMLElement>(`label[for="${since.id}"]`);
+      if (label) label.hidden = true;
+    }
+  }
 }
 
 function save(slot: Slot, box: HTMLSelectElement, since: HTMLInputElement) {
@@ -55,6 +71,7 @@ function save(slot: Slot, box: HTMLSelectElement, since: HTMLInputElement) {
   else repertoire[slot] = { opening: box.value, ...(since.value ? { since: since.value } : {}) };
   saveRepertoire(repertoire);
   showPastButton();
+  showWhiteRows();
 }
 
 function showPastButton() {
@@ -73,7 +90,7 @@ interface Group {
 }
 
 const SLOT_WORDS: Record<Slot, string> = {
-  white: "as White", e4: "against 1.e4", d4: "against 1.d4", other: "against other first moves",
+  white: "as White", white2: "as White", white3: "as White", e4: "against 1.e4", d4: "against 1.d4", other: "against other first moves",
 };
 const ORDER: GroupKind[] = ["kept", "drift", "mixed", "unclear"];
 const KEEP = "mine"; // "yes, my opening"
@@ -93,9 +110,9 @@ function sortGames(): Group[] {
     const colour: Color = saved.user;
     const moves = game.moves.map((m) => m.move);
     const first = firstMoveOf(game.positionAt(0), moves);
-    const opening = intendedOpening(colour, first, saved.date, undefined, undefined, {});
-    if (!opening) continue;
     const positions = Array.from({ length: game.length + 1 }, (_, ply) => game.positionAt(ply));
+    const opening = intendedOpening(colour, first, saved.date, undefined, undefined, {}, positions);
+    if (!opening) continue;
     const { kind, into } = groupOf(checkOpening(positions, colour, opening, first));
     const slot = slotOf(colour, first);
     const id = `${opening.name}|${slot}|${kind}|${into ?? ""}`;
