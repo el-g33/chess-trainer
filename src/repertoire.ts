@@ -122,10 +122,7 @@ export function intendedOpening(
   }
   if (candidates.length < 2 || !positions) return candidates[0];
   // The setup you played most of, a drift out of it counting against it
-  const fit = (opening: Opening) => {
-    const check = checkOpening(positions, colour, opening, firstMove);
-    return check.reached.length / check.system.setup.length - (check.drift ? 0.5 : 0);
-  };
+  const fit = (opening: Opening) => setupFit(positions, colour, opening, firstMove);
   return candidates.reduce((best, o) => (fit(o) > fit(best) ? o : best));
 }
 
@@ -238,4 +235,42 @@ export function groupOf(check: OpeningCheck): { kind: GroupKind; into?: string }
   const half = check.reached.length >= Math.ceil(check.system.setup.length / 2);
   if (check.drift) return half ? { kind: "mixed", into: check.drift.into } : { kind: "drift", into: check.drift.into };
   return { kind: half ? "kept" : "unclear" };
+}
+
+// -- What you actually play as White -----------------------------------------------
+
+/** How well a game shows an opening's setup: the share of its goals reached
+ *  by move 12, less a half for drifting out of it. */
+export function setupFit(positions: Chess[], colour: Color, opening: Opening, firstMove: string | null): number {
+  const check = checkOpening(positions, colour, opening, firstMove);
+  return check.reached.length / check.system.setup.length - (check.drift ? 0.5 : 0);
+}
+
+/** What makes a game each White opening: its first move (the first goal),
+ *  then the moves no neighbour shares. */
+const SIGNATURES: Record<string, Goal[]> = {
+  Italian: [["P", ["e4"]], ["B", ["c4"]]],
+  "Ruy Lopez": [["P", ["e4"]], ["B", ["b5"]]],
+  Scotch: [["P", ["e4"]], ["N", ["d4"]]],
+  London: [["P", ["d4"]], ["B", ["f4"]], ["P", ["e3"]]],
+  Jobava: [["P", ["d4"]], ["N", ["c3"]], ["B", ["f4"]]],
+  "Queen's Gambit": [["P", ["d4"]], ["P", ["c4"]], ["N", ["c3"]]],
+  Catalan: [["P", ["d4"]], ["P", ["c4"]], ["B", ["g2"]]],
+  English: [["P", ["c4"]], ["N", ["c3"]]],
+};
+
+/** The White opening a game shows, if any: its first move and signature
+ *  moves by move 12, and the best fit of its whole setup among those. */
+export function whiteOpeningOf(positions: Chess[], firstMove: string | null): Opening | undefined {
+  if (positions.length < 2) return undefined;
+  const plies = Math.min(OPENING_PLIES, positions.length - 1);
+  const ever = (goal: Goal) => positions.slice(0, plies + 1).some((p) => goalMet(p, "white", goal));
+  let best: { opening: Opening; fit: number } | undefined;
+  for (const opening of REPERTOIRE.filter((o) => o.colour === "white" && !o.gambit)) {
+    const signature = SIGNATURES[opening.name];
+    if (!signature || !goalMet(positions[1], "white", signature[0]) || !signature.every(ever)) continue;
+    const fit = setupFit(positions, "white", opening, firstMove);
+    if (!best || fit > best.fit) best = { opening, fit };
+  }
+  return best?.opening;
 }

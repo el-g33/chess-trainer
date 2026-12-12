@@ -3719,3 +3719,23 @@ dialog[open]::backdrop {
 :root[data-ui="violet"] .settings-dialog .rep-coach {
   background: #3f4277;
 }
+/* As White: what your games show, with a quick way to use it */
+.rep-detected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.rep-detected p {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+.rep-detected button {
+  min-height: 36px;
+  font-size: 0.85rem;
+}

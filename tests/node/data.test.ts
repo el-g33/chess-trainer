@@ -7,7 +7,7 @@ import { RELEASES, newSinceLastVisit } from "../../src/whatsNew";
 import pkg from "../../package.json";
 import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
-import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf } from "../../src/repertoire";
+import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf } from "../../src/repertoire";
 import { firstMoveOf, openingNamed } from "../../src/openings";
 
 export default async function run() {
@@ -131,6 +131,11 @@ export default async function run() {
     intendedOpening("white", jobava.first, undefined, undefined, undefined, undefined, jobava.list)?.name === "Jobava");
   expect("repertoire: and a London game as the London",
     intendedOpening("white", london.first, undefined, undefined, undefined, undefined, london.list)?.name === "London");
+  const kia = positionsOf("Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7 d3 O-O Nbd2 c5");
+  expect("repertoire: a King's Indian Attack isn't a Catalan", whiteOpeningOf(kia.list, kia.first)?.name !== "Catalan",
+    String(whiteOpeningOf(kia.list, kia.first)?.name));
+  expect("repertoire: what you play as White is found", whiteOpeningOf(jobava.list, jobava.first)?.name === "Jobava" &&
+    whiteOpeningOf(london.list, london.first)?.name === "London");
   expect("repertoire: three White choices", openingsForSlot("white3").every((o) => o.colour === "white"));
   saveRepertoire({ e4: { opening: "Black Lion (Philidor, Hanham)", since: "2026-10" } });
   setGamePlan("g1", "Pirc");

@@ -53,6 +53,7 @@ function syncOne({ select, button }: Dropdown) {
   button.innerHTML = `<span class="dd-label"></span>${ARROW}`;
   button.querySelector(".dd-label")!.textContent = chosen ? chosen.text : "";
   button.disabled = select.disabled;
+  button.hidden = select.hidden; // a hidden select hides its button too
 }
 
 /** Show each dropdown's current choice (after code changed a select). */

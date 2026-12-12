@@ -6,11 +6,12 @@
 import type { Color } from "chessops/types";
 
 import { avatarSvg } from "../avatar";
+import { syncDropdowns } from "../dropdown";
 import { currentName, firstMoveOf, isStartPosition, openingNamed } from "../openings";
 import { readPgn } from "../pgn";
 import {
-  type GroupKind, type Slot, SLOTS, checkOpening, groupOf, intendedOpening, loadGamePlans, loadRepertoire,
-  openingsForSlot, saveRepertoire, setGamePlan, slotOf,
+  type GroupKind, type Slot, SLOTS, WHITE_SLOTS, checkOpening, groupOf, intendedOpening, loadGamePlans, loadRepertoire,
+  openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
 } from "../repertoire";
 
 import { loadHistory } from "./coach";
@@ -48,6 +49,53 @@ export function setupRepertoireSettings() {
   showPastButton();
   showWhiteRows();
   $("rep-past-go").addEventListener("click", openPastGames);
+  $("rep-detected-use").addEventListener("click", useDetected);
+  // What you play as White, worked out when the browser has a moment
+  const later = (window as { requestIdleCallback?: (run: () => void) => void }).requestIdleCallback ?? ((run) => setTimeout(run, 1500));
+  later(showDetected);
+  document.querySelector('[data-settings-tab="repertoire"]')?.addEventListener("click", showDetected);
+}
+
+// -- What you play as White: suggested, never chosen for you ------------------------
+
+const RECENT_WHITE = 100; // your latest games as White
+let detected: { name: string; games: number }[] = [];
+
+function showDetected() {
+  const counts = new Map<string, number>();
+  let seen = 0;
+  const newestFirst = loadHistory().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  for (const saved of newestFirst) {
+    if (saved.user !== "white" || seen >= RECENT_WHITE) continue;
+    const parsed = readPgn(saved.pgn)[0];
+    if (!parsed) continue;
+    const { game } = parsed.load();
+    if (game.length < 6 || !isStartPosition(game.positionAt(0))) continue;
+    seen++;
+    const positions = Array.from({ length: Math.min(game.length, 24) + 1 }, (_, ply) => game.positionAt(ply));
+    const opening = whiteOpeningOf(positions, firstMoveOf(game.positionAt(0), game.moves.map((m) => m.move)));
+    if (opening) counts.set(opening.name, (counts.get(opening.name) ?? 0) + 1);
+  }
+  detected = [...counts].map(([name, games]) => ({ name, games })).sort((a, b) => b.games - a.games).slice(0, 3);
+  const box = $("rep-detected");
+  box.hidden = !detected.length;
+  if (!detected.length) return;
+  $("rep-detected-text").textContent =
+    `From your games: ${detected.map((d, i) => `${d.name} (${d.games}${i ? "" : d.games === 1 ? " game" : " games"})`).join(", ")}.`;
+  // Already your choices? Then nothing to offer
+  const chosen = WHITE_SLOTS.map((slot) => loadRepertoire()[slot]?.opening).filter(Boolean);
+  $<HTMLButtonElement>("rep-detected-use").hidden = detected.every((d) => chosen.includes(d.name)) && chosen.length === detected.length;
+}
+
+/** Fill the White choices with what you play (you can still change them). */
+function useDetected() {
+  WHITE_SLOTS.forEach((slot, i) => {
+    const box = document.querySelector<HTMLSelectElement>(`[data-rep-slot="${slot}"]`);
+    if (!box) return;
+    box.value = detected[i]?.name ?? NOT_SET;
+    box.dispatchEvent(new Event("change"));
+  });
+  showDetected();
 }
 
 /** A second White opening once the first is set, a third once the second is. */
@@ -63,6 +111,7 @@ function showWhiteRows() {
       if (label) label.hidden = true;
     }
   }
+  syncDropdowns(); // their themed buttons too
 }
 
 function save(slot: Slot, box: HTMLSelectElement, since: HTMLInputElement) {
