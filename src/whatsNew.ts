@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.40",
+    items: [
+      { icon: "undo", title: "Back to where you started", text: "Finishing something takes you back to where you began it. Practise a position from My openings and Done returns you to that opening; practise from a game review, or try your slips, and you're taken back to your review. While sparring, the top button says Spar again, and Back returns you to the opening." },
+      { icon: "target", title: "Your repertoire, in My openings", text: "Your repertoire now lives in My openings: the Your repertoire box shows what you play, and Edit opens it on its own page. Settings keeps Appearance and Gameplay." },
+      { icon: "chart", title: "Training, grouped", text: "Today's lesson plan and the mistakes due sit together at the top of Training. The Openings tab starts with Your openings (each opening in your repertoire and how it's scoring), then Learn an opening, Opening traps and Principles." },
+      { icon: "eye", title: "A streamlined look", text: "Settings is only as tall as each tab needs, and the lesson plan's wording is clearer (\"Win the games you're winning\"), for a better experience." },
+    ],
+  },
+  {
     version: "3.39",
     items: [
       { icon: "play", title: "Spar against your problem lines", text: "In My openings, an opening's page has a Spar button for the reply you do worst against (say, knight to f3 against your Black Lion). The coach plays that line and your opponents' usual replies from your games, then carries on at your level. Play again replays the same line." },
