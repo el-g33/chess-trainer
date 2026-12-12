@@ -94,6 +94,19 @@ export interface Match {
   sfMisses: number; // times in a row it had to leave its plan
   myOpening: Opening | null; // the opening you practise
   myActive: boolean;
+  spar?: Spar; // sparring: the coach plays a line your opponents played against you
+}
+
+/** Sparring against one of your problem lines: your opponents' moves from your
+ *  games, by position (then the coach plays on at your level). */
+export interface Spar {
+  title: string; // "Black Lion against knight to f3"
+  about: string; // what the coach says before you start
+  opening: Opening | null;
+  user: Color;
+  line: string[]; // the moves down to the problem move ("e4 d6 Nf3")
+  cue: string; // what the coach says when it plays the problem move
+  replies: Record<string, Record<string, number>>; // position (FEN, no clocks) -> their move (SAN) -> games
 }
 
 /** "What if" moves from a position of the game: the game itself never changes. */

@@ -1,5 +1,8 @@
 // Matches against Stockfish
 
+import type { Chess } from "chessops/chess";
+import { makeFen } from "chessops/fen";
+import { makeSan, parseSan } from "chessops/san";
 import type { Color, NormalMove } from "chessops/types";
 import { opposite, parseUci } from "chessops/util";
 
@@ -10,7 +13,7 @@ import { Game, type Outcome } from "../game";
 import { LEVELS, OPPONENT_MIN_DELAY, shortName } from "../levels";
 import { startLoadAnimation } from "../loading";
 import {
-  NO_OPENING, STOCKFISH_DECIDES, analyser, bookReady, currentPly, engine, gameMoves, ground, openingEngine, reviewCache,
+  NO_OPENING, STOCKFISH_DECIDES, type Spar, analyser, bookReady, currentPly, engine, gameMoves, ground, openingEngine, reviewCache,
 } from "../main";
 import {
   type Opening, REPERTOIRE, chooseOpeningMove, coachOpeningMove, firstMoveOf, menuName, suggestedFor,
@@ -31,7 +34,7 @@ import { legalMoveCount, playerName } from "./playerBars";
 import { message } from "./popups";
 import { openingInfo } from "./ratings";
 import { moveSound } from "./startMenu";
-import { resetBoard } from "./startScreens";
+import { hideMenu, resetBoard } from "./startScreens";
 import { planReturn } from "./planHooks";
 import {
   book, canReview, clock, clockHistory, clockTimes, deepMoves, deepNeeded,
@@ -39,7 +42,11 @@ import {
   preparingSince, reviewSide, reviewTitle, reviewing, set, silentJump, stepper, stopLoading, thinking,
 } from "./state";
 
+// The sparring line of the latest game against the coach (none: an ordinary game), for Play again
+let lastSpar: Spar | undefined;
+
 export function startMatch() {
+  lastSpar = undefined;
   let colour = colourBox.value;
   if (colour === "Random") colour = Math.random() < 0.5 ? "White" : "Black";
   const user: Color = colour === "White" ? "white" : "black";
@@ -89,6 +96,46 @@ export function pickOpening(choice: string, colour: Color, level: number): Openi
     chosen = suited[Math.floor(Math.random() * suited.length)];
   }
   return chosen;
+}
+
+/** Spar against one of your problem lines: a practice game against the coach,
+ *  who plays your opponents' moves from your games down that line, then plays
+ *  on at your level. */
+export function startSpar(spar: Spar, fromMenu = true) {
+  lastSpar = spar;
+  set.mode("practice");
+  set.canReview(false);
+  set.reviewing(false);
+  resetBoard(new Game());
+  void play("start");
+  const level = levelBox.selectedIndex;
+  set.match({
+    id: set.matchCounter(matchCounter + 1), user: spar.user, level,
+    sfOpening: null, sfActive: false, sfMisses: 0,
+    myOpening: spar.opening, myActive: spar.opening !== null, spar,
+  });
+  const coach = `Coach (${shortName(LEVELS[level])})`;
+  const you = playerName();
+  set.gameHeaders({ White: spar.user === "white" ? you : coach, Black: spar.user === "white" ? coach : you, Date: today(),
+    Event: `Sparring: ${spar.title}` });
+  set.orientation(spar.user);
+  void engine.newGame();
+  if (fromMenu) hideMenu();
+  refresh();
+  void maybeOpponentMove(); // as Black, the coach moves first
+}
+
+/** Their move while sparring: one your opponents played here, as often as they did. */
+function sparMove(spar: Spar, position: Chess): NormalMove | undefined {
+  const options = spar.replies[makeFen(position.toSetup()).split(" ").slice(0, 4).join(" ")];
+  if (!options) return undefined;
+  const total = Object.values(options).reduce((a, b) => a + b, 0);
+  let pick = Math.random() * total;
+  for (const [san, games] of Object.entries(options)) {
+    pick -= games;
+    if (pick < 0) return parseSan(position, san) as NormalMove | undefined;
+  }
+  return undefined;
 }
 
 /** Before your move is played: note how it fits the opening you're practising. */
@@ -144,7 +191,16 @@ export async function maybeOpponentMove() {
     let openingOver = false;
     let misses = match.sfMisses;
     const position = game.position;
-    if (match.sfActive && match.sfOpening) {
+    let cue: string | undefined;
+    if (match.spar) {
+      // your opponents' moves from your games, while there are any; the
+      // problem move itself with a word from the coach
+      move = sparMove(match.spar, position);
+      const { line } = match.spar;
+      const onLine = game.length + 1 === line.length && game.moves.every((m, i) => m.san === line[i]);
+      if (move && onLine && makeSan(position, move) === line[line.length - 1]) cue = match.spar.cue;
+    }
+    if (move === undefined && match.sfActive && match.sfOpening) {
       await bookReady;
       if (book) {
         const first = firstMoveOf(game.positionAt(0), gameMoves());
@@ -201,6 +257,7 @@ export async function maybeOpponentMove() {
     match.sfMisses = misses;
     if (openingOver) match.sfActive = false;
     if (note) plyNotes.set(game.length + 1, [`The coach's opening: ${note}`]);
+    if (cue) plyNotes.set(game.length + 1, [cue]);
     game.play(move);
     afterMove();
     // A move you set up while it was thinking: played at once (if still legal)
@@ -275,7 +332,8 @@ function showResult(text: string, user: Color | undefined) {
   };
   $("result-again").onclick = () => {
     dialog.close();
-    startMatch();
+    if (lastSpar) startSpar(lastSpar, false);
+    else startMatch();
     refresh();
     void maybeOpponentMove(); // if you're Black, the coach moves first
   };

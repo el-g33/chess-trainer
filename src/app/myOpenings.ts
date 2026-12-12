@@ -11,11 +11,11 @@ import { makeUci, parseUci } from "chessops/util";
 import { parseSan } from "chessops/san";
 
 import { avatarSvg } from "../avatar";
-import { coachAnalysis } from "../main";
+import { type Spar, coachAnalysis } from "../main";
 import { addMistakes, loadMistakes } from "../mistakes";
 import {
   type OpeningCard, type OftenPosition, type Section, type Summary, type SummaryGame, SECTION_TITLES,
-  moveWords, openingDetail, summarise, summaryWords,
+  moveWords, openingDetail, sparReplies, sparTarget, summarise, summaryWords,
 } from "../openingSummary";
 import { isStartPosition } from "../openings";
 import { readPgn } from "../pgn";
@@ -24,7 +24,7 @@ import { winningChance } from "../review";
 
 import { element, loadHistory } from "./coach";
 import { $, menu, themeBox } from "./dom";
-import { keyOfGame } from "./matches";
+import { keyOfGame, startSpar } from "./matches";
 import { startPractice } from "./openingDemos";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
@@ -71,7 +71,8 @@ export function setupMyOpenings() {
 /** Your games, as the summary needs them (read a few at a time, so the screen stays responsive). */
 async function yourGames(): Promise<SummaryGame[]> {
   const plans = loadGamePlans();
-  const history = loadHistory().filter((g) => g.result);
+  // (not sparring games: their lines were chosen for you)
+  const history = loadHistory().filter((g) => g.result && !g.pgn.includes('[Event "Sparring:'));
   const games: SummaryGame[] = [];
   let since = performance.now();
   for (const saved of history) {
@@ -234,6 +235,14 @@ function detailView(card: OpeningCard): HTMLElement[] {
       line.append(head, bar);
       box.append(line);
     }
+    // The reply you do worst against: spar against it
+    const target = sparTarget(table);
+    if (target) {
+      const spar = element("button", "mo-spar accent", `Spar against ${target.name.toLowerCase()}`);
+      spar.type = "button";
+      spar.addEventListener("click", () => startSpar(sparOf(card, [...table.line, target.san], target.name.toLowerCase(), target.score)));
+      box.append(spar);
+    }
     parts.push(box);
   }
   if (detail.often) parts.push(oftenBox(card, detail.often));
@@ -249,6 +258,19 @@ function detailView(card: OpeningCard): HTMLElement[] {
     parts.push(box);
   }
   return parts;
+}
+
+/** Sparring against a line: the coach plays your opponents' moves from your games. */
+function sparOf(card: OpeningCard, line: string[], move: string, score: number): Spar {
+  const colour = card.list[0].colour;
+  const opening = card.opening ?? null;
+  const against = opening ? `against your ${opening.name}` : `when you answer with ${card.name.toLowerCase()}`;
+  return {
+    title: `${card.name} against ${move}`,
+    about: `I'll play the ${move} line the way your opponents have ${against}, then carry on at your level. You've scored ${score}% against it so far. Let's change that.`,
+    cue: opening ? `Here's the ${move}. Keep to your ${opening.name} setup.` : `Here's the ${move} that's cost you points.`,
+    opening, user: colour, line, replies: sparReplies(card, line),
+  };
 }
 
 function oftenBox(card: OpeningCard, often: OftenPosition): HTMLElement {

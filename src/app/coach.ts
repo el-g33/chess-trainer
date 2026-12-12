@@ -67,7 +67,7 @@ import { moveSound, showMenu } from "./startMenu";
 import { type HomeChoice, resetBoard, showScreen } from "./startScreens";
 import {
   orientation, analysis, book, busy, canReview, clock, clockTimes, currentGameId, currentView, deepening, demo, drill, editor,
-  errorText, explore, game, gameHeaders, gameOrigin, historyColour, lesson, match, mode, practice, preparing,
+  errorText, explore, game, gameHeaders, gameOrigin, historyColour, lesson, match, mode, plyNotes, practice, preparing,
   preview, puzzle, quiz, result, reviewSide, reviewTitle, reviewing, savedFromReview, set, silentJump, speech,
   menuOpen, statsMore, statusMessage, stepper, stripButtons, thinking, viewPly, viewTrail,
 } from "./state";
@@ -250,6 +250,13 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   findingAt = null;
   const ply = reviewPly();
   if (!ratingsOn()) return { mood: "talk", text: "Move ratings are off.", buttons: [STRATEGY] };
+  // Sparring: what it's about at the start, and a word when the line to beat comes
+  // (at the end of the game so far, before your first move and right after the line's move)
+  const spar = match?.spar && !reviewing && viewPly === null ? match.spar : undefined;
+  if (spar && game.length <= (spar.user === "black" ? 1 : 0)) return { mood: "talk", text: spar.about, buttons: [STRATEGY] };
+  if (spar && game.length === spar.line.length && plyNotes.get(game.length)?.includes(spar.cue)) {
+    return { mood: "talk", text: spar.cue, buttons: [STRATEGY] };
+  }
   if (ply === 0) return { mood: "talk", text: game.length ? "The starting position." : "Make a move and I'll tell you what I think.", buttons: [STRATEGY] };
   const review = reviews[ply - 1];
   if (!review) return { mood: "think", text: "Let me check that move…", buttons: [STRATEGY] };
@@ -2663,8 +2670,9 @@ export function drawCoach() {
     }
   }
 
-  if (!coachText.childElementCount && match && (match.sfOpening || match.myOpening)) {
+  if (!coachText.childElementCount && match && (match.sfOpening || match.myOpening || match.spar)) {
     // Start of a match: the plans of the openings being played
+    if (match.spar) section(`Sparring: ${match.spar.title}`, match.spar.about);
     const first = firstMoveOf(game.positionAt(0), gameMoves());
     for (const [who, opening] of [["Your opening", match.myOpening], ["The coach's opening", match.sfOpening]] as const) {
       if (!opening) continue;

@@ -9,7 +9,7 @@ import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
 import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf } from "../../src/repertoire";
 import { firstMoveOf, openingNamed } from "../../src/openings";
-import { openingDetail, summarise, summaryWords } from "../../src/openingSummary";
+import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 
 export default async function run() {
   const failures: string[] = [];
@@ -178,6 +178,14 @@ export default async function run() {
   expect("my openings: the position you answer in different ways", lionDetail.often?.games === 8 &&
     lionDetail.often.played.map((p) => `${p.name} ${p.games}`).join(", ") === "Knight to d7 5, Pawn to g6 3" &&
     !!lionDetail.often.setupMove, JSON.stringify(lionDetail.often && { ...lionDetail.often, position: undefined }));
+  const target = sparTarget(theirs!);
+  expect("sparring: against the reply you do worst against", target?.name === "Knight to f3", JSON.stringify(target));
+  const replies = sparReplies(lionCard!, [...theirs!.line, target!.san]);
+  const startKey = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+  const afterD6 = Object.entries(replies).find(([, moves]) => "Nf3" in moves || "d4" in moves)?.[1];
+  expect("sparring: their moves come from your games down that line", replies[startKey]?.e4 === 8 && afterD6?.Nf3 === 8 && !("d4" in afterD6),
+    JSON.stringify(replies).slice(0, 300));
+  expect("sparring: no target when you do well", sparTarget({ ...theirs!, rows: theirs!.rows.filter((r) => r.score >= 50) }) === undefined);
   const said = summarise(Array.from({ length: 3 }, () => played("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6", "black", "win", "Pirc")), { e4: { opening: "Black Lion" } });
   expect("my openings: a game you marked goes under that opening", said.cards[0]?.name === "Pirc");
   localStorage.clear();

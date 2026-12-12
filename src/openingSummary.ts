@@ -430,3 +430,35 @@ export function openingDetail(card: OpeningCard): OpeningDetail {
   return { tables, kept: kept?.rows, keptNote: kept?.note, often: oftenPosition(card), words: detailWords(card, tables) };
 }
 
+
+// -- Sparring against a problem line -------------------------------------------------------
+
+const SPAR_PLIES = 16; // your opponents' moves are followed for the first 8 moves
+
+/** The reply in a table of your opponents' moves that you do worst against
+ *  (enough games, under half the points): the one to spar against. */
+export function sparTarget(table: MoveTable): MoveRow | undefined {
+  if (table.whose !== "theirs") return undefined;
+  return [...table.rows]
+    .filter((r) => r.games >= MIN_NOTE && r.score < 50)
+    .sort((a, b) => a.score - b.score || b.games - a.games)[0];
+}
+
+/** What your opponents played, by position, in your games of this opening
+ *  that went down the line: the moves the coach plays while sparring. */
+export function sparReplies(card: OpeningCard, line: string[]): Record<string, Record<string, number>> {
+  const replies: Record<string, Record<string, number>> = {};
+  for (const game of card.list) {
+    if (line.some((san, i) => game.sans[i] !== san)) continue;
+    for (let ply = 0; ply < Math.min(game.sans.length, SPAR_PLIES); ply++) {
+      const toMove: Color = ply % 2 === 0 ? "white" : "black";
+      if (toMove === game.colour) continue;
+      const key = positionKey(game.positions[ply]);
+      const moves = (replies[key] ??= {});
+      moves[game.sans[ply]] = (moves[game.sans[ply]] ?? 0) + 1;
+    }
+  }
+  return replies;
+}
+
+export { positionKey };

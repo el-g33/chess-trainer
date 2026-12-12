@@ -3923,3 +3923,7 @@ dialog[open]::backdrop {
 #train-my-openings {
   margin-bottom: 10px;
 }
+.mo-spar {
+  min-height: 44px;
+  margin-top: 4px;
+}
