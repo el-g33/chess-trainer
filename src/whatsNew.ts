@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.38",
+    items: [
+      { icon: "chart", title: "My openings", text: "Training > Openings (or Settings > Repertoire): your score in every opening across all your games, your repertoire's openings first. Tap one to see which of your own moves and which of your opponents' replies cost you points, and whether you kept to its setup." },
+      { icon: "target", title: "A position you meet often", text: "Each opening shows a position you keep reaching and answering in different ways. Stockfish checks which of your moves holds up, and Practise this position drills it." },
+    ],
+  },
+  {
     version: "3.37",
     items: [
       { icon: "target", title: "Up to three White openings", text: "In Settings, Repertoire: add a second and a third opening as White. Each game is checked against the one it fits best." },
