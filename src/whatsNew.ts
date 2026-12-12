@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.39",
+    items: [
+      { icon: "play", title: "Spar against your problem lines", text: "In My openings, an opening's page has a Spar button for the reply you do worst against (say, knight to f3 against your Black Lion). The coach plays that line and your opponents' usual replies from your games, then carries on at your level. Play again replays the same line." },
+    ],
+  },
+  {
     version: "3.38",
     items: [
       { icon: "chart", title: "My openings", text: "Training > Openings (or Settings > Repertoire): your score in every opening across all your games, your repertoire's openings first. Tap one to see which of your own moves and which of your opponents' replies cost you points, and whether you kept to its setup." },
