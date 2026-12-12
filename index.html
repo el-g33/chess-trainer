@@ -471,6 +471,7 @@
         <div class="tabs settings-tabs" role="tablist">
           <button type="button" role="tab" data-settings-tab="appearance">Appearance</button>
           <button type="button" role="tab" data-settings-tab="gameplay">Gameplay</button>
+          <button type="button" role="tab" data-settings-tab="repertoire">Repertoire</button>
         </div>
         <div class="settings-panels">
         <div class="settings-grid" data-settings-panel="appearance">
@@ -536,6 +537,31 @@
             <option value="quick">Quick</option>
             <option value="deep">Deep (slower)</option>
           </select>
+        </div>
+        <div class="settings-grid inactive" data-settings-panel="repertoire" aria-hidden="true">
+          <div class="rep-coach wide">
+            <div id="rep-face" class="coach-face" aria-hidden="true"></div>
+            <p class="rep-bubble">What's your opening repertoire? Let's make it solid.</p>
+          </div>
+          <h4 class="settings-group wide">As White</h4>
+          <label for="rep-white">Your opening</label>
+          <select id="rep-white" data-rep-slot="white"></select>
+          <label for="rep-white-since" class="rep-since-label">Playing it since</label>
+          <input type="month" id="rep-white-since" data-rep-since="white" class="rep-since" />
+          <h4 class="settings-group wide">As Black</h4>
+          <label for="rep-e4">Against 1.e4</label>
+          <select id="rep-e4" data-rep-slot="e4"></select>
+          <label for="rep-e4-since" class="rep-since-label">Playing it since</label>
+          <input type="month" id="rep-e4-since" data-rep-since="e4" class="rep-since" />
+          <label for="rep-d4">Against 1.d4</label>
+          <select id="rep-d4" data-rep-slot="d4"></select>
+          <label for="rep-d4-since" class="rep-since-label">Playing it since</label>
+          <input type="month" id="rep-d4-since" data-rep-since="d4" class="rep-since" />
+          <label for="rep-other">Against other first moves</label>
+          <select id="rep-other" data-rep-slot="other"></select>
+          <label for="rep-other-since" class="rep-since-label">Playing it since</label>
+          <input type="month" id="rep-other-since" data-rep-since="other" class="rep-since" />
+          <p class="rep-note wide">Your game reviews check each game against the opening you chose here.</p>
         </div>
         </div>
         <div class="settings-foot">

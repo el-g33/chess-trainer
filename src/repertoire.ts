@@ -1,0 +1,209 @@
+// My repertoire: the openings you're playing (or trying out), and how a game
+// measured up to the one you meant to play.
+//
+// You choose one opening as White and, as Black, one against 1.e4, one
+// against 1.d4 and one against anything else, each optionally "since" a
+// month (older games aren't judged against it). A single game can be
+// marked as something else. A game's check: the setup goals you reached in
+// the first 12 moves, and whether you drifted into another opening (the
+// Black Lion's ...g6 is a Pirc move). Stockfish then says whether your own
+// setup was still playable there (a drift to practise) or not (they forced
+// it, and the coach suggests a new plan).
+
+import type { Chess } from "chessops/chess";
+import type { Color, NormalMove } from "chessops/types";
+import { makeUci } from "chessops/util";
+
+import {
+  type Goal, type Opening, type OpeningSystem, REPERTOIRE, adaptationMoves, goalMet, openingNamed, setupMoves,
+  systemFor,
+} from "./openings";
+import { winningChance } from "./review";
+import type { CoachEngine } from "./strategy";
+
+export const REPERTOIRE_KEY = "chess-trainer-repertoire";
+export const GAME_PLANS_KEY = "chess-trainer-repertoire-games";
+
+/** Where a choice applies: as White, or as Black against a first move. */
+export type Slot = "white" | "e4" | "d4" | "other";
+export const SLOTS: Slot[] = ["white", "e4", "d4", "other"];
+
+export interface Choice {
+  opening: string;
+  since?: string; // "2026-10": games before this month aren't judged against it
+}
+
+export type MyRepertoire = Partial<Record<Slot, Choice>>;
+
+/** How far into a game the opening is judged: 12 moves each. */
+export const OPENING_PLIES = 24;
+/** A setup move costing at most this much winning chance (in %) was still
+ *  fine, so leaving the setup was a drift rather than forced. */
+export const STILL_FINE = 8;
+const CHECK_SECONDS = 2;
+
+function read<T>(key: string, empty: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? empty;
+  } catch {
+    return empty;
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage blocked: kept until the page closes
+  }
+}
+
+export function loadRepertoire(): MyRepertoire {
+  return read<MyRepertoire>(REPERTOIRE_KEY, {});
+}
+
+export function saveRepertoire(repertoire: MyRepertoire) {
+  write(REPERTOIRE_KEY, repertoire);
+}
+
+/** The openings that fit a slot: White's openings, or Black's for that first move. */
+export function openingsForSlot(slot: Slot): Opening[] {
+  if (slot === "white") return REPERTOIRE.filter((o) => o.colour === "white");
+  const black = REPERTOIRE.filter((o) => o.colour === "black");
+  if (slot === "other") return black;
+  return black.filter((o) => (o.against ?? "").split(" ").includes(slot));
+}
+
+/** The slot a game falls in, from your colour and White's first move. */
+export function slotOf(colour: Color, firstMove: string | null): Slot {
+  if (colour === "white") return "white";
+  const first = firstMove?.split(" ")[0];
+  return first === "e4" || first === "d4" ? first : "other";
+}
+
+// Per-game choices ("in this game I was trying..."), by the game's key:
+// an opening's name, or "" for "not one of mine".
+export function loadGamePlans(): Record<string, string> {
+  return read<Record<string, string>>(GAME_PLANS_KEY, {});
+}
+
+export function setGamePlan(key: string, opening: string | null) {
+  const plans = loadGamePlans();
+  if (opening === null) delete plans[key];
+  else plans[key] = opening;
+  write(GAME_PLANS_KEY, plans);
+}
+
+/** "2026.11.05" or "2026-11-05" -> "2026-11" (undefined if not a date). */
+export function monthOf(date: string | undefined): string | undefined {
+  const match = date?.match(/^(\d{4})[.-](\d{2})/);
+  return match ? `${match[1]}-${match[2]}` : undefined;
+}
+
+/** The opening you meant to play in a game: the game's own choice, else your
+ *  repertoire's for its slot (if the game isn't from before you took it up). */
+export function intendedOpening(
+  colour: Color, firstMove: string | null, date?: string, gameKey?: string,
+  repertoire = loadRepertoire(), plans = loadGamePlans(),
+): Opening | undefined {
+  if (gameKey && gameKey in plans) return plans[gameKey] ? openingNamed(plans[gameKey]) : undefined;
+  const choice = repertoire[slotOf(colour, firstMove)];
+  if (!choice) return undefined;
+  const month = monthOf(date);
+  if (choice.since && month && month < choice.since) return undefined;
+  const opening = openingNamed(choice.opening);
+  return opening?.colour === colour ? opening : undefined;
+}
+
+// -- What doesn't belong: moves of a neighbouring opening -------------------
+
+interface Foreign {
+  goal: Goal;
+  into: string; // the opening that move belongs to
+}
+
+/** By system label and White's first move ("*": any other). */
+const FOREIGN: Record<string, Record<string, Foreign[]>> = {
+  "Black Lion": {
+    e4: [{ goal: ["P", ["g6"]], into: "Pirc" }, { goal: ["B", ["g7"]], into: "Pirc" }],
+    "*": [{ goal: ["P", ["g6"]], into: "King's Indian" }, { goal: ["B", ["g7"]], into: "King's Indian" }],
+  },
+  London: { "*": [{ goal: ["N", ["c3"]], into: "Jobava" }] },
+  Jobava: { "*": [{ goal: ["P", ["c3"]], into: "London" }] },
+};
+
+function foreignFor(system: OpeningSystem, firstMove: string | null): Foreign[] {
+  const table = FOREIGN[system.label];
+  if (!table) return [];
+  const first = firstMove?.split(" ")[0] ?? "";
+  return table[first] ?? table["*"] ?? [];
+}
+
+// -- A game's check ----------------------------------------------------------
+
+export interface Drift {
+  ply: number; // the move that left the setup (1 = White's first move)
+  goal: Goal;
+  into: string;
+}
+
+export interface OpeningCheck {
+  opening: Opening;
+  system: OpeningSystem;
+  colour: Color;
+  reached: Goal[]; // setup goals reached in the first 12 moves
+  missing: Goal[];
+  drift?: Drift;
+  plies: number; // how many plies were judged
+}
+
+/** Your setup in the first 12 moves, and the first move that belongs to
+ *  another opening. `positions[i]` is the position after i plies. */
+export function checkOpening(
+  positions: Chess[], colour: Color, opening: Opening, firstMove: string | null,
+): OpeningCheck {
+  const system = systemFor(opening, firstMove);
+  const plies = Math.min(OPENING_PLIES, positions.length - 1);
+  const reached = system.setup.filter((goal) => positions.slice(0, plies + 1).some((p) => goalMet(p, colour, goal)));
+  const missing = system.setup.filter((goal) => !reached.includes(goal));
+  let drift: Drift | undefined;
+  const foreign = foreignFor(system, firstMove);
+  for (let ply = 1; ply <= plies && !drift && foreign.length; ply++) {
+    if (positions[ply - 1].turn !== colour) continue; // only your own moves
+    for (const f of foreign) {
+      if (!goalMet(positions[ply - 1], colour, f.goal) && goalMet(positions[ply], colour, f.goal)) {
+        drift = { ply, goal: f.goal, into: f.into };
+        break;
+      }
+    }
+  }
+  return { opening, system, colour, reached, missing, drift, plies };
+}
+
+// -- Stockfish's word on a drift ----------------------------------------------
+
+export interface DriftJudgement {
+  /** "drift": your setup was still fine there; "forced": it wasn't, or couldn't be played */
+  kind: "drift" | "forced";
+  setupMove?: NormalMove; // your setup's best move there
+  loss?: number; // what it would have cost, in winning chance (%)
+}
+
+/** Was your own setup still playable where you left it? */
+export async function judgeDrift(engine: CoachEngine, before: Chess, system: OpeningSystem): Promise<DriftJudgement> {
+  const colour = before.turn;
+  const candidates = [...setupMoves(before, system.setup), ...adaptationMoves(before, system).map((a) => a.move)];
+  const unique = candidates.filter((m, i) => candidates.findIndex((c) => makeUci(c) === makeUci(m)) === i).slice(0, 3);
+  if (!unique.length || !engine.moveScore) return { kind: "forced" };
+  const [best] = await engine.analyse(before, CHECK_SECONDS);
+  if (!best) return { kind: "forced" };
+  const bestChance = winningChance(best.score, colour);
+  let pick: { move: NormalMove; loss: number } | undefined;
+  for (const move of unique) {
+    const score = await engine.moveScore(before, move, CHECK_SECONDS);
+    const loss = Math.max(0, bestChance - winningChance(score, colour));
+    if (!pick || loss < pick.loss) pick = { move, loss };
+  }
+  if (!pick) return { kind: "forced" };
+  return { kind: pick.loss <= STILL_FINE ? "drift" : "forced", setupMove: pick.move, loss: pick.loss };
+}

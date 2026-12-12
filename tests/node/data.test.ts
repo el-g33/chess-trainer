@@ -5,6 +5,10 @@ import { picture, saveSummary } from "../../src/progress";
 import { makeBackup, readBackup, restoreBackup } from "../../src/backup";
 import { RELEASES, newSinceLastVisit } from "../../src/whatsNew";
 import pkg from "../../package.json";
+import { Chess } from "chessops/chess";
+import { parseSan } from "chessops/san";
+import { checkOpening, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf } from "../../src/repertoire";
+import { firstMoveOf, openingNamed } from "../../src/openings";
 
 export default async function run() {
   const failures: string[] = [];
@@ -84,6 +88,44 @@ export default async function run() {
   const version = pkg.version.split(".").slice(0, 2).join(".");
   expect("what's new: the version being published has its notes", RELEASES[0].version === version,
     `package.json is ${version}; add a "${version}" entry at the top of RELEASES in src/whatsNew.ts`);
+  // -- My repertoire: which opening a game is judged against, and drifts out of it
+  localStorage.clear();
+  const positionsOf = (sans: string) => {
+    const list = [Chess.default()];
+    const moves = [];
+    for (const san of sans.split(" ")) {
+      const next = list[list.length - 1].clone();
+      const move = parseSan(next, san)!;
+      moves.push(move);
+      next.play(move);
+      list.push(next);
+    }
+    return { list, first: firstMoveOf(Chess.default(), moves as never) };
+  };
+  const lion = openingNamed("Black Lion")!;
+  const pirc = positionsOf("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7");
+  const pircCheck = checkOpening(pirc.list, "black", lion, pirc.first);
+  expect("repertoire: ...g6 in a Black Lion is a drift into the Pirc", pircCheck.drift?.ply === 6 && pircCheck.drift.into === "Pirc",
+    JSON.stringify(pircCheck.drift));
+  expect("repertoire: the Lion goals reached are counted", pircCheck.reached.length === 2, String(pircCheck.reached.length));
+  const real = positionsOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Bc4 Be7 O-O O-O a4 c6");
+  const realCheck = checkOpening(real.list, "black", lion, real.first);
+  expect("repertoire: a real Black Lion has no drift and the whole setup", !realCheck.drift && realCheck.missing.length === 0,
+    JSON.stringify(realCheck.missing));
+  const kid = positionsOf("d4 Nf6 c4 d6 Nc3 g6");
+  expect("repertoire: ...g6 in a Lion against 1.d4 is a King's Indian", checkOpening(kid.list, "black", lion, kid.first).drift?.into === "King's Indian");
+  expect("repertoire: the slots", slotOf("black", "e4 d6") === "e4" && slotOf("black", "c4 e5") === "other" && slotOf("white", "d4 d5") === "white");
+  const forE4 = openingsForSlot("e4").map((o) => o.name);
+  expect("repertoire: Black's choices against 1.e4", forE4.includes("Black Lion") && forE4.includes("Pirc") && !forE4.includes("King's Indian"),
+    forE4.join(", "));
+  saveRepertoire({ e4: { opening: "Black Lion (Philidor, Hanham)", since: "2026-10" } });
+  expect("repertoire: a game in your opening's time is judged against it", intendedOpening("black", "e4 d6", "2026.11.05")?.name === "Black Lion");
+  expect("repertoire: an older game isn't", intendedOpening("black", "e4 d6", "2026.09.30") === undefined);
+  expect("repertoire: not against another first move", intendedOpening("black", "d4 d5", "2026.11.05") === undefined);
+  setGamePlan("g1", "Pirc");
+  setGamePlan("g2", "");
+  expect("repertoire: a game marked as something else", intendedOpening("black", "e4 d6", "2026.11.05", "g1")?.name === "Pirc");
+  expect("repertoire: a game marked as none of yours", intendedOpening("black", "e4 d6", "2026.11.05", "g2") === undefined);
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };
 }

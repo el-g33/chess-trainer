@@ -88,11 +88,11 @@ export function saveSettings() {
   }
 }
 
-// -- The Settings tabs: Appearance and Gameplay (it opens on the last one used).
+// -- The Settings tabs: Appearance, Gameplay and Repertoire (it opens on the last one used).
 // Both panels share one space (the other is only made invisible), so Settings
 // keeps one size whichever tab is showing.
 
-export type SettingsTab = "appearance" | "gameplay";
+export type SettingsTab = "appearance" | "gameplay" | "repertoire";
 const TAB_KEY = "chess-trainer-settings-tab";
 
 export function showSettingsTab(tab: SettingsTab) {
@@ -124,5 +124,5 @@ export function setupSettingsTabs() {
   } catch {
     // storage blocked
   }
-  showSettingsTab(last === "gameplay" ? last : "appearance");
+  showSettingsTab(last === "gameplay" || last === "repertoire" ? last : "appearance");
 }

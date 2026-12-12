@@ -13,7 +13,7 @@ const LISTS: Record<string, string> = {
   "chess-trainer-mistakes": "id", // your mistakes, as puzzles
   "chess-trainer-progress": "key", // the summaries behind Your progress
 };
-const MAPS = new Set(["chess-trainer-analysis"]); // saved reviews, by game
+const MAPS = new Set(["chess-trainer-analysis", "chess-trainer-repertoire-games"]); // saved reviews, and what you were trying, by game
 
 interface BackupFile {
   app: "chess-trainer";

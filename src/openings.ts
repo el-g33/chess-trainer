@@ -912,7 +912,7 @@ export function menuName(opening: Opening): string {
 // Setups
 // ---------------------------------------------------------------------------
 
-function goalMet(position: Chess, colour: Color, goal: Goal): boolean {
+export function goalMet(position: Chess, colour: Color, goal: Goal): boolean {
   if (goal === "O-O" || goal === "castled") {
     const king = position.board.kingOf(colour);
     const rank = colour === "white" ? 0 : 7;

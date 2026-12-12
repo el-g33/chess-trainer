@@ -32,6 +32,7 @@ import { loadDemoLine, onDemoExit, onDemoPlay, onDemoTry, onNavPlay, onShowDemo 
 import { clearPgnText, openPgnDialog, pgnText, readPgnText, saveCopy, saveDownload } from "./pgnScreens";
 import { clockTick } from "./playerBars";
 import { closeDialog, dialog } from "./popups";
+import { setupRepertoireSettings } from "./repertoireSettings";
 import { saveSettings, setupSettingsTabs } from "./settings";
 import { THEME_BOARDS, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
 import { drawHome } from "./startScreens";
@@ -42,6 +43,7 @@ import { noteLevelCheck, startLevelCheck } from "./train";
 export function wireButtons() {
   setupOnlineGames();
   setupSettingsTabs();
+  setupRepertoireSettings();
   $("dialog-ok").addEventListener("click", (event) => {
     event.preventDefault();
     closeDialog(true);
