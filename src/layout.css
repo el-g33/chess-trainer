@@ -3739,3 +3739,187 @@ dialog[open]::backdrop {
   min-height: 36px;
   font-size: 0.85rem;
 }
+
+/* -- My openings: your score in each opening, and one opening closer ------------- */
+.mo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 24px;
+}
+.mo-coach .mo-face {
+  flex-shrink: 0;
+  display: flex;
+}
+.mo-wait,
+.mo-note {
+  margin: 4px 2px 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.mo-section {
+  margin: 8px 2px 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.mo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius, 14px);
+  cursor: pointer;
+}
+.mo-card.mine {
+  border: 2px solid var(--accent);
+}
+.mo-top,
+.mo-foot,
+.mo-row-head,
+.mo-kept {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mo-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  font-size: 1rem;
+}
+.mo-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+}
+.mo-score {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.mo-foot,
+.mo-games {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.mo-more {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mo-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+.mo-bar .mo-won { background: #3b6fa0; }
+.mo-bar .mo-drawn { background: #b9ada2; }
+.mo-bar .mo-lost { background: #e8743b; }
+.mo-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mo-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.mo-stat b {
+  font-size: 1.2rem;
+}
+.mo-stat small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.mo-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius, 14px);
+}
+.mo-box h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.mo-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.mo-row-head .mo-low {
+  color: #c2551f;
+}
+.mo-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.mo-meter span {
+  display: block;
+  height: 6px;
+  background: #3b6fa0;
+}
+.mo-meter span.low {
+  background: #e8743b;
+}
+.mo-kept {
+  font-size: 0.9rem;
+}
+.mo-often {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.mo-often p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.mo-board {
+  flex-shrink: 0;
+  width: 156px;
+  height: 156px;
+}
+.mo-say {
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.mo-practise {
+  min-height: 44px;
+}
+.rep-summary {
+  margin: 8px 0 0;
+  text-align: center;
+}
+#train-my-openings {
+  margin-bottom: 10px;
+}

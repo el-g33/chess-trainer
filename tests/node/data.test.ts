@@ -9,6 +9,7 @@ import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
 import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf } from "../../src/repertoire";
 import { firstMoveOf, openingNamed } from "../../src/openings";
+import { openingDetail, summarise, summaryWords } from "../../src/openingSummary";
 
 export default async function run() {
   const failures: string[] = [];
@@ -142,6 +143,43 @@ export default async function run() {
   setGamePlan("g2", "");
   expect("repertoire: a game marked as something else", intendedOpening("black", "e4 d6", "2026.11.05", "g1")?.name === "Pirc");
   expect("repertoire: a game marked as none of yours", intendedOpening("black", "e4 d6", "2026.11.05", "g2") === undefined);
+  // -- My openings: your games by opening, and one opening closer
+  const played = (sans: string, colour: "white" | "black", result: "win" | "draw" | "loss", plan?: string) => {
+    const { list } = positionsOf(sans);
+    return { colour, result, date: "2026-11-01", sans: sans.split(" "), positions: list, plan };
+  };
+  const lionGames = [
+    ...Array.from({ length: 7 }, () => played("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Bc4 Be7 O-O O-O", "black", "win")),
+    ...Array.from({ length: 5 }, () => played("e4 d6 Nf3 Nf6 Nc3 Nbd7 d4 e5 Bc4 Be7 O-O O-O", "black", "loss")),
+    ...Array.from({ length: 3 }, () => played("e4 d6 Nf3 Nf6 Nc3 g6 d4 Bg7 Be2 O-O O-O c6", "black", "loss")),
+  ];
+  const others = [
+    ...Array.from({ length: 4 }, () => played("e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O", "black", "draw")),
+    ...Array.from({ length: 3 }, () => played("d4 d5 Nc3 Nf6 Bf4 e6 e3 Bd6 Nf3 O-O Bd3 c5", "white", "win")),
+    played("Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7 d3 O-O Nbd2 c5", "white", "win"),
+  ];
+  const summary = summarise([...lionGames, ...others], { e4: { opening: "Black Lion" } });
+  const lionCard = summary.cards.find((c) => c.name === "Black Lion");
+  expect("my openings: your Black Lion games, as yours", lionCard?.section === "e4" && lionCard.mine && lionCard.games === 15 &&
+    lionCard.won === 7 && lionCard.score === 47, JSON.stringify(lionCard && { ...lionCard, list: undefined }));
+  expect("my openings: 1...e5 isn't the Lion", summary.cards.some((c) => c.name === "Open Game" && c.games === 4 && c.score === 50));
+  expect("my openings: White games by opening, the rest counted apart",
+    summary.cards.some((c) => c.section === "white" && c.name === "Jobava" && c.games === 3) && summary.unsettled === 1);
+  expect("my openings: the coach's line", summaryWords(summary).startsWith("As Black, the Black Lion") ||
+    summaryWords(summary).includes("Black Lion"), summaryWords(summary));
+  const lionDetail = openingDetail(lionCard!);
+  const theirs = lionDetail.tables.find((t) => t.whose === "theirs");
+  expect("my openings: White's second move, best first", theirs?.title === "White's second move, after 1.e4 d6" &&
+    theirs.rows.map((r) => `${r.name} ${r.score}`).join(", ") === "Pawn to d4 100, Knight to f3 0",
+    JSON.stringify(theirs));
+  expect("my openings: the coach names the reply to work on", lionDetail.words.includes("Knight to f3 (0%) is the one to work on"), lionDetail.words);
+  expect("my openings: keeping to the Lion", lionDetail.kept?.[0]?.name === "Kept to the Black Lion" && lionDetail.kept[0].games === 12 &&
+    lionDetail.kept.some((r) => r.name === "Mixed in Pirc moves" && r.games === 3), JSON.stringify(lionDetail.kept));
+  expect("my openings: the position you answer in different ways", lionDetail.often?.games === 8 &&
+    lionDetail.often.played.map((p) => `${p.name} ${p.games}`).join(", ") === "Knight to d7 5, Pawn to g6 3" &&
+    !!lionDetail.often.setupMove, JSON.stringify(lionDetail.often && { ...lionDetail.often, position: undefined }));
+  const said = summarise(Array.from({ length: 3 }, () => played("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6", "black", "win", "Pirc")), { e4: { opening: "Black Lion" } });
+  expect("my openings: a game you marked goes under that opening", said.cards[0]?.name === "Pirc");
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };
 }

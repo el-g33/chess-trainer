@@ -30,8 +30,9 @@ import {
 } from "./state";
 import { closeLessonList, drawTrainScreen, levelCheckDone, setupTrain } from "./train";
 import { drawPlanToday, loadPlan, setupPlan } from "./lessonPlan";
+import { setupMyOpenings } from "./myOpenings";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -215,6 +216,7 @@ export function setupHome() {
   });
   setupTrain();
   setupPlan();
+  setupMyOpenings();
   for (const button of menu.querySelectorAll<HTMLButtonElement>(".train-home")) {
     button.addEventListener("click", () => {
       closeLessonList();

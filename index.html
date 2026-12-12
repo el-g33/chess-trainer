@@ -186,6 +186,15 @@
           <div id="progress" class="progress"></div>
         </section>
 
+        <section class="screen" data-screen="my-openings" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round home-link" id="mo-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2 id="mo-title">My openings</h2>
+            <span></span>
+          </div>
+          <div id="mo-body" class="mo-body"></div>
+        </section>
+
         <section class="screen" data-screen="plan" hidden>
           <div class="setup-head">
             <button type="button" class="back-round home-link plan-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
@@ -227,6 +236,11 @@
               <span class="tr-go">Open</span>
             </button>
             <div id="train-openings" class="train-openings" hidden>
+              <button type="button" class="train-row" id="train-my-openings">
+                <span class="tc-ico" data-ico="chart" data-ico-size="20"></span>
+                <span class="tr-label"><b>My openings</b><small>Your score in each opening, and where the points slip</small></span>
+                <span class="tr-go">Open</span>
+              </button>
               <div class="seg" id="learn-colour">
                 <button type="button" data-colour="white"><span class="seg-icon">♔</span>White</button>
                 <button type="button" data-colour="black"><span class="seg-icon">♚</span>Black</button>
@@ -578,6 +592,7 @@
             <button type="button" id="rep-past-go" class="accent">Check my past games</button>
             <p class="rep-note">I'll sort your old games. You just confirm.</p>
           </div>
+          <p class="rep-summary wide"><button type="button" class="link-button" id="rep-summary-open">How are my openings going?</button></p>
         </div>
         </div>
         <div class="settings-foot">

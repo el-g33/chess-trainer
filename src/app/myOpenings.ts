@@ -1,0 +1,372 @@
+// My openings (Training > Openings, and Settings > Repertoire): your score in
+// each opening across all your games, and for each one where the points
+// slip: your own choices, your opponents' replies, keeping to the setup, and
+// a position you keep meeting (Stockfish checks the move the coach points to).
+
+import { Chessground } from "@lichess-org/chessground";
+import type { Chess } from "chessops/chess";
+import { makeFen } from "chessops/fen";
+import type { NormalMove } from "chessops/types";
+import { makeUci, parseUci } from "chessops/util";
+import { parseSan } from "chessops/san";
+
+import { avatarSvg } from "../avatar";
+import { coachAnalysis } from "../main";
+import { addMistakes, loadMistakes } from "../mistakes";
+import {
+  type OpeningCard, type OftenPosition, type Section, type Summary, type SummaryGame, SECTION_TITLES,
+  moveWords, openingDetail, summarise, summaryWords,
+} from "../openingSummary";
+import { isStartPosition } from "../openings";
+import { readPgn } from "../pgn";
+import { OPENING_PLIES, STILL_FINE, loadGamePlans, loadRepertoire } from "../repertoire";
+import { winningChance } from "../review";
+
+import { element, loadHistory } from "./coach";
+import { $, menu, themeBox } from "./dom";
+import { keyOfGame } from "./matches";
+import { startPractice } from "./openingDemos";
+import { showMenu } from "./startMenu";
+import { showScreen } from "./startScreens";
+
+const CHECK_SECONDS = 2;
+
+let summary: Summary | null = null;
+let summaryFor = "";
+let open: OpeningCard | null = null;
+let returnTo: "train" | "home" = "train";
+let drawing = 0; // the latest draw, so a slow one doesn't overwrite a newer one
+
+// Your games, read once each (by history id): their first moves and positions
+const read = new Map<string, SummaryGame | null>();
+
+// Stockfish's word on a position you meet often, by position and opening
+const verdicts = new Map<string, Verdict | "checking">();
+interface Verdict {
+  move?: NormalMove; // the move to practise
+  words: string;
+}
+
+export function openMyOpenings(from: "train" | "home") {
+  returnTo = from;
+  open = null;
+  if (from === "home") showMenu();
+  for (const section of menu.querySelectorAll<HTMLElement>(".screen")) section.hidden = section.dataset.screen !== "my-openings";
+  void draw();
+}
+
+export function setupMyOpenings() {
+  $("train-my-openings").addEventListener("click", () => openMyOpenings("train"));
+  $("mo-back").addEventListener("click", () => {
+    if (open) {
+      open = null;
+      void draw();
+      return;
+    }
+    if (returnTo === "train") showScreen("train");
+    else showScreen("welcome");
+  });
+}
+
+/** Your games, as the summary needs them (read a few at a time, so the screen stays responsive). */
+async function yourGames(): Promise<SummaryGame[]> {
+  const plans = loadGamePlans();
+  const history = loadHistory().filter((g) => g.result);
+  const games: SummaryGame[] = [];
+  let since = performance.now();
+  for (const saved of history) {
+    if (!read.has(saved.id)) {
+      let game: SummaryGame | null = null;
+      const [parsed] = readPgn(saved.pgn);
+      if (parsed) {
+        const { game: played } = parsed.load();
+        if (played.length >= 4 && isStartPosition(played.positionAt(0))) {
+          const plies = Math.min(played.length, OPENING_PLIES);
+          game = {
+            colour: saved.user, result: saved.result, date: saved.date,
+            sans: played.moves.slice(0, plies).map((m) => m.san),
+            positions: Array.from({ length: plies + 1 }, (_, ply) => played.positionAt(ply)),
+            plan: keyOfGame(played),
+          };
+        }
+      }
+      read.set(saved.id, game);
+      if (performance.now() - since > 40) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        since = performance.now();
+      }
+    }
+    const game = read.get(saved.id);
+    // (the key stands in for the plan until here: plans can change)
+    if (game) games.push({ ...game, plan: plans[game.plan ?? ""] ?? undefined });
+  }
+  return games;
+}
+
+async function currentSummary(): Promise<Summary> {
+  const history = loadHistory();
+  const id = JSON.stringify([history.length, history[0]?.id, loadRepertoire(), loadGamePlans()]);
+  if (summary && summaryFor === id) return summary;
+  const games = await yourGames();
+  summary = summarise(games, loadRepertoire());
+  summaryFor = id;
+  return summary;
+}
+
+async function draw() {
+  const mine = ++drawing;
+  const body = $("mo-body");
+  $("mo-title").textContent = open ? titleOf(open) : "My openings";
+  if (!summary) body.replaceChildren(element("p", "mo-wait", "Going through your games…"));
+  const found = await currentSummary();
+  if (mine !== drawing) return;
+  if (open) {
+    // the same opening in the new summary (it may have more games now)
+    const again = found.cards.find((c) => c.section === open!.section && c.name === open!.name);
+    if (again) {
+      open = again;
+      body.replaceChildren(...detailView(again));
+      body.scrollTop = 0;
+      return;
+    }
+    open = null;
+    $("mo-title").textContent = "My openings";
+  }
+  body.replaceChildren(...overview(found));
+}
+
+function titleOf(card: OpeningCard): string {
+  return card.section === "e4" || card.section === "d4" ? `${card.name} · against 1.${card.section}` : card.name;
+}
+
+function coachRow(words: string): HTMLElement {
+  const row = element("div", "rep-coach mo-coach");
+  const face = element("span", "mo-face");
+  face.innerHTML = avatarSvg("talk", 44);
+  row.append(face, element("p", "rep-bubble", words));
+  return row;
+}
+
+function scoreBar(card: { games: number; won: number; drawn: number; lost: number }): HTMLElement {
+  const bar = element("div", "mo-bar");
+  bar.setAttribute("aria-hidden", "true");
+  for (const [part, kind] of [[card.won, "won"], [card.drawn, "drawn"], [card.lost, "lost"]] as const) {
+    const piece = element("span", `mo-${kind}`);
+    piece.style.width = `${(100 * part) / Math.max(1, card.games)}%`;
+    bar.append(piece);
+  }
+  return bar;
+}
+
+const monthWords = (month?: string) => {
+  if (!month) return "";
+  const [year, number] = month.split("-").map(Number);
+  return `${new Date(year, number - 1, 1).toLocaleString("en-GB", { month: "long" })} ${year}`;
+};
+
+function overview(found: Summary): HTMLElement[] {
+  const parts: HTMLElement[] = [coachRow(summaryWords(found))];
+  const sections = [...new Set(found.cards.map((c) => c.section))] as Section[];
+  for (const section of sections) {
+    parts.push(element("h3", "mo-section", SECTION_TITLES[section]));
+    for (const card of found.cards.filter((c) => c.section === section)) parts.push(cardButton(card));
+  }
+  if (found.cards.length) {
+    const notes = ["Your score counts a win as 1 and a draw as a half."];
+    if (found.unsettled) notes.push(`${found.unsettled} White game${found.unsettled === 1 ? "" : "s"} didn't settle into one opening by move 12.`);
+    const from = monthWords(found.from);
+    const to = monthWords(found.to);
+    // "March to November 2026", "November 2025 to March 2026"
+    const sameYear = from.slice(-4) === to.slice(-4);
+    const span = from === to ? from : `${sameYear ? from.slice(0, -5) : from} to ${to}`;
+    notes.push(`From ${found.total} games${from ? `, ${span}` : ""}.`);
+    parts.push(element("p", "mo-note", notes.join(" ")));
+  }
+  return parts;
+}
+
+function cardButton(card: OpeningCard): HTMLElement {
+  const button = element("button", `mo-card${card.mine ? " mine" : ""}`);
+  button.type = "button";
+  const top = element("span", "mo-top");
+  const name = element("span", "mo-name");
+  name.append(element("b", "", card.name));
+  if (card.mine) name.append(element("span", "mo-tag", "In your repertoire"));
+  top.append(name, element("span", "mo-score", `${card.score}%`));
+  const foot = element("span", "mo-foot");
+  foot.append(element("span", "", `${card.games} games · ${card.won} won, ${card.drawn} drawn, ${card.lost} lost`),
+    element("span", "mo-more", "See more ›"));
+  button.append(top, scoreBar(card), foot);
+  button.setAttribute("aria-label", `${card.name}: ${card.score}% from ${card.games} games. See more`);
+  button.addEventListener("click", () => {
+    open = card;
+    void draw();
+  });
+  return button;
+}
+
+// -- One opening -----------------------------------------------------------------------
+
+function detailView(card: OpeningCard): HTMLElement[] {
+  const detail = openingDetail(card);
+  const parts: HTMLElement[] = [];
+  const stats = element("div", "mo-stats");
+  for (const [value, label] of [[String(card.games), "games"], [`${card.score}%`, "your score"],
+    [`${card.won}-${card.drawn}-${card.lost}`, "won-drawn-lost"]]) {
+    const box = element("div", "mo-stat");
+    box.append(element("b", "", value), element("small", "", label));
+    stats.append(box);
+  }
+  parts.push(stats, coachRow(detail.words));
+  for (const table of detail.tables) {
+    const box = element("div", "mo-box");
+    box.append(element("h3", "", table.title));
+    for (const row of table.rows) {
+      const line = element("div", "mo-row");
+      const head = element("div", "mo-row-head");
+      const label = element("span", "", row.name);
+      label.append(element("span", "mo-games", ` · ${row.games} game${row.games === 1 ? "" : "s"}`));
+      head.append(label, element("b", row.score < 50 ? "mo-low" : "", `${row.score}%`));
+      const bar = element("div", "mo-meter");
+      const fill = element("span", row.score < 50 ? "low" : "");
+      fill.style.width = `${row.score}%`;
+      bar.append(fill);
+      line.append(head, bar);
+      box.append(line);
+    }
+    parts.push(box);
+  }
+  if (detail.often) parts.push(oftenBox(card, detail.often));
+  if (detail.kept) {
+    const box = element("div", "mo-box");
+    box.append(element("h3", "", `Did you keep to the ${card.name}?`));
+    for (const row of detail.kept) {
+      const line = element("div", "mo-kept");
+      line.append(element("span", "", row.name), element("span", "mo-games", `${row.games} game${row.games === 1 ? "" : "s"} · ${row.score}%`));
+      box.append(line);
+    }
+    if (detail.keptNote) box.append(element("p", "mo-say", detail.keptNote));
+    parts.push(box);
+  }
+  return parts;
+}
+
+function oftenBox(card: OpeningCard, often: OftenPosition): HTMLElement {
+  const box = element("div", "mo-box");
+  box.append(element("h3", "", "A position you meet often"));
+  const row = element("div", "mo-often");
+  const board = element("div", `mo-board ${themeBox.value}`);
+  board.setAttribute("role", "img");
+  board.setAttribute("aria-label", `The position after ${often.line.join(" ")}`);
+  const kinds = often.played.length;
+  row.append(board, element("p", "", `You've had this ${often.games} times and played ${kinds === 2 ? "two" : kinds === 3 ? "three" : kinds === 4 ? "four" : kinds} different moves here.`));
+  box.append(row);
+  requestAnimationFrame(() => Chessground(board, {
+    fen: often.fen, orientation: card.list[0].colour, viewOnly: true, coordinates: false,
+    drawable: { enabled: false, visible: false },
+  }));
+  for (const move of often.played) {
+    const line = element("div", "mo-kept");
+    line.append(element("span", "", move.name), element("span", "mo-games", `${move.games} game${move.games === 1 ? "" : "s"}`));
+    box.append(line);
+  }
+  const say = element("p", "mo-say");
+  const practise = element("button", "mo-practise", "Practise this position");
+  practise.type = "button";
+  practise.hidden = true;
+  box.append(say, practise);
+  const show = (verdict: Verdict | "checking") => {
+    if (verdict === "checking") {
+      say.textContent = "Checking with Stockfish which of these holds up…";
+      return;
+    }
+    say.textContent = verdict.words;
+    const move = verdict.move;
+    practise.hidden = !move;
+    if (!move) return;
+    practise.onclick = () => {
+      // what you usually played instead
+      const played = often.played
+        .map((p) => parseSan(often.position, p.san) as NormalMove | undefined)
+        .find((m) => m && makeUci(m) !== makeUci(move));
+      const start = card.list[0].positions[0];
+      addMistakes([{
+        fen: often.fen, best: makeUci(move), played: played ? makeUci(played) : undefined,
+        line: { start: makeFen(start.toSetup()), moves: uciLine(start, often.line) },
+        kind: "miss", phase: "opening", source: `your ${card.name}`,
+      }]);
+      const mistake = loadMistakes().find((m) => m.fen === often.fen && m.best === makeUci(move));
+      if (mistake) startPractice([mistake], `Your ${card.name}`);
+    };
+  };
+  const id = `${often.fen}|${card.name}`;
+  const known = verdicts.get(id);
+  show(known ?? "checking");
+  if (!known) {
+    verdicts.set(id, "checking");
+    judge(card, often)
+      .then((verdict) => verdicts.set(id, verdict))
+      .catch(() => verdicts.set(id, { words: "Try each of these against the coach and see which you like." }))
+      .finally(() => {
+        const verdict = verdicts.get(id);
+        if (verdict && say.isConnected) show(verdict);
+      });
+  }
+  return box;
+}
+
+function uciLine(start: Chess, sans: string[]): string[] {
+  const moves: string[] = [];
+  let position = start.clone();
+  for (const san of sans) {
+    const move = parseSan(position, san) as NormalMove | undefined;
+    if (!move) break;
+    moves.push(makeUci(move));
+    position = position.clone();
+    position.play(move);
+  }
+  return moves;
+}
+
+/** Which move to point to here, checked by Stockfish: your usual move if it
+ *  holds up (and which of your others don't); else your opening's move if
+ *  it's fine, else the best of your others, else the strongest move. */
+async function judge(card: OpeningCard, often: OftenPosition): Promise<Verdict> {
+  const position = often.position;
+  const colour = position.turn;
+  const unsure = { words: "Try each of these against the coach and see which you like." };
+  const [best] = await coachAnalysis.analyse(position, CHECK_SECONDS);
+  if (!best) return unsure;
+  const bestChance = winningChance(best.score, colour);
+  const lossOf = async (move: NormalMove) => {
+    if (best.pv[0] && makeUci(best.pv[0]) === makeUci(move)) return 0;
+    if (!coachAnalysis.moveScore) return Infinity;
+    return Math.max(0, bestChance - winningChance(await coachAnalysis.moveScore(position, move, CHECK_SECONDS), colour));
+  };
+  const yours: { move: NormalMove; loss: number }[] = [];
+  for (const played of often.played) {
+    const move = parseSan(position, played.san) as NormalMove | undefined;
+    if (move) yours.push({ move, loss: await lossOf(move) });
+  }
+  if (!yours.length) return unsure;
+  const [usual] = yours;
+  const name = card.opening?.name;
+  if (usual.loss <= STILL_FINE) {
+    const weak = yours.filter((y) => y.loss > STILL_FINE).map((y) => moveWords(position, y.move));
+    const others = weak.length ? ` ${capital(weak.join(" and "))} ${weak.length === 1 ? "doesn't" : "don't"} hold up as well.` : "";
+    return { move: usual.move, words: `Your usual ${moveWords(position, usual.move)} holds up here: keep playing it.${others}` };
+  }
+  const setup = often.setupMove;
+  if (setup && makeUci(setup) !== makeUci(usual.move) && (await lossOf(setup)) <= STILL_FINE) {
+    return { move: setup, words: `Your usual ${moveWords(position, usual.move)} isn't the best here. The ${name} move, ${moveWords(position, setup)}, is stronger.` };
+  }
+  const better = yours.slice(1).filter((y) => y.loss <= STILL_FINE).sort((a, b) => a.loss - b.loss)[0];
+  if (better) {
+    return { move: better.move, words: `Your usual ${moveWords(position, usual.move)} isn't the best here. Your other choice, ${moveWords(position, better.move)}, holds up better.` };
+  }
+  const strongest = best.pv[0] ? (parseUci(makeUci(best.pv[0])) as NormalMove) : undefined;
+  if (!strongest) return unsure;
+  return { move: strongest, words: `None of your moves here is quite right: ${moveWords(position, strongest)} is stronger.` };
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

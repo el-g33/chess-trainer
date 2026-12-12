@@ -1,0 +1,432 @@
+// My openings: how each opening goes across all your games. Which opening a
+// game was (your repertoire's when the game fits it), your score in it, where
+// your opponents' replies or your own choices cost points, whether you kept
+// to its setup, and a position you keep meeting. Nothing here needs
+// Stockfish; the screen asks it about the position you meet often.
+
+import type { Chess } from "chessops/chess";
+import { makeFen } from "chessops/fen";
+import { parseSan } from "chessops/san";
+import type { Color, NormalMove } from "chessops/types";
+import { makeSquare } from "chessops/util";
+
+import {
+  type Goal, type Opening, REPERTOIRE, goalMet, goalWords, openingNamed, setupMoves, systemFor,
+} from "./openings";
+import {
+  type GroupKind, type MyRepertoire, type Slot, WHITE_SLOTS, checkOpening, groupOf, monthOf,
+  setupFit, slotOf, whiteOpeningOf,
+} from "./repertoire";
+
+export type Result = "win" | "draw" | "loss";
+
+/** One of your games, as the summary needs it: its first moves and positions. */
+export interface SummaryGame {
+  colour: Color;
+  result: Result;
+  date?: string;
+  sans: string[]; // the first moves (up to OPENING_PLIES)
+  positions: Chess[]; // the positions before and after each of them
+  plan?: string; // the opening you said this game was ("": none)
+}
+
+export type Section = "white" | "e4" | "d4" | "other";
+
+export const SECTION_TITLES: Record<Section, string> = {
+  white: "As White",
+  e4: "As Black against 1.e4",
+  d4: "As Black against 1.d4",
+  other: "As Black against other first moves",
+};
+
+export interface Tally {
+  games: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  score: number; // a win 1, a draw a half, as a percentage
+}
+
+export interface OpeningCard extends Tally {
+  section: Section;
+  name: string;
+  opening?: Opening; // none: named by your first move ("Pawn to d5")
+  mine: boolean; // in your repertoire
+  list: SummaryGame[];
+}
+
+export interface Summary {
+  cards: OpeningCard[]; // by section, then most games first
+  unsettled: number; // White games that didn't settle into one opening by move 12
+  total: number;
+  from?: string; // "2026-03"
+  to?: string;
+}
+
+const MIN_CARD = 3; // games for an opening to get a card of its own
+const MIN_ROW = 3; // games for a move to get a row
+const MIN_NOTE = 5; // games before a table or a position is shown
+const MIN_SAY = 7; // games in each of two rows before the coach compares them
+const GAP = 10; // points between two rows before the coach calls one better
+
+export function tally(list: { result: Result }[]): Tally {
+  const won = list.filter((g) => g.result === "win").length;
+  const drawn = list.filter((g) => g.result === "draw").length;
+  const lost = list.length - won - drawn;
+  return { games: list.length, won, drawn, lost, score: list.length ? Math.round((100 * (won + drawn / 2)) / list.length) : 0 };
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const ROLE_WORDS: Record<string, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };
+
+/** "knight to c3", "castling" */
+export function moveWords(before: Chess, move: NormalMove): string {
+  const piece = before.board.get(move.from);
+  if (piece?.role === "king") {
+    const target = before.board.get(move.to);
+    if (Math.abs((move.from % 8) - (move.to % 8)) > 1 || (target?.role === "rook" && target.color === piece.color)) return "castling";
+  }
+  return `${ROLE_WORDS[piece?.role ?? "pawn"]} to ${makeSquare(move.to)}`;
+}
+
+export function sanWords(before: Chess, san: string): string {
+  const move = parseSan(before, san) as NormalMove | undefined;
+  return move ? moveWords(before, move) : san;
+}
+
+/** "1.d4 d5 2.Nc3" */
+export function lineText(sans: string[]): string {
+  return sans.map((san, i) => (i % 2 === 0 ? `${i / 2 + 1}.${san}` : san)).join(" ");
+}
+
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
+
+// -- Which opening a game was --------------------------------------------------------
+
+export function sectionOf(game: SummaryGame): Section {
+  if (game.colour === "white") return "white";
+  const first = game.sans[0];
+  return first === "e4" ? "e4" : first === "d4" ? "d4" : "other";
+}
+
+/** Your first move is the setup's first (for your own openings, one of its
+ *  first two: the Lion's knight to f6 or pawn to d6): the opening starts as it should. */
+function startsLike(game: SummaryGame, opening: Opening, yours = false): boolean {
+  const ply = game.colour === "white" ? 1 : 2;
+  const position = game.positions[ply];
+  if (!position) return false;
+  const system = systemFor(opening, firstMove(game));
+  return system.setup.slice(0, yours ? 2 : 1).some((goal) => goalMet(position, game.colour, goal));
+}
+
+const firstMove = (game: SummaryGame) => game.sans.slice(0, 2).join(" ") || null;
+
+/** A Black opening for this first move of White's. */
+function answers(opening: Opening, whiteFirst: string | undefined): boolean {
+  if (opening.colour !== "black") return false;
+  if (!opening.against) return true;
+  const against = opening.against.split(" ");
+  return whiteFirst ? against.includes(whiteFirst) : false;
+}
+
+/** The repertoire's openings for this game (that it was played on or after you took them up). */
+function repertoireFor(game: SummaryGame, repertoire: MyRepertoire): Opening[] {
+  const slots: Slot[] = game.colour === "white" ? WHITE_SLOTS : [slotOf(game.colour, firstMove(game))];
+  const month = monthOf(game.date);
+  const found: Opening[] = [];
+  for (const slot of slots) {
+    const choice = repertoire[slot];
+    if (!choice || (choice.since && month && month < choice.since)) continue;
+    const opening = openingNamed(choice.opening);
+    if (opening && opening.colour === game.colour && !found.includes(opening)) found.push(opening);
+  }
+  return found;
+}
+
+/** The opening a game was, if any: the one you said, else your repertoire's when
+ *  the game starts like it, else the one whose setup it shows best. */
+export function openingOfGame(game: SummaryGame, repertoire: MyRepertoire): Opening | undefined {
+  if (game.plan) {
+    const said = openingNamed(game.plan);
+    if (said?.colour === game.colour) return said;
+  }
+  const first = firstMove(game);
+  // As White, the opening the game shows (its first move and signature moves)
+  if (game.colour === "white") return whiteOpeningOf(game.positions, first);
+  const mine = repertoireFor(game, repertoire).filter((o) => startsLike(game, o, true));
+  if (mine.length) return mine[0];
+  let best: { opening: Opening; fit: number } | undefined;
+  for (const opening of REPERTOIRE) {
+    if (opening.gambit || !answers(opening, game.sans[0]) || !startsLike(game, opening)) continue;
+    const fit = setupFit(game.positions, "black", opening, first);
+    if (fit >= 0.3 && (!best || fit > best.fit)) best = { opening, fit };
+  }
+  return best?.opening;
+}
+
+/** Every opening you've played, with your score in each. */
+export function summarise(games: SummaryGame[], repertoire: MyRepertoire): Summary {
+  const groups = new Map<string, OpeningCard>();
+  let unsettled = 0;
+  for (const game of games) {
+    if (game.sans.length < 4) continue;
+    const section = sectionOf(game);
+    const opening = openingOfGame(game, repertoire);
+    let name = opening?.name;
+    if (!name) {
+      if (game.colour === "white") {
+        unsettled++;
+        continue;
+      }
+      name = capital(sanWords(game.positions[1], game.sans[1])); // "Pawn to d5"
+    }
+    const id = `${section}|${name}`;
+    let card = groups.get(id);
+    if (!card) {
+      const mine = !!opening && repertoireFor(game, repertoire).includes(opening);
+      card = { section, name, opening, mine, list: [], ...tally([]) };
+      groups.set(id, card);
+    }
+    if (opening && !card.mine) card.mine = repertoireFor(game, repertoire).includes(opening);
+    card.list.push(game);
+  }
+  const order: Section[] = ["white", "e4", "d4", "other"];
+  const cards = [...groups.values()]
+    .map((card) => ({ ...card, ...tally(card.list) }))
+    .filter((card) => card.games >= MIN_CARD || card.mine)
+    .sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section) || Number(b.mine) - Number(a.mine) || b.games - a.games);
+  const months = games.map((g) => monthOf(g.date)).filter((m): m is string => !!m).sort();
+  return { cards, unsettled, total: games.length, from: months[0], to: months[months.length - 1] };
+}
+
+/** The coach's two sentences over the whole summary. */
+export function summaryWords(summary: Summary): string {
+  if (!summary.cards.length) return "Play or bring in a few games, and I'll show you how each of your openings goes.";
+  const big = summary.cards.filter((c) => c.games >= 10);
+  const mine = big.filter((c) => c.mine).sort((a, b) => b.games - a.games);
+  const lines: string[] = [];
+  const lead = mine[0] ?? big.sort((a, b) => b.games - a.games)[0];
+  if (lead) {
+    lines.push(lead.score >= 50
+      ? `Your ${lead.name} is working well: ${lead.score}% from ${lead.games} games.`
+      : `Your ${lead.name} is at ${lead.score}% from ${lead.games} games. Let's see where it slips.`);
+  }
+  // As Black: is your repertoire's answer your best one?
+  for (const section of ["e4", "d4"] as Section[]) {
+    const answers = big.filter((c) => c.section === section);
+    const yours = answers.find((c) => c.mine && c !== lead);
+    const others = answers.filter((c) => c !== yours);
+    if (!yours || !others.length) continue;
+    if (others.every((c) => c.score + GAP / 2 <= yours.score)) {
+      lines.push(`As Black, the ${yours.name} scores better than your other answers to 1.${section}.`);
+      break;
+    }
+  }
+  if (!lines.length) return "Here's how each of your openings is going.";
+  return lines.join(" ");
+}
+
+// -- One opening, closer ---------------------------------------------------------------
+
+export interface MoveRow extends Tally {
+  san: string;
+  name: string; // "Knight to c3"
+}
+
+export interface MoveTable {
+  whose: "yours" | "theirs";
+  title: string; // "White's second move, after 1.e4 d6"
+  line: string[];
+  rows: MoveRow[]; // best score first
+}
+
+export interface KeptRow extends Tally {
+  kind: GroupKind;
+  into?: string;
+  name: string;
+}
+
+export interface OftenPosition {
+  position: Chess;
+  fen: string;
+  line: string[]; // how it came about, in your first game with it
+  games: number;
+  played: { san: string; name: string; games: number }[]; // most played first
+  setupMove?: NormalMove; // your opening's move here, if it has one
+}
+
+export interface OpeningDetail {
+  tables: MoveTable[];
+  kept?: KeptRow[];
+  keptNote?: string;
+  often?: OftenPosition;
+  words: string;
+}
+
+interface Node {
+  games: SummaryGame[];
+  children: Map<string, Node>;
+}
+
+function treeOf(list: SummaryGame[], depth: number): Node {
+  const root: Node = { games: [], children: new Map() };
+  for (const game of list) {
+    let node = root;
+    node.games.push(game);
+    for (const san of game.sans.slice(0, depth)) {
+      let child = node.children.get(san);
+      if (!child) node.children.set(san, (child = { games: [], children: new Map() }));
+      child.games.push(game);
+      node = child;
+    }
+  }
+  return root;
+}
+
+/** Down the most played line: the first place your opponents' choices split,
+ *  and the first place your own did. */
+function moveTables(card: OpeningCard): MoveTable[] {
+  const colour = card.list[0].colour;
+  const theirs = colour === "white" ? "Black" : "White";
+  const tables: MoveTable[] = [];
+  const found = { yours: false, theirs: false };
+  let node = treeOf(card.list, 12);
+  const line: string[] = [];
+  for (let ply = 0; ply < 12 && !(found.yours && found.theirs); ply++) {
+    const toMove: Color = ply % 2 === 0 ? "white" : "black";
+    const whose = toMove === colour ? "yours" : "theirs";
+    const children = [...node.children.entries()].sort((a, b) => b[1].games.length - a[1].games.length);
+    if (!children.length) break;
+    const rows = children.filter(([, child]) => child.games.length >= MIN_ROW);
+    if (!found[whose] && rows.length >= 2 && node.games.length >= MIN_NOTE) {
+      found[whose] = true;
+      const before = node.games[0].positions[ply];
+      const moveNumber = Math.floor(ply / 2) + 1;
+      const who = whose === "yours" ? "Your" : `${theirs}'s`;
+      tables.push({
+        whose, line: [...line],
+        title: `${who} ${ordinal(moveNumber)} move${line.length ? `, after ${lineText(line)}` : ""}`,
+        rows: rows
+          .map(([san, child]) => ({ san, name: capital(sanWords(before, san)), ...tally(child.games) }))
+          .sort((a, b) => b.score - a.score || b.games - a.games)
+          .slice(0, 5),
+      });
+    }
+    const [san, next] = children[0];
+    line.push(san);
+    node = next;
+  }
+  // yours first (as on the screen), then theirs
+  return tables.sort((a, b) => (a.whose === b.whose ? 0 : a.whose === "yours" ? -1 : 1));
+}
+
+const GROUP_ORDER: GroupKind[] = ["kept", "mixed", "drift", "unclear"];
+
+function keptRows(card: OpeningCard): { rows: KeptRow[]; note?: string } | undefined {
+  const opening = card.opening;
+  if (!opening) return undefined;
+  const label = opening.name;
+  const groups = new Map<string, { kind: GroupKind; into?: string; list: SummaryGame[]; goals: Map<string, [Goal, number]> }>();
+  for (const game of card.list) {
+    const check = checkOpening(game.positions, game.colour, opening, firstMove(game));
+    const { kind, into } = groupOf(check);
+    const id = `${kind}|${into ?? ""}`;
+    let group = groups.get(id);
+    if (!group) groups.set(id, (group = { kind, into, list: [], goals: new Map() }));
+    group.list.push(game);
+    if (check.drift) {
+      const key = JSON.stringify(check.drift.goal);
+      const seen = group.goals.get(key);
+      group.goals.set(key, [check.drift.goal, (seen?.[1] ?? 0) + 1]);
+    }
+  }
+  const words = (kind: GroupKind, into?: string) => kind === "kept" ? `Kept to the ${label}`
+    : kind === "mixed" ? `Mixed in ${into} moves`
+      : kind === "drift" ? `Turned into a ${into}`
+        : "Not clear by move 12";
+  const rows = [...groups.values()]
+    .sort((a, b) => GROUP_ORDER.indexOf(a.kind) - GROUP_ORDER.indexOf(b.kind) || b.list.length - a.list.length)
+    .map((g) => ({ kind: g.kind, into: g.into, name: words(g.kind, g.into), ...tally(g.list) }));
+  if (rows.length < 2 && rows[0]?.kind !== "kept") return undefined;
+  // A note when the other opening's moves cost you: the most common of them, by name
+  const kept = rows.find((r) => r.kind === "kept");
+  let note: string | undefined;
+  if (kept && kept.games >= MIN_NOTE) {
+    const worst = [...groups.values()]
+      .filter((g) => (g.kind === "mixed" || g.kind === "drift") && g.list.length >= MIN_NOTE)
+      .map((g) => ({ g, t: tally(g.list) }))
+      .filter(({ t }) => t.score <= kept.score - GAP)
+      .sort((a, b) => b.g.list.length - a.g.list.length)[0];
+    if (worst) {
+      const [goal] = [...worst.g.goals.values()].sort((a, b) => b[1] - a[1])[0];
+      note = `In games where you also played the ${worst.g.into}'s ${goalWords(goal)}, you scored ${worst.t.score}%.`;
+    }
+  }
+  return { rows, note };
+}
+
+const positionKey = (position: Chess) => makeFen(position.toSetup()).split(" ").slice(0, 4).join(" ");
+
+/** The position (your move, after the first two) you've had most often and
+ *  answered in different ways. */
+function oftenPosition(card: OpeningCard): OftenPosition | undefined {
+  const seen = new Map<string, { position: Chess; line: string[]; games: number; moves: Map<string, number> }>();
+  for (const game of card.list) {
+    const start = game.colour === "white" ? 4 : 5;
+    for (let ply = start; ply < Math.min(game.sans.length, 18); ply += 2) {
+      const position = game.positions[ply];
+      if (!position) break;
+      const key = positionKey(position);
+      let entry = seen.get(key);
+      if (!entry) seen.set(key, (entry = { position, line: game.sans.slice(0, ply), games: 0, moves: new Map() }));
+      entry.games++;
+      entry.moves.set(game.sans[ply], (entry.moves.get(game.sans[ply]) ?? 0) + 1);
+    }
+  }
+  const best = [...seen.values()]
+    // (one you answer the same way nearly every time has nothing to teach)
+    .filter((e) => e.games >= MIN_NOTE && Math.max(...e.moves.values()) <= e.games * 0.75)
+    .sort((a, b) => b.games - a.games || a.line.length - b.line.length)[0];
+  if (!best) return undefined;
+  const played = [...best.moves.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([san, games]) => ({ san, name: capital(sanWords(best.position, san)), games }));
+  const system = card.opening ? systemFor(card.opening, firstMove(card.list[0])) : undefined;
+  const setupMove = system ? setupMoves(best.position, system.setup)[0] : undefined;
+  return { position: best.position, fen: makeFen(best.position.toSetup()), line: best.line, games: best.games, played, setupMove };
+}
+
+/** The coach's line for one opening. */
+function detailWords(card: OpeningCard, tables: MoveTable[]): string {
+  const yours = tables.find((t) => t.whose === "yours");
+  if (yours) {
+    const sure = yours.rows.filter((r) => r.games >= MIN_SAY);
+    const best = sure[0];
+    const worst = sure[sure.length - 1];
+    if (sure.length >= 2 && best.score - worst.score >= GAP) {
+      const move = Math.floor(yours.line.length / 2) + 1;
+      return `${best.name} on move ${move} scores ${best.score}%. With ${worst.name.toLowerCase()} it's ${worst.score}%, so that's where points slip.`;
+    }
+  }
+  const theirs = tables.find((t) => t.whose === "theirs");
+  if (theirs) {
+    const sure = theirs.rows.filter((r) => r.games >= MIN_SAY);
+    const best = sure[0];
+    const worst = sure[sure.length - 1];
+    const who = card.list[0].colour === "white" ? "Black" : "White";
+    if (sure.length >= 2 && best.score - worst.score >= GAP) {
+      return `You're at your best when ${who} goes ${best.name.toLowerCase()} (${best.score}%). ${worst.name} (${worst.score}%) is the one to work on.`;
+    }
+  }
+  const what = card.opening ? `with the ${card.name}` : `answering with ${card.name.toLowerCase()}`;
+  return `You score ${card.score}% in ${card.games} games ${what}.`;
+}
+
+export function openingDetail(card: OpeningCard): OpeningDetail {
+  const tables = moveTables(card);
+  const kept = keptRows(card);
+  return { tables, kept: kept?.rows, keptNote: kept?.note, often: oftenPosition(card), words: detailWords(card, tables) };
+}
+

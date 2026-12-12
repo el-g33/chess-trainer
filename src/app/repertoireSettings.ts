@@ -15,7 +15,7 @@ import {
 } from "../repertoire";
 
 import { loadHistory } from "./coach";
-import { $ } from "./dom";
+import { $, settingsDialog } from "./dom";
 import { keyOfGame } from "./matches";
 
 const NOT_SET = "";
@@ -50,6 +50,10 @@ export function setupRepertoireSettings() {
   showWhiteRows();
   $("rep-past-go").addEventListener("click", openPastGames);
   $("rep-detected-use").addEventListener("click", useDetected);
+  $("rep-summary-open").addEventListener("click", () => {
+    settingsDialog.close();
+    void import("./myOpenings").then((m) => m.openMyOpenings("home"));
+  });
   // What you play as White, worked out when the browser has a moment
   const later = (window as { requestIdleCallback?: (run: () => void) => void }).requestIdleCallback ?? ((run) => setTimeout(run, 1500));
   later(showDetected);
