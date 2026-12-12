@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.37",
+    items: [
+      { icon: "target", title: "Up to three White openings", text: "In Settings, Repertoire: add a second and a third opening as White. Each game is checked against the one it fits best." },
+      { icon: "search", title: "Your White openings, found for you", text: "The Repertoire tab shows the openings you actually play as White, from your recent games. Tap Use these to fill them in, then change any of them to lock in one, two or three." },
+      { icon: "eye", title: "A streamlined look", text: "The coach stays at the top of the Repertoire tab while the list scrolls, for a better experience." },
+    ],
+  },
+  {
     version: "3.36",
     items: [
       { icon: "book", title: "Openings by the names you know", text: "Jobava, Black Lion, Italian, London, Pirc and the rest: short, popular names everywhere, and the opening in a review says \"Pirc\" rather than its long textbook name." },
