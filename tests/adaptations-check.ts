@@ -6,7 +6,7 @@ import { makeSan, parseSan } from "chessops/san";
 import type { NormalMove } from "chessops/types";
 
 import { openingCandidates } from "../src/openingPlan";
-import { OpeningBook, REPERTOIRE, firstMoveOf, systemFor } from "../src/openings";
+import { OpeningBook, firstMoveOf, openingNamed, systemFor } from "../src/openings";
 import cases from "./adaptation-cases.json";
 
 const summary = document.getElementById("summary")!;
@@ -24,7 +24,7 @@ for (const item of cases.cases) {
     moves.push(move);
     position.play(move);
   }
-  const opening = REPERTOIRE.find((o) => o.name === item.opening)!;
+  const opening = openingNamed(item.opening)!;
   const system = systemFor(opening, firstMoveOf(Chess.default(), moves));
   const offered = openingCandidates(position, system, book).map((c) => ({ san: makeSan(position, c.move), kind: c.kind }));
   const hits = offered.filter((o) => item.expect.includes(o.san));

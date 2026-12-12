@@ -159,7 +159,7 @@ export class OpeningBook {
         // General names getting more specific (Queen's Pawn Game -> Indian
         // Defense) isn't news; a switch between real openings is.
         if (current && family(current[1]) !== family(name) && !GENERIC_NAMES.has(family(current[1]))) {
-          notes.push(`The opening has changed from ${current[1]} to ${name}.`);
+          notes.push(`The opening has changed from ${popularName(current[1])} to ${popularName(name)}.`);
         }
         current = [eco, name];
       }
@@ -172,6 +172,19 @@ export class OpeningBook {
 /** "King's Indian Defense: Classical Variation" -> "King's Indian Defense" */
 export function family(name: string): string {
   return name.split(":")[0].split(",")[0].trim();
+}
+
+/** Book families whose popular name isn't just the family name shortened. */
+const POPULAR: Record<string, string> = {
+  "Rapport-Jobava System": "Jobava", "Lion Defense": "Black Lion", "Indian Defense": "Indian Defence",
+  "Bishop's Opening": "Bishop's Opening", "Petrov's Defense": "Petrov", "Center Game": "Centre Game",
+};
+
+/** The short name players know an opening by: "Pirc" from "Pirc Defense:
+ *  Classical Variation", "Italian" from "Italian Game: Two Knights Defense". */
+export function popularName(name: string): string {
+  const base = family(name);
+  return POPULAR[base] ?? base.replace(/ (Defense|Defence|Opening|Game|System)$/, "");
 }
 
 /** The opening most of these lines belong to, e.g. for labelling a theory move. */
@@ -215,41 +228,44 @@ export interface Opening {
   colour: Color;
   tier: number;
   gambit?: boolean; // unsound but tricky: listed under "Gambits & traps", never suggested
-  menu?: string; // a shorter name for the drop-down menus
   plan: string;
+  // Black openings: the first move(s) of White's it is for ("e4", "d4", "e4 d4");
+  // against anything else it falls back on its other systems
+  against?: string;
   systems: OpeningSystem[];
 }
 
 export const REPERTOIRE: Opening[] = [
   // ---- Tier 1: fundamentals (levels 1-3) ----
   {
-    name: "Italian Game", colour: "white", tier: 1,
+    name: "Italian", colour: "white", tier: 1,
     plan: "Put a pawn on e4, develop the knight to f3 and the bishop to c4 (aiming at " +
       "Black's weak f7 square), castle quickly, then build with c3 and d3 before " +
       "pushing d4 later.",
-    systems: [{ when: null, label: "Italian Game", families: ["Italian Game"],
+    systems: [{ when: null, label: "Italian", families: ["Italian Game"],
       setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] }],
   },
   {
-    name: "London System", colour: "white", tier: 1,
+    name: "London", colour: "white", tier: 1,
     plan: "Pawn to d4, then the bishop out to f4 BEFORE playing e3 so it isn't locked " +
       "in. Then e3, Nf3, c3, Bd3, Nbd2 and castle: a solid pyramid of pawns with " +
       "every piece developed. The same setup works against almost anything.",
-    systems: [{ when: null, label: "London System", families: ["~London System"],
+    systems: [{ when: null, label: "London", families: ["~London System"],
       setup: [["P", ["d4"]], ["B", ["f4"]], ["N", ["f3"]], ["P", ["e3"]], ["P", ["c3"]], ["B", ["d3"]],
         ["N", ["d2"]], "O-O"] }],
   },
   {
-    name: "Classical centre (...e5 / ...d5)", colour: "black", tier: 1,
-    plan: "Answer White's centre pawn with your own: ...e5 against 1.e4, ...d5 against " +
-      "1.d4. Develop knights before bishops, castle early, and don't move the same " +
-      "piece twice without a good reason.",
+    name: "Open Game", colour: "black", tier: 1,
+    against: "e4",
+    plan: "Answer 1.e4 with ...e5: a pawn in the centre to match White's. Develop " +
+      "knights before bishops, castle early, and don't move the same piece twice " +
+      "without a good reason. (Against 1.d4, the Queen's Gambit Declined.)",
     systems: [
-      { when: ["e4"], label: "Open Game (...e5)",
+      { when: ["e4"], label: "Open Game",
         families: ["Italian Game", "Ruy Lopez", "Scotch Game", "Four Knights Game", "Three Knights Opening",
           "King's Knight Opening", "King's Pawn Game", "Bishop's Opening", "Vienna Game", "Ponziani Opening"],
         setup: [["P", ["e5"]], ["N", ["c6"]], ["N", ["f6"]], ["B", ["c5", "e7"]], ["P", ["d6"]], "O-O"] },
-      { when: null, label: "Queen's Gambit Declined (...d5)",
+      { when: null, label: "Queen's Gambit Declined",
         families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
           "Réti Opening"],
         setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
@@ -266,23 +282,25 @@ export const REPERTOIRE: Opening[] = [
         ["B", ["d3", "e2"]], "O-O"] }],
   },
   {
-    name: "Rapport-Jobava System", colour: "white", tier: 2,
+    name: "Jobava", colour: "white", tier: 2,
     plan: "Knight to c3 BEFORE any c4, and the bishop to f4 (a 'Jobava London'). " +
       "Aggressive and flexible: typical ideas are Nb5 hitting c7, e3 with Bd3, and " +
       "sometimes castling queenside before a kingside pawn storm.",
-    systems: [{ when: null, label: "Rapport-Jobava System", families: ["Rapport-Jobava"],
+    systems: [{ when: null, label: "Jobava", families: ["Rapport-Jobava"],
       setup: [["P", ["d4"]], ["N", ["c3"]], ["B", ["f4"]], ["P", ["e3"]], ["N", ["f3"]], ["B", ["d3", "e2", "b5"]],
         "castled"] }],
   },
   {
-    name: "Caro-Kann / Slav (...c6 and ...d5)", menu: "Caro-Kann / Slav", colour: "black", tier: 2,
-    plan: "Support ...d5 with ...c6 so you can recapture with a pawn. Get the " +
-      "light-squared bishop out (to f5 or g4) BEFORE ...e6 so it isn't locked in, " +
-      "then ...e6, ...Nd7 and castle: a very solid structure.",
+    name: "Caro-Kann", colour: "black", tier: 2,
+    against: "e4",
+    plan: "Answer 1.e4 with ...c6, then ...d5: the c-pawn supports the centre pawn so " +
+      "you can recapture with a pawn. Get the light-squared bishop out (to f5 or g4) " +
+      "BEFORE ...e6 so it isn't locked in, then ...e6, ...Nd7 and castle: a very " +
+      "solid structure. (Against 1.d4, its cousin the Slav.)",
     systems: [
-      { when: ["e4"], label: "Caro-Kann Defence", families: ["Caro-Kann"],
+      { when: ["e4"], label: "Caro-Kann", families: ["Caro-Kann"],
         setup: [["P", ["c6"]], ["P", ["d5"]], ["B", ["f5", "g4"]], ["P", ["e6"]], ["N", ["f6"]], ["N", ["d7"]], "O-O"] },
-      { when: null, label: "Slav Defence", families: ["Slav Defense", "Semi-Slav Defense"],
+      { when: null, label: "Slav", families: ["Slav Defense", "Semi-Slav Defense"],
         setup: [["P", ["d5"]], ["P", ["c6"]], ["N", ["f6"]], ["B", ["f5", "g4"]], ["P", ["e6"]], ["N", ["d7"]], "O-O"] },
     ],
   },
@@ -297,56 +315,58 @@ export const REPERTOIRE: Opening[] = [
         ["P", ["d4"]]] }],
   },
   {
-    name: "King's Indian / Pirc setup", colour: "black", tier: 3,
-    plan: "Let White build a big centre, fianchetto the bishop to g7, castle, then hit " +
-      "back at the centre with ...e5 (or ...c5). Later Black often attacks on the " +
-      "kingside with ...f5. The same setup is called the Pirc against 1.e4.",
+    name: "Pirc", colour: "black", tier: 3,
+    against: "e4",
+    plan: "Answer 1.e4 with ...d6 and ...Nf6, fianchetto the bishop to g7 and castle. " +
+      "White has no pawn on c4, so it often attacks your king directly (with f4, or " +
+      "Be3, Qd2 and h4): hit back at the centre with ...e5 or ...c5 before that " +
+      "attack gets going. (Against 1.d4, its cousin the King's Indian.)",
     systems: [
-      { when: ["e4"], label: "Pirc Defence", families: ["Pirc Defense", "Modern Defense"],
+      { when: ["e4"], label: "Pirc", families: ["Pirc Defense", "Modern Defense"],
         setup: [["P", ["d6"]], ["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], "O-O", ["P", ["e5", "c5"], "break"]] },
-      { when: null, label: "King's Indian Defence", families: ["King's Indian Defense", "East Indian Defense"],
+      { when: null, label: "King's Indian", families: ["King's Indian Defense", "East Indian Defense"],
         setup: [["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], ["P", ["d6"]], "O-O", ["P", ["e5", "c5"], "break"]] },
     ],
   },
   {
-    name: "Sicilian Defence", colour: "black", tier: 3,
+    name: "Sicilian", colour: "black", tier: 3, against: "e4",
     plan: "Fight for the centre from the side with ...c5, trade your c-pawn for White's " +
       "d-pawn, then develop and use the half-open c-file for counterplay. Sharp: " +
       "keep an eye on your king. (Against 1.d4, Stockfish uses the King's Indian " +
       "setup instead.)",
     systems: [
-      { when: ["e4"], label: "Sicilian Defence", families: ["Sicilian Defense"],
+      { when: ["e4"], label: "Sicilian", families: ["Sicilian Defense"],
         setup: [["P", ["c5"]], ["P", ["d6"]], ["N", ["f6"]], ["N", ["c6"]], ["P", ["e6"]], ["B", ["e7"]], "O-O"] },
-      { when: null, label: "King's Indian Defence", families: ["King's Indian Defense", "East Indian Defense"],
+      { when: null, label: "King's Indian", families: ["King's Indian Defense", "East Indian Defense"],
         setup: [["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], ["P", ["d6"]], "O-O", ["P", ["e5", "c5"], "break"]] },
     ],
   },
   // ---- Added in the web version (no desktop equivalent) ----
   {
-    name: "Catalan Opening", colour: "white", tier: 3,
+    name: "Catalan", colour: "white", tier: 3,
     plan: "Pawns to d4 and c4 like the Queen's Gambit, but the bishop goes to g2 " +
       "(after g3), where it presses on the long diagonal towards b7 and Black's " +
       "queenside. Knight to f3 and castle; if Black takes on c4, win the pawn back " +
       "calmly with Qa4+ or Qc2.",
-    systems: [{ when: null, label: "Catalan Opening",
+    systems: [{ when: null, label: "Catalan",
       families: ["Catalan Opening", "Queen's Pawn Game", "Indian Defense", "Queen's Gambit Declined", "Slav Defense"],
       setup: [["P", ["d4"]], ["P", ["c4"]], ["P", ["g3"]], ["B", ["g2"]], ["N", ["f3"]], "O-O"] }],
   },
   {
-    name: "Black Lion (Philidor, Hanham)", colour: "black", tier: 2,
+    name: "Black Lion", colour: "black", tier: 2, against: "e4 d4",
     plan: "A compact setup: ...d6, ...Nf6, ...Nbd7 and ...e5, then ...Be7, ...c6 and " +
       "castle. Keep the pawn on e5 so White can't open the centre, and watch out for " +
       "Bc4 with Ng5 aiming at f7. Later, ...h6 and ...g5 ('the Lion's claw') can grab " +
       "space on the kingside.",
     systems: [
-      { when: ["e4"], label: "Black Lion (Philidor)", families: ["Philidor Defense", "Lion Defense", "Pirc Defense"],
+      { when: ["e4"], label: "Black Lion", families: ["Philidor Defense", "Lion Defense", "Pirc Defense"],
         setup: [["P", ["d6"]], ["N", ["f6"]], ["N", ["d7"]], ["P", ["e5"]], ["B", ["e7"]], ["P", ["c6"]], "O-O"] },
-      { when: null, label: "Old Indian (Lion setup)", families: ["Old Indian Defense", "Indian Defense", "Queen's Pawn Game"],
+      { when: null, label: "Black Lion", families: ["Old Indian Defense", "Indian Defense", "Queen's Pawn Game"],
         setup: [["N", ["f6"]], ["P", ["d6"]], ["N", ["d7"]], ["P", ["e5"]], ["B", ["e7"]], ["P", ["c6"]], "O-O"] },
     ],
   },
   {
-    name: "Stafford Gambit", colour: "black", tier: 1, gambit: true,
+    name: "Stafford Gambit", colour: "black", tier: 1, gambit: true, against: "e4",
     plan: "After 1.e4 e5 2.Nf3 Nf6 3.Nxe5, give up the e-pawn with ...Nc6 and, after " +
       "Nxc6, take back with ...dxc6 for open lines, ...Bc5 and quick threats against " +
       "f2. It's unsound (about +2 for White with correct play), but the traps catch " +
@@ -354,111 +374,153 @@ export const REPERTOIRE: Opening[] = [
     systems: [
       { when: ["e4"], label: "Stafford Gambit", families: ["Petrov's Defense"],
         setup: [["P", ["e5"]], ["N", ["f6"]], ["N", ["c6"]], ["B", ["c5"]], "O-O"] },
-      { when: null, label: "Queen's Gambit Declined (...d5)",
+      { when: null, label: "Queen's Gambit Declined",
         families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
           "Réti Opening"],
         setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
     ],
   },
   {
-    name: "Alien Gambit (vs the Caro-Kann)", menu: "Alien Gambit (vs Caro-Kann)", colour: "white", tier: 1, gambit: true,
+    name: "Alien Gambit", colour: "white", tier: 1, gambit: true,
     plan: "Against the Caro-Kann (1...c6) with 4...Nf6: 5.Ng5 and, after ...h6, the " +
       "knight sacrifice Nxf7 to drag Black's king out. It's unsound (Black is clearly " +
       "better with correct play), but dangerous in practice. Against anything else, " +
-      "play the Italian Game.",
+      "play the Italian.",
     systems: [
       { when: ["e4 c6"], label: "Alien Gambit", families: ["Caro-Kann Defense: Alien Gambit"],
         setup: [["P", ["e4"]], ["P", ["d4"]], ["N", ["c3"]], ["N", ["f3"]], ["B", ["c4", "d3"]], "O-O"] },
-      { when: null, label: "Italian Game", families: ["Italian Game"],
+      { when: null, label: "Italian", families: ["Italian Game"],
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
   // ---- Added with fix 5 ----
   {
-    name: "French Defence", colour: "black", tier: 2,
+    name: "French", colour: "black", tier: 2, against: "e4",
     plan: "Answer 1.e4 with ...e6 and ...d5. If White pushes e5, attack the pawn chain " +
       "at its base with ...c5, adding ...Nc6 and ...Qb6 against d4. The light-squared " +
       "bishop is the problem piece: free it later with ...f6 or by trading it.",
     systems: [
-      { when: ["e4"], label: "French Defence", families: ["French Defense"],
+      { when: ["e4"], label: "French", families: ["French Defense"],
         setup: [["P", ["e6"]], ["P", ["d5"]], ["P", ["c5"]], ["N", ["c6"]], ["N", ["f6", "d7", "e7", "f5"]],
           ["B", ["e7", "d6", "c5", "b4"]], "O-O"] },
-      { when: null, label: "Queen's Gambit Declined (...d5)",
+      { when: null, label: "Queen's Gambit Declined",
         families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
           "Réti Opening"],
         setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
     ],
   },
   {
-    name: "Scandinavian Defence", colour: "black", tier: 1,
+    name: "Scandinavian", colour: "black", tier: 1, against: "e4",
     plan: "Hit e4 at once with 1...d5 and take back with the queen (or the knight). " +
       "Put the queen on a5 or d6, develop the bishop to f5 or g4 before ...e6, add " +
       "...c6 for a safe queen retreat, then ...Nbd7 and castle.",
     systems: [
-      { when: ["e4"], label: "Scandinavian Defence", families: ["Scandinavian Defense"],
+      { when: ["e4"], label: "Scandinavian", families: ["Scandinavian Defense"],
         setup: [["Q", ["a5", "d6"]], ["N", ["f6"]], ["B", ["f5", "g4"]], ["P", ["c6"]], ["P", ["e6"]],
           ["N", ["d7", "c6"]], "castled"] },
-      { when: null, label: "Queen's Gambit Declined (...d5)",
+      { when: null, label: "Queen's Gambit Declined",
         families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
           "Réti Opening"],
         setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
     ],
   },
   {
-    name: "Nimzo-Indian Defence", colour: "black", tier: 3,
+    name: "Nimzo-Indian", colour: "black", tier: 3, against: "d4",
     plan: "Against 1.d4: ...Nf6, ...e6 and, after Nc3, ...Bb4 to pin the knight so " +
       "White can't push e4. Castle, then fight for the centre with ...d5 or ...c5; " +
       "taking on c3 gives White doubled pawns to aim at. Without Nc3, play ...b6 " +
       "(the Queen's Indian). Against 1.e4, play ...e5.",
     systems: [
-      { when: ["e4"], label: "Open Game (...e5)",
+      { when: ["e4"], label: "Open Game",
         families: ["Italian Game", "Ruy Lopez", "Scotch Game", "Four Knights Game", "Three Knights Opening",
           "King's Knight Opening", "King's Pawn Game", "Bishop's Opening", "Vienna Game", "Ponziani Opening"],
         setup: [["P", ["e5"]], ["N", ["c6"]], ["N", ["f6"]], ["B", ["c5", "e7"]], ["P", ["d6"]], "O-O"] },
-      { when: null, label: "Nimzo-Indian Defence",
+      { when: null, label: "Nimzo-Indian",
         families: ["Nimzo-Indian Defense", "Queen's Indian Defense", "Bogo-Indian Defense", "Indian Defense",
           "Queen's Pawn Game"],
         setup: [["N", ["f6"]], ["P", ["e6"]], ["B", ["b4", "e7", "b7", "a6"]], "O-O", ["P", ["d5", "c5"], "break"]] },
     ],
   },
   {
-    name: "Anti-English (vs 1.c4 and 1.Nf3)", menu: "vs English / Réti", colour: "black", tier: 2,
+    name: "Anti-English", colour: "black", tier: 2, against: "c4 Nf3",
     plan: "Against 1.c4, take the centre with ...e5 - a Sicilian with the colours " +
       "reversed: ...Nf6, ...d5 or ...Nc6, ...Be7 and castle. Against 1.Nf3, ...d5 " +
       "with ...Nf6, ...e6, ...Be7 and castle, adding ...c5 for space. Against 1.e4 " +
       "and 1.d4, the classical ...e5 and ...d5.",
     systems: [
-      { when: ["c4"], label: "Reversed Sicilian (...e5)", families: ["English Opening"],
+      { when: ["c4"], label: "Reversed Sicilian", families: ["English Opening"],
         setup: [["P", ["e5"]], ["N", ["f6", "c6"]], ["N", ["c6", "b6", "d5"]], ["B", ["e7", "g7", "b4", "c5"]], "O-O"] },
-      { when: ["e4"], label: "Open Game (...e5)",
+      { when: ["e4"], label: "Open Game",
         families: ["Italian Game", "Ruy Lopez", "Scotch Game", "Four Knights Game", "Three Knights Opening",
           "King's Knight Opening", "King's Pawn Game", "Bishop's Opening", "Vienna Game", "Ponziani Opening"],
         setup: [["P", ["e5"]], ["N", ["c6"]], ["N", ["f6"]], ["B", ["c5", "e7"]], ["P", ["d6"]], "O-O"] },
-      { when: null, label: "Queen's Gambit Declined (...d5)",
+      { when: null, label: "Queen's Gambit Declined",
         families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
           "Réti Opening"],
         setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
     ],
   },
   {
-    name: "English Opening", colour: "white", tier: 2,
+    name: "English", colour: "white", tier: 2,
     plan: "1.c4 controls d5 from the side. Nc3, g3 and Bg2 aim the bishop down the " +
       "long diagonal; Nf3 and castle. Then expand on the queenside with a3 and b4 " +
       "(or Rb1 and b4), or open the centre with d4 when it suits you.",
-    systems: [{ when: null, label: "English Opening", families: ["English Opening"],
+    systems: [{ when: null, label: "English", families: ["English Opening"],
       setup: [["P", ["c4"]], ["N", ["c3"]], ["P", ["g3"]], ["B", ["g2"]], ["N", ["f3"]], "O-O"] }],
   },
   {
-    name: "Scotch Game", colour: "white", tier: 2,
+    name: "Scotch", colour: "white", tier: 2,
     plan: "After 1.e4 e5 2.Nf3 Nc6, open the centre at once with 3.d4 and take back " +
       "with the knight. Develop quickly - Nc3, Bd3 or Be2, castle - and use the open " +
       "lines; after Nxc6 bxc6, Black's split pawns are targets. Against other replies " +
       "to 1.e4, develop the Italian way.",
     systems: [
-      { when: ["e4 e5"], label: "Scotch Game", families: ["Scotch Game"],
+      { when: ["e4 e5"], label: "Scotch", families: ["Scotch Game"],
         setup: [["P", ["e4"]], ["N", ["f3", "d4"]], ["N", ["c3"]], ["B", ["d3", "e2", "c4"]], "O-O"] },
-      { when: null, label: "Italian Game", families: ["Italian Game"],
+      { when: null, label: "Italian", families: ["Italian Game"],
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
+  // ---- Split from the combined openings (each is for one first move) ----
+  {
+    name: "Queen's Gambit Declined", colour: "black", tier: 1, against: "d4",
+    plan: "Answer 1.d4 with ...d5, and meet c4 with ...e6 so the centre pawn stays. " +
+      "Develop ...Nf6, ...Be7, castle and ...Nbd7: solid and classical. Later free " +
+      "your game with ...c5 or ...e5. (Against 1.e4, the Open Game.)",
+    systems: [
+      { when: ["e4"], label: "Open Game",
+        families: ["Italian Game", "Ruy Lopez", "Scotch Game", "Four Knights Game", "Three Knights Opening",
+          "King's Knight Opening", "King's Pawn Game", "Bishop's Opening", "Vienna Game", "Ponziani Opening"],
+        setup: [["P", ["e5"]], ["N", ["c6"]], ["N", ["f6"]], ["B", ["c5", "e7"]], ["P", ["d6"]], "O-O"] },
+      { when: null, label: "Queen's Gambit Declined",
+        families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
+          "Réti Opening"],
+        setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
+    ],
+  },
+  {
+    name: "Slav", colour: "black", tier: 2, against: "d4",
+    plan: "Answer 1.d4 d5 2.c4 with ...c6: the c-pawn supports the centre pawn. Get " +
+      "the light-squared bishop out (to f5 or g4) BEFORE ...e6 so it isn't locked " +
+      "in, then ...e6, ...Nbd7 and castle. (Against 1.e4, its cousin the Caro-Kann.)",
+    systems: [
+      { when: ["e4"], label: "Caro-Kann", families: ["Caro-Kann"],
+        setup: [["P", ["c6"]], ["P", ["d5"]], ["B", ["f5", "g4"]], ["P", ["e6"]], ["N", ["f6"]], ["N", ["d7"]], "O-O"] },
+      { when: null, label: "Slav", families: ["Slav Defense", "Semi-Slav Defense"],
+        setup: [["P", ["d5"]], ["P", ["c6"]], ["N", ["f6"]], ["B", ["f5", "g4"]], ["P", ["e6"]], ["N", ["d7"]], "O-O"] },
+    ],
+  },
+  {
+    name: "King's Indian", colour: "black", tier: 3, against: "d4",
+    plan: "Against 1.d4 and c4, let White build a big centre: ...Nf6, ...g6, ...Bg7, " +
+      "castle and ...d6, then hit back with ...e5 (or ...c5). When the centre locks, " +
+      "Black often attacks on the kingside with ...f5 while White pushes on the " +
+      "queenside. (Against 1.e4, its cousin the Pirc.)",
+    systems: [
+      { when: ["e4"], label: "Pirc", families: ["Pirc Defense", "Modern Defense"],
+        setup: [["P", ["d6"]], ["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], "O-O", ["P", ["e5", "c5"], "break"]] },
+      { when: null, label: "King's Indian", families: ["King's Indian Defense", "East Indian Defense"],
+        setup: [["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], ["P", ["d6"]], "O-O", ["P", ["e5", "c5"], "break"]] },
     ],
   },
 ];
@@ -747,29 +809,28 @@ function opp(colour: Color): Color {
 
 /** The adaptations for each opening system, by its label. */
 const ADAPTATIONS: Record<string, Adaptation[]> = {
-  "Italian Game": [CENTRE_D4, PHILIDOR, LATVIAN, PETROV],
-  "London System": [ENGLUND, LONDON_QB6, CENTRE_E4],
+  "Italian": [CENTRE_D4, PHILIDOR, LATVIAN, PETROV],
+  "London": [ENGLUND, LONDON_QB6, CENTRE_E4],
   "Queen's Gambit": [ALBIN, QGA, CENTRE_E4],
-  "Rapport-Jobava System": [ENGLUND, CENTRE_E4, JOBAVA_NB5],
+  "Jobava": [ENGLUND, CENTRE_E4, JOBAVA_NB5],
   "Ruy Lopez": [CENTRE_D4, PHILIDOR, PETROV, LATVIAN],
-  "Open Game (...e5)": [SCOTCH, WAYWARD_QUEEN, KINGS_GAMBIT],
-  "Queen's Gambit Declined (...d5)": [BLACKMAR_DIEMER, VS_EARLY_BF4],
-  "Caro-Kann Defence": [EXCHANGE_RECAPTURE, ADVANCE_C5],
-  "Slav Defence": [EXCHANGE_RECAPTURE, SLAV_QB3],
-  "Pirc Defence": [BIG_CENTRE_C5, KID_VS_LONDON],
-  "King's Indian Defence": [BIG_CENTRE_C5, SAEMISCH, KID_VS_LONDON],
-  "Sicilian Defence": [OPEN_SICILIAN, ALAPIN, MOSCOW, GRAND_PRIX],
-  "Catalan Opening": [ENGLUND, ALBIN, CATALAN_OPEN],
-  "Black Lion (Philidor)": [LION_NG5],
-  "Old Indian (Lion setup)": [],
+  "Open Game": [SCOTCH, WAYWARD_QUEEN, KINGS_GAMBIT],
+  "Queen's Gambit Declined": [BLACKMAR_DIEMER, VS_EARLY_BF4],
+  "Caro-Kann": [EXCHANGE_RECAPTURE, ADVANCE_C5],
+  "Slav": [EXCHANGE_RECAPTURE, SLAV_QB3],
+  "Pirc": [BIG_CENTRE_C5, KID_VS_LONDON],
+  "King's Indian": [BIG_CENTRE_C5, SAEMISCH, KID_VS_LONDON],
+  "Sicilian": [OPEN_SICILIAN, ALAPIN, MOSCOW, GRAND_PRIX],
+  "Catalan": [ENGLUND, ALBIN, CATALAN_OPEN],
+  "Black Lion": [LION_NG5],
   "Stafford Gambit": [SCOTCH, WAYWARD_QUEEN, KINGS_GAMBIT],
   "Alien Gambit": [],
-  "French Defence": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
-  "Scandinavian Defence": [SCANDINAVIAN_TAKE],
-  "Nimzo-Indian Defence": [],
-  "Reversed Sicilian (...e5)": [],
-  "English Opening": [],
-  "Scotch Game": [PHILIDOR, PETROV, LATVIAN],
+  "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
+  "Scandinavian": [SCANDINAVIAN_TAKE],
+  "Nimzo-Indian": [],
+  "Reversed Sicilian": [],
+  "English": [],
+  "Scotch": [PHILIDOR, PETROV, LATVIAN],
 };
 
 /** The adaptation moves that fit this position for the side to move. */
@@ -807,10 +868,44 @@ export function systemFor(opening: Opening, firstMove: string | null): OpeningSy
   return opening.systems[opening.systems.length - 1];
 }
 
+/** Names the openings had before 3.36, as saved in older settings. */
+const OLD_NAMES: Record<string, string> = {
+  "Italian Game": "Italian", "London System": "London", "Classical centre (...e5 / ...d5)": "Open Game",
+  "Rapport-Jobava System": "Jobava", "Caro-Kann / Slav (...c6 and ...d5)": "Caro-Kann", "Caro-Kann / Slav": "Caro-Kann",
+  "King's Indian / Pirc setup": "Pirc", "Sicilian Defence": "Sicilian", "Catalan Opening": "Catalan",
+  "Black Lion (Philidor, Hanham)": "Black Lion", "Alien Gambit (vs the Caro-Kann)": "Alien Gambit",
+  "Alien Gambit (vs Caro-Kann)": "Alien Gambit", "French Defence": "French", "Scandinavian Defence": "Scandinavian",
+  "Nimzo-Indian Defence": "Nimzo-Indian", "Anti-English (vs 1.c4 and 1.Nf3)": "Anti-English",
+  "vs English / Réti": "Anti-English", "English Opening": "English", "Scotch Game": "Scotch",
+};
+
+/** Today's name for an opening name, old (saved before the renaming) or new. */
+export function currentName(name: string): string {
+  return OLD_NAMES[name] ?? name;
+}
+
+/** The repertoire opening with this name (old names too). */
+export function openingNamed(name: string | undefined): Opening | undefined {
+  if (!name) return undefined;
+  const wanted = currentName(name);
+  return REPERTOIRE.find((o) => o.name === wanted);
+}
+
+/** The openings in menu order: each one split from a combined opening sits
+ *  beside its cousin (the Slav after the Caro-Kann...). */
+export function menuOrder(): Opening[] {
+  const cousins: Record<string, string> = { "Open Game": "Queen's Gambit Declined", "Caro-Kann": "Slav", "Pirc": "King's Indian" };
+  const moved = new Set(Object.values(cousins));
+  return REPERTOIRE.filter((o) => !moved.has(o.name)).flatMap((o) => {
+    const cousin = cousins[o.name] ? REPERTOIRE.find((c) => c.name === cousins[o.name]) : undefined;
+    return cousin ? [o, cousin] : [o];
+  });
+}
+
 /** How the opening is listed in the practice match menus (the side is chosen
  *  separately, so just the name) */
 export function menuName(opening: Opening): string {
-  return opening.menu ?? opening.name;
+  return opening.name;
 }
 
 // ---------------------------------------------------------------------------
@@ -1005,7 +1100,8 @@ export async function chooseOpeningMove(
   if (goodBook.length) {
     const move = goodBook[0][1];
     const name = book.nameOf(afterMove(position, move));
-    return { move, note: `Book move: ${label} theory${name ? ` (${name[1]})` : ""}.`, finished: false };
+    const known = name ? popularName(name[1]) : "";
+    return { move, note: `Book move: ${label} theory${known && known !== label ? ` (${known})` : ""}.`, finished: false };
   }
 
   const setupScored = await pick(setupMoves(position, system.setup));

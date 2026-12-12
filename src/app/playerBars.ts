@@ -11,7 +11,7 @@ import type { Score } from "../coach";
 import { LESSONS } from "../lessons";
 import { analyser, base, currentPly, gameMoves, ratingsOn, shown } from "../main";
 import { reviewOpeningChoice } from "../openingPlan";
-import { type OpeningInfo, firstMoveOf, setupProgress, systemFor } from "../openings";
+import { type OpeningInfo, firstMoveOf, popularName, setupProgress, systemFor } from "../openings";
 import { ratingName } from "../ratingNames";
 import { type Review, fenOf, isDrawnPosition } from "../review";
 import { play } from "../sounds";
@@ -190,7 +190,7 @@ export function drawMoveList(reviews: (Review | undefined)[], info: OpeningInfo[
 
   // The opening's name, and the openings chosen for a practice match
   const opening = current ? info[current - 1]?.opening : null;
-  openingLabel.textContent = opening ? `Opening: ${opening[0]} ${opening[1]}` : "";
+  openingLabel.textContent = opening ? `Opening: ${popularName(opening[1])}` : "";
   openingLabel.hidden = !opening || mode !== "practice";
   const lines: string[] = [];
   if (match && mode === "practice") {
@@ -355,7 +355,7 @@ export function drawReview(reviews: (Review | undefined)[], info: OpeningInfo[])
       const choiceNote = openingChoiceNote(ply, reviews[ply - 1]);
       if (choiceNote) notes.push(choiceNote);
       if (moveInfo.book || notes.length) {
-        const name = moveInfo.opening ? moveInfo.opening[1] : "known theory";
+        const name = moveInfo.opening ? popularName(moveInfo.opening[1]) : "known theory";
         paragraph(moveInfo.book ? `Theory (${name})` : "Opening", "review-opening");
         paragraph(notes.map((note) => `• ${note}`).join("\n"), "review-notes");
       }

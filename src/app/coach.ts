@@ -29,7 +29,7 @@ import {
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
 import {
-  type OpeningInfo, REPERTOIRE, firstMoveOf, goalWords, isStartPosition, mainFamily, systemFor,
+  type OpeningInfo, REPERTOIRE, firstMoveOf, goalWords, isStartPosition, mainFamily, popularName, systemFor,
 } from "../openings";
 import { SOURCE_NAMES, type Source } from "../online";
 import { readPgn, writePgn } from "../pgn";
@@ -1938,7 +1938,7 @@ export function openingFamily(): string {
   if (!book || !isStartPosition(game.positionAt(0))) return "";
   const named = book.gameOpenings(game.positionAt(0), gameMoves()).map((i) => i.opening).filter(Boolean);
   const last = named[named.length - 1];
-  return last ? mainFamily([last[1]]) : "";
+  return last ? mainFamily([last[1]]) : ""; // stored as the book's family (puzzles match on it); shown with popularName
 }
 
 /** A match has ended: keep it in the game history. */
@@ -2156,7 +2156,7 @@ export function historyRow(saved: SavedGame, showSource = true): HTMLButtonEleme
     ? `${saved.opponent ?? "?"}${saved.opponentRating ? ` (${saved.opponentRating})` : ""}`
     : `vs the coach · ${shortName(LEVELS[saved.level] ?? LEVELS[0])}`);
   if (saved.source && showSource) title.append(element("span", `history-tag ${saved.source}`, SOURCE_NAMES[saved.source]));
-  text.append(title, element("span", "history-meta", [saved.speed ?? "", saved.opening || "Game", saved.user === "white" ? "White" : "Black",
+  text.append(title, element("span", "history-meta", [saved.speed ?? "", saved.opening ? popularName(saved.opening) : "Game", saved.user === "white" ? "White" : "Black",
     saved.source ? "" : timeControlLabel(saved.timeControl), saved.accuracy !== undefined ? `${saved.accuracy}%` : ""].filter(Boolean).join(" · ")));
   item.append(mark, text, element("span", "history-date", shortDate(saved.date)));
   item.addEventListener("click", () => {
@@ -2654,7 +2654,7 @@ export function drawCoach() {
     if (theory.length) {
       // Main lines first: the more named lines continue from a move, the more established it is.
       const ranked = theory.sort((a, b) => b.names.size - a.names.size).slice(0, 5);
-      const items = ranked.map((entry) => `• ${makeSan(base(), entry.move)} (${mainFamily(entry.names)})`);
+      const items = ranked.map((entry) => `• ${makeSan(base(), entry.move)} (${popularName(mainFamily(entry.names))})`);
       section("Known opening theory from here", items.join("\n"));
     }
   }

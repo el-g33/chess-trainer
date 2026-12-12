@@ -6,7 +6,7 @@ import { PRESETS } from "../clock";
 import { enhanceSelects } from "../dropdown";
 import { DEFAULT_LEVEL, LEVELS } from "../levels";
 import { type Mode, NO_OPENING, STOCKFISH_DECIDES, SUGGESTED, applyArrowStyle } from "../main";
-import { REPERTOIRE, menuName } from "../openings";
+import { REPERTOIRE, currentName, menuName, menuOrder } from "../openings";
 import { PIECE_CHOICES, setPalette } from "../pieces";
 import { SOUND_STYLES, type SoundStyle, play, setSound, soundForMove } from "../sounds";
 import { setTypeSpeed } from "../talk";
@@ -32,8 +32,8 @@ export function buildMenu() {
   for (const level of LEVELS) levelBox.add(new Option(level.name));
   for (const [value, label] of PRESETS) timeControlBox.add(new Option(label, value));
   // The usual openings, then the unsound-but-tricky ones in their own group
-  const openingNames = REPERTOIRE.filter((o) => !o.gambit).map(menuName);
-  const gambitNames = REPERTOIRE.filter((o) => o.gambit).map(menuName);
+  const openingNames = menuOrder().filter((o) => !o.gambit).map(menuName);
+  const gambitNames = menuOrder().filter((o) => o.gambit).map(menuName);
   for (const [box, first] of [[sfOpeningBox, STOCKFISH_DECIDES], [myOpeningBox, NO_OPENING]] as const) {
     for (const name of [first, SUGGESTED, ...openingNames]) box.add(new Option(name));
     if (gambitNames.length) {
@@ -53,8 +53,8 @@ export function buildMenu() {
   levelBox.selectedIndex = saved.level !== undefined && LEVELS[saved.level] ? saved.level : DEFAULT_LEVEL;
   if (saved.colour) colourBox.value = saved.colour;
   // (A saved name that no longer exists leaves the box on its first choice)
-  if (saved.sfOpening) sfOpeningBox.value = saved.sfOpening;
-  if (saved.myOpening) myOpeningBox.value = saved.myOpening;
+  if (saved.sfOpening) sfOpeningBox.value = currentName(saved.sfOpening);
+  if (saved.myOpening) myOpeningBox.value = currentName(saved.myOpening);
   for (const box of [colourBox, sfOpeningBox, myOpeningBox]) if (box.selectedIndex < 0) box.selectedIndex = 0;
   set.matchColour(REPERTOIRE.find((o) => menuName(o) === myOpeningBox.value)?.colour ?? (saved.colour === "Black" ? "black" : "white"));
   if (saved.rateMoves !== undefined) rateMovesBox.checked = saved.rateMoves;

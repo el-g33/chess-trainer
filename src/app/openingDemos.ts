@@ -178,9 +178,9 @@ export function demoTitle(): string {
   return `${openingShortName(demo.demo.opening)} · ${demo.demo.lines[demo.line].title}`;
 }
 
-/** "London" from "London System", "Caro-Kann / Slav" from "Caro-Kann / Slav (...c6 and ...d5)" */
+/** The repertoire's names are already the short, popular ones ("London", "Black Lion") */
 export function openingShortName(name: string): string {
-  return name.replace(/ \(.*\)$/, "").replace(/ (System|Opening|Game|Defence|setup)$/, "");
+  return name;
 }
 
 /** On each move of a demo: what the piece now controls, the pawn chain it

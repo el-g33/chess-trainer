@@ -29,7 +29,7 @@ export interface Demo {
 
 export const DEMOS: Demo[] = [
   {
-    opening: "London System",
+    opening: "London",
     intro: "White sets up the same way against almost anything.",
     setup: "d4 d5 Bf4",
     lines: [
@@ -95,7 +95,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Rapport-Jobava System",
+    opening: "Jobava",
     intro: "Like the London, but the queen's knight comes out first, aiming to jump forward.",
     setup: "d4 d5 Nc3 Nf6 Bf4",
     lines: [
@@ -168,7 +168,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Italian Game",
+    opening: "Italian",
     intro: "White aims the bishop at f7, then builds up slowly before striking in the centre.",
     setup: "e4 e5 Nf3 Nc6 Bc4",
     lines: [
@@ -474,8 +474,8 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Classical centre (...e5 / ...d5)",
-    intro: "Meet White's centre pawn with your own, then develop and castle.",
+    opening: "Open Game",
+    intro: "Meet White's e-pawn with your own, then develop and castle.",
     setup: "e4 e5",
     lines: [
       {
@@ -549,9 +549,15 @@ export const DEMOS: Demo[] = [
           "4...Nf6": "Quick development. Black has an easy game.",
         },
       },
+    ],
+  },
+  {
+    opening: "Queen's Gambit Declined",
+    intro: "Meet White's d-pawn with your own, keep it there with the e-pawn, then develop and castle.",
+    setup: "d4 d5 c4 e6",
+    lines: [
       {
-        title: "1.d4 variation",
-        about: "Against the d-pawn, Black meets it with its own and plays the Queen's Gambit Declined.",
+        title: "Main",
         moves: "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7",
         notes: {
           "1...d5": "Meet White's centre pawn with your own.",
@@ -598,7 +604,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Caro-Kann / Slav (...c6 and ...d5)",
+    opening: "Caro-Kann",
     intro: "Support your centre pawn with the c-pawn, and get the light-squared bishop out before the e-pawn moves.",
     setup: "e4 c6 d4 d5",
     lines: [
@@ -646,9 +652,15 @@ export const DEMOS: Demo[] = [
         },
         arrows: { "4...Nd7": ["g8f6"], "6.Ng5": ["g5f7!", "c4f7!"] },
       },
+    ],
+  },
+  {
+    opening: "Slav",
+    intro: "Against the Queen's Gambit, support your centre pawn with the c-pawn, and get the light-squared bishop out before the e-pawn moves.",
+    setup: "d4 d5 c4 c6",
+    lines: [
       {
-        title: "Slav variation",
-        about: "Against the Queen's Gambit, Black plays the same idea: the c-pawn supports the centre pawn.",
+        title: "Main",
         moves: "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4 O-O O-O",
         notes: {
           "2...c6": "The Slav: support your centre pawn with the c-pawn.",
@@ -680,7 +692,43 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "King's Indian / Pirc setup",
+    opening: "Pirc",
+    intro: "Fianchetto your bishop, castle, then strike back at White's centre before White's attack gets going.",
+    setup: "e4 d6 d4 Nf6 Nc3 g6",
+    lines: [
+      {
+        title: "Main",
+        moves: "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6",
+        notes: {
+          "1...d6": "The Pirc: let White build a centre, then attack it.",
+          "3...g6": "The same fianchetto as the King's Indian.",
+          "6...c6": "Flexible: a queenside push or a bishop pin can come next.",
+        },
+        arrows: { "6...c6": ["b7b5", "c8g4"] },
+      },
+      {
+        title: "Austrian Attack",
+        about: "In the Pirc, White grabs space with the f-pawn. Black answers with the c-pawn.",
+        moves: "e4 d6 d4 Nf6 Nc3 g6 f4 Bg7 Nf3 c5",
+        notes: {
+          "4.f4": "The Austrian Attack: three pawns in the centre.",
+          "5...c5": "Hit the centre at once.",
+        },
+      },
+      {
+        title: "150 Attack",
+        about: "White aims the bishop and queen at your king. Black counters on the queenside with pawn pushes.",
+        moves: "e4 d6 d4 Nf6 Nc3 g6 Be3 c6 Qd2 b5",
+        notes: {
+          "4.Be3": "White's plan: the queen comes up, then the bishop goes forward to swap off your long-diagonal bishop.",
+          "5...b5": "Counterplay on the queenside.",
+        },
+        arrows: { "4.Be3": ["d1d2!", "e3h6!"] },
+      },
+    ],
+  },
+  {
+    opening: "King's Indian",
     intro: "Let White build a big centre, then strike back at it.",
     setup: "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
     lines: [
@@ -723,40 +771,10 @@ export const DEMOS: Demo[] = [
           "6...c5": "Against the calm London, hit the centre with the c-pawn rather than the e-pawn. It also opens your bishop's long diagonal.",
         },
       },
-      {
-        title: "Pirc variation",
-        about: "Against the e-pawn, Black uses the same setup.",
-        moves: "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6",
-        notes: {
-          "1...d6": "The Pirc: let White build a centre, then attack it.",
-          "3...g6": "The same fianchetto as the King's Indian.",
-          "6...c6": "Flexible: a queenside push or a bishop pin can come next.",
-        },
-        arrows: { "6...c6": ["b7b5", "c8g4"] },
-      },
-      {
-        title: "Austrian Attack",
-        about: "In the Pirc, White grabs space with the f-pawn. Black answers with the c-pawn.",
-        moves: "e4 d6 d4 Nf6 Nc3 g6 f4 Bg7 Nf3 c5",
-        notes: {
-          "4.f4": "The Austrian Attack: three pawns in the centre.",
-          "5...c5": "Hit the centre at once.",
-        },
-      },
-      {
-        title: "150 Attack",
-        about: "White aims the bishop and queen at your king. Black counters on the queenside with pawn pushes.",
-        moves: "e4 d6 d4 Nf6 Nc3 g6 Be3 c6 Qd2 b5",
-        notes: {
-          "4.Be3": "White's plan: the queen comes up, then the bishop goes forward to swap off your long-diagonal bishop.",
-          "5...b5": "Counterplay on the queenside.",
-        },
-        arrows: { "4.Be3": ["d1d2!", "e3h6!"] },
-      },
     ],
   },
   {
-    opening: "Sicilian Defence",
+    opening: "Sicilian",
     intro: "Fight for the centre from the side with the c-pawn, then develop and castle.",
     setup: "e4 c5",
     lines: [
@@ -838,7 +856,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Catalan Opening",
+    opening: "Catalan",
     intro: "Like the Queen's Gambit, but the bishop goes on the long diagonal to press on the centre.",
     setup: "d4 Nf6 c4 e6 Nf3 d5 g3",
     lines: [
@@ -983,7 +1001,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Black Lion (Philidor, Hanham)",
+    opening: "Black Lion",
     intro: "A compact setup that holds the centre firmly. Watch out for attacks on f7.",
     setup: "e4 d6 d4 Nf6 Nc3 Nbd7",
     lines: [
@@ -1072,7 +1090,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Alien Gambit (vs the Caro-Kann)",
+    opening: "Alien Gambit",
     intro: "Trap practice: White sacrifices a knight on f7 to drag Black's king out. It's unsound, so learn where Black goes wrong.",
     setup: "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7",
     lines: [
@@ -1127,7 +1145,7 @@ export const DEMOS: Demo[] = [
   },
   // ---- Added with fix 5: every line checked with full Stockfish (depth 18) ----
   {
-    opening: "French Defence",
+    opening: "French",
     intro: "Answer 1.e4 with the e-pawn one step, then challenge the centre with the d-pawn. Later, hit White's pawn chain with the c-pawn.",
     setup: "e4 e6 d4 d5",
     lines: [
@@ -1195,7 +1213,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Scandinavian Defence",
+    opening: "Scandinavian",
     intro: "Hit White's e-pawn at once with the d-pawn, take back with the queen, then develop quickly.",
     setup: "e4 d5 exd5 Qxd5",
     lines: [
@@ -1260,7 +1278,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Nimzo-Indian Defence",
+    opening: "Nimzo-Indian",
     intro: "Develop the knight, then pin White's knight with your bishop so it can't help push the e-pawn.",
     setup: "d4 Nf6 c4 e6 Nc3 Bb4",
     lines: [
@@ -1334,7 +1352,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Anti-English (vs 1.c4 and 1.Nf3)",
+    opening: "Anti-English",
     intro: "Against 1.c4, take the centre with the e-pawn: a Sicilian with the colours reversed. Against 1.Nf3, the d-pawn and the setup you already know.",
     setup: "c4 e5",
     lines: [
@@ -1393,7 +1411,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "English Opening",
+    opening: "English",
     intro: "Start with the c-pawn, put the bishop on the long diagonal, and play on the queenside.",
     setup: "c4 e5 Nc3",
     lines: [
@@ -1443,7 +1461,7 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
-    opening: "Scotch Game",
+    opening: "Scotch",
     intro: "Open the centre early with the d-pawn: active pieces and clear plans.",
     setup: "e4 e5 Nf3 Nc6 d4",
     lines: [

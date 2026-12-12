@@ -4540,7 +4540,7 @@
    "level": 0,
    "result": {
     "move": "e2e4",
-    "note": "Book move: Italian Game theory (King's Pawn Game).",
+    "note": "Book move: Italian theory (King's Pawn).",
     "finished": false
    }
   },
@@ -4553,7 +4553,7 @@
    "level": 0,
    "result": {
     "move": "g1f3",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to c4, castle kingside, pawn to d3, pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to c4, castle kingside, pawn to d3, pawn to c3.",
     "finished": false
    }
   },
@@ -4568,7 +4568,7 @@
    "level": 0,
    "result": {
     "move": "f1c4",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with Bc4. Still to do: castle kingside, pawn to d3, pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with Bc4. Still to do: castle kingside, pawn to d3, pawn to c3.",
     "finished": false
    }
   },
@@ -4585,7 +4585,7 @@
    "level": 0,
    "result": {
     "move": "e1g1",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with O-O. Still to do: pawn to d3, pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: pawn to d3, pawn to c3.",
     "finished": false
    }
   },
@@ -4604,7 +4604,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Italian Game plan for now: d3 would cost too much here (about 17% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Italian plan for now: d3 would cost too much here (about 17% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -4625,7 +4625,7 @@
    "level": 0,
    "result": {
     "move": "e5f3",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: pawn to d3, pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: pawn to d3, pawn to c3.",
     "finished": false
    }
   },
@@ -4648,7 +4648,7 @@
    "level": 0,
    "result": {
     "move": "d2d3",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with d3. Still to do: pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with d3. Still to do: pawn to c3.",
     "finished": false
    }
   },
@@ -4673,7 +4673,7 @@
    "level": 0,
    "result": {
     "move": "c2c3",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with c3. Setup complete.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with c3. Setup complete.",
     "finished": false
    }
   },
@@ -4700,7 +4700,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "The Italian Game setup is complete, so Stockfish now plays normally.",
+    "note": "The Italian setup is complete, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -4710,7 +4710,7 @@
    "level": 6,
    "result": {
     "move": "e2e4",
-    "note": "Book move: Italian Game theory (King's Pawn Game).",
+    "note": "Book move: Italian theory (King's Pawn).",
     "finished": false
    }
   },
@@ -4723,7 +4723,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Italian Game plan for now: Nf3 would cost too much here (about 11% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Italian plan for now: Nf3 would cost too much here (about 11% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -4738,7 +4738,7 @@
    "level": 6,
    "result": {
     "move": "d2d3",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with d3. Still to do: knight to f3, bishop to c4, castle kingside, pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with d3. Still to do: knight to f3, bishop to c4, castle kingside, pawn to c3.",
     "finished": false
    }
   },
@@ -4755,7 +4755,7 @@
    "level": 6,
    "result": {
     "move": "g1f3",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to c4, castle kingside, pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to c4, castle kingside, pawn to c3.",
     "finished": false
    }
   },
@@ -4774,7 +4774,7 @@
    "level": 6,
    "result": {
     "move": "e1g1",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with O-O. Still to do: bishop to c4, pawn to c3.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: bishop to c4, pawn to c3.",
     "finished": false
    }
   },
@@ -4795,7 +4795,7 @@
    "level": 6,
    "result": {
     "move": "c2c3",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with c3. Still to do: bishop to c4.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with c3. Still to do: bishop to c4.",
     "finished": false
    }
   },
@@ -4818,7 +4818,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Italian Game plan for now: Bc4 would cost too much here (about 7% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Italian plan for now: Bc4 would cost too much here (about 7% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -4843,7 +4843,7 @@
    "level": 6,
    "result": {
     "move": "b5c4",
-    "note": "No Italian Game theory for this position, so Stockfish keeps building its setup with Bc4. Setup complete.",
+    "note": "No Italian theory for this position, so Stockfish keeps building its setup with Bc4. Setup complete.",
     "finished": false
    }
   },
@@ -4870,7 +4870,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "The Italian Game setup is complete, so Stockfish now plays normally.",
+    "note": "The Italian setup is complete, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -4880,7 +4880,7 @@
    "level": 0,
    "result": {
     "move": "d2d4",
-    "note": "Book move: London System theory (Queen's Pawn Game).",
+    "note": "Book move: London theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -4893,7 +4893,7 @@
    "level": 0,
    "result": {
     "move": "c1f4",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -4908,7 +4908,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its London System plan for now: Nf3 would cost too much here (about 66% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its London plan for now: Nf3 would cost too much here (about 66% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -4925,7 +4925,7 @@
    "level": 0,
    "result": {
     "move": "g1f3",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: pawn to d4, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: pawn to d4, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -4944,7 +4944,7 @@
    "level": 0,
    "result": {
     "move": "e2e3",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with e3. Still to do: pawn to d4, pawn to c3, bishop to d3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with e3. Still to do: pawn to d4, pawn to c3, bishop to d3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -4965,7 +4965,7 @@
    "level": 0,
    "result": {
     "move": "f1d3",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: pawn to d4, pawn to c3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: pawn to d4, pawn to c3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -4988,7 +4988,7 @@
    "level": 0,
    "result": {
     "move": "b1d2",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Nbd2. Still to do: pawn to d4, pawn to c3, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Nbd2. Still to do: pawn to d4, pawn to c3, castle kingside.",
     "finished": false
    }
   },
@@ -5013,7 +5013,7 @@
    "level": 0,
    "result": {
     "move": "e1g1",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with O-O. Still to do: pawn to d4, pawn to c3.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with O-O. Still to do: pawn to d4, pawn to c3.",
     "finished": false
    }
   },
@@ -5040,7 +5040,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its London System plan for now: c3 would cost too much here (about 56% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its London plan for now: c3 would cost too much here (about 56% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -5069,7 +5069,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its London System plan for now: Bf4 would cost too much here (about 40% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its London plan for now: Bf4 would cost too much here (about 40% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -5079,7 +5079,7 @@
    "level": 6,
    "result": {
     "move": "d2d4",
-    "note": "Book move: London System theory (Queen's Pawn Game).",
+    "note": "Book move: London theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -5092,7 +5092,7 @@
    "level": 6,
    "result": {
     "move": "c1f4",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -5107,7 +5107,7 @@
    "level": 6,
    "result": {
     "move": "g1f3",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -5124,7 +5124,7 @@
    "level": 6,
    "result": {
     "move": "e2e3",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with e3. Still to do: pawn to c3, bishop to d3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with e3. Still to do: pawn to c3, bishop to d3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -5143,7 +5143,7 @@
    "level": 6,
    "result": {
     "move": "c2c3",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with c3. Still to do: bishop to d3, knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with c3. Still to do: bishop to d3, knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -5164,7 +5164,7 @@
    "level": 6,
    "result": {
     "move": "f1d3",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: knight to d2, castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: knight to d2, castle kingside.",
     "finished": false
    }
   },
@@ -5187,7 +5187,7 @@
    "level": 6,
    "result": {
     "move": "b1d2",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with Nbd2. Still to do: castle kingside.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with Nbd2. Still to do: castle kingside.",
     "finished": false
    }
   },
@@ -5212,7 +5212,7 @@
    "level": 6,
    "result": {
     "move": "e1g1",
-    "note": "No London System theory for this position, so Stockfish keeps building its setup with O-O. Setup complete.",
+    "note": "No London theory for this position, so Stockfish keeps building its setup with O-O. Setup complete.",
     "finished": false
    }
   },
@@ -5239,7 +5239,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "The London System setup is complete, so Stockfish now plays normally.",
+    "note": "The London setup is complete, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -5251,7 +5251,7 @@
    "level": 0,
    "result": {
     "move": "d7d5",
-    "note": "Book move: Queen's Gambit Declined (...d5) theory (Queen's Pawn Game).",
+    "note": "Book move: Queen's Gambit Declined theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -5265,7 +5265,7 @@
    "level": 0,
    "result": {
     "move": "e7e6",
-    "note": "Book move: Queen's Gambit Declined (...d5) theory.",
+    "note": "Book move: Queen's Gambit Declined theory.",
     "finished": false
    }
   },
@@ -5281,7 +5281,7 @@
    "level": 0,
    "result": {
     "move": "g8f6",
-    "note": "No Queen's Gambit Declined (...d5) theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: bishop to e7, castle kingside, knight to d7.",
+    "note": "No Queen's Gambit Declined theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: bishop to e7, castle kingside, knight to d7.",
     "finished": false
    }
   },
@@ -5299,7 +5299,7 @@
    "level": 0,
    "result": {
     "move": "f8e7",
-    "note": "No Queen's Gambit Declined (...d5) theory for this position, so Stockfish keeps building its setup with Be7. Still to do: castle kingside, knight to d7.",
+    "note": "No Queen's Gambit Declined theory for this position, so Stockfish keeps building its setup with Be7. Still to do: castle kingside, knight to d7.",
     "finished": false
    }
   },
@@ -5319,7 +5319,7 @@
    "level": 0,
    "result": {
     "move": "e8g8",
-    "note": "No Queen's Gambit Declined (...d5) theory for this position, so Stockfish keeps building its setup with O-O. Still to do: knight to d7.",
+    "note": "No Queen's Gambit Declined theory for this position, so Stockfish keeps building its setup with O-O. Still to do: knight to d7.",
     "finished": false
    }
   },
@@ -5341,7 +5341,7 @@
    "level": 0,
    "result": {
     "move": "b8d7",
-    "note": "No Queen's Gambit Declined (...d5) theory for this position, so Stockfish keeps building its setup with Nbd7. Setup complete.",
+    "note": "No Queen's Gambit Declined theory for this position, so Stockfish keeps building its setup with Nbd7. Setup complete.",
     "finished": false
    }
   },
@@ -5365,7 +5365,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "The Queen's Gambit Declined (...d5) setup is complete, so Stockfish now plays normally.",
+    "note": "The Queen's Gambit Declined setup is complete, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -5377,7 +5377,7 @@
    "level": 6,
    "result": {
     "move": "d7d5",
-    "note": "Book move: Queen's Gambit Declined (...d5) theory (Queen's Pawn Game).",
+    "note": "Book move: Queen's Gambit Declined theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -5391,7 +5391,7 @@
    "level": 6,
    "result": {
     "move": "e7e6",
-    "note": "Book move: Queen's Gambit Declined (...d5) theory (Queen's Gambit Declined).",
+    "note": "Book move: Queen's Gambit Declined theory.",
     "finished": false
    }
   },
@@ -5407,7 +5407,7 @@
    "level": 6,
    "result": {
     "move": "g8f6",
-    "note": "No Queen's Gambit Declined (...d5) theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: bishop to e7, castle kingside, knight to d7.",
+    "note": "No Queen's Gambit Declined theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: bishop to e7, castle kingside, knight to d7.",
     "finished": false
    }
   },
@@ -5425,7 +5425,7 @@
    "level": 6,
    "result": {
     "move": "f8e7",
-    "note": "No Queen's Gambit Declined (...d5) theory for this position, so Stockfish keeps building its setup with Be7. Still to do: castle kingside, knight to d7.",
+    "note": "No Queen's Gambit Declined theory for this position, so Stockfish keeps building its setup with Be7. Still to do: castle kingside, knight to d7.",
     "finished": false
    }
   },
@@ -5445,7 +5445,7 @@
    "level": 6,
    "result": {
     "move": "e8g8",
-    "note": "No Queen's Gambit Declined (...d5) theory for this position, so Stockfish keeps building its setup with O-O. Still to do: knight to d7.",
+    "note": "No Queen's Gambit Declined theory for this position, so Stockfish keeps building its setup with O-O. Still to do: knight to d7.",
     "finished": false
    }
   },
@@ -5467,7 +5467,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Queen's Gambit Declined (...d5) plan for now: Nbd7 would cost too much here (about 36% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Queen's Gambit Declined plan for now: Nbd7 would cost too much here (about 36% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -5491,7 +5491,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Queen's Gambit Declined (...d5) plan for now: Nbd7 would cost too much here (about 10% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Queen's Gambit Declined plan for now: Nbd7 would cost too much here (about 10% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -5501,7 +5501,7 @@
    "level": 0,
    "result": {
     "move": "d2d4",
-    "note": "Book move: Queen's Gambit theory (Queen's Pawn Game).",
+    "note": "Book move: Queen's Gambit theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -5514,7 +5514,7 @@
    "level": 0,
    "result": {
     "move": "c2c4",
-    "note": "Book move: Queen's Gambit theory (Indian Defense: Normal Variation).",
+    "note": "Book move: Queen's Gambit theory (Indian Defence).",
     "finished": false
    }
   },
@@ -5671,7 +5671,7 @@
    "level": 6,
    "result": {
     "move": "d2d4",
-    "note": "Book move: Queen's Gambit theory (Queen's Pawn Game).",
+    "note": "Book move: Queen's Gambit theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -5684,7 +5684,7 @@
    "level": 6,
    "result": {
     "move": "c2c4",
-    "note": "Book move: Queen's Gambit theory (Indian Defense: Normal Variation).",
+    "note": "Book move: Queen's Gambit theory (Indian Defence).",
     "finished": false
    }
   },
@@ -5934,7 +5934,7 @@
    "level": 0,
    "result": {
     "move": "d2d4",
-    "note": "Book move: Rapport-Jobava System theory (Queen's Pawn Game).",
+    "note": "Book move: Jobava theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -5947,7 +5947,7 @@
    "level": 0,
    "result": {
     "move": "b1c3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Nc3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Nc3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
     "finished": false
    }
   },
@@ -5962,7 +5962,7 @@
    "level": 0,
    "result": {
     "move": "c1f4",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
     "finished": false
    }
   },
@@ -5979,7 +5979,7 @@
    "level": 0,
    "result": {
     "move": "e2e3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with e3. Still to do: knight to f3, bishop to d3 or e2 or b5, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with e3. Still to do: knight to f3, bishop to d3 or e2 or b5, castle.",
     "finished": false
    }
   },
@@ -5998,7 +5998,7 @@
    "level": 0,
    "result": {
     "move": "g1f3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to d3 or e2 or b5, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to d3 or e2 or b5, castle.",
     "finished": false
    }
   },
@@ -6019,7 +6019,7 @@
    "level": 0,
    "result": {
     "move": "f1d3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: castle.",
     "finished": false
    }
   },
@@ -6042,7 +6042,7 @@
    "level": 0,
    "result": {
     "move": "e1g1",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with O-O. Setup complete.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with O-O. Setup complete.",
     "finished": false
    }
   },
@@ -6067,7 +6067,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "The rest of the Rapport-Jobava System setup (bishop to d3 or e2 or b5) isn't possible in this position, so Stockfish now plays normally.",
+    "note": "The rest of the Jobava setup (bishop to d3 or e2 or b5) isn't possible in this position, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -6077,7 +6077,7 @@
    "level": 6,
    "result": {
     "move": "d2d4",
-    "note": "Book move: Rapport-Jobava System theory (Queen's Pawn Game).",
+    "note": "Book move: Jobava theory (Queen's Pawn).",
     "finished": false
    }
   },
@@ -6090,7 +6090,7 @@
    "level": 6,
    "result": {
     "move": "b1c3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Nc3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Nc3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
     "finished": false
    }
   },
@@ -6105,7 +6105,7 @@
    "level": 6,
    "result": {
     "move": "c1f4",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Bf4. Still to do: pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle.",
     "finished": false
    }
   },
@@ -6122,7 +6122,7 @@
    "level": 6,
    "result": {
     "move": "e2e3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with e3. Still to do: knight to f3, bishop to d3 or e2 or b5, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with e3. Still to do: knight to f3, bishop to d3 or e2 or b5, castle.",
     "finished": false
    }
   },
@@ -6141,7 +6141,7 @@
    "level": 6,
    "result": {
     "move": "f1d3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: knight to f3, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Bd3. Still to do: knight to f3, castle.",
     "finished": false
    }
   },
@@ -6162,7 +6162,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Rapport-Jobava System plan for now: Nf3 would cost too much here (about 5% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Jobava plan for now: Nf3 would cost too much here (about 5% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -6185,7 +6185,7 @@
    "level": 6,
    "result": {
     "move": "g1f3",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to f4, castle.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with Nf3. Still to do: bishop to f4, castle.",
     "finished": false
    }
   },
@@ -6210,7 +6210,7 @@
    "level": 6,
    "result": {
     "move": "e1g1",
-    "note": "No Rapport-Jobava System theory for this position, so Stockfish keeps building its setup with O-O. Still to do: bishop to f4.",
+    "note": "No Jobava theory for this position, so Stockfish keeps building its setup with O-O. Still to do: bishop to f4.",
     "finished": false
    }
   },
@@ -6237,7 +6237,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Rapport-Jobava System plan for now: Bf4 would cost too much here (about 6% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Jobava plan for now: Bf4 would cost too much here (about 6% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -6266,7 +6266,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Rapport-Jobava System plan for now: Bf4 would cost too much here (about 9% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Jobava plan for now: Bf4 would cost too much here (about 9% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -6278,7 +6278,7 @@
    "level": 0,
    "result": {
     "move": "c7c6",
-    "note": "Book move: Caro-Kann Defence theory (Caro-Kann Defense).",
+    "note": "Book move: Caro-Kann theory.",
     "finished": false
    }
   },
@@ -6292,7 +6292,7 @@
    "level": 0,
    "result": {
     "move": "d7d5",
-    "note": "Book move: Caro-Kann Defence theory (Caro-Kann Defense).",
+    "note": "Book move: Caro-Kann theory.",
     "finished": false
    }
   },
@@ -6308,7 +6308,7 @@
    "level": 0,
    "result": {
     "move": "c8f5",
-    "note": "Book move: Caro-Kann Defence theory.",
+    "note": "Book move: Caro-Kann theory.",
     "finished": false
    }
   },
@@ -6326,7 +6326,7 @@
    "level": 0,
    "result": {
     "move": "e7e6",
-    "note": "No Caro-Kann Defence theory for this position, so Stockfish keeps building its setup with e6. Still to do: knight to f6, knight to d7, castle kingside.",
+    "note": "No Caro-Kann theory for this position, so Stockfish keeps building its setup with e6. Still to do: knight to f6, knight to d7, castle kingside.",
     "finished": false
    }
   },
@@ -6346,7 +6346,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Caro-Kann Defence plan for now: Nf6 would cost too much here (about 42% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Caro-Kann plan for now: Nf6 would cost too much here (about 42% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -6368,7 +6368,7 @@
    "level": 0,
    "result": {
     "move": "b8d7",
-    "note": "No Caro-Kann Defence theory for this position, so Stockfish keeps building its setup with Nd7. Still to do: knight to f6, castle kingside.",
+    "note": "No Caro-Kann theory for this position, so Stockfish keeps building its setup with Nd7. Still to do: knight to f6, castle kingside.",
     "finished": false
    }
   },
@@ -6392,7 +6392,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "The rest of the Caro-Kann Defence setup (knight to f6, castle kingside) isn't possible in this position, so Stockfish now plays normally.",
+    "note": "The rest of the Caro-Kann setup (knight to f6, castle kingside) isn't possible in this position, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -6404,7 +6404,7 @@
    "level": 6,
    "result": {
     "move": "d7d5",
-    "note": "No Slav Defence theory for this position, so Stockfish keeps building its setup with d5. Still to do: pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside.",
+    "note": "No Slav theory for this position, so Stockfish keeps building its setup with d5. Still to do: pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside.",
     "finished": false
    }
   },
@@ -6418,7 +6418,7 @@
    "level": 6,
    "result": {
     "move": "c7c6",
-    "note": "No Slav Defence theory for this position, so Stockfish keeps building its setup with c6. Still to do: knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside.",
+    "note": "No Slav theory for this position, so Stockfish keeps building its setup with c6. Still to do: knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside.",
     "finished": false
    }
   },
@@ -6434,7 +6434,7 @@
    "level": 6,
    "result": {
     "move": "g8f6",
-    "note": "No Slav Defence theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: bishop to f5 or g4, pawn to e6, knight to d7, castle kingside.",
+    "note": "No Slav theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: bishop to f5 or g4, pawn to e6, knight to d7, castle kingside.",
     "finished": false
    }
   },
@@ -6452,7 +6452,7 @@
    "level": 6,
    "result": {
     "move": "c8f5",
-    "note": "No Slav Defence theory for this position, so Stockfish keeps building its setup with Bf5. Still to do: pawn to e6, knight to d7, castle kingside.",
+    "note": "No Slav theory for this position, so Stockfish keeps building its setup with Bf5. Still to do: pawn to e6, knight to d7, castle kingside.",
     "finished": false
    }
   },
@@ -6472,7 +6472,7 @@
    "level": 6,
    "result": {
     "move": "b8d7",
-    "note": "No Slav Defence theory for this position, so Stockfish keeps building its setup with Nbd7. Still to do: pawn to e6, castle kingside.",
+    "note": "No Slav theory for this position, so Stockfish keeps building its setup with Nbd7. Still to do: pawn to e6, castle kingside.",
     "finished": false
    }
   },
@@ -6494,7 +6494,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Slav Defence plan for now: e6 would cost too much here (about 15% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Slav plan for now: e6 would cost too much here (about 15% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -6518,7 +6518,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Slav Defence plan for now: e6 would cost too much here (about 13% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Slav plan for now: e6 would cost too much here (about 13% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -6528,7 +6528,7 @@
    "level": 0,
    "result": {
     "move": "e2e4",
-    "note": "Book move: Ruy Lopez theory (King's Pawn Game).",
+    "note": "Book move: Ruy Lopez theory (King's Pawn).",
     "finished": false
    }
   },
@@ -6646,7 +6646,7 @@
    "level": 6,
    "result": {
     "move": "e2e4",
-    "note": "Book move: Ruy Lopez theory (King's Pawn Game).",
+    "note": "Book move: Ruy Lopez theory (King's Pawn).",
     "finished": false
    }
   },
@@ -6791,7 +6791,7 @@
    "level": 0,
    "result": {
     "move": "g8f6",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6805,7 +6805,7 @@
    "level": 0,
    "result": {
     "move": "g7g6",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with g6. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with g6. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6821,7 +6821,7 @@
    "level": 0,
    "result": {
     "move": "f8g7",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with Bg7. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with Bg7. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6839,7 +6839,7 @@
    "level": 0,
    "result": {
     "move": "d7d6",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with d6. Still to do: castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with d6. Still to do: castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6859,7 +6859,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "The rest of the King's Indian Defence setup (castle kingside, then the pawn break e5 or c5) isn't possible in this position, so Stockfish now plays normally.",
+    "note": "The rest of the King's Indian setup (castle kingside, then the pawn break e5 or c5) isn't possible in this position, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -6871,7 +6871,7 @@
    "level": 6,
    "result": {
     "move": "g8f6",
-    "note": "Book move: King's Indian Defence theory (Indian Defense).",
+    "note": "Book move: King's Indian theory (Indian Defence).",
     "finished": false
    }
   },
@@ -6885,7 +6885,7 @@
    "level": 6,
    "result": {
     "move": "d7d6",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with d6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with d6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6901,7 +6901,7 @@
    "level": 6,
    "result": {
     "move": "g7g6",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with g6. Still to do: bishop to g7, castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with g6. Still to do: bishop to g7, castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6919,7 +6919,7 @@
    "level": 6,
    "result": {
     "move": "f8g7",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with Bg7. Still to do: castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with Bg7. Still to do: castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6939,7 +6939,7 @@
    "level": 6,
    "result": {
     "move": "e8g8",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with O-O. Still to do: then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -6961,7 +6961,7 @@
    "level": 6,
    "result": {
     "move": "c7c5",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with c5. Setup complete.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with c5. Setup complete.",
     "finished": false
    }
   },
@@ -6985,7 +6985,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its King's Indian Defence plan for now: e5 would cost too much here (about 15% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its King's Indian plan for now: e5 would cost too much here (about 15% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -7011,7 +7011,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "The rest of the King's Indian Defence setup (pawn to d6, then the pawn break e5 or c5) isn't possible in this position, so Stockfish now plays normally.",
+    "note": "The rest of the King's Indian setup (pawn to d6, then the pawn break e5 or c5) isn't possible in this position, so Stockfish now plays normally.",
     "finished": true
    }
   },
@@ -7023,7 +7023,7 @@
    "level": 0,
    "result": {
     "move": "c7c5",
-    "note": "Book move: Sicilian Defence theory (Sicilian Defense).",
+    "note": "Book move: Sicilian theory.",
     "finished": false
    }
   },
@@ -7037,7 +7037,7 @@
    "level": 0,
    "result": {
     "move": "e7e6",
-    "note": "Book move: Sicilian Defence theory (Sicilian Defense: French Variation).",
+    "note": "Book move: Sicilian theory.",
     "finished": false
    }
   },
@@ -7053,7 +7053,7 @@
    "level": 0,
    "result": {
     "move": "a7a6",
-    "note": "Book move: Sicilian Defence theory.",
+    "note": "Book move: Sicilian theory.",
     "finished": false
    }
   },
@@ -7071,7 +7071,7 @@
    "level": 0,
    "result": {
     "move": "d7d6",
-    "note": "No Sicilian Defence theory for this position, so Stockfish keeps building its setup with d6. Still to do: knight to f6, knight to c6, bishop to e7, castle kingside.",
+    "note": "No Sicilian theory for this position, so Stockfish keeps building its setup with d6. Still to do: knight to f6, knight to c6, bishop to e7, castle kingside.",
     "finished": false
    }
   },
@@ -7091,7 +7091,7 @@
    "level": 0,
    "result": {
     "move": "g8f6",
-    "note": "No Sicilian Defence theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: knight to c6, bishop to e7, castle kingside.",
+    "note": "No Sicilian theory for this position, so Stockfish keeps building its setup with Nf6. Still to do: knight to c6, bishop to e7, castle kingside.",
     "finished": false
    }
   },
@@ -7113,7 +7113,7 @@
    "level": 0,
    "result": {
     "move": "b8c6",
-    "note": "No Sicilian Defence theory for this position, so Stockfish keeps building its setup with Nc6. Still to do: bishop to e7, castle kingside.",
+    "note": "No Sicilian theory for this position, so Stockfish keeps building its setup with Nc6. Still to do: bishop to e7, castle kingside.",
     "finished": false
    }
   },
@@ -7137,7 +7137,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Sicilian Defence plan for now: Be7 would cost too much here (about 43% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Sicilian plan for now: Be7 would cost too much here (about 43% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -7163,7 +7163,7 @@
    "level": 0,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its Sicilian Defence plan for now: Be7 would cost too much here (about 46% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its Sicilian plan for now: Be7 would cost too much here (about 46% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -7175,7 +7175,7 @@
    "level": 6,
    "result": {
     "move": "g8f6",
-    "note": "Book move: King's Indian Defence theory (Indian Defense).",
+    "note": "Book move: King's Indian theory (Indian Defence).",
     "finished": false
    }
   },
@@ -7189,7 +7189,7 @@
    "level": 6,
    "result": {
     "move": "g7g6",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with g6. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with g6. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -7205,7 +7205,7 @@
    "level": 6,
    "result": {
     "move": "f8g7",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with Bg7. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with Bg7. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -7223,7 +7223,7 @@
    "level": 6,
    "result": {
     "move": "d7d6",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with d6. Still to do: castle kingside, then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with d6. Still to do: castle kingside, then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -7243,7 +7243,7 @@
    "level": 6,
    "result": {
     "move": "e8g8",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with O-O. Still to do: then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: then the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -7265,7 +7265,7 @@
    "level": 6,
    "result": {
     "move": "e7e5",
-    "note": "No King's Indian Defence theory for this position, so Stockfish keeps building its setup with e5. Setup complete.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with e5. Setup complete.",
     "finished": false
    }
   },
@@ -7289,7 +7289,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "Stockfish leaves its King's Indian Defence plan for now: c5 would cost too much here (about 44% of its winning chances), so it plays what the position needs instead.",
+    "note": "Stockfish leaves its King's Indian plan for now: c5 would cost too much here (about 44% of its winning chances), so it plays what the position needs instead.",
     "finished": false
    }
   },
@@ -7315,7 +7315,7 @@
    "level": 6,
    "result": {
     "move": null,
-    "note": "The rest of the King's Indian Defence setup (pawn to d6, then the pawn break e5 or c5) isn't possible in this position, so Stockfish now plays normally.",
+    "note": "The rest of the King's Indian setup (pawn to d6, then the pawn break e5 or c5) isn't possible in this position, so Stockfish now plays normally.",
     "finished": true
    }
   }
@@ -7327,7 +7327,7 @@
    ],
    "move": "c7c5",
    "opening": 2,
-   "note": "c5 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6, d6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "c5 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6, d6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -7337,7 +7337,7 @@
    ],
    "move": "e7e6",
    "opening": 2,
-   "note": "e6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6, d6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "e6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6, d6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -7349,7 +7349,7 @@
    ],
    "move": "f7f6",
    "opening": 2,
-   "note": "f6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6, Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "f6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6, Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -7363,7 +7363,7 @@
    ],
    "move": "e6e5",
    "opening": 2,
-   "note": "No Open Game (...e5) theory for this position, but e5 builds your setup. Still to do: knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "No Open Game theory for this position, but e5 builds your setup. Still to do: knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -7379,7 +7379,7 @@
    ],
    "move": "a7a6",
    "opening": 2,
-   "note": "a6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: fxe5, Nc6, Be7, d6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "a6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: fxe5, Nc6, Be7, d6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -7397,7 +7397,7 @@
    ],
    "move": "d7d6",
    "opening": 2,
-   "note": "No Open Game (...e5) theory for this position, but d6 builds your setup. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "No Open Game theory for this position, but d6 builds your setup. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7417,7 +7417,7 @@
    ],
    "move": "b8c6",
    "opening": 2,
-   "note": "No Open Game (...e5) theory for this position, but Nc6 builds your setup. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "No Open Game theory for this position, but Nc6 builds your setup. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7439,7 +7439,7 @@
    ],
    "move": "c6a5",
    "opening": 2,
-   "note": "Na5 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Na5 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7463,7 +7463,7 @@
    ],
    "move": "g7g5",
    "opening": 2,
-   "note": "g5 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6, Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "g5 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6, Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7489,7 +7489,7 @@
    ],
    "move": "d8e7",
    "opening": 2,
-   "note": "Qe7 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6, Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Qe7 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6, Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7517,7 +7517,7 @@
    ],
    "move": "g5g4",
    "opening": 2,
-   "note": "g4 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "g4 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7547,7 +7547,7 @@
    ],
    "move": "c8e6",
    "opening": 2,
-   "note": "Be6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Be6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7579,7 +7579,7 @@
    ],
    "move": "e7e6",
    "opening": 2,
-   "note": "Qxe6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Qxe6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7613,7 +7613,7 @@
    ],
    "move": "g8e7",
    "opening": 2,
-   "note": "Ne7 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Ne7 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Be7. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7649,7 +7649,7 @@
    ],
    "move": "e8c8",
    "opening": 2,
-   "note": "O-O-O isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "O-O-O isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -7695,7 +7695,7 @@
    ],
    "move": "b7b5",
    "opening": 7,
-   "note": "b5 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "b5 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7705,7 +7705,7 @@
    ],
    "move": "c8b7",
    "opening": 7,
-   "note": "Bb7 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Bb7 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7717,7 +7717,7 @@
    ],
    "move": "c7c5",
    "opening": 7,
-   "note": "c5 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "c5 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7731,7 +7731,7 @@
    ],
    "move": "d8c7",
    "opening": 7,
-   "note": "Qc7 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Qc7 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7747,7 +7747,7 @@
    ],
    "move": "c7c8",
    "opening": 7,
-   "note": "Qc8 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Qc8 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7765,7 +7765,7 @@
    ],
    "move": "g7g6",
    "opening": 7,
-   "note": "No Pirc Defence theory for this position, but g6 builds your setup. Still to do: pawn to d6, knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "No Pirc theory for this position, but g6 builds your setup. Still to do: pawn to d6, knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7785,7 +7785,7 @@
    ],
    "move": "f8h6",
    "opening": 7,
-   "note": "Bh6 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bg7. Still to do: pawn to d6, knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Bh6 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bg7. Still to do: pawn to d6, knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7807,7 +7807,7 @@
    ],
    "move": "d7d6",
    "opening": 7,
-   "note": "No Pirc Defence theory for this position, but d6 builds your setup. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "No Pirc theory for this position, but d6 builds your setup. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7831,7 +7831,7 @@
    ],
    "move": "g8h6",
    "opening": 7,
-   "note": "Nxh6 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Nxh6 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7857,7 +7857,7 @@
    ],
    "move": "h6f5",
    "opening": 7,
-   "note": "Nf5 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Nf5 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7885,7 +7885,7 @@
    ],
    "move": "b7f3",
    "opening": 7,
-   "note": "Bxf3 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Bxf3 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7915,7 +7915,7 @@
    ],
    "move": "e8g8",
    "opening": 7,
-   "note": "No Pirc Defence theory for this position, but O-O builds your setup. Still to do: knight to f6, bishop to g7, then the pawn break e5 or c5."
+   "note": "No Pirc theory for this position, but O-O builds your setup. Still to do: knight to f6, bishop to g7, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7947,7 +7947,7 @@
    ],
    "move": "b8d7",
    "opening": 7,
-   "note": "Nd7 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, bishop to g7, then the pawn break e5 or c5."
+   "note": "Nd7 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, bishop to g7, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -7981,7 +7981,7 @@
    ],
    "move": "g8h8",
    "opening": 7,
-   "note": "Kh8 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Kh8 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6. Still to do: knight to f6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8017,7 +8017,7 @@
    ],
    "move": "g6f5",
    "opening": 7,
-   "note": "gxf5 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Kg8. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "gxf5 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Kg8. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8063,7 +8063,7 @@
    ],
    "move": "c7c6",
    "opening": 5,
-   "note": "c6 isn't the usual Slav Defence move order (theory here: Nf6, d5), but it still builds your setup. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "c6 isn't the usual Slav move order (theory here: Nf6, d5), but it still builds your setup. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8073,7 +8073,7 @@
    ],
    "move": "e7e5",
    "opening": 5,
-   "note": "e5 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6, e6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "e5 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6, e6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8085,7 +8085,7 @@
    ],
    "move": "b8a6",
    "opening": 5,
-   "note": "Na6 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Na6 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8099,7 +8099,7 @@
    ],
    "move": "a6c5",
    "opening": 5,
-   "note": "Nc5 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Nc5 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8115,7 +8115,7 @@
    ],
    "move": "d8b6",
    "opening": 5,
-   "note": "Qb6 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Qb6 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8133,7 +8133,7 @@
    ],
    "move": "b6b2",
    "opening": 5,
-   "note": "Qxb2 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Qxb2 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8153,7 +8153,7 @@
    ],
    "move": "g8e7",
    "opening": 5,
-   "note": "Ne7 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Ne7 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Nf6. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8175,7 +8175,7 @@
    ],
    "move": "e7g6",
    "opening": 5,
-   "note": "Ng6 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Ng6 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8199,7 +8199,7 @@
    ],
    "move": "b2d4",
    "opening": 5,
-   "note": "Qd4 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Qd4 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8225,7 +8225,7 @@
    ],
    "move": "h7h5",
    "opening": 5,
-   "note": "h5 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "h5 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8253,7 +8253,7 @@
    ],
    "move": "c5a4",
    "opening": 5,
-   "note": "Na4 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Na4 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8283,7 +8283,7 @@
    ],
    "move": "e8d8",
    "opening": 5,
-   "note": "Kd8 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Kd8 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8315,7 +8315,7 @@
    ],
    "move": "f8e7",
    "opening": 5,
-   "note": "Be7 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Be7 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8349,7 +8349,7 @@
    ],
    "move": "d8e7",
    "opening": 5,
-   "note": "Kxe7 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Kxe7 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8385,7 +8385,7 @@
    ],
    "move": "b7b6",
    "opening": 5,
-   "note": "b6 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "b6 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -8431,7 +8431,7 @@
    ],
    "move": "f7f5",
    "opening": 8,
-   "note": "f5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "f5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8441,7 +8441,7 @@
    ],
    "move": "g8f6",
    "opening": 8,
-   "note": "No King's Indian Defence theory for this position, but Nf6 builds your setup. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "No King's Indian theory for this position, but Nf6 builds your setup. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8453,7 +8453,7 @@
    ],
    "move": "b7b6",
    "opening": 8,
-   "note": "b6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "b6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8467,7 +8467,7 @@
    ],
    "move": "c8b7",
    "opening": 8,
-   "note": "Bb7 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Bb7 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8483,7 +8483,7 @@
    ],
    "move": "a7a6",
    "opening": 8,
-   "note": "a6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "a6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8501,7 +8501,7 @@
    ],
    "move": "g7g6",
    "opening": 8,
-   "note": "No King's Indian Defence theory for this position, but g6 builds your setup. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "No King's Indian theory for this position, but g6 builds your setup. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8521,7 +8521,7 @@
    ],
    "move": "f8g7",
    "opening": 8,
-   "note": "No King's Indian Defence theory for this position, but Bg7 builds your setup. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "No King's Indian theory for this position, but Bg7 builds your setup. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8543,7 +8543,7 @@
    ],
    "move": "d8c8",
    "opening": 8,
-   "note": "Qc8 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, O-O. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Qc8 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, O-O. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8567,7 +8567,7 @@
    ],
    "move": "a6a5",
    "opening": 8,
-   "note": "a5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, O-O. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "a5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, O-O. Still to do: pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8593,7 +8593,7 @@
    ],
    "move": "g7h6",
    "opening": 8,
-   "note": "Bh6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, O-O. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Bh6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: d6, O-O. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8621,7 +8621,7 @@
    ],
    "move": "f5e4",
    "opening": 8,
-   "note": "fxe4 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bg7, d6, O-O. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "fxe4 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bg7, d6, O-O. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8651,7 +8651,7 @@
    ],
    "move": "d7d5",
    "opening": 8,
-   "note": "d5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bg7, d6, O-O. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "d5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bg7, d6, O-O. Still to do: bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8683,7 +8683,7 @@
    ],
    "move": "e8f7",
    "opening": 8,
-   "note": "Kf7 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Kf7 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8717,7 +8717,7 @@
    ],
    "move": "c8f8",
    "opening": 8,
-   "note": "Qf8 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bg7. Still to do: knight to f6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Qf8 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bg7. Still to do: knight to f6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -8753,7 +8753,7 @@
    ],
    "move": "f7f6",
    "opening": 8,
-   "note": "Kf6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Kf6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9148,7 +9148,7 @@
    "moves": [],
    "move": "d2d4",
    "opening": 4,
-   "note": "Book move: d4 is Rapport-Jobava System theory. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "Book move: d4 is Jobava theory. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9157,7 +9157,7 @@
    ],
    "move": "c2c4",
    "opening": 4,
-   "note": "c4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc3, Bf4, e3, Nf3. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "c4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc3, Bf4, e3, Nf3. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9168,7 +9168,7 @@
    ],
    "move": "g1h3",
    "opening": 4,
-   "note": "Nh3 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc3, Bf4, e3, Nf3. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "Nh3 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc3, Bf4, e3, Nf3. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9181,7 +9181,7 @@
    ],
    "move": "b1c3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Nc3 builds your setup. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "No Jobava theory for this position, but Nc3 builds your setup. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9196,7 +9196,7 @@
    ],
    "move": "h3f4",
    "opening": 4,
-   "note": "Nf4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "Nf4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9213,7 +9213,7 @@
    ],
    "move": "c4d5",
    "opening": 4,
-   "note": "cxd5 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: e3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "cxd5 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: e3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9232,7 +9232,7 @@
    ],
    "move": "a2a3",
    "opening": 4,
-   "note": "a3 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: e3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "a3 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: e3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9253,7 +9253,7 @@
    ],
    "move": "e2e3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but e3 builds your setup. Still to do: bishop to f4, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "No Jobava theory for this position, but e3 builds your setup. Still to do: bishop to f4, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9276,7 +9276,7 @@
    ],
    "move": "c3d5",
    "opening": 4,
-   "note": "Ncxd5 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: knight to c3, bishop to f4, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "Ncxd5 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: knight to c3, bishop to f4, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9301,7 +9301,7 @@
    ],
    "move": "f4d5",
    "opening": 4,
-   "note": "Nxd5 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: knight to c3, bishop to f4, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "Nxd5 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: knight to c3, bishop to f4, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9328,7 +9328,7 @@
    ],
    "move": "e3d4",
    "opening": 4,
-   "note": "exd4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc3, Bb5, Bd3, Be2. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "exd4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc3, Bb5, Bd3, Be2. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9357,7 +9357,7 @@
    ],
    "move": "f1e2",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Be2 builds your setup. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, castle."
+   "note": "No Jobava theory for this position, but Be2 builds your setup. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, castle."
   },
   {
    "moves": [
@@ -9388,7 +9388,7 @@
    ],
    "move": "d5c3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Nc3 builds your setup. Still to do: bishop to f4, pawn to e3, knight to f3, castle."
+   "note": "No Jobava theory for this position, but Nc3 builds your setup. Still to do: bishop to f4, pawn to e3, knight to f3, castle."
   },
   {
    "moves": [
@@ -9421,7 +9421,7 @@
    ],
    "move": "c1e3",
    "opening": 4,
-   "note": "Be3 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, O-O. Still to do: pawn to d4, bishop to f4, pawn to e3, knight to f3, castle."
+   "note": "Be3 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, O-O. Still to do: pawn to d4, bishop to f4, pawn to e3, knight to f3, castle."
   },
   {
    "moves": [
@@ -9456,7 +9456,7 @@
    ],
    "move": "d1d8",
    "opening": 4,
-   "note": "Qxd8 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "Qxd8 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -9501,7 +9501,7 @@
    ],
    "move": "g8f6",
    "opening": 8,
-   "note": "Book move: Nf6 is King's Indian Defence theory. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Book move: Nf6 is King's Indian theory. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9511,7 +9511,7 @@
    ],
    "move": "e7e6",
    "opening": 8,
-   "note": "e6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "e6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9523,7 +9523,7 @@
    ],
    "move": "f8b4",
    "opening": 8,
-   "note": "Bb4 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Bb4 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9537,7 +9537,7 @@
    ],
    "move": "e8g8",
    "opening": 8,
-   "note": "No King's Indian Defence theory for this position, but O-O builds your setup. Still to do: pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "No King's Indian theory for this position, but O-O builds your setup. Still to do: pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9553,7 +9553,7 @@
    ],
    "move": "h7h6",
    "opening": 8,
-   "note": "h6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "h6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9571,7 +9571,7 @@
    ],
    "move": "d8e8",
    "opening": 8,
-   "note": "Qe8 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Qe8 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9591,7 +9591,7 @@
    ],
    "move": "f6e4",
    "opening": 8,
-   "note": "Ne4 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Ne4 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9613,7 +9613,7 @@
    ],
    "move": "b4c3",
    "opening": 8,
-   "note": "Bxc3+ isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Bxc3+ isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9637,7 +9637,7 @@
    ],
    "move": "e4d6",
    "opening": 8,
-   "note": "Nd6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Nd6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9663,7 +9663,7 @@
    ],
    "move": "b7b6",
    "opening": 8,
-   "note": "b6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "b6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9691,7 +9691,7 @@
    ],
    "move": "f7f6",
    "opening": 8,
-   "note": "f6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "f6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9721,7 +9721,7 @@
    ],
    "move": "c8a6",
    "opening": 8,
-   "note": "Ba6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Ba6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9753,7 +9753,7 @@
    ],
    "move": "b8c6",
    "opening": 8,
-   "note": "Nc6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Nc6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9787,7 +9787,7 @@
    ],
    "move": "a8c8",
    "opening": 8,
-   "note": "Rc8 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Rc8 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9823,7 +9823,7 @@
    ],
    "move": "f6f5",
    "opening": 8,
-   "note": "f5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "f5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -9869,7 +9869,7 @@
    ],
    "move": "g8f6",
    "opening": 5,
-   "note": "Book move: Nf6 is Slav Defence theory. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Book move: Nf6 is Slav theory. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -9879,7 +9879,7 @@
    ],
    "move": "d7d5",
    "opening": 5,
-   "note": "d5 isn't the usual Slav Defence move order (theory here: e6), but it still builds your setup. Still to do: pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "d5 isn't the usual Slav move order (theory here: e6), but it still builds your setup. Still to do: pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -9891,7 +9891,7 @@
    ],
    "move": "c7c5",
    "opening": 5,
-   "note": "c5 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: c6, Bf5, Bg4, e6. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "c5 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: c6, Bf5, Bg4, e6. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -9905,7 +9905,7 @@
    ],
    "move": "c8d7",
    "opening": 5,
-   "note": "Bd7 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Bg4, e6, Nbd7. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Bd7 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Bg4, e6, Nbd7. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -9921,7 +9921,7 @@
    ],
    "move": "e7e5",
    "opening": 5,
-   "note": "e5 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Bg4, e6. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "e5 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Bg4, e6. Still to do: pawn to d5, pawn to c6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -9939,7 +9939,7 @@
    ],
    "move": "f6h5",
    "opening": 5,
-   "note": "Nh5 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Nh5 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -9959,7 +9959,7 @@
    ],
    "move": "d8b6",
    "opening": 5,
-   "note": "Qb6 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Qb6 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -9981,7 +9981,7 @@
    ],
    "move": "c5c4",
    "opening": 5,
-   "note": "c4 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "c4 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10005,7 +10005,7 @@
    ],
    "move": "b6g6",
    "opening": 5,
-   "note": "Qg6 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Qg6 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Bf5, Bg4. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10031,7 +10031,7 @@
    ],
    "move": "d7g4",
    "opening": 5,
-   "note": "No Slav Defence theory for this position, but Bg4 builds your setup. Still to do: pawn to d5, pawn to c6, knight to f6, pawn to e6, knight to d7, castle kingside."
+   "note": "No Slav theory for this position, but Bg4 builds your setup. Still to do: pawn to d5, pawn to c6, knight to f6, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10059,7 +10059,7 @@
    ],
    "move": "e8d8",
    "opening": 5,
-   "note": "Kd8 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, pawn to e6, knight to d7, castle kingside."
+   "note": "Kd8 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10089,7 +10089,7 @@
    ],
    "move": "g4h3",
    "opening": 5,
-   "note": "Bxh3 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Bxh3 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10121,7 +10121,7 @@
    ],
    "move": "h3f5",
    "opening": 5,
-   "note": "No Slav Defence theory for this position, but Bf5 builds your setup. Still to do: pawn to d5, pawn to c6, knight to f6, pawn to e6, knight to d7, castle kingside."
+   "note": "No Slav theory for this position, but Bf5 builds your setup. Still to do: pawn to d5, pawn to c6, knight to f6, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10155,7 +10155,7 @@
    ],
    "move": "f5d3",
    "opening": 5,
-   "note": "Bd3 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Bd3 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10191,7 +10191,7 @@
    ],
    "move": "d8e8",
    "opening": 5,
-   "note": "Ke8 isn't one of the Slav Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
+   "note": "Ke8 isn't one of the Slav setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf5, Nd7. Still to do: pawn to d5, pawn to c6, knight to f6, bishop to f5 or g4, pawn to e6, knight to d7, castle kingside."
   },
   {
    "moves": [
@@ -10237,7 +10237,7 @@
    ],
    "move": "g8f6",
    "opening": 2,
-   "note": "Book move: Nf6 is Queen's Gambit Declined (...d5) theory. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
+   "note": "Book move: Nf6 is Queen's Gambit Declined theory. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10247,7 +10247,7 @@
    ],
    "move": "d7d6",
    "opening": 2,
-   "note": "d6 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, e6. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
+   "note": "d6 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, e6. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10259,7 +10259,7 @@
    ],
    "move": "b8c6",
    "opening": 2,
-   "note": "Nc6 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, e6, Nbd7. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
+   "note": "Nc6 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, e6, Nbd7. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10273,7 +10273,7 @@
    ],
    "move": "c8f5",
    "opening": 2,
-   "note": "Bf5 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, e6. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
+   "note": "Bf5 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, e6. Still to do: pawn to d5, pawn to e6, bishop to e7, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10289,7 +10289,7 @@
    ],
    "move": "e7e6",
    "opening": 2,
-   "note": "No Queen's Gambit Declined (...d5) theory for this position, but e6 builds your setup. Still to do: pawn to d5, bishop to e7, castle kingside, knight to d7."
+   "note": "No Queen's Gambit Declined theory for this position, but e6 builds your setup. Still to do: pawn to d5, bishop to e7, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10307,7 +10307,7 @@
    ],
    "move": "a8b8",
    "opening": 2,
-   "note": "Rb8 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Be7. Still to do: pawn to d5, bishop to e7, castle kingside, knight to d7."
+   "note": "Rb8 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Be7. Still to do: pawn to d5, bishop to e7, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10327,7 +10327,7 @@
    ],
    "move": "f5d3",
    "opening": 2,
-   "note": "Bxd3 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Be7. Still to do: pawn to d5, bishop to e7, castle kingside, knight to d7."
+   "note": "Bxd3 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5, Be7. Still to do: pawn to d5, bishop to e7, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10349,7 +10349,7 @@
    ],
    "move": "f8e7",
    "opening": 2,
-   "note": "No Queen's Gambit Declined (...d5) theory for this position, but Be7 builds your setup. Still to do: pawn to d5, castle kingside, knight to d7."
+   "note": "No Queen's Gambit Declined theory for this position, but Be7 builds your setup. Still to do: pawn to d5, castle kingside, knight to d7."
   },
   {
    "moves": [
@@ -10373,7 +10373,7 @@
    ],
    "move": "e8g8",
    "opening": 2,
-   "note": "No Queen's Gambit Declined (...d5) theory for this position, but O-O builds your setup. Still to do: pawn to d5, knight to d7."
+   "note": "No Queen's Gambit Declined theory for this position, but O-O builds your setup. Still to do: pawn to d5, knight to d7."
   },
   {
    "moves": [
@@ -10399,7 +10399,7 @@
    ],
    "move": "c6d4",
    "opening": 2,
-   "note": "Nxd4 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to d7."
+   "note": "Nxd4 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, knight to d7."
   },
   {
    "moves": [
@@ -10427,7 +10427,7 @@
    ],
    "move": "e6e5",
    "opening": 2,
-   "note": "e5 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
+   "note": "e5 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
   },
   {
    "moves": [
@@ -10457,7 +10457,7 @@
    ],
    "move": "c7c5",
    "opening": 2,
-   "note": "c5 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
+   "note": "c5 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
   },
   {
    "moves": [
@@ -10489,7 +10489,7 @@
    ],
    "move": "g7g5",
    "opening": 2,
-   "note": "g5 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
+   "note": "g5 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
   },
   {
    "moves": [
@@ -10523,7 +10523,7 @@
    ],
    "move": "d6e5",
    "opening": 2,
-   "note": "dxe5 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
+   "note": "dxe5 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Setup moves available were: d5. Still to do: pawn to d5, pawn to e6, knight to d7."
   },
   {
    "moves": [
@@ -10559,7 +10559,7 @@
    ],
    "move": "e7f6",
    "opening": 2,
-   "note": "Bxf6 isn't one of the Queen's Gambit Declined (...d5) setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, pawn to e6, knight to f6, bishop to e7, knight to d7."
+   "note": "Bxf6 isn't one of the Queen's Gambit Declined setup moves - fine if the position needed it (check the rating below). Still to do: pawn to d5, pawn to e6, knight to f6, bishop to e7, knight to d7."
   },
   {
    "moves": [
@@ -10605,7 +10605,7 @@
    ],
    "move": "b8c6",
    "opening": 7,
-   "note": "Nc6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Nc6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10615,7 +10615,7 @@
    ],
    "move": "e7e6",
    "opening": 7,
-   "note": "e6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "e6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10627,7 +10627,7 @@
    ],
    "move": "f8b4",
    "opening": 7,
-   "note": "Bb4 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Bb4 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10641,7 +10641,7 @@
    ],
    "move": "c6e7",
    "opening": 7,
-   "note": "Nce7 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Nce7 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10657,7 +10657,7 @@
    ],
    "move": "e7g6",
    "opening": 7,
-   "note": "Ng6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Ng6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10675,7 +10675,7 @@
    ],
    "move": "d7d5",
    "opening": 7,
-   "note": "d5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "d5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, d6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10695,7 +10695,7 @@
    ],
    "move": "g8e7",
    "opening": 7,
-   "note": "N8e7 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "N8e7 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10717,7 +10717,7 @@
    ],
    "move": "e7f5",
    "opening": 7,
-   "note": "Nf5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Nf5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10741,7 +10741,7 @@
    ],
    "move": "e6f5",
    "opening": 7,
-   "note": "exf5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "exf5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10767,7 +10767,7 @@
    ],
    "move": "b4a5",
    "opening": 7,
-   "note": "Ba5 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Ba5 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10795,7 +10795,7 @@
    ],
    "move": "a5b6",
    "opening": 7,
-   "note": "Bb6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "Bb6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10825,7 +10825,7 @@
    ],
    "move": "c7c6",
    "opening": 7,
-   "note": "c6 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
+   "note": "c6 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Setup moves available were: O-O. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10857,7 +10857,7 @@
    ],
    "move": "e8g8",
    "opening": 7,
-   "note": "No King's Indian Defence theory for this position, but O-O builds your setup. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "No King's Indian theory for this position, but O-O builds your setup. Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10891,7 +10891,7 @@
    ],
    "move": "b6d4",
    "opening": 7,
-   "note": "Bxd4 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "Bxd4 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10927,7 +10927,7 @@
    ],
    "move": "f5f4",
    "opening": 7,
-   "note": "f4 isn't one of the King's Indian Defence setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
+   "note": "f4 isn't one of the King's Indian setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, pawn to g6, bishop to g7, pawn to d6, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -10971,7 +10971,7 @@
    "moves": [],
    "move": "e2e4",
    "opening": 0,
-   "note": "Book move: e4 is Italian Game theory. Still to do: knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Book move: e4 is Italian theory. Still to do: knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -10980,7 +10980,7 @@
    ],
    "move": "d2d4",
    "opening": 0,
-   "note": "d4 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, d3, c3. Still to do: knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "d4 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, d3, c3. Still to do: knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -10991,7 +10991,7 @@
    ],
    "move": "e4e5",
    "opening": 0,
-   "note": "e5 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "e5 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11004,7 +11004,7 @@
    ],
    "move": "f1e2",
    "opening": 0,
-   "note": "Be2 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Be2 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11019,7 +11019,7 @@
    ],
    "move": "c1h6",
    "opening": 0,
-   "note": "Bh6 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Bh6 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11036,7 +11036,7 @@
    ],
    "move": "d1d2",
    "opening": 0,
-   "note": "Qd2 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Qd2 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11055,7 +11055,7 @@
    ],
    "move": "b1c3",
    "opening": 0,
-   "note": "Nc3 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Nc3 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4, c3. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11076,7 +11076,7 @@
    ],
    "move": "h2h3",
    "opening": 0,
-   "note": "h3 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "h3 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11099,7 +11099,7 @@
    ],
    "move": "e1c1",
    "opening": 0,
-   "note": "O-O-O isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "O-O-O isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11124,7 +11124,7 @@
    ],
    "move": "f2f4",
    "opening": 0,
-   "note": "f4 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "f4 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf3, Bc4. Still to do: pawn to e4, knight to f3, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11151,7 +11151,7 @@
    ],
    "move": "g1f3",
    "opening": 0,
-   "note": "No Italian Game theory for this position, but Nf3 builds your setup. Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "No Italian theory for this position, but Nf3 builds your setup. Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11180,7 +11180,7 @@
    ],
    "move": "e2d3",
    "opening": 0,
-   "note": "Bd3 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bc4. Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Bd3 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bc4. Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11211,7 +11211,7 @@
    ],
    "move": "d3g6",
    "opening": 0,
-   "note": "Bxg6 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bc4. Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Bxg6 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bc4. Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11244,7 +11244,7 @@
    ],
    "move": "d2e1",
    "opening": 0,
-   "note": "Qe1 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Qe1 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11279,7 +11279,7 @@
    ],
    "move": "c1b1",
    "opening": 0,
-   "note": "Kb1 isn't one of the Italian Game setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
+   "note": "Kb1 isn't one of the Italian setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e4, bishop to c4, castle kingside, pawn to d3, pawn to c3."
   },
   {
    "moves": [
@@ -11322,7 +11322,7 @@
    "moves": [],
    "move": "g2g3",
    "opening": 1,
-   "note": "g3 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: d4, Nf3, e3, c3. Still to do: pawn to d4, bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "g3 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: d4, Nf3, e3, c3. Still to do: pawn to d4, bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11331,7 +11331,7 @@
    ],
    "move": "d2d4",
    "opening": 1,
-   "note": "No London System theory for this position, but d4 builds your setup. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "No London theory for this position, but d4 builds your setup. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11342,7 +11342,7 @@
    ],
    "move": "c2c4",
    "opening": 1,
-   "note": "c4 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, c3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "c4 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, c3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11355,7 +11355,7 @@
    ],
    "move": "f1g2",
    "opening": 1,
-   "note": "Bg2 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Bg2 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11370,7 +11370,7 @@
    ],
    "move": "d1b3",
    "opening": 1,
-   "note": "Qb3 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Qb3 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11387,7 +11387,7 @@
    ],
    "move": "c4d5",
    "opening": 1,
-   "note": "cxd5 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "cxd5 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11406,7 +11406,7 @@
    ],
    "move": "g2d5",
    "opening": 1,
-   "note": "Bxd5 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Bxd5 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11427,7 +11427,7 @@
    ],
    "move": "e1f1",
    "opening": 1,
-   "note": "Kf1 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Kf1 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11450,7 +11450,7 @@
    ],
    "move": "b3d5",
    "opening": 1,
-   "note": "Qxd5 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Qxd5 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11475,7 +11475,7 @@
    ],
    "move": "f2f3",
    "opening": 1,
-   "note": "f3 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "f3 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Nf3, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11502,7 +11502,7 @@
    ],
    "move": "b1a3",
    "opening": 1,
-   "note": "Na3 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Na3 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11531,7 +11531,7 @@
    ],
    "move": "h2h4",
    "opening": 1,
-   "note": "h4 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "h4 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11562,7 +11562,7 @@
    ],
    "move": "f1g2",
    "opening": 1,
-   "note": "Kg2 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Kg2 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11595,7 +11595,7 @@
    ],
    "move": "a3b1",
    "opening": 1,
-   "note": "Nb1 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Nb1 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11630,7 +11630,7 @@
    ],
    "move": "b1a3",
    "opening": 1,
-   "note": "Na3 isn't one of the London System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
+   "note": "Na3 isn't one of the London setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3, Nd2. Still to do: bishop to f4, knight to f3, pawn to e3, pawn to c3, bishop to d3, knight to d2, castle kingside."
   },
   {
    "moves": [
@@ -11675,7 +11675,7 @@
    ],
    "move": "c7c5",
    "opening": 7,
-   "note": "Book move: c5 is Pirc Defence theory. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Book move: c5 is Pirc theory. Still to do: pawn to d6, knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11685,7 +11685,7 @@
    ],
    "move": "d7d6",
    "opening": 7,
-   "note": "d6 isn't the usual Pirc Defence move order (theory here: g6), but it still builds your setup. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "d6 isn't the usual Pirc move order (theory here: g6), but it still builds your setup. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11697,7 +11697,7 @@
    ],
    "move": "b8d7",
    "opening": 7,
-   "note": "Nd7 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Nd7 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11711,7 +11711,7 @@
    ],
    "move": "g8f6",
    "opening": 7,
-   "note": "No Pirc Defence theory for this position, but Nf6 builds your setup. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "No Pirc theory for this position, but Nf6 builds your setup. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11727,7 +11727,7 @@
    ],
    "move": "e7e6",
    "opening": 7,
-   "note": "e6 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "e6 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11745,7 +11745,7 @@
    ],
    "move": "c5d4",
    "opening": 7,
-   "note": "cxd4 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "cxd4 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11765,7 +11765,7 @@
    ],
    "move": "f8e7",
    "opening": 7,
-   "note": "Be7 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Be7 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11787,7 +11787,7 @@
    ],
    "move": "f6g4",
    "opening": 7,
-   "note": "Ng4 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, O-O. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Ng4 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, O-O. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11811,7 +11811,7 @@
    ],
    "move": "g4h6",
    "opening": 7,
-   "note": "Nh6 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, O-O. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Nh6 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6, O-O. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11837,7 +11837,7 @@
    ],
    "move": "h8g8",
    "opening": 7,
-   "note": "Rg8 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, O-O. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Rg8 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6, O-O. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11865,7 +11865,7 @@
    ],
    "move": "e8f8",
    "opening": 7,
-   "note": "Kf8 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "Kf8 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: g6. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11895,7 +11895,7 @@
    ],
    "move": "g7g5",
    "opening": 7,
-   "note": "g5 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "g5 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nf6, g6. Still to do: knight to f6, pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11927,7 +11927,7 @@
    ],
    "move": "d7f6",
    "opening": 7,
-   "note": "No Pirc Defence theory for this position, but Nf6 builds your setup. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "No Pirc theory for this position, but Nf6 builds your setup. Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11961,7 +11961,7 @@
    ],
    "move": "a7a5",
    "opening": 7,
-   "note": "a5 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "a5 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -11997,7 +11997,7 @@
    ],
    "move": "h7h6",
    "opening": 7,
-   "note": "h6 isn't one of the Pirc Defence setup moves - fine if the position needed it (check the rating below). Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
+   "note": "h6 isn't one of the Pirc setup moves - fine if the position needed it (check the rating below). Still to do: pawn to g6, bishop to g7, castle kingside, then the pawn break e5 or c5."
   },
   {
    "moves": [
@@ -12043,7 +12043,7 @@
    ],
    "move": "d7d6",
    "opening": 2,
-   "note": "Book move: d6 is Open Game (...e5) theory. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Book move: d6 is Open Game theory. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12053,7 +12053,7 @@
    ],
    "move": "c7c5",
    "opening": 2,
-   "note": "c5 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "c5 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12065,7 +12065,7 @@
    ],
    "move": "c8d7",
    "opening": 2,
-   "note": "Bd7 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Bd7 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: Nc6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12079,7 +12079,7 @@
    ],
    "move": "d8d7",
    "opening": 2,
-   "note": "Qxd7 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Qxd7 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12095,7 +12095,7 @@
    ],
    "move": "a7a6",
    "opening": 2,
-   "note": "a6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "a6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12113,7 +12113,7 @@
    ],
    "move": "g8f6",
    "opening": 2,
-   "note": "No Open Game (...e5) theory for this position, but Nf6 builds your setup. Still to do: pawn to e5, knight to c6, bishop to c5 or e7, castle kingside."
+   "note": "No Open Game theory for this position, but Nf6 builds your setup. Still to do: pawn to e5, knight to c6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12133,7 +12133,7 @@
    ],
    "move": "f6e4",
    "opening": 2,
-   "note": "Nxe4 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "Nxe4 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12155,7 +12155,7 @@
    ],
    "move": "e7e6",
    "opening": 2,
-   "note": "e6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "e6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, Nc6, Nf6. Still to do: pawn to e5, knight to c6, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12179,7 +12179,7 @@
    ],
    "move": "b8c6",
    "opening": 2,
-   "note": "No Open Game (...e5) theory for this position, but Nc6 builds your setup. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, castle kingside."
+   "note": "No Open Game theory for this position, but Nc6 builds your setup. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, castle kingside."
   },
   {
    "moves": [
@@ -12205,7 +12205,7 @@
    ],
    "move": "f8e7",
    "opening": 2,
-   "note": "No Open Game (...e5) theory for this position, but Be7 builds your setup. Still to do: pawn to e5, knight to f6, castle kingside."
+   "note": "No Open Game theory for this position, but Be7 builds your setup. Still to do: pawn to e5, knight to f6, castle kingside."
   },
   {
    "moves": [
@@ -12233,7 +12233,7 @@
    ],
    "move": "d6d5",
    "opening": 2,
-   "note": "d5 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, pawn to d6, castle kingside."
+   "note": "d5 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -12263,7 +12263,7 @@
    ],
    "move": "e7d6",
    "opening": 2,
-   "note": "Bd6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "Bd6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -12295,7 +12295,7 @@
    ],
    "move": "a6a5",
    "opening": 2,
-   "note": "a5 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "a5 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -12329,7 +12329,7 @@
    ],
    "move": "h7h6",
    "opening": 2,
-   "note": "h6 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "h6 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -12365,7 +12365,7 @@
    ],
    "move": "d5d4",
    "opening": 2,
-   "note": "d4 isn't one of the Open Game (...e5) setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
+   "note": "d4 isn't one of the Open Game setup moves - fine if the position needed it (check the rating below). Setup moves available were: e5, O-O. Still to do: pawn to e5, knight to f6, bishop to c5 or e7, pawn to d6, castle kingside."
   },
   {
    "moves": [
@@ -12760,7 +12760,7 @@
    "moves": [],
    "move": "d2d4",
    "opening": 4,
-   "note": "Book move: d4 is Rapport-Jobava System theory. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "Book move: d4 is Jobava theory. Still to do: knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -12769,7 +12769,7 @@
    ],
    "move": "b1c3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Nc3 builds your setup. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "No Jobava theory for this position, but Nc3 builds your setup. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -12780,7 +12780,7 @@
    ],
    "move": "e2e4",
    "opening": 4,
-   "note": "e4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3, Nf3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "e4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, e3, Nf3. Still to do: bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -12793,7 +12793,7 @@
    ],
    "move": "g1f3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Nf3 builds your setup. Still to do: bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "No Jobava theory for this position, but Nf3 builds your setup. Still to do: bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -12808,7 +12808,7 @@
    ],
    "move": "f1d3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Bd3 builds your setup. Still to do: bishop to f4, pawn to e3, castle."
+   "note": "No Jobava theory for this position, but Bd3 builds your setup. Still to do: bishop to f4, pawn to e3, castle."
   },
   {
    "moves": [
@@ -12825,7 +12825,7 @@
    ],
    "move": "e1g1",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but O-O builds your setup. Still to do: bishop to f4, pawn to e3."
+   "note": "No Jobava theory for this position, but O-O builds your setup. Still to do: bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -12844,7 +12844,7 @@
    ],
    "move": "d4c5",
    "opening": 4,
-   "note": "dxc5 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3."
+   "note": "dxc5 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -12865,7 +12865,7 @@
    ],
    "move": "d3c4",
    "opening": 4,
-   "note": "Bc4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
+   "note": "Bc4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
   },
   {
    "moves": [
@@ -12888,7 +12888,7 @@
    ],
    "move": "h2h3",
    "opening": 4,
-   "note": "h3 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
+   "note": "h3 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
   },
   {
    "moves": [
@@ -12913,7 +12913,7 @@
    ],
    "move": "c1e3",
    "opening": 4,
-   "note": "Be3 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
+   "note": "Be3 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
   },
   {
    "moves": [
@@ -12940,7 +12940,7 @@
    ],
    "move": "c4d5",
    "opening": 4,
-   "note": "Bd5 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
+   "note": "Bd5 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
   },
   {
    "moves": [
@@ -12969,7 +12969,7 @@
    ],
    "move": "a1b1",
    "opening": 4,
-   "note": "Rb1 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
+   "note": "Rb1 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
   },
   {
    "moves": [
@@ -13000,7 +13000,7 @@
    ],
    "move": "d5c4",
    "opening": 4,
-   "note": "Bc4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
+   "note": "Bc4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5."
   },
   {
    "moves": [
@@ -13033,7 +13033,7 @@
    ],
    "move": "c4e2",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Be2 builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3."
+   "note": "No Jobava theory for this position, but Be2 builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -13068,7 +13068,7 @@
    ],
    "move": "e3g5",
    "opening": 4,
-   "note": "Bg5 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3."
+   "note": "Bg5 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -13111,7 +13111,7 @@
    "moves": [],
    "move": "e2e4",
    "opening": 4,
-   "note": "e4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: d4, Nc3, e3, Nf3. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
+   "note": "e4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: d4, Nc3, e3, Nf3. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, knight to f3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13120,7 +13120,7 @@
    ],
    "move": "g1f3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Nf3 builds your setup. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "No Jobava theory for this position, but Nf3 builds your setup. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13131,7 +13131,7 @@
    ],
    "move": "b1c3",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Nc3 builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "No Jobava theory for this position, but Nc3 builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13144,7 +13144,7 @@
    ],
    "move": "f1e2",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but Be2 builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3, castle."
+   "note": "No Jobava theory for this position, but Be2 builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3, castle."
   },
   {
    "moves": [
@@ -13159,7 +13159,7 @@
    ],
    "move": "e1g1",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but O-O builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3."
+   "note": "No Jobava theory for this position, but O-O builds your setup. Still to do: pawn to d4, bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -13176,7 +13176,7 @@
    ],
    "move": "d2d4",
    "opening": 4,
-   "note": "No Rapport-Jobava System theory for this position, but d4 builds your setup. Still to do: bishop to f4, pawn to e3."
+   "note": "No Jobava theory for this position, but d4 builds your setup. Still to do: bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -13195,7 +13195,7 @@
    ],
    "move": "e4e5",
    "opening": 4,
-   "note": "e5 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: bishop to f4, pawn to e3."
+   "note": "e5 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -13216,7 +13216,7 @@
    ],
    "move": "e5f6",
    "opening": 4,
-   "note": "exf6 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3."
+   "note": "exf6 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, bishop to f4, pawn to e3."
   },
   {
    "moves": [
@@ -13239,7 +13239,7 @@
    ],
    "move": "f1e1",
    "opening": 4,
-   "note": "Re1 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, castle."
+   "note": "Re1 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, castle."
   },
   {
    "moves": [
@@ -13264,7 +13264,7 @@
    ],
    "move": "e2f1",
    "opening": 4,
-   "note": "Bf1 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Rf1. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "Bf1 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Rf1. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13291,7 +13291,7 @@
    ],
    "move": "d1d3",
    "opening": 4,
-   "note": "Qd3 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "Qd3 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13320,7 +13320,7 @@
    ],
    "move": "d3e4",
    "opening": 4,
-   "note": "Qe4 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "Qe4 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bf4, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13351,7 +13351,7 @@
    ],
    "move": "e1c1",
    "opening": 4,
-   "note": "Rxc1 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "Rxc1 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13384,7 +13384,7 @@
    ],
    "move": "e4c6",
    "opening": 4,
-   "note": "Qxc6+ isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "Qxc6+ isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -13419,7 +13419,7 @@
    ],
    "move": "c1b1",
    "opening": 4,
-   "note": "Rb1 isn't one of the Rapport-Jobava System setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
+   "note": "Rb1 isn't one of the Jobava setup moves - fine if the position needed it (check the rating below). Setup moves available were: Bb5, Bd3, Be2. Still to do: pawn to d4, knight to c3, bishop to f4, pawn to e3, bishop to d3 or e2 or b5, castle."
   },
   {
    "moves": [
@@ -18177,7 +18177,7 @@
      ],
      "notes": [
       "Transposition: this position is usually reached by 1. e4 c5 2. Nf3 d6.",
-      "The opening has changed from Pirc Defense to Sicilian Defense: Modern Variations."
+      "The opening has changed from Pirc to Sicilian."
      ]
     },
     {
@@ -19866,7 +19866,7 @@
       "Slav Defense"
      ],
      "notes": [
-      "The opening has changed from Queen's Gambit to Slav Defense."
+      "The opening has changed from Queen's Gambit to Slav."
      ]
     },
     {
@@ -19901,7 +19901,7 @@
      ],
      "notes": [
       "Transposition: this position is usually reached by 1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4.",
-      "The opening has changed from Slav Defense to Semi-Slav Defense: Noteboom Variation."
+      "The opening has changed from Slav to Semi-Slav."
      ]
     },
     {
@@ -19952,7 +19952,7 @@
      ],
      "notes": [
       "Transposition: this position is usually reached by 1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. a4 Bb4 6. e3 b5 7. Bd2 a5.",
-      "The opening has changed from Semi-Slav Defense: Noteboom Variation to Queen's Gambit Declined: Semi-Slav, Abrahams Variation."
+      "The opening has changed from Semi-Slav to Queen's Gambit Declined."
      ]
     },
     {

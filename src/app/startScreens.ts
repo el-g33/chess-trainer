@@ -9,7 +9,7 @@ import { Game } from "../game";
 import { drawIcons } from "../icons";
 import { LEVELS, shortName } from "../levels";
 import { type Mode, ground } from "../main";
-import { REPERTOIRE, menuName } from "../openings";
+import { REPERTOIRE, currentName, menuName } from "../openings";
 import { type Headers, today } from "../pgn";
 
 import { closeOverlay, setFace } from "./coach";
@@ -37,13 +37,12 @@ export type HomeChoice = "play" | "practice" | "analysis" | "train";
 // Where the game on screen came from, so New game goes back to that setup
 
 // Openings added lately: marked New until their lesson has been opened
-export const NEW_OPENINGS = new Set(["French Defence", "Scandinavian Defence", "Nimzo-Indian Defence",
-  "Anti-English (vs 1.c4 and 1.Nf3)", "English Opening", "Scotch Game"]);
+export const NEW_OPENINGS = new Set(["Queen's Gambit Declined", "Slav", "King's Indian"]);
 export const SEEN_KEY = "chess-trainer-openings-seen";
 
 export function openingsSeen(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
+    return (JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as string[]).map(currentName);
   } catch {
     return [];
   }
@@ -159,7 +158,7 @@ export function drawHome() {
   }
   const tiles = $("opening-tiles");
   tiles.replaceChildren(...DEMOS.filter((d) => REPERTOIRE.find((o) => o.name === d.opening)?.colour === learnColour).map((d) => {
-    // The short name only ("Italian", "Caro-Kann / Slav"); the lesson's intro says the rest
+    // The opening's popular name ("Italian", "Black Lion"); the lesson's intro says the rest
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "tile";
