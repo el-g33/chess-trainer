@@ -121,7 +121,8 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
         if (!mistake) return;
         const back = reviewComeBack();
         // (a position saved before keeps your game's move from now on too)
-        startPractice([{ ...mistake, played: mistake.played ?? (played ? makeUci(played) : undefined) }], `Your ${opening.name}`, {});
+        const then = game.moves.slice(check.drift!.ply, check.drift!.ply + 10).map((m) => makeUci(m.move));
+        startPractice([{ ...mistake, played: mistake.played ?? (played ? makeUci(played) : undefined), then }], `Your ${opening.name}`, {});
         set.comeBack(back);
         refresh();
       });
@@ -154,7 +155,8 @@ function practiseFrom(ply: number, best: string, source: string, title: string) 
   const mistake = loadMistakes().find((m) => m.fen === fenOf(before) && m.best === best);
   if (!mistake) return;
   const back = reviewComeBack();
-  startPractice([{ ...mistake, played: mistake.played ?? (played ? makeUci(played) : undefined) }], title, {});
+  const then = game.moves.slice(ply + 1, ply + 11).map((m) => makeUci(m.move));
+  startPractice([{ ...mistake, played: mistake.played ?? (played ? makeUci(played) : undefined), then }], title, {});
   set.comeBack(back);
   refresh();
 }

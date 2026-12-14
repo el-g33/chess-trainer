@@ -1034,7 +1034,17 @@ export async function slipStory(c: SlipInput): Promise<SlipPages> {
       // (its line: the better move, then the best move in each position in turn)
       const then = await bestLine(afterBest, 3, 0.5, stale);
       const better = then && { score: then.score, pv: [best, ...then.pv] };
-      const line = wholeLine(before, better?.pv.length ? better.pv : [best], 3);
+      // (a line that stops part-way through a trade, with you a piece down before you win it
+      // back, would mislead: it goes on, a few more moves, until you're no longer behind)
+      if (better && behindAfter(before, better.pv, mover) >= 2) {
+        const end = better.pv.reduce((position, move) => positionAfter(position, move), before);
+        const more = await bestLine(end, 4, 0.5, stale);
+        if (more) better.pv.push(...more.pv);
+      }
+      let line = wholeLine(before, better?.pv.length ? better.pv : [best], 3);
+      if (better) {
+        while (line.length < better.pv.length && behindAfter(before, line, mover) >= 2) line = better.pv.slice(0, line.length + 1);
+      }
       if (line.length < 2) return;
       // the next idea when it's a pawn push or two: what you'd play with a free move (whatever
       // they do, it's the plan), drawn as arrows, not played out
@@ -1111,8 +1121,10 @@ function nextIdea(start: Chess, pv: NormalMove[], side: Color, viewer: Color | n
   const ideas = squares.length === 1 ? `${an(squares[0])} ${squares[0]} idea` : `${squares.slice(0, -1).join(", ")} and ${squares[squares.length - 1]} ideas`;
   const their = whose(opposite(side), viewer);
   const centre = squares.some((square) => /^[de][45]$/.test(square));
+  // (no concrete point to it: then it's not worth a page of its own)
+  if (!stop && !aims.length && !centre) return undefined;
   const why = stop ? stop.replace(/^stops (\S+) (\S+) coming to \S+ to chase/, "to stop $1 $2 chasing")
-    : aims.length ? `to attack ${their} ${aims.slice(0, 2).join(" and ")}` : centre ? "to take the centre" : "to gain space";
+    : aims.length ? `to attack ${their} ${aims.slice(0, 2).join(" and ")}` : "to take the centre";
   return { frame: { position: start, shapes }, text: `${who} ${ideas} ${why}.` };
 }
 
@@ -1312,6 +1324,16 @@ export function coachVerdict(score: Score, viewer: Color | null): string {
 
 /** The first `count` moves of a line, carried on while pieces are still
  *  being taken, so it never stops in the middle of an exchange. */
+/** How much material `side` is behind after a line, compared with where it started. */
+function behindAfter(start: Chess, line: NormalMove[], side: Color): number {
+  const worth = (position: Chess, colour: Color) =>
+    (["pawn", "knight", "bishop", "rook", "queen"] as const).reduce((sum, role) => sum + position.board.pieces(colour, role).size() * VALUE_OF[role], 0);
+  const balance = (position: Chess) => worth(position, side) - worth(position, opposite(side));
+  const end = line.reduce((position, move) => positionAfter(position, move), start);
+  return balance(start) - balance(end);
+}
+const VALUE_OF = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9 };
+
 export function wholeLine(start: Chess, pv: NormalMove[], count: number): NormalMove[] {
   let walk = start;
   const line: NormalMove[] = [];

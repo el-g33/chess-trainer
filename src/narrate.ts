@@ -82,6 +82,7 @@ export function narrateMove(before: Chess, move: NormalMove, listener: Color | n
   const victimOwner = victim ? owner(victim.color, listener) : "";
   let text: string;
   if (victim) text = `${subject} takes ${victimOwner} ${NAMES[victim.role]}`;
+  else if (piece.role === "pawn" && [3, 4].includes(move.to & 7) && [3, 4].includes(move.to >> 3)) text = `${subject} takes space in the centre`;
   else if (piece.role === "pawn") text = `${subject} pushes forward`;
   else if (piece.role === "king") text = `${subject} steps ${before.isCheck() ? "out of check" : "aside"}`;
   else if ((piece.color === "white" ? move.from >> 3 === 0 : move.from >> 3 === 7) && piece.role !== "rook" && piece.role !== "queen")
@@ -111,7 +112,8 @@ export function narrateMove(before: Chess, move: NormalMove, listener: Color | n
     const king = after.board.kingOf(opposite(piece.color));
     const step = piece.color === "white" ? 8 : -8;
     const ahead = move.to + step;
-    const storm = king !== undefined && Math.abs((king & 7) - (move.to & 7)) <= 2 &&
+    // (only at a king that has gone to the side: one still in the middle isn't being stormed)
+    const storm = king !== undefined && ((king & 7) <= 2 || (king & 7) >= 6) && Math.abs((king & 7) - (move.to & 7)) <= 2 &&
       (piece.color === "white" ? (move.to >> 3) >= 3 : (move.to >> 3) <= 4);
     const next = ahead >= 0 && ahead < 64 && !after.board.occupied.has(ahead)
       ? [...attacks(piece, ahead, after.board.occupied).intersect(after.board[opposite(piece.color)])]
@@ -131,6 +133,19 @@ export function narrateMove(before: Chess, move: NormalMove, listener: Color | n
       const now = [...attacks(piece, move.to, after.board.occupied).intersect(zone)].filter((square) => !was.has(square));
       if (now.length >= 2 && was.isEmpty()) {
         return `${subject} joins the attack, eyeing ${makeSquare(now[0])} and ${makeSquare(now[1])} next to ${owner(opposite(piece.color), listener)} king.`;
+      }
+    }
+  }
+  // A quiet move that guards something under attack: more attackers than defenders
+  // before it, and no longer once it's there
+  if (!victim && !check && !hits.length && piece.role !== "king") {
+    const count = (position: Chess, square: number, colour: Color) => position.kingAttackers(square, colour, position.board.occupied).size();
+    for (const square of attacks(piece, move.to, after.board.occupied).intersect(after.board[piece.color])) {
+      const guarded = after.board.get(square)!;
+      if (square === move.from || guarded.role === "king") continue;
+      const enemy = opposite(piece.color);
+      if (count(before, square, enemy) > count(before, square, piece.color) && count(after, square, enemy) <= count(after, square, piece.color)) {
+        return `${text} to guard ${mover} ${NAMES[guarded.role]} on ${makeSquare(square)}.`;
       }
     }
   }

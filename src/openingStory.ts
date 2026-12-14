@@ -48,6 +48,7 @@ export interface SetPosition {
   score: number; // your score in those games (%)
   setup: boolean; // the move that cost you was one of your opening's setup moves
   drop: number; // what it cost, on average (winning chance, 0-100)
+  then: string[]; // UCI: how that game went on after your move (as far as it's kept)
 }
 
 const owner = (game: SummaryGame, ply: number) => (ply % 2 === 0) === (game.colour === "white");
@@ -102,6 +103,12 @@ export function practiceSet(card: OpeningCard, checks: Record<string, GameCheck>
       if (!move) break;
       moves.push(makeUci(move));
     }
+    const then: string[] = [];
+    for (let ply = sample.ply + 1; ply < Math.min(sample.game.sans.length, sample.ply + 11); ply++) {
+      const move = parseSan(sample.game.positions[ply], sample.game.sans[ply]);
+      if (!move) break;
+      then.push(makeUci(move));
+    }
     const previous = sample.ply > 0 ? parseSan(sample.game.positions[sample.ply - 1], sample.game.sans[sample.ply - 1]) as NormalMove | undefined : undefined;
     found.push({
       key, fen: makeFen(position.toSetup()), start: makeFen(sample.game.positions[0].toSetup()), moves, best,
@@ -109,7 +116,7 @@ export function practiceSet(card: OpeningCard, checks: Record<string, GameCheck>
       after: previous ? moveWords(sample.game.positions[sample.ply - 1], previous) : undefined,
       move: (sample.ply >> 1) + 1, reached: reached.get(key)?.size ?? games.length, lost: games.length,
       score: points(games), setup: list.filter((c) => c.san === played).every((c) => c.setup),
-      drop: Math.round(list.reduce((sum, c) => sum + c.drop, 0) / list.length),
+      drop: Math.round(list.reduce((sum, c) => sum + c.drop, 0) / list.length), then,
     });
   }
   return found

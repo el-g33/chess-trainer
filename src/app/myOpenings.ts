@@ -384,7 +384,9 @@ function practiseSet(card: OpeningCard, list: SetPosition[]) {
     kind: "miss" as const, phase: "opening" as const, source: `your ${card.name}`,
   })));
   const saved = loadMistakes();
-  const mistakes = list.flatMap((p) => saved.filter((m) => m.id === mistakeId(p.fen, p.best)).map((m) => ({ ...m, played: m.played ?? playedOf(p) })));
+  // (with how one of those games went on: the story says what happened in your game)
+  const mistakes = list.flatMap((p) => saved.filter((m) => m.id === mistakeId(p.fen, p.best))
+    .map((m) => ({ ...m, played: m.played ?? playedOf(p), then: p.then })));
   if (!mistakes.length) return;
   startPractice(mistakes, `Your ${card.name}`, { replies: sparReplies(card, [], OPENING_PLIES) });
   set.comeBack(backTo(card));

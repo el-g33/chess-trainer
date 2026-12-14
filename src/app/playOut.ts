@@ -12,9 +12,9 @@
 
 import { makeFen } from "chessops/fen";
 import { makeSan, parseSan } from "chessops/san";
-import type { Chess } from "chessops/chess";
+import { type Chess, normalizeMove } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
-import { makeUci, opposite } from "chessops/util";
+import { makeUci, opposite, parseUci } from "chessops/util";
 
 import { bestMoveWords, ideaWords, takesBack, whyLess } from "../better";
 import { afterMove as positionAfter } from "../coach";
@@ -504,7 +504,7 @@ export async function gameMoveStory(p: Practice, before: Chess, played: NormalMo
   const user = before.turn;
   const after = positionAfter(before, played);
   const beforeEval = await evaluate(before);
-  const afterEval = await evaluate(after, 1);
+  const afterEval = await evaluate(after, 1, THINK * 2);
   if (stale() || !beforeEval) return undefined;
   // (the better move is the one you'll play: the one saved with the position)
   const known: Evaluation = { ...beforeEval, best };
@@ -517,13 +517,102 @@ export async function gameMoveStory(p: Practice, before: Chess, played: NormalMo
     said: verdict(review, before, after, afterEval, user, p.index, false, known), stale,
   });
   if (stale()) return undefined;
-  // First: your move from the game, played in
-  return {
-    frames: [{ position: after, shapes: moveShapes(before, played, user), from: before }, ...story.frames],
-    texts: [`In your game you played ${moveWords(before, played)}. Watch what it lets them do.`, ...story.texts],
-    chapters: ["What you played", ...story.chapters],
-    chapterOf: [0, ...story.chapterOf.map((c) => c + 1)],
-  };
+  const line = uciLine(after, afterEval?.line);
+  const push = chasedBy(after, played, line);
+  // First: your move from the game, and what it exposes you to, in principle
+  const piece = NAME_OF[before.board.get(played.from)?.role ?? "pawn"];
+  const exposed = push
+    ? ` On ${sq(played.to)} your ${piece} can be chased: their pawn can come to ${sq(push.move.to)} and hit it, and you'd lose time moving it again.`
+    : "";
+  const frames = [{ position: after, shapes: moveShapes(before, played, user), from: before }, ...story.frames];
+  const texts = [`In your game you played ${moveWords(before, played)}.${exposed} Here's their best answer, if they make the most of it.`, ...story.texts];
+  // (the line shown is their best answer, not your game: its pages say so)
+  const chapters = ["What you played", ...story.chapters.map((c) => (c === "Why" ? "Their best answer" : c))];
+  const chapterOf = [0, ...story.chapterOf.map((c) => c + 1)];
+  // Then what really happened in your game, after their best answer
+  const then = p.list[p.index].then;
+  const real = then?.length ? await inYourGame(after, then, line, push, user, afterEval) : undefined;
+  if (stale()) return undefined;
+  if (real) {
+    const answer = chapters.indexOf("Their best answer");
+    let at = chapterOf.length;
+    if (answer >= 0) at = chapterOf.lastIndexOf(answer) + 1;
+    frames.splice(at, 0, real.frame);
+    texts.splice(at, 0, real.text);
+    chapters.splice(answer >= 0 ? answer + 1 : chapters.length, 0, "In your game");
+    const index = answer >= 0 ? answer + 1 : chapters.length - 1;
+    chapterOf.splice(at, 0, index);
+    for (let i = at + 1; i < chapterOf.length; i++) if (chapterOf[i] >= index) chapterOf[i]++;
+  }
+  return { frames, texts, chapters, chapterOf };
+}
+
+const NAME_OF: Record<string, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };
+const sq = (square: number) => "abcdefgh"[square & 7] + ((square >> 3) + 1);
+
+/** An engine line (UCI) as moves, as far as they're legal. */
+function uciLine(start: Chess, line: string | undefined): NormalMove[] {
+  const moves: NormalMove[] = [];
+  let position = start;
+  for (const uci of (line ?? "").split(" ").filter(Boolean)) {
+    const move = parseUci(uci) as NormalMove | undefined;
+    if (!move || !("from" in move)) break;
+    const legal = normalizeMove(position, move) as NormalMove;
+    if (!position.isLegal(legal)) break;
+    moves.push(legal);
+    position = positionAfter(position, legal);
+  }
+  return moves;
+}
+
+/** Their pawn push in the line (their moves only, the first few) that hits the
+ *  piece you moved, still standing where you put it. */
+function chasedBy(after: Chess, played: NormalMove, line: NormalMove[]): { move: NormalMove; index: number } | undefined {
+  const piece = after.board.get(played.to);
+  if (!piece || piece.role === "pawn" || piece.role === "king") return undefined;
+  let position = after;
+  for (let i = 0; i < Math.min(line.length, 6); i++) {
+    const move = line[i];
+    const mover = position.board.get(move.from);
+    position = positionAfter(position, move);
+    if (position.board.get(played.to)?.role !== piece.role || position.board.get(played.to)?.color !== piece.color) return undefined;
+    if (i % 2 === 0 && mover?.role === "pawn" && pawnHits(move.to, mover.color).includes(played.to)) return { move, index: i / 2 };
+  }
+  return undefined;
+}
+
+const pawnHits = (square: number, colour: Color) => {
+  const ahead = colour === "white" ? 8 : -8;
+  return [square + ahead - 1, square + ahead + 1].filter((s) => s >= 0 && s < 64 && Math.abs((s & 7) - (square & 7)) === 1);
+};
+
+/** What happened in your game after your move: did they find their best answer? */
+async function inYourGame(after: Chess, then: string[], line: NormalMove[], push: { move: NormalMove; index: number } | undefined,
+  user: Color, afterEval: Evaluation | undefined): Promise<{ frame: { position: Chess; shapes: ReturnType<typeof moveShapes>; from: Chess }; text: string } | undefined> {
+  const game = uciLine(after, then.join(" "));
+  if (!game.length || !line.length) return undefined;
+  const positions = [after];
+  for (const move of game) positions.push(positionAfter(positions[positions.length - 1], move));
+  const words = (i: number) => moveWords(positions[i], game[i]);
+  const frameAt = (i: number) => ({ position: positions[i + 1], shapes: moveShapes(positions[i], game[i], user), from: positions[i] });
+  const same = (a: NormalMove, b: NormalMove) => makeUci(a) === makeUci(b);
+  // the key move: their pawn chasing your piece, or else their best reply
+  const key = push?.move ?? line[0];
+  const keyWords = moveWords(push ? line.slice(0, push.index * 2).reduce((pos, m) => positionAfter(pos, m), after) : after, key);
+  const found = game.findIndex((move, i) => i % 2 === 0 && same(move, key));
+  if (same(game[0], line[0])) {
+    if (push && found > 0) return { frame: frameAt(found), text: `In your game they found it: ${words(0)}, and then ${keyWords} came, just like this.` };
+    return { frame: frameAt(0), text: `In your game they found it: they played ${words(0)}, just like this.` };
+  }
+  if (found > 0) {
+    const later = found / 2;
+    return { frame: frameAt(found), text: `In your game they played ${words(0)} first, so it didn't come straight away, but ${keyWords} came ${later === 1 ? "a move" : `${later} moves`} later.` };
+  }
+  // a different reply: as good (they just chose another way), or a miss
+  const theirs = winningChance((await coachAnalysis.moveScore!(after.clone(), game[0], THINK)), opposite(user));
+  const top = afterEval ? winningChance(afterEval.score, opposite(user)) : theirs;
+  if (top - theirs < SLIP) return { frame: frameAt(0), text: `In your game they played ${words(0)} instead, which works about as well for them.` };
+  return { frame: frameAt(0), text: `In your game they played ${words(0)} and missed it. A stronger player won't, so it's worth fixing.` };
 }
 
 // -- Under the board -----------------------------------------------------------------
