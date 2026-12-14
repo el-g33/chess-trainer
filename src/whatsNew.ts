@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.41",
+    items: [
+      { icon: "play", title: "Play it out", text: "Practising a position from My openings or a game review no longer stops at one move. After the right move, the game carries on for five of your moves: your opponents' usual replies, or moves a player at your level would choose. At the end, the coach says whether you kept your edge. Next position, Play it out again, or Stop here." },
+      { icon: "target", title: "Practise your opening", text: "Open an opening in My openings and Stockfish checks those games in the background. Practise your Black Lion (or Jobava...) then lists the positions where your move cost you points, most common first, marked New, Due or Learnt. Practise 5 now plays them out one after another." },
+      { icon: "chart", title: "How your games go", text: "Each opening's page now shows how often you kept to your setup, how often you were still level at move 20, when things fell apart (in the opening, a middlegame tactic, the endgame, or slowly), and where you kept to the setup when the position needed something else." },
+      { icon: "search", title: "Your opening in this game", text: "A game review's opening card tells the game's story: how much of your setup you got in, the move where you kept to it when you shouldn't have (Practise this), and the move where it fell apart (Play it out)." },
+    ],
+  },
+  {
     version: "3.40",
     items: [
       { icon: "undo", title: "Back to where you started", text: "Finishing something takes you back to where you began it. Practise a position from My openings and Done returns you to that opening; practise from a game review, or try your slips, and you're taken back to your review. While sparring, the top button says Spar again, and Back returns you to the opening." },
