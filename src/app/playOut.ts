@@ -16,7 +16,7 @@ import type { Chess } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
 import { makeUci, opposite } from "chessops/util";
 
-import { bestMoveWords, ideaWords } from "../better";
+import { bestMoveWords, ideaWords, takesBack, whyLess } from "../better";
 import { afterMove as positionAfter } from "../coach";
 import { type Band, likelyMoves } from "../explore";
 import { coachAnalysis } from "../main";
@@ -26,7 +26,7 @@ import { moveWords } from "../openingSummary";
 import { type Evaluation, type Review, fenOf, reviewMove, winningChance } from "../review";
 import { play } from "../sounds";
 
-import { type CoachButton, WORTH_SHOWING, closeStepper, moveShapes, slipStory } from "./coach";
+import { type CoachButton, WORTH_SHOWING, closeStepper, labelledButton, moveShapes, slipStory } from "./coach";
 import { $, levelBox } from "./dom";
 import { refresh } from "./draw";
 import type { Practice } from "./openingDemos";
@@ -36,6 +36,9 @@ import { game, practice, set, stepper } from "./state";
 export const PLAY_OUT_MOVES = 5; // your moves in each line
 const THINK = 0.6; // seconds Stockfish takes on each move
 const REPLY_PAUSE = 500; // ms before their reply, so it can be followed
+// After a good move, its reason stays up this long before their reply comes
+// (time to read it: a little per letter, within limits)
+const readTime = (text: string) => Math.min(5000, Math.max(1800, 900 + text.length * 45));
 const SLIP = 4; // a move this much worse (winning chances, 0-100) than the best is "a little less accurate"
 const COSTLY = 10; // ...and this much worse costs you (the game pauses)
 const KEPT = 5; // finishing within this of where you started counts as keeping it
@@ -52,10 +55,12 @@ export interface PlayOutMove {
   kind: "good" | "slip" | "costly";
   why: string; // the reason, as the coach said it
   better?: string; // "knight to f3"
+  reply?: string; // what their reply did, in words
 }
 
 /** A move that cost you, waiting for you: see why, take it back or carry on. */
 interface Pending {
+  kind: "slip" | "costly";
   before: Chess;
   move: NormalMove;
   review: Review;
@@ -77,6 +82,7 @@ export interface PlayOut {
   strong?: boolean; // round 2: the stronger opponent
   pending?: Pending;
   fixes: number; // costly moves taken back
+  fixedSlips?: number; // less accurate ones taken back
 }
 
 /** One line of round 1: their reply, and how it went. */
@@ -99,6 +105,9 @@ export interface Spar {
   strong?: { kept?: boolean; slips?: number; fixes?: number };
   recorded?: boolean;
 }
+
+// The review's general words for a slip, which say nothing about the move itself
+const GENERAL = /^(Not bad, but there was something stronger|Playable, but there was a better move|Hmm, that hands over the advantage|That's a mistake: there was a much better move|Ouch, that's a big mistake|That one really hurts, I'm afraid|Interesting choice)\.?$/;
 
 const positionKey = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -269,7 +278,10 @@ async function theirMove(p: Practice, out: PlayOut) {
   out.waiting = false;
   // What their move does, after your last move's reason (or the line's start)
   const lead = out.moves.length ? out.said ?? "" : p.note;
-  p.note = `${lead} ${narrateMove(position, move, out.user)}`.trim();
+  const words = narrateMove(position, move, out.user);
+  const last = out.moves[out.moves.length - 1];
+  if (last) last.reply = words;
+  p.note = `${lead} ${words}`.trim();
   p.mood = "talk";
   refresh();
 }
@@ -309,15 +321,21 @@ export async function playOutMove(p: Practice, move: NormalMove) {
   let review: Review | undefined;
   let afterEval: Evaluation | undefined;
   if (kind === "good") {
-    why = `Good: ${lower(ideaWords(before, move, out.user))}`;
+    const back = best && makeUci(best) === makeUci(move) ? takesBack(before, move, beforeEval.line, out.user) : undefined;
+    why = `Good: ${back ? `${back.replace(/^it /, "")}.` : lower(ideaWords(before, move, out.user))}`;
   } else {
     afterEval = await evaluate(after, 1);
     if (practice !== p || p.out !== out) return;
     review = rateMove(before, move, beforeEval, afterEval);
     // the review's words for a slip (what it allows), then the better move and why
-    const said = review && WORTH_SHOWING.has(review.rating) ? verdict(review, before, after, afterEval, out.user, out.moves.length, false, beforeEval) : "";
-    const instead = best ? bestMoveWords(before, move, best, beforeEval, out.user) : "";
-    why = kind === "slip" ? `A little less accurate. ${instead}` : `That costs you. ${said} ${instead}`;
+    let said = review && WORTH_SHOWING.has(review.rating) ? verdict(review, before, after, afterEval, out.user, out.moves.length, false, beforeEval) : "";
+    // (not the review's general words: "Not bad, but..." says nothing about this move)
+    if (GENERAL.test(said)) said = "";
+    // what was wrong with yours, when there's a plain reason for it
+    const less = best ? whyLess(before, move, best, out.user) : "";
+    // (a line that already names the better move, "...starting with your bishop to g7", needs no more)
+    const instead = best && !/starting with/.test(said) ? bestMoveWords(before, move, best, beforeEval, out.user) : "";
+    why = kind === "slip" ? `A little less accurate. ${said || less} ${instead}` : `That costs you. ${said || less} ${instead}`;
     why = why.replace(/\s+/g, " ").trim();
   }
   const edgeBefore = out.edge;
@@ -325,11 +343,12 @@ export async function playOutMove(p: Practice, move: NormalMove) {
   out.edge = mine;
   p.mood = kind === "good" ? "happy" : "worried";
   if (kind !== "good") void play("illegal");
-  if (kind === "costly" && review) {
+  if (kind !== "good" && review) {
     // the game waits: see why, take it back, or carry on
-    out.pending = { before, move, review, beforeEval, afterEval, edge: edgeBefore };
+    out.pending = { kind, before, move, review, beforeEval, afterEval, edge: edgeBefore };
     out.waiting = false;
-    p.note = why;
+    // (the bubble only has room for a line: the whole reason stays in your moves list, for as long as you need)
+    p.note = pausedNote(kind);
     out.said = why;
     refresh();
     return;
@@ -339,6 +358,9 @@ export async function playOutMove(p: Practice, move: NormalMove) {
   out.said = p.note;
   if (!left || game.position.isEnd()) return finish(p, out);
   refresh();
+  // (time to read it before their reply)
+  await new Promise((resolve) => setTimeout(resolve, readTime(p.note)));
+  if (practice !== p || p.out !== out) return;
   await theirMove(p, out);
 }
 
@@ -357,11 +379,11 @@ export async function showWhy(p: Practice) {
     viewer: out.user, listen: out.user, book: false, said, stale: () => p.out !== out || out.pending !== pending,
   });
   if (p.out !== out || out.pending !== pending) return;
-  p.note = said;
+  p.note = pausedNote(pending.kind);
   p.mood = "worried";
   const extra: CoachButton[] = [
     { ico: "undo", label: "Take it back", kind: "accent", labelled: true, run: () => takeBack(p) },
-    { ico: "skipNext", label: "Carry on", kind: "soft", labelled: true, run: () => carryOn(p) },
+    { ico: "skipNext", label: pending.kind === "slip" ? "Their move" : "Carry on", kind: "soft", labelled: true, run: () => carryOn(p) },
   ];
   set.stepper({ positions: [], moves: [], texts: story.texts, step: 1, mood: "worried", frames: story.frames, extra,
     chapters: story.chapters.length > 1 ? story.chapters : [], chapterOf: story.chapterOf });
@@ -376,8 +398,9 @@ export function takeBack(p: Practice) {
   game.undo();
   out.moves.pop();
   out.edge = out.pending.edge;
+  if (out.pending.kind === "costly") out.fixes++;
+  else out.fixedSlips = (out.fixedSlips ?? 0) + 1;
   out.pending = undefined;
-  out.fixes++;
   p.note = "Your move again: find something better.";
   p.mood = "talk";
   refresh();
@@ -390,10 +413,16 @@ export function carryOn(p: Practice) {
   if (stepper) closeStepper();
   out.pending = undefined;
   out.waiting = true;
+  out.said = ""; // (you've read it: their reply in the bubble on its own)
   refresh();
   const left = PLAY_OUT_MOVES - out.moves.length;
   if (!left || game.position.isEnd()) return finish(p, out);
   void theirMove(p, out);
+}
+
+/** The bubble's line while the game waits after a move that wasn't the best. */
+function pausedNote(kind: Pending["kind"]): string {
+  return kind === "slip" ? "A little less accurate. Read why in your moves list, then choose." : "That costs you. Read why in your moves list, then choose.";
 }
 
 // -- The end of a line ---------------------------------------------------------------
@@ -453,7 +482,13 @@ export function afterLineButtons(p: Practice, next: () => void, last: boolean): 
 }
 
 /** While a costly move waits: Show me why, Take it back, Carry on. */
-export function pendingButtons(p: Practice): CoachButton[] {
+function pendingButtons(p: Practice): CoachButton[] {
+  // A little less accurate: their move when you've read it (or take it back, or see why)
+  if (p.out?.pending?.kind === "slip") return [
+    { ico: "skipNext", label: "Their move", kind: "accent", labelled: true, run: () => carryOn(p) },
+    { ico: "undo", label: "Take it back", kind: "soft", run: () => takeBack(p) },
+    { ico: "eye", label: "Show me why", kind: "soft", run: () => void showWhy(p) },
+  ];
   return [
     { ico: "eye", label: "Show me why", kind: "accent", labelled: true, run: () => void showWhy(p) },
     { ico: "undo", label: "Take it back", kind: "soft", run: () => takeBack(p) },
@@ -526,11 +561,18 @@ export function drawPlayOut() {
   if (out.moves.length) {
     const list = el("ol", "po-moves");
     for (const move of out.moves) {
-      const item = el("li", move.kind);
+      const item = el("li", move === out.moves[out.moves.length - 1] && out.pending ? `${move.kind} now` : move.kind);
       const mark = el("span", "po-mark", move.kind === "good" ? "✓" : "!");
       mark.setAttribute("aria-hidden", "true");
       const text = el("span");
       text.append(el("b", "", move.words), el("small", "", move.why));
+      if (move.reply) text.append(el("small", "po-reply", `Then: ${lower(move.reply)}`));
+      // (waiting on you: the choices sit with the reason, where there's room for them)
+      if (item.classList.contains("now")) {
+        const actions = el("div", "po-actions");
+        actions.append(...pendingButtons(practice).map((b) => labelledButton({ ...b, labelled: true })));
+        text.append(actions);
+      }
       item.append(mark, text);
       list.append(item);
     }
@@ -554,4 +596,11 @@ export function drawPlayOut() {
     parts.push(rounds);
   }
   panel.replaceChildren(...parts);
+  // (a move waiting on you: its reason and choices brought into view, once)
+  const now = panel.querySelector(".po-moves li.now");
+  if (now && out.pending && !shown.has(out.pending)) {
+    shown.add(out.pending);
+    requestAnimationFrame(() => now.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }
 }
+const shown = new WeakSet<object>();

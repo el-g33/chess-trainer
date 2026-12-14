@@ -49,7 +49,7 @@ import {
 } from "./state";
 import { setBusy } from "./strategyCoach";
 import {
-  type PlayOut, type PlayOutSetup, type Spar, afterLineButtons, finish, gameMoveStory, pendingButtons, playOutMove, startPlayOut,
+  type PlayOut, type PlayOutSetup, type Spar, afterLineButtons, finish, gameMoveStory, playOutMove, startPlayOut,
 } from "./playOut";
 import { PUZZLE_LEVELS, drawTrainScreen, showLessonList, startPuzzles } from "./train";
 import { planReturn } from "./planHooks";
@@ -1253,7 +1253,8 @@ export function practiceSays(): CoachSay {
   }
   if (p.state === "playing") {
     const out = p.out!;
-    if (out.pending) return { mood: p.mood, text: p.note, key: `${key}:pending`, buttons: pendingButtons(p) };
+    // (the choices are in your moves list, beside the reason)
+    if (out.pending) return { mood: p.mood, text: p.note, key: `${key}:pending`, buttons: [] };
     return { mood: p.mood, text: p.note, key, buttons: out.waiting ? [] : [{ ico: "flag", label: "Stop here", kind: "soft", run: () => finish(p, out) }] };
   }
   if (p.state === "played") {

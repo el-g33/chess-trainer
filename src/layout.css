@@ -4350,6 +4350,26 @@ dialog[open]::backdrop {
 .po-moves small {
   line-height: 1.35;
 }
+.po-moves li.now {
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(232, 116, 59, 0.12);
+}
+.po-moves li.now small {
+  color: inherit;
+  font-size: 0.88rem;
+}
+.po-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.po-moves small.po-reply {
+  margin-top: 2px;
+  font-style: italic;
+}
 .po-rounds {
   display: flex;
   flex-direction: column;

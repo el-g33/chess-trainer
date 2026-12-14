@@ -725,7 +725,9 @@ export function quietIdea(before: Chess, move: NormalMove, listener: Color | nul
     if (chain.length) return { clause: "it builds a pawn chain, each pawn guarding the next", squares: [chain[0], move.to] };
     // Room for the king: a pawn in front of your castled king
     const king = after.board.kingOf(piece.color);
-    if (king !== undefined && Math.abs((king & 7) - (move.from & 7)) <= 1 && Math.abs((king >> 3) - (move.from >> 3)) === 1) {
+    // (only for a king that has castled, or gone to the side: not one still in the middle)
+    const aside = king !== undefined && ((king & 7) <= 2 || (king & 7) >= 6) && (king >> 3) === (piece.color === "white" ? 0 : 7);
+    if (aside && Math.abs((king & 7) - (move.from & 7)) <= 1 && Math.abs((king >> 3) - (move.from >> 3)) === 1) {
       return { clause: "it gives your king an escape square", squares: [move.from] };
     }
     return null;

@@ -5,7 +5,7 @@
 
 import { type Chess, normalizeMove } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
-import { makeSquare, makeUci, opposite } from "chessops/util";
+import { makeSquare, makeUci, opposite, parseUci } from "chessops/util";
 
 import { colourName, afterMove as positionAfter } from "./coach";
 import { asGerund, stopsPawn, targetsOf, whyMove } from "./narrate";
@@ -27,13 +27,90 @@ export function ideaWords(before: Chess, move: NormalMove, viewer: Color | null)
 export function betterWords(before: Chess, after: Chess, best: NormalMove, reply: NormalMove | undefined, viewer: Color | null, mine: boolean,
   known: Evaluation | undefined): string {
   const lead = viewer === null ? "The better move was" : mine ? "Your better option was" : "Their better option was";
-  const clause = stopsPawn(before, best, viewer) ?? whyMove(before, best, viewer).replace(/^it /, "");
+  const clause = stopsPawn(before, best, viewer) ?? (takesBack(before, best, known?.line, viewer) ?? whyMove(before, best, viewer)).replace(/^it /, "");
   let also = whyBetter(before, after, best, reply, viewer).endsWith("It also stops the reply you just saw.") ? " It also stops the reply you just saw." : "";
   // (the only good move: the next best was much worse)
   if (known?.secondScore && winningChance(known.score, before.turn) - winningChance(known.secondScore, before.turn) >= 25) also += " It was the only good move here.";
   // (a clause that isn't a verb, like "it's checkmate", is said as it is)
   if (/^(it's|it is)/.test(clause)) return `${lead} there: ${clause}.${also}`;
   return `${lead} ${asGerund(clause)}.${also}`;
+}
+
+/** The material the mover is up (+) or down (-) along an engine line, after up to `plies` moves. */
+function netAlong(before: Chess, line: string, plies = 8): { net: number; seen: number; retaken: boolean } {
+  let position = before;
+  let net = 0;
+  let seen = 0;
+  let retaken = false;
+  for (const uci of line.split(" ").slice(0, plies)) {
+    const parsed = parseUci(uci);
+    if (!parsed || !("from" in parsed)) break;
+    const move = normalizeMove(position, parsed) as NormalMove;
+    if (!position.isLegal(move)) break;
+    const victim = position.board.get(move.to);
+    if (victim && victim.color !== position.turn) {
+      net += (position.turn === before.turn ? 1 : -1) * VALUE[victim.role];
+      if (seen === 1) retaken = true;
+    }
+    position = positionAfter(position, move);
+    seen++;
+  }
+  return { net, seen, retaken };
+}
+
+/** A capture that looks like giving up a piece ("it gives up your knight for a
+ *  pawn") but where the engine's line wins it back: said as it is, "it takes
+ *  their pawn on e5, and if the knight is taken, you win the piece back".
+ *  Undefined when it isn't such a capture, or the line doesn't show it. */
+export function takesBack(before: Chess, move: NormalMove, line: string | undefined, viewer: Color | null): string | undefined {
+  const clause = whyMove(before, move, viewer);
+  if (!clause.startsWith("it gives up") || !line?.startsWith(makeUci(move))) return undefined;
+  const { net, seen, retaken } = netAlong(before, line);
+  if (seen < 4 || net < -1) return undefined; // (a real sacrifice, or too short a line to tell)
+  const piece = before.board.get(move.from)!;
+  const victim = before.board.get(move.to)!;
+  const mover = before.turn;
+  const theirs = viewer === null ? `${colourName(opposite(mover))}'s` : viewer === mover ? "their" : "your";
+  const wins = viewer === null ? `${colourName(mover)} wins` : viewer === mover ? "you win" : "they win";
+  const takes = `it takes ${theirs} ${victim.role} on ${makeSquare(move.to)}`;
+  return retaken ? `${takes}, and if the ${piece.role} is taken, ${wins} the piece back` : takes;
+}
+
+/** What was wrong with a move that wasn't the best, when there's a plain
+ *  opening reason that holds on the board: a pawn move, the queen, or the same
+ *  piece again, while the better move brought out a new piece (or castled) and
+ *  two or more of your knights and bishops were still at home. Empty if none. */
+export function whyLess(before: Chess, move: NormalMove, best: NormalMove, viewer: Color | null): string {
+  const piece = before.board.get(move.from);
+  const bestPiece = before.board.get(best.from);
+  if (!piece || !bestPiece || before.fullmoves > 12 || before.isCheck() || before.board.get(move.to)?.color === opposite(piece.color)) return "";
+  const colour = piece.color;
+  const back = colour === "white" ? 0 : 7;
+  const homes: Record<string, number[]> = { knight: [1, 6], bishop: [2, 5] };
+  const atHome = (square: number, role: string) => (homes[role] ?? []).some((file) => square === back * 8 + file);
+  const mine = viewer === null || viewer === colour;
+  const your = viewer === null ? `${colourName(colour)}'s` : mine ? "your" : "their";
+  const castles = (m: NormalMove) => before.board.get(m.from)?.role === "king" && (Math.abs((m.to & 7) - (m.from & 7)) > 1 || before.board.get(m.to)?.color === colour);
+  // (castling was there and the better move; this move isn't it)
+  if (castles(best) && !castles(move)) {
+    if (piece.role === "king") return `That moves ${your} king, so it can't castle any more.`;
+    return `${cap(your)} king is still in the centre, and castling was ready.`;
+  }
+  const develops = (bestPiece.role === "knight" || bestPiece.role === "bishop") && atHome(best.from, bestPiece.role);
+  if (!develops) return "";
+  let knights = 0;
+  let bishops = 0;
+  for (const role of ["knight", "bishop"] as const) {
+    for (const square of before.board.pieces(colour, role)) if (atHome(square, role)) role === "knight" ? knights++ : bishops++;
+  }
+  if (knights + bishops < 2) return "";
+  const named = [knights ? (knights === 2 ? "two knights" : "knight") : "", bishops ? (bishops === 2 ? "two bishops" : "bishop") : ""].filter(Boolean).join(" and ");
+  const home = `${your} ${named} are still at home`;
+  if (piece.role === "pawn") return `That pawn move doesn't bring out a piece, and ${home}.`;
+  if (piece.role === "queen") return `${cap(your)} queen comes out while ${home}.`;
+  if ((piece.role === "knight" || piece.role === "bishop") && !atHome(move.from, piece.role)) return `That moves ${your} ${piece.role} again while ${home}.`;
+  if (piece.role === "king") return `That moves ${your} king while ${home}.`;
+  return "";
 }
 
 /** The better move in a sentence or two, straight in: what it does, and
