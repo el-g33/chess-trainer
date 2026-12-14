@@ -1,34 +1,46 @@
-// Play it out: after you find the right move in a practised position, the game
-// carries on for a few of your moves. Their replies are the ones your opponents
-// played there in your games (when known), otherwise moves a player at your
-// level would choose. The coach speaks up only when a move costs you, and at the
-// end says whether you kept the edge you had.
+// Practice that plays on. After you play the better move in a practised
+// position, you spar from there in two rounds:
+//  1. Their replies: up to three lines, each starting with a different reply -
+//     the ones your opponents played there in your games first, then replies
+//     players at their level often choose - ordered from the one that suits
+//     you most to the strongest. Each line runs for 5 of your moves.
+//  2. A stronger opponent: the same position, against good, sound moves (one
+//     of the best few each time), so you train above your opponents' level.
+// Every move gets its reason: a good move what it does, a slip what it allows.
+// A move that costs you pauses the game: Show me why plays out what it
+// allows, then Take it back lets you correct it (or Carry on).
 
 import { makeFen } from "chessops/fen";
-import { parseSan } from "chessops/san";
+import { makeSan, parseSan } from "chessops/san";
+import type { Chess } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
 import { makeUci, opposite } from "chessops/util";
 
-import { type Band, likelyMoves, pickLikely } from "../explore";
+import { bestMoveWords, ideaWords } from "../better";
+import { afterMove as positionAfter } from "../coach";
+import { type Band, likelyMoves } from "../explore";
 import { coachAnalysis } from "../main";
-import { narrateMove } from "../narrate";
 import { recordAttempt } from "../mistakes";
+import { narrateMove, verdict } from "../narrate";
 import { moveWords } from "../openingSummary";
-import { winningChance } from "../review";
+import { type Evaluation, type Review, fenOf, reviewMove, winningChance } from "../review";
 import { play } from "../sounds";
 
+import { type CoachButton, WORTH_SHOWING, closeStepper, moveShapes, slipStory } from "./coach";
 import { $, levelBox } from "./dom";
 import { refresh } from "./draw";
 import type { Practice } from "./openingDemos";
 import { moveSound } from "./startMenu";
-import { game, practice } from "./state";
+import { game, practice, set, stepper } from "./state";
 
-export const PLAY_OUT_MOVES = 5; // your moves after the one you found
+export const PLAY_OUT_MOVES = 5; // your moves in each line
 const THINK = 0.6; // seconds Stockfish takes on each move
 const REPLY_PAUSE = 500; // ms before their reply, so it can be followed
 const SLIP = 4; // a move this much worse (winning chances, 0-100) than the best is "a little less accurate"
-const COSTLY = 10; // ...and this much worse costs you
+const COSTLY = 10; // ...and this much worse costs you (the game pauses)
 const KEPT = 5; // finishing within this of where you started counts as keeping it
+const LINES = 3; // lines in the first round
+const STRONG_RANGE = 4; // the stronger opponent plays one of the moves within this of its best
 
 export interface PlayOutSetup {
   replies?: Record<string, Record<string, number>>; // position key → their moves (SAN) → games
@@ -38,7 +50,18 @@ export interface PlayOutMove {
   san: string;
   words: string; // "Knight to f3"
   kind: "good" | "slip" | "costly";
+  why: string; // the reason, as the coach said it
   better?: string; // "knight to f3"
+}
+
+/** A move that cost you, waiting for you: see why, take it back or carry on. */
+interface Pending {
+  before: Chess;
+  move: NormalMove;
+  review: Review;
+  beforeEval: Evaluation;
+  afterEval?: Evaluation;
+  edge: number | null; // your edge before it
 }
 
 export interface PlayOut {
@@ -50,10 +73,36 @@ export interface PlayOut {
   waiting: boolean;
   said?: string; // the word on your last move, kept while they reply
   kept?: boolean;
+  first?: NormalMove; // their first reply in this line
+  strong?: boolean; // round 2: the stronger opponent
+  pending?: Pending;
+  fixes: number; // costly moves taken back
+}
+
+/** One line of round 1: their reply, and how it went. */
+export interface SparLine {
+  move: NormalMove;
+  words: string; // "pawn to d5"
+  games: number; // how often your opponents played it (0: a common reply at their level)
+  kept?: boolean;
+  slips?: number;
+  fixes?: number;
+}
+
+/** Both rounds from a practised position. */
+export interface Spar {
+  from: number; // the game's length after your move (their turn)
+  start: number; // your winning chance there
+  lines: SparLine[];
+  line: number; // the line being played (round 1)
+  round: 1 | 2;
+  strong?: { kept?: boolean; slips?: number; fixes?: number };
+  recorded?: boolean;
 }
 
 const positionKey = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** How you stand, in words: "level", "a little better"... */
 export function edgeWords(chance: number): string {
@@ -72,55 +121,143 @@ function yourBand(): Band {
   return level <= 1 ? "beginner" : level <= 3 ? "club" : level === 4 ? "advanced" : level === 5 ? "expert" : "master";
 }
 
-/** Start playing on from the position on the board (their move next). */
+/** Stockfish's look at a position, as a review keeps it (scores from White's side). */
+export async function evaluate(position: Chess, lines = 2, seconds = THINK): Promise<Evaluation | undefined> {
+  if (position.isEnd()) return undefined;
+  const found = await coachAnalysis.analyse(position.clone(), seconds, lines);
+  const [first, second] = found;
+  if (!first?.pv.length) return undefined;
+  return {
+    score: first.score, best: first.pv[0], line: first.pv.map(makeUci).join(" "),
+    ...(second?.pv.length ? { second: second.pv[0], secondScore: second.score } : {}),
+  };
+}
+
+/** A move rated as a review rates it, from looks at the positions either side. */
+export function rateMove(before: Chess, move: NormalMove, beforeEval: Evaluation, afterEval: Evaluation | undefined): Review | undefined {
+  const evals = new Map<string, Evaluation>([[fenOf(before), beforeEval]]);
+  if (afterEval) evals.set(fenOf(positionAfter(before, move)), afterEval);
+  return reviewMove(before, move, evals);
+}
+
+// -- Starting the rounds -------------------------------------------------------------
+
+/** You've played the better move: pick their replies and start round 1. */
 export function startPlayOut(p: Practice, said: string) {
   const user = opposite(game.position.turn);
-  const out: PlayOut = { user, from: game.length, start: null, edge: null, moves: [], waiting: true };
-  p.out = out;
+  const from = game.length;
   p.state = "playing";
-  p.note = `${said} Now play it out.`;
+  p.note = `${said} Now we spar on from here. Picking their replies…`;
   p.mood = "happy";
+  p.out = { user, from, start: null, edge: null, moves: [], waiting: true, fixes: 0 };
+  p.spar = undefined;
   refresh();
+  const index = p.index;
   void (async () => {
-    const [best] = await coachAnalysis.analyse(game.position.clone(), THINK, 1);
-    if (practice !== p || p.out !== out) return;
-    out.start = out.edge = best ? winningChance(best.score, user) : 50;
-    await theirMove(p, out);
+    const position = game.position.clone();
+    const [best] = await coachAnalysis.analyse(position.clone(), THINK, 1);
+    const start = best ? winningChance(best.score, user) : 50;
+    const lines = await pickLines(p, position, user);
+    if (practice !== p || p.index !== index || game.length !== from) return;
+    p.spar = { from, start, lines, line: 0, round: 1 };
+    if (!lines.length) return startStrong(p);
+    startLine(p, 0);
   })();
 }
 
-/** Play it out again, from the same start. */
-export function replayPlayOut(p: Practice) {
-  const out = p.out;
-  if (!out) return;
-  while (game.length > out.from) game.undo();
-  const again: PlayOut = { user: out.user, from: out.from, start: out.start, edge: out.start, moves: [], waiting: true };
-  p.out = again;
-  p.state = "playing";
-  p.note = "Again, from the same position.";
-  p.mood = "talk";
-  refresh();
-  void theirMove(p, again);
+/** Round 1's lines: the replies your opponents played here first, then common
+ *  ones at their level, up to three, from the one that suits you most to the strongest. */
+async function pickLines(p: Practice, position: Chess, user: Color): Promise<SparLine[]> {
+  const found = new Map<string, SparLine>();
+  const known = p.playOut?.replies?.[positionKey(makeFen(position.toSetup()))] ?? {};
+  for (const [san, games] of Object.entries(known).sort((a, b) => b[1] - a[1])) {
+    const move = parseSan(position, san) as NormalMove | undefined;
+    if (move && position.isLegal(move) && found.size < LINES) found.set(makeUci(move), { move, words: moveWords(position, move), games });
+  }
+  if (found.size < LINES) {
+    for (const likely of await likelyMoves(coachAnalysis, position, yourBand())) {
+      if (found.size >= LINES) break;
+      const key = makeUci(likely.move);
+      if (!found.has(key)) found.set(key, { move: likely.move, words: moveWords(position, likely.move), games: 0 });
+    }
+  }
+  // (each reply scored the same way: how you stand after it)
+  const scored: [SparLine, number][] = [];
+  for (const line of found.values()) {
+    const score = await coachAnalysis.moveScore!(position.clone(), line.move, THINK);
+    scored.push([line, winningChance(score, user)]);
+  }
+  return scored.sort((a, b) => b[1] - a[1]).map(([line]) => line);
 }
 
+function startLine(p: Practice, index: number, said = "") {
+  const spar = p.spar!;
+  if (stepper) closeStepper();
+  while (game.length > spar.from) game.undo();
+  spar.round = 1;
+  spar.line = index;
+  const user = opposite(game.position.turn);
+  const line = spar.lines[index];
+  p.out = { user, from: spar.from, start: spar.start, edge: spar.start, moves: [], waiting: true, first: line.move, fixes: 0 };
+  p.state = "playing";
+  const from = line.games ? `as your opponents played in ${line.games} of your games` : "a common reply at their level";
+  p.note = `${said ? `${said} ` : ""}Line ${index + 1} of ${spar.lines.length}: ${line.words}, ${from}.`;
+  p.mood = "talk";
+  refresh();
+  void theirMove(p, p.out);
+}
+
+/** Round 2: the same position against a stronger opponent. */
+export function startStrong(p: Practice) {
+  const spar = p.spar;
+  if (!spar) return;
+  if (stepper) closeStepper();
+  while (game.length > spar.from) game.undo();
+  spar.round = 2;
+  const user = opposite(game.position.turn);
+  p.out = { user, from: spar.from, start: spar.start, edge: spar.start, moves: [], waiting: true, strong: true, fixes: 0 };
+  p.state = "playing";
+  p.note = "Now a stronger opponent: same position, but I play good moves, not just the ones your opponents choose.";
+  p.mood = "talk";
+  refresh();
+  void theirMove(p, p.out);
+}
+
+/** Play this line (or the stronger round) again. */
+export function replayPlayOut(p: Practice) {
+  const spar = p.spar;
+  if (!spar) return;
+  if (spar.round === 2) startStrong(p);
+  else startLine(p, spar.line, "Again.");
+}
+
+/** Their next move: the line's first reply, then the stronger opponent's
+ *  choice, or your opponents' replies in your games, or a move at their level. */
 async function theirMove(p: Practice, out: PlayOut) {
   if (game.position.isEnd()) return finish(p, out);
   const position = game.position.clone();
   const started = performance.now();
-  let move: NormalMove | undefined;
-  const known = p.playOut?.replies?.[positionKey(makeFen(position.toSetup()))];
-  if (known) {
-    const total = Object.values(known).reduce((a, b) => a + b, 0);
-    let roll = Math.random() * total;
-    for (const [san, games] of Object.entries(known)) {
-      roll -= games;
-      if (roll <= 0) {
-        move = parseSan(position, san) as NormalMove | undefined;
-        break;
+  let move: NormalMove | undefined = out.first && game.length === out.from ? out.first : undefined;
+  if (!move && out.strong) move = await strongMove(position);
+  if (!move) {
+    const known = p.playOut?.replies?.[positionKey(makeFen(position.toSetup()))];
+    if (known) {
+      const total = Object.values(known).reduce((a, b) => a + b, 0);
+      let roll = Math.random() * total;
+      for (const [san, games] of Object.entries(known)) {
+        roll -= games;
+        if (roll <= 0) {
+          move = parseSan(position, san) as NormalMove | undefined;
+          break;
+        }
       }
     }
   }
-  if (!move) move = pickLikely(await likelyMoves(coachAnalysis, position, yourBand()))?.move;
+  if (!move) {
+    const likely = await likelyMoves(coachAnalysis, position, yourBand());
+    let roll = Math.random();
+    move = likely.find((m) => (roll -= m.weight) <= 0)?.move ?? likely[0]?.move;
+  }
   if (practice !== p || p.out !== out) return;
   if (!move || !position.isLegal(move)) return finish(p, out);
   const wait = REPLY_PAUSE - (performance.now() - started);
@@ -130,120 +267,291 @@ async function theirMove(p: Practice, out: PlayOut) {
   moveSound(played.san, position.turn);
   if (game.position.isEnd()) return finish(p, out);
   out.waiting = false;
-  // What their move does, after your last move's verdict
-  const lead = out.moves.length ? out.said ?? "" : `Now play it out: ${PLAY_OUT_MOVES} moves.`;
+  // What their move does, after your last move's reason (or the line's start)
+  const lead = out.moves.length ? out.said ?? "" : p.note;
   p.note = `${lead} ${narrateMove(position, move, out.user)}`.trim();
   p.mood = "talk";
   refresh();
 }
 
-/** Your move while playing it out. */
+/** The stronger opponent: one of its best few moves, never one much worse than its best. */
+async function strongMove(position: Chess): Promise<NormalMove | undefined> {
+  const lines = (await coachAnalysis.analyse(position.clone(), THINK * 1.5, 3)).filter((line) => line.pv.length);
+  if (!lines.length) return undefined;
+  const side = position.turn;
+  const top = winningChance(lines[0].score, side);
+  const good = lines.filter((line) => winningChance(line.score, side) >= top - STRONG_RANGE);
+  return good[Math.floor(Math.random() * good.length)].pv[0];
+}
+
+// -- Your moves ----------------------------------------------------------------------
+
+/** Your move while sparring: rated, with its reason. A costly one pauses the game. */
 export async function playOutMove(p: Practice, move: NormalMove) {
   const out = p.out;
-  if (!out || out.waiting || game.position.turn !== out.user) return;
+  if (!out || out.waiting || out.pending || game.position.turn !== out.user) return;
   const before = game.position.clone();
   const played = game.play(move);
   moveSound(played.san, before.turn);
   out.waiting = true;
   refresh();
-  const [best] = await coachAnalysis.analyse(before, THINK, 1);
+  const after = game.position.clone();
+  const beforeEval = await evaluate(before);
   const score = await coachAnalysis.moveScore!(before, move, THINK);
-  if (practice !== p || p.out !== out) return;
+  if (practice !== p || p.out !== out || !beforeEval) return;
   const mine = winningChance(score, out.user);
-  const top = best ? winningChance(best.score, out.user) : mine;
+  const top = winningChance(beforeEval.score, out.user);
   const loss = top - mine;
-  const bestMove = best?.pv[0];
-  const better = bestMove && makeUci(bestMove) !== makeUci(move) ? moveWords(before, bestMove) : undefined;
+  const best = beforeEval.best;
+  const better = best && makeUci(best) !== makeUci(move) ? moveWords(before, best) : undefined;
   const kind: PlayOutMove["kind"] = !better || loss < SLIP ? "good" : loss < COSTLY ? "slip" : "costly";
-  out.moves.push({ san: played.san, words: cap(moveWords(before, move)), kind, better });
+  let why: string;
+  let review: Review | undefined;
+  let afterEval: Evaluation | undefined;
+  if (kind === "good") {
+    why = `Good: ${lower(ideaWords(before, move, out.user))}`;
+  } else {
+    afterEval = await evaluate(after, 1);
+    if (practice !== p || p.out !== out) return;
+    review = rateMove(before, move, beforeEval, afterEval);
+    // the review's words for a slip (what it allows), then the better move and why
+    const said = review && WORTH_SHOWING.has(review.rating) ? verdict(review, before, after, afterEval, out.user, out.moves.length, false, beforeEval) : "";
+    const instead = best ? bestMoveWords(before, move, best, beforeEval, out.user) : "";
+    why = kind === "slip" ? `A little less accurate. ${instead}` : `That costs you. ${said} ${instead}`;
+    why = why.replace(/\s+/g, " ").trim();
+  }
+  const edgeBefore = out.edge;
+  out.moves.push({ san: played.san, words: cap(moveWords(before, move)), kind, why, better });
   out.edge = mine;
-  const left = PLAY_OUT_MOVES - out.moves.length;
-  p.note = kind === "good" ? (left ? (left === 1 ? "Good. One more." : "Good.") : "Good.")
-    : kind === "slip" ? `A little less accurate than ${better}.`
-      : `That costs you: ${better} was stronger.`;
-  out.said = p.note;
   p.mood = kind === "good" ? "happy" : "worried";
   if (kind !== "good") void play("illegal");
+  if (kind === "costly" && review) {
+    // the game waits: see why, take it back, or carry on
+    out.pending = { before, move, review, beforeEval, afterEval, edge: edgeBefore };
+    out.waiting = false;
+    p.note = why;
+    out.said = why;
+    refresh();
+    return;
+  }
+  const left = PLAY_OUT_MOVES - out.moves.length;
+  p.note = left === 1 && kind === "good" ? `${why} One more.` : why;
+  out.said = p.note;
   if (!left || game.position.isEnd()) return finish(p, out);
   refresh();
   await theirMove(p, out);
 }
 
-/** The end: did you keep the edge you had? */
+/** Show me why: what the costly move allows, played out, then the better move. */
+export async function showWhy(p: Practice) {
+  const out = p.out;
+  const pending = out?.pending;
+  if (!out || !pending) return;
+  const said = out.said ?? "";
+  p.note = "Let me show you…";
+  p.mood = "think";
+  refresh();
+  const after = positionAfter(pending.before, pending.move);
+  const story = await slipStory({
+    before: pending.before, after, played: pending.move, review: pending.review, beforeEval: pending.beforeEval, afterEval: pending.afterEval,
+    viewer: out.user, listen: out.user, book: false, said, stale: () => p.out !== out || out.pending !== pending,
+  });
+  if (p.out !== out || out.pending !== pending) return;
+  p.note = said;
+  p.mood = "worried";
+  const extra: CoachButton[] = [
+    { ico: "undo", label: "Take it back", kind: "accent", labelled: true, run: () => takeBack(p) },
+    { ico: "skipNext", label: "Carry on", kind: "soft", labelled: true, run: () => carryOn(p) },
+  ];
+  set.stepper({ positions: [], moves: [], texts: story.texts, step: 1, mood: "worried", frames: story.frames, extra,
+    chapters: story.chapters.length > 1 ? story.chapters : [], chapterOf: story.chapterOf });
+  refresh();
+}
+
+/** Take back the costly move: your turn again, in the same position. */
+export function takeBack(p: Practice) {
+  const out = p.out;
+  if (!out?.pending) return;
+  if (stepper) closeStepper();
+  game.undo();
+  out.moves.pop();
+  out.edge = out.pending.edge;
+  out.pending = undefined;
+  out.fixes++;
+  p.note = "Your move again: find something better.";
+  p.mood = "talk";
+  refresh();
+}
+
+/** Carry on after a costly move: their reply comes. */
+export function carryOn(p: Practice) {
+  const out = p.out;
+  if (!out?.pending) return;
+  if (stepper) closeStepper();
+  out.pending = undefined;
+  out.waiting = true;
+  refresh();
+  const left = PLAY_OUT_MOVES - out.moves.length;
+  if (!left || game.position.isEnd()) return finish(p, out);
+  void theirMove(p, out);
+}
+
+// -- The end of a line ---------------------------------------------------------------
+
+/** The end of a line (or of the stronger round): did you keep the edge you had? */
 export function finish(p: Practice, out: PlayOut) {
   if (p.out !== out || p.state === "played") return;
+  if (stepper) closeStepper();
   const start = out.start ?? 50;
   const end = game.position.isCheckmate() ? (game.position.turn === out.user ? 0 : 100) : out.edge ?? start;
   out.kept = end >= start - KEPT;
   out.waiting = false;
+  out.pending = undefined;
   p.state = "played";
-  // A slip doesn't fail it, but losing the edge brings it back tomorrow
-  if (!out.kept) recordAttempt(p.list[p.index].id, false);
+  const slips = out.moves.filter((m) => m.kind !== "good").length;
+  const spar = p.spar;
+  if (spar) {
+    const result = { kept: out.kept, slips, fixes: out.fixes };
+    if (out.strong) spar.strong = result;
+    else Object.assign(spar.lines[spar.line], result);
+  }
   const n = out.moves.length;
   const from = edgeWords(start);
   const to = edgeWords(end);
-  const slips = out.moves.filter((m) => m.kind !== "good").length;
   const moves = `${n} move${n === 1 ? "" : "s"}`;
-  let words = !out.kept ? `It slipped: from ${from} to ${to} in ${moves}. This one comes back tomorrow.`
+  let words = !out.kept ? `It slipped: from ${from} to ${to} in ${moves}.`
     : end >= start + KEPT && from !== to ? `You made it better: from ${from} to ${to} in ${moves}.`
       : from === to ? `You kept it: ${from} at the start, still ${to} ${moves} on.`
         : `You kept it: from ${from} to ${to} in ${moves}.`;
-  if (out.kept && slips) words += slips === 1 ? " One move was a little less accurate." : ` ${slips} moves were less accurate.`;
+  if (out.fixes) words += out.fixes === 1 ? " You corrected one costly move." : ` You corrected ${out.fixes} costly moves.`;
+  else if (out.kept && slips) words += slips === 1 ? " One move was a little less accurate." : ` ${slips} moves were less accurate.`;
+  // The position is done after the stronger round: it comes back on your
+  // mistakes' schedule, sooner if anything slipped or needed correcting
+  if (spar && out.strong && !spar.recorded) {
+    spar.recorded = true;
+    const clean = spar.lines.every((l) => l.kept && !l.fixes) && !!spar.strong?.kept && !spar.strong.fixes;
+    recordAttempt(p.list[p.index].id, clean && !p.shownWhy);
+    words += !clean ? " One move needed correcting along the way, so this one comes back tomorrow."
+      : p.shownWhy ? " Every line held. I showed you the better move first, so it comes back tomorrow for you to find on your own."
+      : " Every line held.";
+  }
   p.note = words;
   p.mood = out.kept ? "wow" : "worried";
   void play(out.kept ? "right" : "illegal");
   refresh();
 }
 
-/** Under the board while playing it out: your moves so far and how you stand. */
+/** The buttons after a line: the next line, the stronger round, or the next position. */
+export function afterLineButtons(p: Practice, next: () => void, last: boolean): CoachButton[] {
+  const spar = p.spar;
+  const again: CoachButton = { ico: "replay", label: spar?.round === 2 ? "Spar the stronger round again" : "Play this line again", kind: "soft", run: () => replayPlayOut(p) };
+  if (spar?.round === 1 && spar.line + 1 < spar.lines.length) {
+    return [{ ico: "skipNext", label: `Next line · ${spar.line + 2} of ${spar.lines.length}`, kind: "accent", run: () => startLine(p, spar.line + 1) }, again];
+  }
+  if (spar?.round === 1) return [{ ico: "skipNext", label: "A stronger opponent", kind: "accent", run: () => startStrong(p) }, again];
+  return [{ ico: "skipNext", label: last ? "Finish" : "Next position", kind: "accent", run: next }, again];
+}
+
+/** While a costly move waits: Show me why, Take it back, Carry on. */
+export function pendingButtons(p: Practice): CoachButton[] {
+  return [
+    { ico: "eye", label: "Show me why", kind: "accent", labelled: true, run: () => void showWhy(p) },
+    { ico: "undo", label: "Take it back", kind: "soft", run: () => takeBack(p) },
+    { ico: "skipNext", label: "Carry on", kind: "soft", run: () => carryOn(p) },
+  ];
+}
+
+// -- Your game's move: why it hurt, and the better move --------------------------------
+
+/** In your game you played this: its story (why it hurt, the better move), as card pages. */
+export async function gameMoveStory(p: Practice, before: Chess, played: NormalMove, best: NormalMove, lastMove: NormalMove | undefined,
+  stale: () => boolean) {
+  const user = before.turn;
+  const after = positionAfter(before, played);
+  const beforeEval = await evaluate(before);
+  const afterEval = await evaluate(after, 1);
+  if (stale() || !beforeEval) return undefined;
+  // (the better move is the one you'll play: the one saved with the position)
+  const known: Evaluation = { ...beforeEval, best };
+  const rated = rateMove(before, played, known, afterEval);
+  const review: Review = { ...(rated ?? { rating: "Mistake", symbol: "?", text: "", loss: 0, chanceBefore: 50, chanceAfter: 50 }),
+    bestSan: makeSan(before, best) };
+  if (!WORTH_SHOWING.has(review.rating)) review.rating = "Inaccuracy";
+  const story = await slipStory({
+    before, after, played, review, beforeEval: known, afterEval, viewer: user, listen: user, book: false, lastMove,
+    said: verdict(review, before, after, afterEval, user, p.index, false, known), stale,
+  });
+  if (stale()) return undefined;
+  // First: your move from the game, played in
+  return {
+    frames: [{ position: after, shapes: moveShapes(before, played, user), from: before }, ...story.frames],
+    texts: [`In your game you played ${moveWords(before, played)}. Watch what it lets them do.`, ...story.texts],
+    chapters: ["What you played", ...story.chapters],
+    chapterOf: [0, ...story.chapterOf.map((c) => c + 1)],
+  };
+}
+
+// -- Under the board -----------------------------------------------------------------
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = ""): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+/** Under the board while sparring: the round, how you stand, your moves with
+ *  their reasons and, after a line, how each line went. */
 export function drawPlayOut() {
   const panel = $("playout-panel");
   const out = practice?.out;
   panel.hidden = !out;
   if (!out || !practice) return;
-  const pips = document.createElement("div");
-  pips.className = "po-pips";
+  const spar = practice.spar;
+  const pips = el("div", "po-pips");
   pips.setAttribute("aria-label", `Move ${Math.min(out.moves.length + 1, PLAY_OUT_MOVES)} of ${PLAY_OUT_MOVES}`);
   for (let i = 0; i < PLAY_OUT_MOVES; i++) {
-    const pip = document.createElement("span");
     const move = out.moves[i];
-    pip.className = move ? `po-pip ${move.kind}` : i === out.moves.length && practice.state === "playing" ? "po-pip now" : "po-pip";
-    pips.append(pip);
+    pips.append(el("span", move ? `po-pip ${move.kind}` : i === out.moves.length && practice.state === "playing" ? "po-pip now" : "po-pip"));
   }
-  const edge = document.createElement("div");
-  edge.className = "po-edge";
-  const label = document.createElement("span");
-  label.textContent = practice.state === "played" ? (out.kept ? "Kept it" : "It slipped") : "Your edge";
-  const value = document.createElement("b");
-  value.textContent = out.edge === null ? "…" : cap(edgeWords(out.edge));
-  edge.append(label, value);
-  const head = document.createElement("div");
-  head.className = "po-head";
+  const edge = el("div", "po-edge");
+  edge.append(el("span", "", practice.state === "played" ? (out.kept ? "Kept it" : "It slipped") : "Your edge"),
+    el("b", "", out.edge === null ? "…" : cap(edgeWords(out.edge))));
+  const head = el("div", "po-head");
   head.append(edge, pips);
-  const parts: HTMLElement[] = [head];
-  if (practice.state === "played" && out.moves.length) {
-    const list = document.createElement("ol");
-    list.className = "po-moves";
+  const parts: HTMLElement[] = [];
+  if (spar) parts.push(el("div", "po-round", spar.round === 2 ? "A stronger opponent" : `Their replies · line ${spar.line + 1} of ${spar.lines.length}`));
+  parts.push(head);
+  // Your moves so far, each with its reason
+  if (out.moves.length) {
+    const list = el("ol", "po-moves");
     for (const move of out.moves) {
-      const item = document.createElement("li");
-      item.className = move.kind;
-      const mark = document.createElement("span");
-      mark.className = "po-mark";
-      mark.textContent = move.kind === "good" ? "✓" : "!";
+      const item = el("li", move.kind);
+      const mark = el("span", "po-mark", move.kind === "good" ? "✓" : "!");
       mark.setAttribute("aria-hidden", "true");
-      const text = document.createElement("span");
-      const name = document.createElement("b");
-      name.textContent = move.words;
-      text.append(name);
-      if (move.kind !== "good" && move.better) {
-        const note = document.createElement("small");
-        note.textContent = move.kind === "slip" ? `A little less accurate than ${move.better}` : `${cap(move.better)} was stronger`;
-        text.append(note);
-      }
+      const text = el("span");
+      text.append(el("b", "", move.words), el("small", "", move.why));
       item.append(mark, text);
       list.append(item);
     }
     parts.push(list);
+  }
+  // After a line: each line's result, then the stronger opponent
+  if (spar && practice.state === "played") {
+    const rounds = el("div", "po-rounds");
+    const row = (label: string, result: { kept?: boolean; fixes?: number } | undefined, note: string) => {
+      const known = result?.kept !== undefined;
+      const line = el("div", `po-line ${!known ? "todo" : result!.kept ? "kept" : "slipped"}`);
+      line.append(el("span", "po-mark", !known ? "·" : result!.kept ? "✓" : "!"));
+      const text = el("span");
+      text.append(el("b", "", label), el("small", "", !known ? note
+        : `${result!.kept ? "Kept it" : "It slipped"}${result!.fixes ? `, ${result!.fixes} corrected` : ""}`));
+      line.append(text);
+      rounds.append(line);
+    };
+    for (const line of spar.lines) row(cap(line.words), line, line.games ? "From your games" : "Common at their level");
+    row("A stronger opponent", spar.strong, "Round 2");
+    parts.push(rounds);
   }
   panel.replaceChildren(...parts);
 }

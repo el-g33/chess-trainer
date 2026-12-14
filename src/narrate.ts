@@ -118,7 +118,9 @@ export function narrateMove(before: Chess, move: NormalMove, listener: Color | n
         .map((sq) => after.board.get(sq)!.role).filter((role) => role !== "king")
       : [];
     if (storm) text = `${subject} advances towards ${owner(opposite(piece.color), listener)} king`;
-    if (next.length) text += `, getting ready to attack ${next.slice(0, 2).map(target).join(" and ")}`;
+    // (two of the same: "two of your pawns", not "your pawn and your pawn")
+    if (next.length >= 2 && next[0] === next[1]) text += `, getting ready to attack two of ${owner(opposite(piece.color), listener)} ${NAMES[next[0]]}s`;
+    else if (next.length) text += `, getting ready to attack ${next.slice(0, 2).map(target).join(" and ")}`;
   }
   // A piece that joins the attack: it now eyes two or more squares next to their king
   if (!victim && !check && !hits.length && piece.role !== "pawn" && piece.role !== "king") {

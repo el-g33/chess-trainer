@@ -10,6 +10,7 @@ import { makeFen } from "chessops/fen";
 import type { NormalMove } from "chessops/types";
 import { makeUci, parseUci } from "chessops/util";
 import { parseSan } from "chessops/san";
+import { Game } from "../game";
 
 import { avatarSvg } from "../avatar";
 import { type Spar, coachAnalysis } from "../main";
@@ -373,13 +374,17 @@ const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Practise these positions, each played out. */
 function practiseSet(card: OpeningCard, list: SetPosition[]) {
+  // your move there (the most common one that cost you), for the coach to explain first
+  const playedOf = (p: SetPosition) => {
+    const move = parseSan(new Game(p.fen).position, p.played) as NormalMove | undefined;
+    return move ? makeUci(move) : undefined;
+  };
   addMistakes(list.map((p) => ({
-    fen: p.fen, best: p.best, played: undefined, line: { start: p.start, moves: p.moves },
+    fen: p.fen, best: p.best, played: playedOf(p), line: { start: p.start, moves: p.moves },
     kind: "miss" as const, phase: "opening" as const, source: `your ${card.name}`,
   })));
-  const ids = list.map((p) => mistakeId(p.fen, p.best));
   const saved = loadMistakes();
-  const mistakes = ids.flatMap((id) => saved.filter((m) => m.id === id));
+  const mistakes = list.flatMap((p) => saved.filter((m) => m.id === mistakeId(p.fen, p.best)).map((m) => ({ ...m, played: m.played ?? playedOf(p) })));
   if (!mistakes.length) return;
   startPractice(mistakes, `Your ${card.name}`, { replies: sparReplies(card, [], OPENING_PLIES) });
   set.comeBack(backTo(card));

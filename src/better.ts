@@ -73,6 +73,10 @@ export function bestMoveWords(before: Chess, played: NormalMove, best: NormalMov
 /** Their answer to the move played (`reply`): after `best` instead, is it gone,
  *  or would it now lose them the piece that plays it? */
 export function stopsReply(before: Chess, after: Chess, best: NormalMove, reply: NormalMove): boolean {
+  // (only a reply that was already coming: one that hits a piece your move put
+  // there didn't exist before it, so the better move doesn't "stop" it)
+  const was = before.board.get(reply.to), now = after.board.get(reply.to);
+  if (was?.role !== now?.role || was?.color !== now?.color) return false;
   const instead = positionAfter(before, best);
   const same = normalizeMove(instead, reply) as NormalMove;
   if (!instead.isLegal(same) || instead.board.get(same.to)?.role !== after.board.get(reply.to)?.role) return true;

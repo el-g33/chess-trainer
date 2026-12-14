@@ -4332,3 +4332,49 @@ dialog[open]::backdrop {
   white-space: normal;
   margin: 4px 0 12px;
 }
+/* Sparring: the round, and each line's result after it */
+.po-round {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.po-moves {
+  margin-top: 8px;
+}
+.po-moves li {
+  align-items: flex-start;
+}
+.po-moves small {
+  line-height: 1.35;
+}
+.po-rounds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.po-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.po-line > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.po-line small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.po-line.slipped .po-mark {
+  background: #e8743b;
+}
+.po-line.todo .po-mark {
+  background: var(--line);
+  color: var(--muted);
+}

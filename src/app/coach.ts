@@ -34,7 +34,7 @@ import {
 import { SOURCE_NAMES, type Source } from "../online";
 import { readPgn, writePgn } from "../pgn";
 import { ratingName } from "../ratingNames";
-import { type Review, fenOf, isDrawnPosition, isSacrifice, verdictWords, winningChance } from "../review";
+import { type Evaluation, type Review, fenOf, isDrawnPosition, isSacrifice, verdictWords, winningChance } from "../review";
 import { pieceRoute } from "../plans";
 import { type BetterPage, betterCard, betterWords, ideaWords, justAsGood, whyBetter } from "../better";
 import { passMove, planAhead } from "../strategy";
@@ -49,7 +49,7 @@ import { arrowEnd, refresh } from "./draw";
 import {
   gameKey, jumpToGrade, onReviewGame, startReview, stopPreparing, watching, withBook, restoreAnalysis, startSpar, useDepth,
 } from "./matches";
-import { HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
+import { type Fundamental, HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
 import { keyMomentsCard, turningPlies } from "./keyMoments";
 import { openingCheckCard } from "./openingCheck";
 import { analysisLineText, goTo } from "./moves";
@@ -842,12 +842,68 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
     && !dangerAfter(review, before, after, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer)) {
     return void showBestLine(ply, true);
   }
-  const reply = after.isEnd() ? undefined : analyser.evals.get(fenOf(after))?.best;
   const shapes = moveShapes(before, played, viewer).slice(0, 1);
   const card = startStory({ position: after, shapes }, "", moodForRating(review.rating), []); // (filled in below, shown once ready)
   // Yours: at the end, a go at finding the better move yourself
   if (!theirSlip) card.extra = { ico: "target", label: "Find it yourself", kind: "accent", labelled: true, run: () => findItYourself(ply) };
   if (!card.dry) moveSound(makeSan(before, played), before.turn);
+  const basics = fundamentalsOn() && !theirSlip ? fundamentalEvents(reviews()).find((event) => event.ply === ply) : undefined;
+  const story = await slipStory({
+    before, after, played: played as NormalMove, review, viewer, stale,
+    beforeEval: analyser.evals.get(fenOf(before)), afterEval: analyser.evals.get(fenOf(after)),
+    book: !!openingInfo()[ply - 1]?.book, lastMove: ply >= 2 ? game.moves[ply - 2].move as NormalMove : undefined, basics,
+    said: verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before))),
+    listen: watching() ? null : listener(),
+  });
+  if (story.error && !card.dry) {
+    set.errorText(`Something went wrong: ${story.error}`);
+    refresh();
+  }
+  card.frames = story.frames;
+  card.texts = story.texts;
+  card.chapterOf = story.chapterOf;
+  card.chapters = story.chapters.length > 1 ? story.chapters : []; // (one part needs no heading)
+  showStory(card);
+}
+
+/** What goes into the story of a slip: the move, the positions and Stockfish's
+ *  looks either side of it, and who's listening. Shared by the review's card
+ *  and practice (why your game's move hurt, and the better move). */
+export interface SlipInput {
+  before: Chess;
+  after: Chess;
+  played: NormalMove;
+  review: Review;
+  beforeEval?: Evaluation;
+  afterEval?: Evaluation;
+  viewer: Color | null; // who the story is told to (null: neither side)
+  listen: Color | null; // whose side the reasons are said from (null when watching)
+  book: boolean; // a known opening move
+  lastMove?: NormalMove; // the move before (its threat may be the story)
+  basics?: Fundamental; // the habit it broke, when the fundamentals are on
+  said: string; // what the coach's bubble has already said about it
+  better?: boolean; // the better move and how it goes on (default: yes)
+  stale?: () => boolean;
+}
+
+export interface SlipPages {
+  frames: StepFrame[];
+  texts: string[];
+  chapterOf: number[];
+  chapters: string[];
+  error?: unknown;
+}
+
+/** A slip, told in pages: why it hurt (the threat it ignored, the take it
+ *  allows, the tactic played out, the weakness it made), then the better
+ *  move and how that goes on. */
+export async function slipStory(c: SlipInput): Promise<SlipPages> {
+  const { before, after, played, review, viewer, stale } = c;
+  const mover = before.turn;
+  const mine = viewer === null || mover === viewer;
+  const theirSlip = !mine && viewer !== null;
+  const reply = after.isEnd() ? undefined : c.afterEval?.best;
+  const shapes = moveShapes(before, played, viewer).slice(0, 1);
   const frames: StepFrame[] = [];
   const texts: string[] = [];
   const chapterOf: number[] = [];
@@ -862,7 +918,7 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
   let storyPages: StoryPage[] | null = null; // a king-safety story, told instead of the line
   // A threat they already had (often made by their last move), not dealt with:
   // the threat first, on the board before the move, then the move that ignores it
-  const lastMove = ply >= 2 ? game.moves[ply - 2].move as NormalMove : undefined;
+  const lastMove = c.lastMove;
   const threat = ignoredThreat(before, after, reply, lastMove);
   if (threat) {
     const yours = whose(mover, viewer);
@@ -877,136 +933,132 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
     const didnt = viewer === null ? `${colourName(mover)}'s move doesn't deal with it.` : mine ? "Your move doesn't deal with it." : "Their move doesn't deal with it.";
     add("The threat", [{ position: after, shapes }], [mine && viewer !== null ? `${didnt} Before every move, ask: what does their last move want?` : didnt]);
   }
+  let error: unknown;
   try {
-    if (reply) {
-      // their best reply and the line it starts, each move the best in its
-      // position (after castling, just far enough to find their pawn storm)
-      const castled = isCastling(before, played);
-      const concrete = dangerAfter(review, before, after, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer);
-      const punish = await bestLine(after, castled ? 4 : concrete ? 6 : 3, 0.6, stale);
-      const pv = punish?.pv.length ? punish.pv : [reply];
-      const victim = after.board.get(reply.to);
-      const took = positionAfter(after, reply);
-      const next = pv[1] ? normalizeMove(took, pv[1]) as NormalMove : undefined;
-      // a simple take: it takes something of the mover's, and the answer neither takes back nor checks
-      simple = !!victim && victim.color === mover && !(next && (took.board.get(next.to) || positionAfter(took, next).isCheck()));
-      if (simple) {
-        add("Why", [{ position: took, shapes: moveShapes(after, reply, viewer).slice(0, 1) }], [freeTakeWords(after, reply, mover, viewer)]);
-      } else if (castled && (storyPages = await stormStory(after, pv, viewer))) {
-        // a castle into their pawns: the idea, the tempting defences that fail, the answer
-        for (const page of storyPages) add(page.heading, page.frames, page.texts);
-      } else {
-        // a real tactic: its moves, played on until the material is won
-        const danger = dangerAfter(review, before, after, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer);
-        const promised = danger ? promisedGain(danger.text) : 0;
-        const won = promised ? lineToGain(after, pv, opposite(mover), promised) : undefined;
-        const plain = wholeLine(after, pv, castled ? 7 : 3);
-        const line = won && won.length > plain.length ? won : plain;
-        const pages = linePages(after, line, viewer);
-        // King safety: the lines it opens in front of the mover's king
-        const end = line.reduce((position, move) => positionAfter(position, move), after);
-        const opened = openedFiles(after, end, mover, viewer);
-        if (opened && pages.texts.length) pages.texts[pages.texts.length - 1] += ` ${opened}`;
-        if (punish) endWith(pages.texts, lineOutcome(after, line, punish.score, opposite(mover), viewer));
-        // a castle into their pawns: said first, as what the slip was about
-        const storm = castledIntoStorm(before, played, after, line, viewer);
-        if (storm) add("Why", [{ position: after, shapes }], [storm]);
-        // a quiet slip: the weakness it made, circled, and why it matters; then how they go after it
-        // (only when it's the bubble's story: when the bubble named something else, like a
-        // piece their reply attacks, that's what the card is about)
-        const said = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)));
-        const found = !storm && !threat && !danger ? quietReason(review, before, after) : undefined;
-        const reason = found && reasonWords(found, mover, watching() ? null : listener()) === said ? found : undefined;
-        if (reason) {
-          const marks: DrawShape[] = reason.squares.map((square) => ({ orig: makeSquare(square) as Key, brush: "threat" }));
-          if (reason.kind === "open-file" && reason.file !== undefined) {
-            const ends = mover === "white" ? [reason.file, 56 + reason.file] : [56 + reason.file, reason.file];
-            marks.push({ orig: makeSquare(ends[1]) as Key, dest: makeSquare(ends[0]) as Key, brush: "threat" });
-          }
-          // (the bubble has just said the reason: the card says why it matters)
-          add("Why", [{ position: after, shapes: [...shapes, ...marks] }], [REASON_LESSON[reason.kind]]);
-        }
-        // (their line only when it goes after the weakness: a piece onto the hole or the
-        // open file, or hitting the weak pawn; otherwise it would only be noise)
-        const usesIt = () => {
-          // (a piece reason is the lesson itself; only an early queen is shown being chased)
-          if (["king-centre", "same-piece", "blocks-pawn", "rim", "passive"].includes(reason!.kind)) return false;
-          let position = after;
-          for (const move of line) {
-            const piece = position.board.get(move.from);
-            position = positionAfter(position, move);
-            if (!piece || piece.color === mover) continue;
-            if (reason!.kind === "early-queen") {
-              const queen = [...position.board.pieces(mover, "queen")][0];
-              if (queen !== undefined && attacks(piece, move.to, position.board.occupied).has(queen)) return true;
-              continue;
+    await (async () => {
+      if (reply) {
+        // their best reply and the line it starts, each move the best in its
+        // position (after castling, just far enough to find their pawn storm)
+        const castled = isCastling(before, played);
+        const concrete = dangerAfter(review, before, after, c.beforeEval, c.afterEval, c.book, viewer);
+        const punish = await bestLine(after, castled ? 4 : concrete ? 6 : 3, 0.6, stale);
+        const pv = punish?.pv.length ? punish.pv : [reply];
+        const victim = after.board.get(reply.to);
+        const took = positionAfter(after, reply);
+        const next = pv[1] ? normalizeMove(took, pv[1]) as NormalMove : undefined;
+        // a simple take: it takes something of the mover's, and the answer neither takes back nor checks
+        simple = !!victim && victim.color === mover && !(next && (took.board.get(next.to) || positionAfter(took, next).isCheck()));
+        if (simple) {
+          add("Why", [{ position: took, shapes: moveShapes(after, reply, viewer).slice(0, 1) }], [freeTakeWords(after, reply, mover, viewer)]);
+        } else if (castled && (storyPages = await stormStory(after, pv, viewer))) {
+          // a castle into their pawns: the idea, the tempting defences that fail, the answer
+          for (const page of storyPages) add(page.heading, page.frames, page.texts);
+        } else {
+          // a real tactic: its moves, played on until the material is won
+          const danger = dangerAfter(review, before, after, c.beforeEval, c.afterEval, c.book, viewer);
+          const promised = danger ? promisedGain(danger.text) : 0;
+          const won = promised ? lineToGain(after, pv, opposite(mover), promised) : undefined;
+          const plain = wholeLine(after, pv, castled ? 7 : 3);
+          const line = won && won.length > plain.length ? won : plain;
+          const pages = linePages(after, line, viewer);
+          // King safety: the lines it opens in front of the mover's king
+          const end = line.reduce((position, move) => positionAfter(position, move), after);
+          const opened = openedFiles(after, end, mover, viewer);
+          if (opened && pages.texts.length) pages.texts[pages.texts.length - 1] += ` ${opened}`;
+          // (counted from before the slip: a line that starts by taking back what the slip took is a trade, not a win)
+        if (punish) endWith(pages.texts, lineOutcome(before, [played, ...line], punish.score, opposite(mover), viewer));
+          // a castle into their pawns: said first, as what the slip was about
+          const storm = castledIntoStorm(before, played, after, line, viewer);
+          if (storm) add("Why", [{ position: after, shapes }], [storm]);
+          // a quiet slip: the weakness it made, circled, and why it matters; then how they go after it
+          // (only when it's the bubble's story: when the bubble named something else, like a
+          // piece their reply attacks, that's what the card is about)
+          const said = c.said;
+          const found = !storm && !threat && !danger ? quietReason(review, before, after) : undefined;
+          const reason = found && reasonWords(found, mover, c.listen) === said ? found : undefined;
+          if (reason) {
+            const marks: DrawShape[] = reason.squares.map((square) => ({ orig: makeSquare(square) as Key, brush: "threat" }));
+            if (reason.kind === "open-file" && reason.file !== undefined) {
+              const ends = mover === "white" ? [reason.file, 56 + reason.file] : [56 + reason.file, reason.file];
+              marks.push({ orig: makeSquare(ends[1]) as Key, dest: makeSquare(ends[0]) as Key, brush: "threat" });
             }
-            if (reason!.kind === "open-file" ? (move.to & 7) === reason!.file && ["rook", "queen"].includes(piece.role)
-              : reason!.squares.includes(move.to) || reason!.squares.some((square) => attacks(piece, move.to, position.board.occupied).has(square))) return true;
+            // (the bubble has just said the reason: the card says why it matters)
+            add("Why", [{ position: after, shapes: [...shapes, ...marks] }], [REASON_LESSON[reason.kind]]);
           }
-          return false;
-        };
-        if (!reason || usesIt()) add("Why", pages.frames, pages.texts);
+          // (their line only when it goes after the weakness: a piece onto the hole or the
+          // open file, or hitting the weak pawn; otherwise it would only be noise)
+          const usesIt = () => {
+            // (a piece reason is the lesson itself; only an early queen is shown being chased)
+            if (["king-centre", "same-piece", "blocks-pawn", "rim", "passive"].includes(reason!.kind)) return false;
+            let position = after;
+            for (const move of line) {
+              const piece = position.board.get(move.from);
+              position = positionAfter(position, move);
+              if (!piece || piece.color === mover) continue;
+              if (reason!.kind === "early-queen") {
+                const queen = [...position.board.pieces(mover, "queen")][0];
+                if (queen !== undefined && attacks(piece, move.to, position.board.occupied).has(queen)) return true;
+                continue;
+              }
+              if (reason!.kind === "open-file" ? (move.to & 7) === reason!.file && ["rook", "queen"].includes(piece.role)
+                : reason!.squares.includes(move.to) || reason!.squares.some((square) => attacks(piece, move.to, position.board.occupied).has(square))) return true;
+            }
+            return false;
+          };
+          if (!reason || usesIt()) add("Why", pages.frames, pages.texts);
+        }
       }
-    }
-    if (!frames.length) add("Why", [{ position: after, shapes }], ["It's a small slip."]);
-    if (storyPages) return; // (a king-safety story says it all)
-    // With the fundamentals: the habit that would have saved it
-    const basics = fundamentalsOn() && !theirSlip ? fundamentalEvents(reviews()).find((event) => event.ply === ply) : undefined;
-    const habit = basics && !threat && HABITS[basics.kind];
-    if (habit) add("The habit", [{ position: before, shapes: [] }], [habit]);
-    // The better move: yours always; theirs only for a big slip that wasn't a simple take
-    const best = parseSan(before, review.bestSan!) as NormalMove | undefined;
-    if (!best || (theirSlip && (simple || review.rating !== "Blunder"))) return;
-    const afterBest = positionAfter(before, best);
-    if (basics) {
-      // the simplest safe idea, not the engine's best line
-      const loose = basics.kind === "hung" && basics.role ? `Keep your ${basics.role} safe: move it away, or defend it. ` : "";
-      add("The safe choice", [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer), last: best, from: before }],
-        [loose + whyBetter(before, after, best, reply, viewer)]);
-      return;
-    }
-    const heading = viewer === null ? "The better move" : theirSlip ? "Their better option" : "Your better option";
-    // (straight to the better move, played in: its squares lit, and what it's for in one line)
-    add(heading, [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer), last: best, from: before }], [betterWords(before, after, best, reply, viewer, mine, analyser.evals.get(fenOf(before)))]);
-    if (simple || storyPages) return; // (nothing more to see after a simple take, or a king-safety story)
-    if (stopsPawn(before, best, viewer)) return; // (stopping their pawn is the point: the rest is ordinary play)
-    // How it goes on: the better move's line, from their reply
-    // (its line: the better move, then the best move in each position in turn)
-    const then = await bestLine(afterBest, 3, 0.5, stale);
-    const better = then && { score: then.score, pv: [best, ...then.pv] };
-    const line = wholeLine(before, better?.pv.length ? better.pv : [best], 3);
-    if (line.length < 2) return;
-    // the next idea when it's a pawn push or two: what you'd play with a free move (whatever
-    // they do, it's the plan), drawn as arrows, not played out
-    const plan = afterBest.isCheck() ? undefined : await bestLine(passMove(afterBest), 7, 0.5, stale);
-    // a piece on its way somewhere: its route drawn, and why it's going there
-    const route = plan ? routePage(afterBest, best, plan.pv, mover, viewer) : undefined;
-    if (route) {
-      add("The plan", [route.frame], [route.text]);
-      return;
-    }
-    const idea = plan ? nextIdea(afterBest, plan.pv.slice(0, 3), mover, viewer) : undefined;
-    if (idea && better) {
-      add("The idea", [idea.frame], [idea.text]);
-      return;
-    }
-    const pages = linePages(afterBest, line.slice(1), viewer);
-    if (better) endWith(pages.texts, lineOutcome(before, line, better.score, mover, viewer));
-    add("How it goes on", pages.frames, pages.texts);
-  } catch (error) {
-    if (!card.dry) {
-      set.errorText(`Something went wrong: ${error}`);
-      refresh();
-    }
-  } finally {
-    if (!frames.length) add("Why", [{ position: after, shapes }], ["It's a small slip."]);
-    card.frames = frames;
-    card.texts = texts;
-    card.chapterOf = chapterOf;
-    card.chapters = chapters.length > 1 ? chapters : []; // (one part needs no heading)
-    showStory(card);
+      if (!frames.length) add("Why", [{ position: after, shapes }], ["It's a small slip."]);
+      if (storyPages) return; // (a king-safety story says it all)
+      // With the fundamentals: the habit that would have saved it
+      const basics = c.basics;
+      const habit = basics && !threat && HABITS[basics.kind];
+      if (habit) add("The habit", [{ position: before, shapes: [] }], [habit]);
+      // The better move: yours always; theirs only for a big slip that wasn't a simple take
+      const best = parseSan(before, review.bestSan!) as NormalMove | undefined;
+      if (!best || c.better === false || (theirSlip && (simple || review.rating !== "Blunder"))) return;
+      const afterBest = positionAfter(before, best);
+      if (basics) {
+        // the simplest safe idea, not the engine's best line
+        const loose = basics.kind === "hung" && basics.role ? `Keep your ${basics.role} safe: move it away, or defend it. ` : "";
+        add("The safe choice", [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer), last: best, from: before }],
+          [loose + whyBetter(before, after, best, reply, viewer)]);
+        return;
+      }
+      const heading = viewer === null ? "The better move" : theirSlip ? "Their better option" : "Your better option";
+      // (straight to the better move, played in: its squares lit, and what it's for in one line)
+      add(heading, [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer), last: best, from: before }], [betterWords(before, after, best, reply, viewer, mine, c.beforeEval)]);
+      if (simple || storyPages) return; // (nothing more to see after a simple take, or a king-safety story)
+      if (stopsPawn(before, best, viewer)) return; // (stopping their pawn is the point: the rest is ordinary play)
+      // How it goes on: the better move's line, from their reply
+      // (its line: the better move, then the best move in each position in turn)
+      const then = await bestLine(afterBest, 3, 0.5, stale);
+      const better = then && { score: then.score, pv: [best, ...then.pv] };
+      const line = wholeLine(before, better?.pv.length ? better.pv : [best], 3);
+      if (line.length < 2) return;
+      // the next idea when it's a pawn push or two: what you'd play with a free move (whatever
+      // they do, it's the plan), drawn as arrows, not played out
+      const plan = afterBest.isCheck() ? undefined : await bestLine(passMove(afterBest), 7, 0.5, stale);
+      // a piece on its way somewhere: its route drawn, and why it's going there
+      const route = plan ? routePage(afterBest, best, plan.pv, mover, viewer) : undefined;
+      if (route) {
+        add("The plan", [route.frame], [route.text]);
+        return;
+      }
+      const idea = plan ? nextIdea(afterBest, plan.pv.slice(0, 3), mover, viewer) : undefined;
+      if (idea && better) {
+        add("The idea", [idea.frame], [idea.text]);
+        return;
+      }
+      const pages = linePages(afterBest, line.slice(1), viewer);
+      if (better) endWith(pages.texts, lineOutcome(before, line, better.score, mover, viewer));
+      add("How it goes on", pages.frames, pages.texts);
+    })();
+  } catch (caught) {
+    error = caught;
   }
+  if (!frames.length) add("Why", [{ position: after, shapes }], ["It's a small slip."]);
+  return { frames, texts, chapterOf, chapters, error };
 }
 
 /** Why a take is free, from the viewer's side: nothing guards it (or taking
@@ -1224,7 +1276,9 @@ export function lineOutcome(start: Chess, line: NormalMove[], score: Score, side
   if (gain >= 3) {
     // the most valuable piece of theirs that went missing
     const them = opposite(side);
-    const lost = (["queen", "rook", "bishop", "knight"] as PieceRole[]).find((role) => end.board.pieces(them, role).size() < start.board.pieces(them, role).size());
+    // (net: a queen each is a trade, not a queen won)
+    const gone = (colour: Color, role: PieceRole) => start.board.pieces(colour, role).size() - end.board.pieces(colour, role).size();
+    const lost = (["queen", "rook", "bishop", "knight"] as PieceRole[]).find((role) => gone(them, role) > gone(side, role));
     const named = viewer === null; // watching: "White wins Black's queen"
     const who = named ? colourName(side) : you ? "you" : "they";
     const win = named ? "wins" : "win";

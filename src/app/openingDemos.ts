@@ -45,10 +45,12 @@ import { moveSound, showMenu } from "./startMenu";
 import { hideMenu, resetBoard, showScreen } from "./startScreens";
 import {
   orientation, busy, comeBack, deepMoves, deepNeeded, deepening, demo, drill, game, gameHeaders, lastReviews, match, menuOpen,
-  practice, puzzleLevel, replaying, reviewing, savedFromReview, set, trainTab, viewPly,
+  practice, puzzleLevel, replaying, reviewing, savedFromReview, set, stepper, trainTab, viewPly,
 } from "./state";
 import { setBusy } from "./strategyCoach";
-import { type PlayOut, type PlayOutSetup, finish, playOutMove, replayPlayOut, startPlayOut } from "./playOut";
+import {
+  type PlayOut, type PlayOutSetup, type Spar, afterLineButtons, finish, gameMoveStory, pendingButtons, playOutMove, startPlayOut,
+} from "./playOut";
 import { PUZZLE_LEVELS, drawTrainScreen, showLessonList, startPuzzles } from "./train";
 import { planReturn } from "./planHooks";
 
@@ -827,13 +829,24 @@ export interface Practice {
   index: number;
   tries: number; // wrong tries at this one
   hints: number;
-  state: "solving" | "solved" | "shown" | "playing" | "played" | "done";
+  state: "why" | "solving" | "solved" | "shown" | "playing" | "played" | "done";
   waiting: boolean; // checking a move
   note: string;
   mood: Mood;
   right: number; // right first time, this session
   playOut?: PlayOutSetup; // after the move: play on for a few moves
   out?: PlayOut; // playing on now
+  spar?: Spar; // the sparring rounds after it
+  shownWhy?: boolean; // your game's move was explained first (so the better move was shown)
+  why?: WhyCard; // that explanation, to see again
+}
+
+/** Your game's move explained: why it hurt, then the better move (card pages). */
+interface WhyCard {
+  frames: StepFrame[];
+  texts: string[];
+  chapters: string[];
+  chapterOf: number[];
 }
 
 // The last review's slips, saved as puzzles: for the note under the statistics
@@ -958,12 +971,21 @@ export function showPracticePosition(index: number) {
   set.analysis(null);
   set.preview(null);
   set.orientation(game.position.turn);
-  Object.assign(p, { index, tries: 0, hints: 0, state: "solving", waiting: false, mood: "talk", out: undefined });
+  Object.assign(p, { index, tries: 0, hints: 0, state: "solving", waiting: false, mood: "talk", out: undefined, spar: undefined, shownWhy: false, why: undefined });
   const last = line ? `${narrateMove(game.positionAt(game.length - 1), game.moves[game.length - 1].move, game.position.turn)} ` : "";
   const toMove = `${game.position.turn === "white" ? "White" : "Black"} to move.`;
   p.note = `${toMove} From ${mistake.source}. ${last}` + (mistake.kind === "miss" ? "That was a slip. Can you punish it this time?"
     : mistake.kind === "drill" ? "What's the move here?"
       : "Last time this went wrong. Find a better move.");
+  // Practice that plays on, from your own game: first why your move hurt and the
+  // better move, then you play it, then you spar on from there
+  const explain = !!p.playOut && !!mistake.played && mistake.kind !== "drill" && mistake.played !== mistake.best;
+  if (explain) {
+    p.state = "why";
+    p.waiting = true;
+    p.note = `${toMove} From ${mistake.source}. ${last}Last time this went wrong. Let me show you why, and what was better.`;
+    void openWhy(p, index);
+  }
   refresh();
   if (line) {
     setTimeout(() => {
@@ -976,6 +998,46 @@ export function showPracticePosition(index: number) {
 }
 
 const PREVIOUS_MOVE_PAUSE = 700; // ms on the position before, before their move is played
+
+/** Your game's move, explained on a card: why it hurt, then the better move.
+ *  At its end, Play it yourself. */
+async function openWhy(p: Practice, index: number) {
+  const mistake = p.list[index];
+  const stale = () => practice !== p || p.index !== index || p.state !== "why";
+  let card = p.why;
+  if (!card) {
+    const before = game.position.clone();
+    const played = normalizeMove(before, parseUci(mistake.played!) as NormalMove) as NormalMove;
+    const best = normalizeMove(before, parseUci(mistake.best) as NormalMove) as NormalMove;
+    if (!before.isLegal(played) || !before.isLegal(best)) return toSolving(p);
+    const last = game.moves[game.length - 1]?.move as NormalMove | undefined;
+    card = await gameMoveStory(p, before, played, best, last, stale);
+    if (stale()) return;
+    if (!card) return toSolving(p);
+    p.why = card;
+  }
+  // (the card waits for their last move to be played in on the board)
+  const wait = viewPly !== null ? PREVIOUS_MOVE_PAUSE : 0;
+  if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+  if (stale()) return;
+  set.viewPly(null);
+  p.waiting = false;
+  p.shownWhy = true;
+  set.stepper({ positions: [], moves: [], texts: card.texts, step: 1, mood: "worried", frames: card.frames,
+    chapters: card.chapters.length > 1 ? card.chapters : [], chapterOf: card.chapterOf,
+    extra: { ico: "target", label: "Play it yourself", kind: "accent", labelled: true, run: () => toSolving(p) } });
+  refresh();
+}
+
+/** Your turn: play the better move yourself (then the sparring starts). */
+function toSolving(p: Practice) {
+  if (stepper) closeStepper();
+  p.state = "solving";
+  p.waiting = false;
+  p.note = p.shownWhy ? "Your turn: play the better move yourself. Then we spar on from there." : p.note;
+  p.mood = "talk";
+  refresh();
+}
 
 /** A puzzle's game: its moves played from the start (null if they no longer lead to it). */
 function playLine(line: MistakeLine): Game | null {
@@ -1138,13 +1200,14 @@ export async function practiceMove(move: NormalMove) {
 export function practiceSolved(before: Chess, move: NormalMove) {
   const p = practice!;
   const mistake = p.list[p.index];
-  const firstTime = p.tries === 0 && p.hints === 0;
-  const updated = recordAttempt(mistake.id, firstTime);
+  const firstTime = p.tries === 0 && p.hints === 0 && !p.shownWhy;
+  // (after the explanation, it's recorded once the sparring is done)
+  const updated = p.shownWhy ? undefined : recordAttempt(mistake.id, firstTime);
   if (firstTime) p.right++;
   p.state = "solved";
   void play("right");
   const words = moveInWords(before, move, before.turn);
-  if (p.playOut) return startPlayOut(p, `${firstTime ? "That's it!" : "That's it."} ${words}`);
+  if (p.playOut) return startPlayOut(p, `${firstTime || p.shownWhy ? "That's it!" : "That's it."} ${words}`);
   p.note = firstTime
     ? `That's it! ${words} It comes back ${updated ? comesBack(updated) : "later"}.`
     : `That's it. ${words} It took a few tries, so it comes back ${updated ? comesBack(updated) : "tomorrow"}.`;
@@ -1182,16 +1245,20 @@ export function practiceSays(): CoachSay {
       : to ? { ico: "undo", label: to.label, kind: "accent", run: () => { set.practice(null); resetBoard(new Game()); to.run(); } }
       : { ico: "school", label: "Back to Training", kind: "accent", run: leavePractice }] };
   }
+  if (p.state === "why") {
+    return { mood: p.mood, text: p.note, key, buttons: p.waiting ? [] : [
+      { ico: "eye", label: "Show me why again", kind: "soft", labelled: true, run: () => void openWhy(p, p.index) },
+      { ico: "target", label: "Play it yourself", kind: "accent", labelled: true, run: () => toSolving(p) },
+    ] };
+  }
   if (p.state === "playing") {
     const out = p.out!;
+    if (out.pending) return { mood: p.mood, text: p.note, key: `${key}:pending`, buttons: pendingButtons(p) };
     return { mood: p.mood, text: p.note, key, buttons: out.waiting ? [] : [{ ico: "flag", label: "Stop here", kind: "soft", run: () => finish(p, out) }] };
   }
   if (p.state === "played") {
     const last = p.index + 1 >= p.list.length;
-    return { mood: p.mood, text: p.note, key, buttons: [
-      { ico: "skipNext", label: last ? "Finish" : "Next position", kind: "accent", run: () => showPracticePosition(p.index + 1) },
-      { ico: "replay", label: "Play it out again", kind: "soft", run: () => replayPlayOut(p) },
-    ] };
+    return { mood: p.mood, text: p.note, key: `${key}:${p.spar?.round}:${p.spar?.line}`, buttons: afterLineButtons(p, () => showPracticePosition(p.index + 1), last) };
   }
   if (p.state !== "solving") {
     const last = p.index + 1 >= p.list.length;
