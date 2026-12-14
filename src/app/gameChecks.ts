@@ -1,0 +1,106 @@
+// Your games, checked by Stockfish in the background (a light look, like the
+// lesson plan's "Check my games"), a few at a time while the screen that needs
+// them is open. What's kept per game is small: your winning chance at each
+// move, Stockfish's move where you were to move in the opening and before each
+// slip, and the slips themselves. My openings' practice sets and stories use it.
+
+import type { NormalMove } from "chessops/types";
+import { makeUci } from "chessops/util";
+
+import { divide } from "../accuracy";
+import { Analyser } from "../analyser";
+import type { GameCheck } from "../openingStory";
+import { readPgn } from "../pgn";
+import { chanceOf, planGameOf } from "../plan";
+import { rateGame } from "../rateGame";
+import { OPENING_PLIES } from "../repertoire";
+import { fenOf } from "../review";
+
+import type { SavedGame } from "./coach";
+
+const KEY = "chess-trainer-game-checks"; // { history id: GameCheck }
+
+let cache: Record<string, GameCheck> | null = null;
+
+export function loadChecks(): Record<string, GameCheck> {
+  if (cache) return cache;
+  try {
+    cache = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, GameCheck>;
+  } catch {
+    cache = {};
+  }
+  return cache;
+}
+
+function keepCheck(id: string, check: GameCheck) {
+  const all = loadChecks();
+  all[id] = check;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(all));
+  } catch {
+    // storage full or blocked: it's checked again next time
+  }
+}
+
+let checker: Analyser | null = null;
+let running: { stop: boolean } | null = null;
+
+/** Check one game (null if it can't be read or is too short). */
+async function checkGame(saved: SavedGame, stop: () => boolean): Promise<GameCheck | null | undefined> {
+  const [parsed] = readPgn(saved.pgn);
+  if (!parsed) return null;
+  const { game } = parsed.load();
+  if (game.length < 8) return null;
+  if (!checker) {
+    checker = new Analyser(() => {});
+    checker.depth = "light";
+  }
+  checker.forget();
+  const ratings = await rateGame(game, checker, 0, stop);
+  if (!ratings) return undefined; // stopped part-way
+  const user = saved.user;
+  const positions = Array.from({ length: game.length + 1 }, (_, i) => game.positionAt(i));
+  const evals = checker.evals;
+  const chances = positions.map((position) => {
+    if (position.isCheckmate()) return position.turn === user ? 0 : 100;
+    const chance = chanceOf(evals.get(fenOf(position))?.score, user);
+    return chance === undefined ? -1 : Math.round(chance);
+  });
+  const division = divide(positions);
+  const phaseOf = (ply: number) => (division.middle === undefined || ply < division.middle ? "opening"
+    : division.end !== undefined && division.end <= ply ? "endgame" : "middlegame") as "opening" | "middlegame" | "endgame";
+  const { game: planned } = planGameOf(saved.id, user, saved.result, positions, game.moves.map((m) => m.move as NormalMove),
+    game.moves.map((m) => m.san), evals, ratings, phaseOf);
+  const slips = planned.slips.map((s) => ({ ply: s.ply, theme: s.theme, phase: s.phase, drop: Math.round(s.drop) }));
+  const best: Record<number, string> = {};
+  const wanted = new Set(slips.map((s) => s.ply - 1));
+  positions.forEach((position, ply) => {
+    if (position.turn !== user || (ply >= OPENING_PLIES && !wanted.has(ply))) return;
+    const move = evals.get(fenOf(position))?.best;
+    if (move && position.isLegal(move)) best[ply] = makeUci(move);
+  });
+  return { len: game.length, chances, best, slips };
+}
+
+/** Check these games (the ones not checked yet), one after another, until
+ *  done or `keepGoing` says stop. `onEach` after each game. */
+export async function checkGames(games: SavedGame[], keepGoing: () => boolean, onEach: () => void) {
+  if (running) running.stop = true;
+  const state = { stop: false };
+  running = state;
+  const stop = () => state.stop || !keepGoing();
+  for (const saved of games) {
+    if (loadChecks()[saved.id]) continue;
+    if (stop()) break;
+    const found = await checkGame(saved, stop);
+    if (found === undefined) break; // stopped
+    keepCheck(saved.id, found ?? { len: 0, chances: [], best: {}, slips: [] }); // (one that can't be read isn't tried again)
+    onEach();
+  }
+  if (running === state) running = null;
+}
+
+/** Stop checking (another screen needs Stockfish). */
+export function stopChecks() {
+  if (running) running.stop = true;
+}

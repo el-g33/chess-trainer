@@ -10,6 +10,7 @@ import { parseSan } from "chessops/san";
 import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf } from "../../src/repertoire";
 import { firstMoveOf, openingNamed } from "../../src/openings";
 import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
+import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
 
 export default async function run() {
   const failures: string[] = [];
@@ -186,6 +187,37 @@ export default async function run() {
   expect("sparring: their moves come from your games down that line", replies[startKey]?.e4 === 8 && afterD6?.Nf3 === 8 && !("d4" in afterD6),
     JSON.stringify(replies).slice(0, 300));
   expect("sparring: no target when you do well", sparTarget({ ...theirs!, rows: theirs!.rows.filter((r) => r.score >= 50) }) === undefined);
+  // -- Once Stockfish has checked them: a practice practice, how your games go, one game's story
+  const checked: Record<string, GameCheck> = {};
+  lionGames.forEach((g, i) => {
+    const id = `lion${i}`;
+    (g as { id?: string }).id = id;
+    const nf3 = g.sans[2] === "Nf3" && g.sans[5] === "Nbd7";
+    checked[id] = {
+      len: g.sans.length,
+      chances: g.sans.map((_, ply) => (nf3 && ply >= 6 ? 38 : 50)).concat([nf3 ? 38 : 50]),
+      best: nf3 ? { 5: "e7e5" } : {},
+      slips: [],
+    };
+  });
+  const checkedCard = summarise([...lionGames, ...others], { e4: { opening: "Black Lion" } }).cards.find((c) => c.name === "Black Lion")!;
+  const practice = practiceSet(checkedCard, checked);
+  expect("practice practice: the position where your move cost you points", practice.length === 1 && practice[0].lost === 5 && practice[0].reached === 8 &&
+    practice[0].best === "e7e5" && practice[0].playedWords === "knight to d7" && practice[0].bestWords === "pawn to e5" && practice[0].after === "knight to c3" &&
+    practice[0].move === 3 && practice[0].score === 0 && practice[0].setup && practice[0].moves.length === 5, JSON.stringify(practice));
+  const story = openingStory(checkedCard, checked);
+  expect("opening story: setup, level at move 20, where it fell apart", !!story && story.checked === 15 && story.setupOf === 15 &&
+    story.setupIn === 12 && story.level === 7 && story.fell.games === 5 && story.fell.opening === 5 && story.kept.length === 1,
+    JSON.stringify(story && { ...story, kept: story.kept.length }));
+  expect("opening story: not until a few games are checked", openingStory(checkedCard, { lion0: checked.lion0 }) === undefined);
+  const one = lionGames[7];
+  const oneStory = gameStory(one.positions, one.sans, "black", lion, checked.lion7.chances, checked.lion7.best,
+    [{ ply: 6, theme: "fork", phase: "middlegame", drop: 20 }]);
+  expect("one game's story: kept to the setup, where it fell apart", oneStory.kept?.ply === 5 && oneStory.kept.better === "pawn to e5" &&
+    oneStory.fell?.ply === 6 && oneStory.fell.theme === "fork", JSON.stringify(oneStory));
+  const full = played("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Bc4 Be7 O-O c6 a4 O-O", "black", "win");
+  const fullStory = gameStory(full.positions, full.sans, "black", lion, full.positions.map(() => 50), {}, []);
+  expect("one game's story: the move the setup was complete", fullStory.setup?.met === 7 && fullStory.setup.move === 7 && !fullStory.kept && !fullStory.fell, JSON.stringify(fullStory));
   const said = summarise(Array.from({ length: 3 }, () => played("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6", "black", "win", "Pirc")), { e4: { opening: "Black Lion" } });
   expect("my openings: a game you marked goes under that opening", said.cards[0]?.name === "Pirc");
   localStorage.clear();

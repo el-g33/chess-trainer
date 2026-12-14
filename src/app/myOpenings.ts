@@ -12,7 +12,9 @@ import { parseSan } from "chessops/san";
 
 import { avatarSvg } from "../avatar";
 import { type Spar, coachAnalysis } from "../main";
-import { addMistakes, loadMistakes } from "../mistakes";
+import { MASTERED, addMistakes, comesBack, loadMistakes, mistakeId, today as dayNumber } from "../mistakes";
+import { type SetPosition, openingStory, practiceSet } from "../openingStory";
+import { THEME_WORDS } from "../plan";
 import {
   type OpeningCard, type OftenPosition, type Section, type Summary, type SummaryGame, SECTION_TITLES,
   moveWords, openingDetail, sparReplies, sparTarget, summarise, summaryWords,
@@ -31,6 +33,7 @@ import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
 import { type ComeBack, set } from "./state";
 import { refresh } from "./draw";
+import { checkGames, loadChecks } from "./gameChecks";
 
 const CHECK_SECONDS = 2;
 
@@ -115,7 +118,7 @@ async function yourGames(): Promise<SummaryGame[]> {
     }
     const game = read.get(saved.id);
     // (the key stands in for the plan until here: plans can change)
-    if (game) games.push({ ...game, plan: plans[game.plan ?? ""] ?? undefined });
+    if (game) games.push({ ...game, id: saved.id, plan: plans[game.plan ?? ""] ?? undefined });
   }
   return games;
 }
@@ -292,7 +295,10 @@ function detailView(card: OpeningCard): HTMLElement[] {
     box.append(element("b", "", value), element("small", "", label));
     stats.append(box);
   }
-  parts.push(stats, coachRow(detail.words));
+  const story = element("div", "mo-story");
+  parts.push(stats, coachRow(detail.words), story);
+  drawStory(card, story);
+  startChecking(card, story);
   for (const table of detail.tables) {
     const box = element("div", "mo-box");
     box.append(element("h3", "", table.title));
@@ -335,6 +341,141 @@ function detailView(card: OpeningCard): HTMLElement[] {
     parts.push(box);
   }
   return parts;
+}
+
+// -- What Stockfish finds in your games of this opening -------------------------------
+
+const PRACTISE_AT_ONCE = 5;
+
+/** Check this opening's games (newest first) while its page is open, redrawing as each is done. */
+function startChecking(card: OpeningCard, host: HTMLElement) {
+  const ids = new Set(card.list.map((g) => g.id));
+  const games = loadHistory().filter((g) => ids.has(g.id) && !loadChecks()[g.id]);
+  if (!games.length) return;
+  const open = () => host.isConnected && !menu.hidden;
+  // (after the page has drawn)
+  setTimeout(() => void checkGames(games, open, () => {
+    if (open()) drawStory(card, host);
+  }), 300);
+}
+
+/** When a practised position comes back, in a word. */
+function statusOf(position: SetPosition): { label: string; kind: string } {
+  const saved = loadMistakes().find((m) => m.id === mistakeId(position.fen, position.best));
+  if (!saved) return { label: "New", kind: "new" };
+  if (saved.stage >= MASTERED) return { label: "Learnt", kind: "learnt" };
+  if (saved.due <= dayNumber()) return { label: "Due", kind: "due" };
+  return { label: cap(comesBack(saved)), kind: "later" };
+}
+
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Practise these positions, each played out. */
+function practiseSet(card: OpeningCard, list: SetPosition[]) {
+  addMistakes(list.map((p) => ({
+    fen: p.fen, best: p.best, played: undefined, line: { start: p.start, moves: p.moves },
+    kind: "miss" as const, phase: "opening" as const, source: `your ${card.name}`,
+  })));
+  const ids = list.map((p) => mistakeId(p.fen, p.best));
+  const saved = loadMistakes();
+  const mistakes = ids.flatMap((id) => saved.filter((m) => m.id === id));
+  if (!mistakes.length) return;
+  startPractice(mistakes, `Your ${card.name}`, { replies: sparReplies(card, [], OPENING_PLIES) });
+  set.comeBack(backTo(card));
+  refresh();
+}
+
+function drawStory(card: OpeningCard, host: HTMLElement) {
+  const checks = loadChecks();
+  const total = card.list.filter((g) => g.id).length;
+  const checked = card.list.filter((g) => g.id && checks[g.id]).length;
+  const positions = practiceSet(card, checks);
+  const parts: HTMLElement[] = [];
+
+  // Practise your ...: the positions where a move cost you points
+  const box = element("div", "mo-box mo-set");
+  const head = element("div", "mo-row-head");
+  head.append(element("h3", "", `Practise your ${card.name}`));
+  if (positions.length) head.append(element("span", "mo-games", `${positions.length} position${positions.length === 1 ? "" : "s"}`));
+  box.append(head);
+  if (checked < total) {
+    box.append(element("p", "mo-note", `Checking your games with Stockfish: ${checked} of ${total}. ` +
+      (positions.length ? "More positions may appear as it goes." : "The positions to practise appear as they're found.")));
+  }
+  if (positions.length) {
+    box.append(element("p", "mo-note", "From your own games: positions where your move cost you points, the most often and most costly first."));
+  } else if (checked >= total) {
+    box.append(element("p", "mo-note", "None of your moves in the first 12 cost you points here. Nothing to practise."));
+  }
+  const statuses = positions.map(statusOf);
+  positions.forEach((position, i) => {
+    const row = element("div", "mo-set-row");
+    const text = element("span", "");
+    text.append(element("b", "", position.after ? `After ${position.after}, move ${position.move}` : `Move ${position.move}`),
+      element("small", "", `Came up in ${position.reached} game${position.reached === 1 ? "" : "s"} · lost points in ${position.lost}`));
+    row.append(text, element("span", `mo-chip ${statuses[i].kind}`, statuses[i].label));
+    box.append(row);
+  });
+  if (positions.length) {
+    const ready = positions.filter((_, i) => statuses[i].kind === "due" || statuses[i].kind === "new").slice(0, PRACTISE_AT_ONCE);
+    const chosen = ready.length ? ready : positions.slice(0, PRACTISE_AT_ONCE);
+    const go = element("button", "mo-practise accent", ready.length ? `Practise ${chosen.length} now` : `Practise ${chosen.length} again`);
+    go.type = "button";
+    go.addEventListener("click", () => practiseSet(card, chosen));
+    box.append(go);
+  }
+  parts.push(box);
+
+  // How your games go, and when they fell apart
+  const story = openingStory(card, checks);
+  if (story) {
+    const meter = (label: string, count: number, of: number, note?: string, low = false) => {
+      const line = element("div", "mo-row");
+      const top = element("div", "mo-row-head");
+      top.append(element("span", "", label), element("b", "", of ? `${count} of ${of}` : "0"));
+      const bar = element("div", "mo-meter");
+      const fill = element("span", low ? "low" : "");
+      fill.style.width = `${of ? (100 * count) / of : 0}%`;
+      bar.append(fill);
+      line.append(top, bar);
+      if (note) line.append(element("small", "mo-games", note));
+      return line;
+    };
+    const how = element("div", "mo-box");
+    how.append(element("h3", "", "How your games go"));
+    if (story.setupOf) how.append(meter(`Kept to the ${card.name} setup`, story.setupIn, story.setupOf));
+    how.append(meter("Still level or better at move 20", story.level, story.checked));
+    how.append(element("p", "mo-note", `From the ${story.checked} games checked so far.`));
+    parts.push(how);
+
+    const fell = story.fell;
+    if (fell.games) {
+      const apart = element("div", "mo-box");
+      apart.append(element("h3", "", "When things fell apart"),
+        element("p", "mo-note", `In the ${fell.games} game${fell.games === 1 ? "" : "s"} where you went from level to worse.`));
+      const themes = fell.themes.slice(0, 2).map(([theme, n]) => `${THEME_WORDS[theme].toLowerCase()} (${n})`).join(", ");
+      if (fell.opening) apart.append(meter("In the opening (moves 1 to 10)", fell.opening, fell.games, undefined, true));
+      if (fell.middlegame) apart.append(meter("In the middlegame", fell.middlegame, fell.games, themes ? `Mostly: ${themes}` : undefined, true));
+      if (fell.endgame) apart.append(meter("In the endgame", fell.endgame, fell.games, undefined, true));
+      if (fell.slowly) apart.append(meter("Slowly, with no one big slip", fell.slowly, fell.games, undefined, true));
+      parts.push(apart);
+    }
+
+    if (story.kept.length) {
+      const kept = element("div", "mo-box mo-kept-box");
+      kept.append(element("h3", "", "Where you kept to the setup but shouldn't have"));
+      for (const p of story.kept) {
+        kept.append(element("p", "mo-say", `${p.after ? `After ${p.after}, you` : "You"} played ${p.playedWords} in ${p.lost} games, and scored ${p.score}%. ` +
+          `Here, ${p.bestWords} was stronger.`));
+      }
+      const go = element("button", "mo-practise accent", `Practise ${story.kept.length === 1 ? "this one" : `these ${story.kept.length}`}`);
+      go.type = "button";
+      go.addEventListener("click", () => practiseSet(card, story.kept));
+      kept.append(go);
+      parts.push(kept);
+    }
+  }
+  host.replaceChildren(...parts);
 }
 
 /** Sparring against a line: the coach plays your opponents' moves from your games. */
@@ -396,7 +537,7 @@ function oftenBox(card: OpeningCard, often: OftenPosition): HTMLElement {
       }]);
       const mistake = loadMistakes().find((m) => m.fen === often.fen && m.best === makeUci(move));
       if (!mistake) return;
-      startPractice([mistake], `Your ${card.name}`);
+      startPractice([mistake], `Your ${card.name}`, { replies: sparReplies(card, [], OPENING_PLIES) });
       set.comeBack(backTo(card));
       refresh();
     };

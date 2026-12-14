@@ -4081,3 +4081,192 @@ dialog[open]::backdrop {
 .learn-pick[hidden] {
   display: none;
 }
+
+/* Play it out: under the board, your moves so far and how you stand */
+.playout-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--card);
+}
+.playout-panel[hidden] {
+  display: none;
+}
+.po-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.po-edge {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.po-edge span {
+  color: var(--muted);
+}
+.po-pips {
+  display: flex;
+  gap: 4px;
+}
+.po-pip {
+  width: 24px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.po-pip.now {
+  background: var(--accent);
+}
+.po-pip.good {
+  background: #3f9a6e;
+}
+.po-pip.slip,
+.po-pip.costly {
+  background: #e8743b;
+}
+.po-moves {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.po-moves li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.po-moves li > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.po-moves small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.po-mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #3f9a6e;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.75rem;
+}
+.po-moves li:not(.good) .po-mark {
+  background: #e8743b;
+}
+
+/* My openings: practise your opening, and how your games go */
+.mo-story {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mo-story:empty {
+  display: none;
+}
+.mo-set {
+  border-color: var(--accent);
+}
+.mo-set .mo-row-head h3 {
+  margin: 0;
+}
+.mo-set-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.mo-set-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mo-set-row small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.mo-chip {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--line);
+  color: var(--text);
+}
+.mo-chip.due {
+  background: #e8743b;
+  color: #fff;
+}
+.mo-chip.new {
+  background: var(--accent);
+  color: var(--accent-text, #fff);
+}
+.mo-chip.learnt {
+  background: #3f9a6e;
+  color: #fff;
+}
+.mo-kept-box {
+  border-color: #e8743b;
+}
+
+/* The review's opening card: this game's story */
+.opening-check .oc-story {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.opening-check .oc-event {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.opening-check .oc-event > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.opening-check .oc-event small {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.opening-check .oc-event.good .oc-mark {
+  color: var(--r-best);
+}
+.opening-check .oc-event.kept .oc-mark {
+  color: var(--r-inaccuracy, #d6a93c);
+}
+.opening-check .oc-event.fell .oc-mark,
+.opening-check .oc-event.todo .oc-mark {
+  color: var(--r-mistake);
+}
+.opening-check .oc-event-go {
+  align-self: flex-start;
+  margin-top: 4px;
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

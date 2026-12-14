@@ -48,6 +48,7 @@ import {
   practice, puzzleLevel, replaying, reviewing, savedFromReview, set, trainTab, viewPly,
 } from "./state";
 import { setBusy } from "./strategyCoach";
+import { type PlayOut, type PlayOutSetup, finish, playOutMove, replayPlayOut, startPlayOut } from "./playOut";
 import { PUZZLE_LEVELS, drawTrainScreen, showLessonList, startPuzzles } from "./train";
 import { planReturn } from "./planHooks";
 
@@ -826,11 +827,13 @@ export interface Practice {
   index: number;
   tries: number; // wrong tries at this one
   hints: number;
-  state: "solving" | "solved" | "shown" | "done";
+  state: "solving" | "solved" | "shown" | "playing" | "played" | "done";
   waiting: boolean; // checking a move
   note: string;
   mood: Mood;
   right: number; // right first time, this session
+  playOut?: PlayOutSetup; // after the move: play on for a few moves
+  out?: PlayOut; // playing on now
 }
 
 // The last review's slips, saved as puzzles: for the note under the statistics
@@ -922,14 +925,14 @@ export function practiseGameSlips() {
 }
 
 /** Practise these positions, one after another. */
-export function startPractice(list: Mistake[], title = "Your mistakes") {
+export function startPractice(list: Mistake[], title = "Your mistakes", playOut?: PlayOutSetup) {
   if (!list.length) return;
   findLines(list);
   resetBoard(new Game(), { White: "?", Black: "?", Event: title });
   set.mode("play"); // no eval bar to give it away
   set.gameOrigin("train");
   set.currentView("board");
-  set.practice({ list, index: -1, tries: 0, hints: 0, state: "solving", waiting: false, note: "", mood: "talk", right: 0 });
+  set.practice({ list, index: -1, tries: 0, hints: 0, state: "solving", waiting: false, note: "", mood: "talk", right: 0, playOut });
   if (menuOpen) hideMenu();
   showPracticePosition(0);
 }
@@ -955,7 +958,7 @@ export function showPracticePosition(index: number) {
   set.analysis(null);
   set.preview(null);
   set.orientation(game.position.turn);
-  Object.assign(p, { index, tries: 0, hints: 0, state: "solving", waiting: false, mood: "talk" });
+  Object.assign(p, { index, tries: 0, hints: 0, state: "solving", waiting: false, mood: "talk", out: undefined });
   const last = line ? `${narrateMove(game.positionAt(game.length - 1), game.moves[game.length - 1].move, game.position.turn)} ` : "";
   const toMove = `${game.position.turn === "white" ? "White" : "Black"} to move.`;
   p.note = `${toMove} From ${mistake.source}. ${last}` + (mistake.kind === "miss" ? "That was a slip. Can you punish it this time?"
@@ -1077,6 +1080,7 @@ function findLines(list: Mistake[]) {
 /** Your move: the better move, or one nearly as good, solves it. */
 export async function practiceMove(move: NormalMove) {
   const p = practice;
+  if (p?.state === "playing") return playOutMove(p, move);
   if (!p || p.state !== "solving" || p.waiting) return;
   const mistake = p.list[p.index];
   const before = game.position.clone();
@@ -1140,6 +1144,7 @@ export function practiceSolved(before: Chess, move: NormalMove) {
   p.state = "solved";
   void play("right");
   const words = moveInWords(before, move, before.turn);
+  if (p.playOut) return startPlayOut(p, `${firstTime ? "That's it!" : "That's it."} ${words}`);
   p.note = firstTime
     ? `That's it! ${words} It comes back ${updated ? comesBack(updated) : "later"}.`
     : `That's it. ${words} It took a few tries, so it comes back ${updated ? comesBack(updated) : "tomorrow"}.`;
@@ -1159,6 +1164,7 @@ export function practiceShow() {
   const played = game.play(best);
   moveSound(played.san, before.turn);
   recordAttempt(mistake.id, false);
+  if (p.playOut) return startPlayOut(p, `${moveInWords(before, best, before.turn)} That was the move.`);
   p.state = "shown";
   p.note = `${moveInWords(before, best, before.turn)} That was the move: it comes back tomorrow.`;
   p.mood = "talk";
@@ -1167,7 +1173,7 @@ export function practiceShow() {
 
 export function practiceSays(): CoachSay {
   const p = practice!;
-  const key = `practice:${p.index}:${p.state}:${p.tries}:${p.hints}:${p.note.length}`;
+  const key = `practice:${p.index}:${p.state}:${p.tries}:${p.hints}:${p.note.length}:${p.out?.moves.length ?? ""}:${p.note}`;
   if (p.state === "done") {
     const back = planReturn;
     const to = comeBack;
@@ -1175,6 +1181,17 @@ export function practiceSays(): CoachSay {
       ? { ico: "flag", label: "Back to your plan", kind: "accent", run: () => { set.practice(null); back(); } }
       : to ? { ico: "undo", label: to.label, kind: "accent", run: () => { set.practice(null); resetBoard(new Game()); to.run(); } }
       : { ico: "school", label: "Back to Training", kind: "accent", run: leavePractice }] };
+  }
+  if (p.state === "playing") {
+    const out = p.out!;
+    return { mood: p.mood, text: p.note, key, buttons: out.waiting ? [] : [{ ico: "flag", label: "Stop here", kind: "soft", run: () => finish(p, out) }] };
+  }
+  if (p.state === "played") {
+    const last = p.index + 1 >= p.list.length;
+    return { mood: p.mood, text: p.note, key, buttons: [
+      { ico: "skipNext", label: last ? "Finish" : "Next position", kind: "accent", run: () => showPracticePosition(p.index + 1) },
+      { ico: "replay", label: "Play it out again", kind: "soft", run: () => replayPlayOut(p) },
+    ] };
   }
   if (p.state !== "solving") {
     const last = p.index + 1 >= p.list.length;

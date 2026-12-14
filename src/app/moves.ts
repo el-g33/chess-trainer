@@ -41,6 +41,10 @@ export function movableColour(): Color | undefined {
   if (drill) {
     return drill.state === "playing" && !drill.waiting && viewPly === null && game.position.turn === drill.user ? drill.user : undefined;
   }
+  if (practice?.state === "playing") {
+    const out = practice.out;
+    return out && !out.waiting && viewPly === null && game.position.turn === out.user ? out.user : undefined;
+  }
   if (practice) return practice.state === "solving" && !practice.waiting && viewPly === null ? game.position.turn : undefined;
   if (puzzle) {
     return puzzle.state === "solving" && viewPly === null && game.length > 0 && game.position.turn === puzzle.side ? puzzle.side : undefined;

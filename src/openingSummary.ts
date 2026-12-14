@@ -22,6 +22,7 @@ export type Result = "win" | "draw" | "loss";
 
 /** One of your games, as the summary needs it: its first moves and positions. */
 export interface SummaryGame {
+  id?: string; // in your game history
   colour: Color;
   result: Result;
   date?: string;
@@ -446,11 +447,11 @@ export function sparTarget(table: MoveTable): MoveRow | undefined {
 
 /** What your opponents played, by position, in your games of this opening
  *  that went down the line: the moves the coach plays while sparring. */
-export function sparReplies(card: OpeningCard, line: string[]): Record<string, Record<string, number>> {
+export function sparReplies(card: OpeningCard, line: string[], plies = SPAR_PLIES): Record<string, Record<string, number>> {
   const replies: Record<string, Record<string, number>> = {};
   for (const game of card.list) {
     if (line.some((san, i) => game.sans[i] !== san)) continue;
-    for (let ply = 0; ply < Math.min(game.sans.length, SPAR_PLIES); ply++) {
+    for (let ply = 0; ply < Math.min(game.sans.length, plies); ply++) {
       const toMove: Color = ply % 2 === 0 ? "white" : "black";
       if (toMove === game.colour) continue;
       const key = positionKey(game.positions[ply]);

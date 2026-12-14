@@ -34,6 +34,9 @@ npm run build          # production build into dist/ (+ offline copy)
   `openingDemos.ts` (practice / Your mistakes), `train.ts` (lessons, puzzles),
   `lessonPlan.ts` (the plan's screens and sessions), `keyMoments.ts` (turning points),
   `backNav.ts` (Back), `sidebar.ts` (desktop layout), `onlineGames.ts` (imports)
+- `src/openingSummary.ts` My openings (scores, move tables, sparring lines); `src/openingStory.ts` what checked
+  games say (practice sets, how games go, one game's story); `src/app/gameChecks.ts` checks your games in the
+  background; `src/app/playOut.ts` playing a practised position on for 5 moves
 - `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
 - `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`
 - `tools/` batch reviewer and lesson-plan stress tests (Node, run with the

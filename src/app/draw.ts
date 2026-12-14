@@ -2,6 +2,7 @@
 
 import type { DrawShape } from "@lichess-org/chessground/draw";
 import type { Key } from "@lichess-org/chessground/types";
+import { drawPlayOut } from "./playOut";
 import { Chess } from "chessops/chess";
 import { chessgroundDests } from "chessops/compat";
 import { makeBoardFen } from "chessops/fen";
@@ -69,6 +70,7 @@ export function refresh() {
   drawPrep(reviews);
   drawStatsBack();
   drawMomentsBar();
+  drawPlayOut();
 }
 
 /** Show the parts of the page that belong to the current mode. */

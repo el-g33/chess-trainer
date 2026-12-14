@@ -7,10 +7,15 @@ import type { Chess } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
 import { makeSquare, makeUci } from "chessops/util";
 
+import { divide } from "../accuracy";
 import { fenOf } from "../review";
-import { coachAnalysis, gameMoves } from "../main";
+import { analyser, coachAnalysis, gameMoves } from "../main";
+import { gameStory } from "../openingStory";
+import { type Phase, THEME_WORDS, chanceOf, planGameOf } from "../plan";
+import { OPENING_PLIES } from "../repertoire";
+import { moveReviews } from "./ratings";
 import { addMistakes, loadMistakes } from "../mistakes";
-import { type Goal, firstMoveOf, goalWords, isStartPosition } from "../openings";
+import { type Goal, type Opening, firstMoveOf, goalWords, isStartPosition } from "../openings";
 import {
   type DriftJudgement, type OpeningCheck, checkOpening, intendedOpening, judgeDrift, openingsForSlot, setGamePlan,
   slotOf,
@@ -58,7 +63,7 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
   });
   if (!opening) {
     head.append(change);
-    card.append(head, element("p", "oc-say", "Which opening were you trying? Choose it, or set your openings in Settings > Repertoire."));
+    card.append(head, element("p", "oc-say", "Which opening were you trying? Choose it, or set your openings in My openings (Your repertoire)."));
     return card;
   }
   const check = checkOpening(positions, colour, opening, first);
@@ -115,7 +120,7 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
         const mistake = loadMistakes().find((m) => m.fen === fenOf(before) && m.best === makeUci(best));
         if (!mistake) return;
         const back = reviewComeBack();
-        startPractice([mistake], `Your ${opening.name}`);
+        startPractice([mistake], `Your ${opening.name}`, {});
         set.comeBack(back);
         refresh();
       });
@@ -129,7 +134,89 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
     });
     card.append(buttons, meant);
   }
+  const story = gameStoryPart(positions, colour, opening);
+  if (story) card.append(story);
   return card;
+}
+
+// -- This game's story: setup in, kept to it when you shouldn't have, where it fell apart --
+
+/** Practise a position from this game (then play it out), coming back to the review. */
+function practiseFrom(ply: number, best: string, source: string, title: string) {
+  const before = game.positionAt(ply);
+  const played = game.moves[ply]?.move;
+  addMistakes([{
+    fen: fenOf(before), best, played: played ? makeUci(played) : undefined,
+    line: { start: game.fenAt(0), moves: game.moves.slice(0, ply).map((m) => makeUci(m.move)) },
+    kind: "miss", phase: ply < OPENING_PLIES ? "opening" : "middlegame", source,
+  }]);
+  const mistake = loadMistakes().find((m) => m.fen === fenOf(before) && m.best === best);
+  if (!mistake) return;
+  const back = reviewComeBack();
+  startPractice([mistake], title, {});
+  set.comeBack(back);
+  refresh();
+}
+
+function gameStoryPart(positions: Chess[], colour: Color, opening: Opening): HTMLElement | null {
+  // (once the review has looked at every move)
+  const ratings = moveReviews();
+  if (ratings.length < game.length || ratings.some((r) => !r)) return null;
+  const evals = analyser.evals;
+  const chances = positions.map((position) => {
+    if (position.isCheckmate()) return position.turn === colour ? 0 : 100;
+    const chance = chanceOf(evals.get(fenOf(position))?.score, colour);
+    return chance === undefined ? -1 : Math.round(chance);
+  });
+  const best: Record<number, string> = {};
+  positions.forEach((position, ply) => {
+    const move = evals.get(fenOf(position))?.best;
+    if (position.turn === colour && move && position.isLegal(move)) best[ply] = makeUci(move);
+  });
+  const division = divide(positions);
+  const phaseOf = (ply: number) => (division.middle === undefined || ply < division.middle ? "opening"
+    : division.end !== undefined && division.end <= ply ? "endgame" : "middlegame") as Phase;
+  const result = gameHeaders.Result === "1/2-1/2" ? "draw" : (gameHeaders.Result === "1-0") === (colour === "white") ? "win" : "loss";
+  const { game: planned } = planGameOf("review", colour, result, positions, game.moves.map((m) => m.move as NormalMove),
+    game.moves.map((m) => m.san), evals, ratings, phaseOf);
+  const slips = planned.slips.map((s) => ({ ply: s.ply, theme: s.theme, phase: s.phase, drop: s.drop }));
+  const story = gameStory(positions, game.moves.map((m) => m.san), colour, opening, chances, best, slips);
+  if (!story.setup && !story.kept && !story.fell) return null;
+  const box = element("div", "oc-story");
+  box.append(element("p", "oc-list-title", `Your ${opening.name} in this game`));
+  const event = (kind: string, mark: string, title: string, text: string, button?: [string, () => void]) => {
+    const row = element("div", `oc-event ${kind}`);
+    const body = element("span", "");
+    body.append(element("b", "", title), element("small", "", text));
+    if (button) {
+      const go = element("button", "oc-event-go", button[0]);
+      go.type = "button";
+      go.addEventListener("click", button[1]);
+      body.append(go);
+    }
+    row.append(element("span", "oc-mark", mark), body);
+    box.append(row);
+  };
+  const setup = story.setup;
+  if (setup && setup.met === setup.of) event("good", "✓", `Setup complete by move ${setup.move}`, `All of the ${opening.name} setup was on the board.`);
+  else if (setup) event(setup.met * 2 >= setup.of ? "good" : "todo", setup.met * 2 >= setup.of ? "✓" : "–", `Most of your setup by move ${setup.move}`,
+    `${setup.met} of the ${setup.of} ${opening.name} setup moves were on the board.`);
+  if (story.kept) {
+    const kept = story.kept;
+    event("kept", "!", `Move ${(kept.ply >> 1) + 1}: you kept to the setup when you should have changed course`,
+      `${capital(kept.played)} was your setup move, but ${kept.better} was stronger here.`,
+      ["Practise this", () => practiseFrom(kept.ply, kept.best, `your ${opening.name}`, `Your ${opening.name}`)]);
+  }
+  if (story.fell) {
+    const fell = story.fell;
+    const ply = fell.ply - 1; // your move that turned it
+    const move = (ply >> 1) + 1;
+    const where = fell.phase === "opening" ? "Still in the opening" : fell.phase === "endgame" ? "In the endgame" : "A middlegame moment";
+    const top = best[ply];
+    event("fell", "✕", `Move ${move}: where it fell apart`, `${where}: ${fell.theme ? THEME_WORDS[fell.theme].toLowerCase() : "a costly move"}.`,
+      top ? ["Play it out", () => practiseFrom(ply, top, "one of your games", "Where it fell apart")] : undefined);
+  }
+  return box;
 }
 
 function coachWords(check: OpeningCheck, positions: Chess[], verdict: DriftJudgement | "checking" | undefined): string {
