@@ -11,6 +11,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.43",
+    items: [
+      { icon: "eye", title: "See why first", text: "Practising a position where your game went wrong now starts by showing you why: the move you played and what it let your opponent do, step by step, then the better move and why it's better. Tap Play it yourself and play the better move on the board." },
+      { icon: "play", title: "Spar three lines, then a stronger opponent", text: "After the better move you spar five moves in up to three lines, each starting with a different reply: the ones your opponents played in your games first, then common replies at their level, from the one that suits you most to the strongest. Then a stronger opponent plays good, sound moves from the same position. At the end you see how every line went; the position comes back tomorrow so you can find the move on your own." },
+      { icon: "school", title: "Every move explained, in your own time", text: "Each of your moves gets its reason, good moves too, and their replies are explained underneath, all kept in your moves list under the board. A move that wasn't the best waits for you: read why, then tap Their move, Take it back or Show me why (a costly one has Carry on instead of Their move). After a good move, its reason stays up for a few seconds before their reply." },
+      { icon: "bulb", title: "Clearer reasons", text: "The coach now says what was wrong with a less accurate move when there's a plain reason (a pawn or queen move while your knights and bishops are still at home, or castling left undone), and explains the knight-takes-e5 trick properly: if the knight is taken, you win the piece back." },
+      { icon: "eye", title: "A streamlined look", text: "The coach's choices sit beside the reason in your moves list, so the coach's words have room to be read, for a better experience." },
+    ],
+  },
+  {
     version: "3.42",
     items: [
       { icon: "download", title: "Full-strength Stockfish (optional)", text: "Settings › Gameplay › Stockfish can download the full-strength Stockfish, about 100 MB, kept on this device. It sees deeper, so deep reviews and the checks behind My openings and your lesson plan are more exact. Nothing downloads until you tap Download. You can pause it, carry on using the app (everything uses the built-in Stockfish meanwhile), and if you close the app it picks up where it left off." },
