@@ -194,7 +194,7 @@ export const openingEngine: OpeningEngine = {
 // The coach's Stockfish: lines turned into chessops moves
 export const coachAnalysis: CoachEngine = {
   async analyse(position, seconds, lines = 1) {
-    const engine = coachEngine ?? set.coachEngine(new Engine())!;
+    const engine = coachEngine ?? set.coachEngine(new Engine("quick"))!;
     const found = await engine.analyse(fenOf(position), seconds * 1000, lines);
     return found.map((line) => {
       let walk = position;
@@ -211,7 +211,7 @@ export const coachAnalysis: CoachEngine = {
     });
   },
   async moveScore(position, move, seconds) {
-    const engine = coachEngine ?? set.coachEngine(new Engine())!;
+    const engine = coachEngine ?? set.coachEngine(new Engine("quick"))!;
     const [line] = await engine.analyse(fenOf(position), seconds * 1000, 1, [standardUci(position, move)]);
     return lineScore(position, line);
   },
@@ -235,7 +235,7 @@ export function coachLine(position: Chess, seconds: number, first: NormalMove[] 
 }
 
 async function searchLine(position: Chess, seconds: number, first: NormalMove[]): Promise<{ score: Score; pv: NormalMove[] } | undefined> {
-  const engine = coachEngine ?? set.coachEngine(new Engine())!;
+  const engine = coachEngine ?? set.coachEngine(new Engine("quick"))!;
   const [line] = await engine.analyse(fenOf(position), seconds * 1000, 1, first.map((m) => standardUci(position, m)));
   if (!line) return undefined;
   let walk = position;

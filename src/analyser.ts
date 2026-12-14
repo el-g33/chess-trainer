@@ -15,6 +15,7 @@ import { makeSquare, makeUci, parseUci } from "chessops/util";
 
 import type { Score } from "./coach";
 import { Engine, type AnalysisLine } from "./engine";
+import { usesFull, type EngineUse } from "./fullEngine";
 import { fenOf, isDrawnPosition, winningChance, type Evaluation } from "./review";
 
 // Taking an offered piece is "poisoned" when it leaves the taker this much
@@ -46,6 +47,9 @@ export type ReviewDepth = "quick" | "deep" | "light";
 
 // How many copies of Stockfish work at once: the spare cores, at most three
 const POOL = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+// ...but full-strength Stockfish needs over 100 MB a copy: one, or two on a
+// device with plenty of memory
+const FULL_POOL = Math.min(POOL, ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) >= 8 ? 2 : 1);
 // Copies with nothing to do for this long are shut down, to give the phone its
 // memory back (each holds tens of MB); they start again when there's work
 const REST_AFTER_MS = 30_000;
@@ -61,6 +65,7 @@ export interface SavedAnalysis {
   evals: [string, Evaluation][];
   deep: string[];
   poisoned: string[];
+  full?: boolean; // every look by full-strength Stockfish
 }
 
 export class Analyser {
@@ -118,6 +123,7 @@ export class Analyser {
     this.evals.clear();
     this.deepDone.clear();
     this.poisoned.clear();
+    this.looks = { full: 0, lite: 0 };
     this.onUpdate();
   }
 
@@ -137,6 +143,7 @@ export class Analyser {
       evals: [...this.evals].filter(([fen]) => fens.has(fen)),
       deep: [...this.deepDone].filter((fen) => fens.has(fen)),
       poisoned: [...this.poisoned].filter((key) => fens.has(key.slice(0, key.lastIndexOf(" ")))),
+      ...(this.fullStrength ? { full: true } : {}),
     };
   }
 
@@ -146,6 +153,7 @@ export class Analyser {
     for (const [fen, evaluation] of saved.evals) if (evaluation.best) this.evals.set(fen, evaluation);
     for (const fen of saved.deep) this.deepDone.add(fen);
     for (const key of saved.poisoned) this.poisoned.add(key);
+    if (saved.evals.length) this.looks[saved.full ? "full" : "lite"]++;
   }
 
   /** Does this move offer a piece the opponent can't safely take? */
@@ -169,13 +177,37 @@ export class Analyser {
   }
 
   /** Put idle copies of Stockfish to work, while there's work for them. */
+  /** Which Stockfish this depth uses: full strength or Lite (Settings › Gameplay). */
+  private use(): EngineUse {
+    return this.reviewDepth === "deep" ? "deep" : this.reviewDepth === "light" ? "checks" : "quick";
+  }
+
+  /** Is full strength chosen for this depth (Settings › Gameplay)? */
+  get wantsFull(): boolean {
+    return usesFull(this.use());
+  }
+
+  // How the results so far were found: by full strength, by Lite (since forget())
+  private looks = { full: 0, lite: 0 };
+
+  /** Was every result so far found by full-strength Stockfish? */
+  get fullStrength(): boolean {
+    return this.looks.full > 0 && this.looks.lite === 0;
+  }
+
   private start() {
+    const full = usesFull(this.use());
+    // Idle copies of the other kind (the depth or the setting changed) are shut down
+    for (const engine of this.engines.filter((e) => e.full !== full && !this.busy.has(e))) {
+      engine.quit();
+      this.engines.splice(this.engines.indexOf(engine), 1);
+    }
     while (this.peek()) {
       window.clearTimeout(this.restTimer); // (only real work keeps the copies running)
-      let engine = this.engines.find((e) => !this.busy.has(e));
+      let engine = this.engines.find((e) => !this.busy.has(e) && e.full === full);
       if (!engine) {
-        if (this.engines.length >= POOL) break;
-        engine = new Engine();
+        if (this.engines.length >= (full ? FULL_POOL : POOL)) break;
+        engine = new Engine(this.use());
         this.engines.push(engine);
       }
       this.busy.add(engine);
@@ -204,10 +236,13 @@ export class Analyser {
 
   private async work(engine: Engine) {
     try {
-      for (let job = this.peek(); job; job = this.peek()) {
+      // (a copy of the wrong kind stops after its job: full strength was switched on or off)
+      for (let job = this.peek(); job; job = engine.full === usesFull(this.use()) ? this.peek() : undefined) {
         for (const fen of job.fens) this.claimed.add(fen);
         try {
+          const generation = this.generation;
           await this.do(engine, job);
+          if (generation === this.generation) this.looks[engine.full ? "full" : "lite"]++;
         } finally {
           for (const fen of job.fens) this.claimed.delete(fen);
         }
@@ -215,6 +250,7 @@ export class Analyser {
       }
     } finally {
       this.busy.delete(engine);
+      if (engine.full !== usesFull(this.use()) && this.peek()) this.start(); // (the right kind takes over)
       if (!this.busy.size) this.restSoon();
     }
   }

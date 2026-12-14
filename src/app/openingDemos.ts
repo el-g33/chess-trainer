@@ -1436,7 +1436,7 @@ export function depthButton(pending: boolean): HTMLElement {
     button.title = "Stop and keep the quick review";
     button.addEventListener("click", stopDeeper);
   } else if (analyser.depth === "deep") {
-    button.textContent = pending ? "Deep" : "Deep ✓";
+    button.textContent = pending ? "Deep" : analyser.fullStrength ? "Deep · full strength" : "Deep ✓";
     button.classList.add("done");
     button.disabled = true;
   } else {

@@ -33,6 +33,7 @@ import { clearPgnText, openPgnDialog, pgnText, readPgnText, saveCopy, saveDownlo
 import { clockTick } from "./playerBars";
 import { closeDialog, dialog } from "./popups";
 import { setupRepertoireSettings } from "./repertoireSettings";
+import { setupEngineSettings } from "./engineSettings";
 import { saveSettings, setupSettingsTabs } from "./settings";
 import { THEME_BOARDS, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
 import { drawHome } from "./startScreens";
@@ -44,6 +45,7 @@ export function wireButtons() {
   setupOnlineGames();
   setupSettingsTabs();
   setupRepertoireSettings();
+  setupEngineSettings();
   $("dialog-ok").addEventListener("click", (event) => {
     event.preventDefault();
     closeDialog(true);

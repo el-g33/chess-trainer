@@ -16,6 +16,8 @@ function filesIn(folder: string, top = folder): string[] {
  *  version comes from the files' contents, so each new build replaces the
  *  old copy the next time the site is opened online. Each file also has its
  *  own content hash, so an update only downloads the files that changed. */
+const FULL_ENGINE = "stockfish/stockfish-19-single.wasm";
+
 function offlineCopy(): Plugin {
   let outDir = "dist";
   return {
@@ -25,7 +27,8 @@ function offlineCopy(): Plugin {
       outDir = config.build.outDir;
     },
     closeBundle() {
-      const files = filesIn(outDir).filter((f) => f !== "sw.js").sort();
+      // (not the full-strength Stockfish: about 100 MB, only downloaded when asked for in Settings)
+      const files = filesIn(outDir).filter((f) => f !== "sw.js" && f !== FULL_ENGINE).sort();
       const hash = createHash("sha256").update(SERVICE_WORKER);
       const own = (file: string) => createHash("sha256").update(readFileSync(join(outDir, file))).digest("hex").slice(0, 12);
       for (const file of files) hash.update(file).update(readFileSync(join(outDir, file)));

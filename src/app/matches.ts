@@ -409,7 +409,8 @@ export function drawPrep(list: (Review | undefined)[]) {
     // Stuck (no progress for a long time, or far too long): show what's ready rather than wait for ever
     const key = `${done}/${total}/${deepNeeded.length}/${deepMoves.length}/${list.filter(Boolean).length}`;
     if (key !== prepProgress.key) set.prepProgress({ key, since: performance.now() });
-    const slower = analyser.depth === "deep" ? 4 : 1;
+    // (full-strength Stockfish runs as one copy, not several: twice as long again)
+    const slower = (analyser.depth === "deep" ? 4 : 1) * (analyser.wantsFull ? 2 : 1);
     const stalled = performance.now() - prepProgress.since >= PREP_STALL_MS * slower;
     const tooLong = performance.now() - preparingSince >= PREP_MAX_MS * slower;
     if (!stalled && !tooLong) return;
@@ -466,7 +467,8 @@ export function savedAnalyses(): Record<string, SavedAnalysis> {
 export function restoreAnalysis() {
   if (!game.length) return;
   const saved = savedAnalyses()[analysisKey()];
-  if (saved) analyser.restore(saved);
+  // (once full strength is here and chosen, a game looked at by Lite is looked at again)
+  if (saved && (saved.full || !analyser.wantsFull)) analyser.restore(saved);
 }
 
 /** The game's key for its kept analysis: one for each depth. */

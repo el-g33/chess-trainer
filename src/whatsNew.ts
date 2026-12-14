@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.42",
+    items: [
+      { icon: "download", title: "Full-strength Stockfish (optional)", text: "Settings › Gameplay › Stockfish can download the full-strength Stockfish, about 100 MB, kept on this device. It sees deeper, so deep reviews and the checks behind My openings and your lesson plan are more exact. Nothing downloads until you tap Download. You can pause it, carry on using the app (everything uses the built-in Stockfish meanwhile), and if you close the app it picks up where it left off." },
+      { icon: "shield", title: "Mobile data: your choice", text: "On mobile data you're asked first: Download now, or Wait for Wi-Fi (it then starts by itself on Wi-Fi). Tick Allow download on mobile data to skip the question. A download switches to paused if you move onto mobile data part-way, unless you've allowed it." },
+      { icon: "target", title: "Choose what uses it", text: "Once it's here, pick what uses full strength: deep game reviews, checking your games, and quick reviews with the coach while you practise (off by default, to keep those quick). Practice games against the coach keep their usual levels. A deep review done at full strength is marked Deep · full strength. If your phone runs short of memory, the app goes back to the built-in Stockfish and tells you; Remove frees the space." },
+    ],
+  },
+  {
     version: "3.41",
     items: [
       { icon: "play", title: "Play it out", text: "Practising a position from My openings or a game review no longer stops at one move. After the right move, the game carries on for five of your moves: your opponents' usual replies, or moves a player at your level would choose. At the end, the coach says whether you kept your edge. Next position, Play it out again, or Stop here." },

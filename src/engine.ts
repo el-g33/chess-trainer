@@ -2,7 +2,11 @@
 // standard chess-engine text protocol: we send commands like "go movetime
 // 1000" and read lines like "bestmove e2e4".
 
-const ENGINE_URL = `${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`;
+import { engineAddress, fullFailed, LITE_ENGINE_JS, type EngineUse } from "./fullEngine";
+
+// Full strength that hasn't answered by then is taken to have failed (it
+// normally starts in a few seconds; a phone short of memory may never answer)
+const FULL_START_LIMIT_MS = 45_000;
 
 export interface SearchLimits {
   skill?: number; // Stockfish "Skill Level", 0-20
@@ -17,17 +21,54 @@ export interface AnalysisLine {
 }
 
 export class Engine {
-  private worker = new Worker(ENGINE_URL);
+  private worker: Worker;
   private listeners: ((line: string) => void)[] = [];
   // One search at a time: each request waits for the one before to finish.
   private queue: Promise<unknown>;
+  /** Full-strength Stockfish (downloaded in Settings), or the built-in Lite. */
+  full: boolean;
+  // The commands of the search under way, to send again to Lite if full strength fails
+  private sent: string[] = [];
+  private startLimit = 0;
 
-  constructor() {
-    this.worker.onmessage = (event: MessageEvent) => {
+  /** `use`: what this copy is for, which decides full strength or Lite
+   *  (playing against you is always Lite, whose levels are tuned). */
+  constructor(use: EngineUse = "play") {
+    const { url, full } = engineAddress(use);
+    this.full = full;
+    this.worker = this.startWorker(url);
+    this.queue = this.waitFor("uciok", "uci").then(() => this.waitFor("readyok", "isready"));
+    if (full) {
+      this.startLimit = window.setTimeout(() => this.fallBack(), FULL_START_LIMIT_MS);
+      void this.queue.then(() => window.clearTimeout(this.startLimit));
+    }
+  }
+
+  private startWorker(url: string): Worker {
+    const worker = new Worker(url);
+    worker.onmessage = (event: MessageEvent) => {
       const line = String(event.data);
       for (const listener of [...this.listeners]) listener(line);
     };
-    this.queue = this.waitFor("uciok", "uci").then(() => this.waitFor("readyok", "isready"));
+    if (this.full) {
+      worker.onerror = (event) => {
+        event.preventDefault();
+        this.fallBack();
+      };
+    }
+    return worker;
+  }
+
+  /** Full strength failed (most often: the phone ran short of memory): the
+   *  built-in Lite takes over, carrying on with the search under way. */
+  private fallBack() {
+    if (!this.full) return;
+    window.clearTimeout(this.startLimit);
+    this.full = false;
+    this.worker.terminate();
+    fullFailed();
+    this.worker = this.startWorker(LITE_ENGINE_JS);
+    for (const command of this.sent) this.worker.postMessage(command);
   }
 
   get ready(): Promise<void> {
@@ -35,6 +76,9 @@ export class Engine {
   }
 
   private send(command: string) {
+    // (a new search starts the list again; the handshake is part of the first)
+    if (command.startsWith("ucinewgame") || command.startsWith("setoption name Skill")) this.sent = [];
+    this.sent.push(command);
     this.worker.postMessage(command);
   }
 

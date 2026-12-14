@@ -4270,3 +4270,65 @@ dialog[open]::backdrop {
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+/* Settings › Gameplay › Stockfish: the full-strength download */
+.sf-full {
+  display: grid;
+  gap: 8px;
+}
+.sf-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+.sf-row strong {
+  text-align: right;
+}
+.sf-ready strong {
+  color: var(--accent);
+}
+.sf-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.sf-check .sf-note {
+  margin: 2px 0 0 22px;
+}
+.sf-check .check {
+  white-space: normal;
+}
+.sf-sub {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.sf-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.sf-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+.sf-buttons {
+  display: flex;
+  gap: 8px;
+}
+.sf-buttons button,
+.sf-full .sf-go {
+  flex: 1;
+}
+.sf-ask {
+  max-width: 340px;
+}
+.sf-ask .check {
+  white-space: normal;
+  margin: 4px 0 12px;
+}

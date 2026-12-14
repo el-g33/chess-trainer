@@ -3,6 +3,7 @@
 // slip: your own choices, your opponents' replies, keeping to the setup, and
 // a position you keep meeting (Stockfish checks the move the coach points to).
 
+import { usesFull } from "../fullEngine";
 import { Chessground } from "@lichess-org/chessground";
 import type { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
@@ -399,7 +400,7 @@ function drawStory(card: OpeningCard, host: HTMLElement) {
   if (positions.length) head.append(element("span", "mo-games", `${positions.length} position${positions.length === 1 ? "" : "s"}`));
   box.append(head);
   if (checked < total) {
-    box.append(element("p", "mo-note", `Checking your games with Stockfish: ${checked} of ${total}. ` +
+    box.append(element("p", "mo-note", `Checking your games with ${usesFull("checks") ? "full-strength " : ""}Stockfish: ${checked} of ${total}. ` +
       (positions.length ? "More positions may appear as it goes." : "The positions to practise appear as they're found.")));
   }
   if (positions.length) {

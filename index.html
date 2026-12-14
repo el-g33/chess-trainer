@@ -617,6 +617,8 @@
             <option value="quick">Quick</option>
             <option value="deep">Deep (slower)</option>
           </select>
+          <h4 class="settings-group wide">Stockfish</h4>
+          <div id="sf-full" class="sf-full wide"></div>
         </div>
         </div>
         <div class="settings-foot">
@@ -854,6 +856,19 @@
         <div class="dialog-buttons">
           <button value="cancel" id="dialog-cancel">Cancel</button>
           <button value="ok" id="dialog-ok" class="accent">OK</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Settings > Gameplay > Stockfish: downloading full strength on mobile data (or not knowing) -->
+    <dialog id="sf-ask" class="sf-ask">
+      <form method="dialog">
+        <h3 id="sf-ask-title"></h3>
+        <p id="sf-ask-text"></p>
+        <label class="check" id="sf-ask-always-row"><input type="checkbox" id="sf-ask-always" /> Always allow mobile data for this</label>
+        <div class="dialog-buttons">
+          <button value="cancel" id="sf-ask-no"></button>
+          <button value="ok" id="sf-ask-yes" class="accent"></button>
         </div>
       </form>
     </dialog>
