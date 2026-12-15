@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.46",
+    items: [
+      { icon: "target", title: "Play it yourself, any time", text: "Going through Why? when you practise a position from your games, Play it yourself now stays at the top on every step, so you can try the better move as soon as you've seen enough." },
+      { icon: "eye", title: "A streamlined look", text: "Practising on a phone, the coach now talks in the space under the board, with room for every word, and its buttons sit above the board, each saying what it does, for a better experience." },
+    ],
+  },
+  {
     version: "3.45",
     items: [
       { icon: "book", title: "When they leave your line", text: "My openings › an opening of yours now has a section for each move your opponents play to leave its main line. For each one, Stockfish plays your setups on a few moves against their best replies and the coach says Keep (your opening holds up, and in which order to play it, for example pawn to c6 and pawn to e5 before the knight goes to d7) or Switch (another setup of yours holds up better, and which of its pieces you already have). It checks each one once, in the background, while the page is open." },
