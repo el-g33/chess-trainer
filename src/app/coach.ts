@@ -306,8 +306,31 @@ export function iconButton(button: CoachButton, size = 18): HTMLButtonElement {
   return element;
 }
 
+/** Practising on a phone: the coach's face and words under the board, where
+ *  there's room for all of them; the strip above keeps only the buttons.
+ *  (A short phone has no room to spare under the board: the strip as it was.) */
+export const coachBelow = () => practice !== null && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
+
+function placeCoach(below: boolean) {
+  const panel = $("coach-below");
+  if (!panel.hidden === below) return;
+  panel.hidden = !below;
+  document.body.classList.toggle("coach-down", below);
+  const face = $("strip-face");
+  const text = $("strip-text");
+  if (below) {
+    panel.prepend(face);
+    $("below-bubble").append(text);
+  } else {
+    $("coach-strip").prepend(face);
+    $("strip-actions").before(text);
+  }
+  speech.key = ""; // (the words are measured again for their new room)
+}
+
 export function drawCoachFace(reviews: (Review | undefined)[]) {
   set.lastReviews(reviews);
+  placeCoach(coachBelow());
   const say = coachSays(reviews);
   setFace($("strip-face"), say.mood, 46);
   set.stripButtons(say.buttons);
@@ -370,7 +393,9 @@ export function drawStripActions(roomForNav = false) {
     next.classList.add("piece-nav");
     nav.push(back, next);
   }
-  $("strip-actions").replaceChildren(...nav, ...stripButtons.map((b) => labelledButton(b)));
+  // (under the board there's room for every word: no ‹ ›, and every button says what it does)
+  const below = coachBelow();
+  $("strip-actions").replaceChildren(...(below ? [] : nav), ...stripButtons.map((b) => labelledButton(below ? { ...b, labelled: true } : b)));
 }
 
 /** Everything in the bubble has been said: a demo or a replay moves on. */

@@ -1303,6 +1303,8 @@ export function practiceSays(): CoachSay {
   }
   if (p.state === "why") {
     if (p.waiting) return { mood: "think", text: "Getting it ready: working out what your move let them do…", key: `${key}:wait`, buttons: [] };
+    // (going through why: playing it is the way on; the steps have their own buttons)
+    if (stepper) return { mood: p.mood, text: p.note, key: `${key}:steps`, buttons: [{ ico: "target", label: "Play it yourself", kind: "accent", labelled: true, run: () => toSolving(p) }] };
     return { mood: p.mood, text: p.note, key, buttons: p.shownWhy ? [
       // (room for the words: one short label, the other an icon)
       { ico: "eye", label: "Show me why again", kind: "soft", run: () => void openWhy(p, p.index) },

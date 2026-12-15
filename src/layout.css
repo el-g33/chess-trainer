@@ -4480,3 +4480,107 @@ dialog[open]::backdrop {
   align-self: flex-start;
   padding: 0 16px;
 }
+
+/* -- Practising on a phone: the coach under the board, its buttons above ----------- */
+
+.coach-below[hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 800px) {
+  html body.coach-down #game {
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  body.coach-down .board-area {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  body.coach-down .board-area > * {
+    flex-shrink: 0;
+  }
+  /* (practising, the bar under the board only says your colour: its room goes to the coach) */
+  body.coach-down #bar-bottom {
+    display: none;
+  }
+  /* the strip: only the buttons, big, each saying what it does */
+  body.coach-down .coach-strip .coach-bubble.fixed {
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  body.coach-down .coach-strip .coach-bubble.fixed::before,
+  body.coach-down .coach-strip .coach-bubble.fixed::after {
+    display: none;
+  }
+  body.coach-down .strip-actions {
+    flex: 1;
+    gap: 8px;
+  }
+  body.coach-down .strip-actions button.round {
+    flex: 1;
+    height: 46px;
+    padding: 0 12px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  body.coach-down .strip-actions button.round.soft {
+    font-weight: 500;
+  }
+  /* going through why: the buttons above stay in reach */
+  body.coach-down .board-area.stepping .coach-strip {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  body.coach-down #step-extra,
+  body.coach-down .board-area.stepping #coach-below {
+    display: none;
+  }
+  /* (a finger leaves no hover behind; a mouse mustn't hide the words either) */
+  body.coach-down .strip-actions button.round.accent:hover:not(:disabled) {
+    background: var(--accent);
+  }
+  body.coach-down .strip-actions button.round.soft:hover:not(:disabled) {
+    background: var(--button-hover);
+  }
+  /* the coach and their words: the rest of the screen, scrolling if it's long */
+  .coach-below {
+    flex: 1 1 auto !important;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    min-height: 80px;
+    margin-top: 8px;
+    padding: 10px 10px 10px 8px;
+    border-radius: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+  }
+  .coach-below .coach-face {
+    flex: none;
+    width: 46px;
+    height: 46px;
+  }
+  .coach-below .coach-bubble {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .coach-below #strip-text {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  body.coach-down .stepper {
+    flex: 1 1 auto !important;
+    min-height: 120px;
+    overflow-y: auto;
+    align-content: start;
+  }
+  body.coach-down #step-text {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+}
