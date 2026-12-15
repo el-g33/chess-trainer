@@ -839,6 +839,7 @@ export interface Practice {
   spar?: Spar; // the sparring rounds after it
   shownWhy?: boolean; // your game's move was explained first (so the better move was shown)
   why?: WhyCard; // that explanation, to see again
+  whyReady?: Promise<WhyCard | undefined>; // it being worked out, from when the position appears
 }
 
 /** Your game's move explained: why it hurt, then the better move (card pages). */
@@ -971,7 +972,7 @@ export function showPracticePosition(index: number) {
   set.analysis(null);
   set.preview(null);
   set.orientation(game.position.turn);
-  Object.assign(p, { index, tries: 0, hints: 0, state: "solving", waiting: false, mood: "talk", out: undefined, spar: undefined, shownWhy: false, why: undefined });
+  Object.assign(p, { index, tries: 0, hints: 0, state: "solving", waiting: false, mood: "talk", out: undefined, spar: undefined, shownWhy: false, why: undefined, whyReady: undefined });
   const last = line ? `${narrateMove(game.positionAt(game.length - 1), game.moves[game.length - 1].move, game.position.turn)} ` : "";
   const toMove = `${game.position.turn === "white" ? "White" : "Black"} to move.`;
   p.note = `${toMove} From ${mistake.source}. ${last}` + (mistake.kind === "miss" ? "That was a slip. Can you punish it this time?"
@@ -982,9 +983,9 @@ export function showPracticePosition(index: number) {
   const explain = !!p.playOut && !!mistake.played && mistake.kind !== "drill" && mistake.played !== mistake.best;
   if (explain) {
     p.state = "why";
-    p.waiting = true;
-    p.note = `${toMove} From ${mistake.source}. ${last}Last time this went wrong. Let me show you why, and what was better.`;
-    void openWhy(p, index);
+    p.note = `${toMove} From ${mistake.source}. ${last}Last time this went wrong. Tap Why? to see what it let them do, and what was better.`;
+    // (worked out now, so it's often ready by the time you tap)
+    p.whyReady = buildWhy(p, index);
   }
   refresh();
   if (line) {
@@ -999,22 +1000,32 @@ export function showPracticePosition(index: number) {
 
 const PREVIOUS_MOVE_PAUSE = 700; // ms on the position before, before their move is played
 
+/** Works out the card for your game's move: why it hurt, then the better move. */
+async function buildWhy(p: Practice, index: number): Promise<WhyCard | undefined> {
+  const mistake = p.list[index];
+  const stale = () => practice !== p || p.index !== index || p.state !== "why";
+  const before = game.position.clone();
+  const played = normalizeMove(before, parseUci(mistake.played!) as NormalMove) as NormalMove;
+  const best = normalizeMove(before, parseUci(mistake.best) as NormalMove) as NormalMove;
+  if (!before.isLegal(played) || !before.isLegal(best)) return undefined;
+  const last = game.moves[game.length - 1]?.move as NormalMove | undefined;
+  const card = await gameMoveStory(p, before, played, best, last, stale);
+  if (card && !stale()) p.why = card;
+  return card;
+}
+
 /** Your game's move, explained on a card: why it hurt, then the better move.
  *  At its end, Play it yourself. */
 async function openWhy(p: Practice, index: number) {
-  const mistake = p.list[index];
   const stale = () => practice !== p || p.index !== index || p.state !== "why";
   let card = p.why;
   if (!card) {
-    const before = game.position.clone();
-    const played = normalizeMove(before, parseUci(mistake.played!) as NormalMove) as NormalMove;
-    const best = normalizeMove(before, parseUci(mistake.best) as NormalMove) as NormalMove;
-    if (!before.isLegal(played) || !before.isLegal(best)) return toSolving(p);
-    const last = game.moves[game.length - 1]?.move as NormalMove | undefined;
-    card = await gameMoveStory(p, before, played, best, last, stale);
+    p.waiting = true;
+    refresh();
+    card = await (p.whyReady ??= buildWhy(p, index));
     if (stale()) return;
+    p.waiting = false;
     if (!card) return toSolving(p);
-    p.why = card;
   }
   // (the card waits for their last move to be played in on the board)
   const wait = viewPly !== null ? PREVIOUS_MOVE_PAUSE : 0;
@@ -1246,10 +1257,14 @@ export function practiceSays(): CoachSay {
       : { ico: "school", label: "Back to Training", kind: "accent", run: leavePractice }] };
   }
   if (p.state === "why") {
-    return { mood: p.mood, text: p.note, key, buttons: p.waiting ? [] : [
+    if (p.waiting) return { mood: "think", text: "Getting it ready: working out what your move let them do…", key: `${key}:wait`, buttons: [] };
+    return { mood: p.mood, text: p.note, key, buttons: p.shownWhy ? [
       // (room for the words: one short label, the other an icon)
       { ico: "eye", label: "Show me why again", kind: "soft", run: () => void openWhy(p, p.index) },
       { ico: "target", label: "Play it", kind: "accent", labelled: true, run: () => toSolving(p) },
+    ] : [
+      { ico: "eye", label: "Why?", kind: "accent", labelled: true, run: () => void openWhy(p, p.index) },
+      { ico: "target", label: "Skip to playing it", kind: "soft", run: () => toSolving(p) },
     ] };
   }
   if (p.state === "playing") {
