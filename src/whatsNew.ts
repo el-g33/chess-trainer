@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.44",
+    items: [
+      { icon: "eye", title: "What your move exposes you to", text: "When you practise a position from your games, the story now opens with the idea behind the slip, for example: on c5 your knight can be chased by their pawn coming to d4, and you'd lose time moving it again. It then plays their best answer, labelled as such, with each quiet move explained (\"their queen moves to guard their pawn on e4\")." },
+      { icon: "history", title: "In your game", text: "After their best answer, a new page shows what really happened in your game: they found it, it came a few moves later, they played something just as good, or they missed it (a stronger player won't, so it's worth fixing)." },
+      { icon: "bulb", title: "The better move, played through", text: "The better move's line now plays on through a trade until the point is clear, so a trick like taking on e4 and forking with pawn to d5 is shown to the end instead of stopping when it looks like you've lost a piece." },
+      { icon: "eye", title: "A streamlined look", text: "Clearer coach wording: centre pawns take space in the centre, no pawn storm at a king still in the middle, and no vague ideas without a reason, for a better experience." },
+    ],
+  },
+  {
     version: "3.43",
     items: [
       { icon: "eye", title: "See why first", text: "Practising a position where your game went wrong now starts by showing you why: the move you played and what it let your opponent do, step by step, then the better move and why it's better. Tap Play it yourself and play the better move on the board." },
