@@ -28,7 +28,7 @@ import { stepBack } from "./backNav";
 import { momentJump, switchReview } from "./keyMoments";
 import { onResign, onReviewGame, stopPreparing } from "./matches";
 import { exitAnalysis, goTo, navigate, onUndo, readFen, tryFromStepper } from "./moves";
-import { loadDemoLine, onDemoExit, onDemoPlay, onDemoTry, onNavPlay, onShowDemo } from "./openingDemos";
+import { cancelPracticeSetup, loadDemoLine, onDemoExit, onDemoPlay, onDemoTry, onNavPlay, onShowDemo } from "./openingDemos";
 import { clearPgnText, openPgnDialog, pgnText, readPgnText, saveCopy, saveDownload } from "./pgnScreens";
 import { clockTick } from "./playerBars";
 import { closeDialog, dialog } from "./popups";
@@ -168,7 +168,7 @@ export function wireButtons() {
   $("data-file").addEventListener("change", () => void restoreFromFile());
   $("update-restart").addEventListener("click", () => void restartIntoUpdate());
   $("update-later").addEventListener("click", () => { $("update-toast").hidden = true; });
-  $("prep-back").addEventListener("click", () => { stopPreparing(); showMenu(); });
+  $("prep-back").addEventListener("click", () => { if (cancelPracticeSetup()) return; stopPreparing(); showMenu(); });
   $("review-switch").addEventListener("click", switchReview);
   $("moment-prev").addEventListener("click", () => momentJump("back"));
   $("moment-next").addEventListener("click", () => momentJump("forward"));

@@ -377,6 +377,7 @@ export function startPreparing() {
   set.prepWorked(false);
   set.prepProgress({ key: "", since: performance.now() });
   $("prep-progress").textContent = "";
+  $("prep-note").textContent = "The review opens once every move has been checked.";
   clearInterval(prepWatch);
   set.prepWatch(window.setInterval(refresh, 5000));
   set.preparing(true);

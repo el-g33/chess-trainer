@@ -29,6 +29,7 @@ import {
 } from "../progress";
 import { type Review, fenOf, winningChance } from "../review";
 import { play } from "../sounds";
+import { startLoadAnimation } from "../loading";
 
 import {
   type CoachButton, type CoachSay, type StepFrame, closeOverlay, closeStepper, element, listener, loadHistory, para,
@@ -45,7 +46,7 @@ import { moveSound, showMenu } from "./startMenu";
 import { hideMenu, resetBoard, showScreen } from "./startScreens";
 import {
   orientation, busy, comeBack, deepMoves, deepNeeded, deepening, demo, drill, game, gameHeaders, lastReviews, match, menuOpen,
-  practice, puzzleLevel, replaying, reviewing, savedFromReview, set, stepper, trainTab, viewPly,
+  practice, puzzleLevel, replaying, reviewing, savedFromReview, set, stopLoading, stepper, trainTab, viewPly,
 } from "./state";
 import { setBusy } from "./strategyCoach";
 import {
@@ -982,11 +983,27 @@ export function showPracticePosition(index: number) {
   // better move, then you play it, then you spar on from there
   const explain = !!p.playOut && !!mistake.played && mistake.kind !== "drill" && mistake.played !== mistake.best;
   if (explain) {
+    // (Stockfish checks your game's move first, behind a load screen, so the
+    // coaching opens ready: Why? shows the card at once)
     p.state = "why";
+    p.waiting = true;
     p.note = `${toMove} From ${mistake.source}. ${last}Last time this went wrong. Tap Why? to see what it let them do, and what was better.`;
-    // (worked out now, so it's often ready by the time you tap)
+    showSetup(p);
     p.whyReady = buildWhy(p, index);
+    void p.whyReady.then((card) => {
+      if (practice !== p || p.index !== index || p.state !== "why") return;
+      hideSetup();
+      p.waiting = false;
+      if (!card) return toSolving(p);
+      openPosition(p, index, line);
+    });
+    return;
   }
+  openPosition(p, index, line);
+}
+
+/** The position on the board, then their last move played in. */
+function openPosition(p: Practice, index: number, line: Game | null) {
   refresh();
   if (line) {
     setTimeout(() => {
@@ -996,6 +1013,34 @@ export function showPracticePosition(index: number) {
       refresh();
     }, PREVIOUS_MOVE_PAUSE);
   }
+}
+
+let setupFor: Practice | null = null; // the practice whose load screen is showing
+
+/** The load screen while your game's move is checked. */
+function showSetup(p: Practice) {
+  setupFor = p;
+  $("prep-note").textContent = "Your coaching opens once Stockfish has checked your move and found what was better.";
+  $("prep-progress").textContent = "";
+  stopLoading?.();
+  set.stopLoading(startLoadAnimation($("prep-stage"), $("prep-caption")));
+  $("prep-screen").hidden = false;
+  refresh();
+}
+
+function hideSetup() {
+  setupFor = null;
+  stopLoading?.();
+  set.stopLoading(null);
+  $("prep-screen").hidden = true;
+}
+
+/** Back on the load screen: true when it was a practice's (now left). */
+export function cancelPracticeSetup(): boolean {
+  if (!setupFor) return false;
+  hideSetup();
+  leavePractice();
+  return true;
 }
 
 const PREVIOUS_MOVE_PAUSE = 700; // ms on the position before, before their move is played
