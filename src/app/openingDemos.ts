@@ -1247,8 +1247,9 @@ export function practiceSays(): CoachSay {
   }
   if (p.state === "why") {
     return { mood: p.mood, text: p.note, key, buttons: p.waiting ? [] : [
-      { ico: "eye", label: "Show me why again", kind: "soft", labelled: true, run: () => void openWhy(p, p.index) },
-      { ico: "target", label: "Play it yourself", kind: "accent", labelled: true, run: () => toSolving(p) },
+      // (room for the words: one short label, the other an icon)
+      { ico: "eye", label: "Show me why again", kind: "soft", run: () => void openWhy(p, p.index) },
+      { ico: "target", label: "Play it", kind: "accent", labelled: true, run: () => toSolving(p) },
     ] };
   }
   if (p.state === "playing") {
