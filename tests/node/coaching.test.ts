@@ -15,6 +15,7 @@ import { Game } from "../../src/game";
 import { asGerund, ignoredThreat, isTrade, narrateMove, stopsPawn, verdict } from "../../src/narrate";
 import { positionalReason, reasonWords, recaptureReason } from "../../src/reasons";
 import type { Evaluation, Review } from "../../src/review";
+import { type SetupTry, adviceFrom } from "../../src/sidelines";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
 
@@ -199,6 +200,21 @@ export default async function run() {
   const close = { rating: "Excellent", symbol: "", text: "", loss: 0, chanceBefore: 53, chanceAfter: 52.5, bestSan: "e4" } as unknown as Review;
   check("Just as good", verdict(close, opening, d4, ev(22, "g8f6", "g8f6 c2c4"), "white", 1, false, ev(38, "e2e4", "e2e4 e7e5")),
     "Strong, that keeps things going your way. Your pawn to e4 is just as good.");
+
+  // When they leave your line: keep your opening (in its best order) or switch
+  const tried = (opening: string, loss: number, words: string[], extra: Partial<SetupTry> = {}): SetupTry =>
+    ({ opening, moves: [], line: [], words, have: ["a pawn on d6", "a knight on f6"], loss, ...extra });
+  const keep = adviceFrom("Black Lion", [tried("Black Lion", 0.4, ["pawn to c6", "pawn to e5", "bishop to e7"]), tried("Pirc", 1.2, ["pawn to g6"])]);
+  check("Sideline: keep, in this order", [keep?.kind, keep?.words],
+    ["keep", "Your Black Lion holds level here. In this order: pawn to c6, pawn to e5, bishop to e7."]);
+  const near = adviceFrom("Black Lion", [tried("Black Lion", 4.2, ["knight to d7"]), tried("Pirc", 1.8, ["pawn to g6"])]);
+  check("Sideline: a small difference keeps your opening", [near?.kind, near?.opening], ["keep", "Black Lion"]);
+  const change = adviceFrom("Black Lion", [tried("Black Lion", 7.5, ["pawn to e5"]), tried("King's Indian", 0.6, ["pawn to g6", "bishop to g7", "castling"])]);
+  check("Sideline: switch", [change?.kind, change?.words], ["switch",
+    "Your King's Indian setup holds level here. You already have a pawn on d6 and a knight on f6. Next: pawn to g6, bishop to g7, castling. Your Black Lion falls a little behind here."]);
+  const answer = adviceFrom("Jobava", [tried("Jobava", 9, ["knight to c3"]), tried("Jobava", 2, ["pawn to e4", "knight to c3"], { adapt: true }), tried("London", 1.5, ["bishop to f4"])]);
+  check("Sideline: your opening's own answer first", [answer?.kind, answer?.opening, answer?.words], ["keep", "Jobava",
+    "Your Jobava holds level here if you start with pawn to e4. In this order: pawn to e4, knight to c3."]);
 
   return { name: "Coaching reasons", checks, failures };
 }

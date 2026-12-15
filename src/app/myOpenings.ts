@@ -13,7 +13,7 @@ import { parseSan } from "chessops/san";
 import { Game } from "../game";
 
 import { avatarSvg } from "../avatar";
-import { type Spar, coachAnalysis } from "../main";
+import { type Spar, coachAnalysis, coachLine } from "../main";
 import { MASTERED, addMistakes, comesBack, loadMistakes, mistakeId, today as dayNumber } from "../mistakes";
 import { type SetPosition, openingStory, practiceSet } from "../openingStory";
 import { THEME_WORDS } from "../plan";
@@ -36,6 +36,9 @@ import { showScreen } from "./startScreens";
 import { type ComeBack, set } from "./state";
 import { refresh } from "./draw";
 import { checkGames, loadChecks } from "./gameChecks";
+import {
+  type Sideline, type SidelineAdvice, adviceKey, candidatesFor, checkSideline, keepAdvice, lineUci, loadAdvice, sidelinesOf,
+} from "../sidelines";
 
 const CHECK_SECONDS = 2;
 
@@ -330,6 +333,10 @@ function detailView(card: OpeningCard): HTMLElement[] {
     }
     parts.push(box);
   }
+  if (summary) {
+    const sides = sidelineBox(card, summary);
+    if (sides) parts.push(sides);
+  }
   if (detail.often) parts.push(oftenBox(card, detail.often));
   if (detail.kept) {
     const box = element("div", "mo-box");
@@ -343,6 +350,100 @@ function detailView(card: OpeningCard): HTMLElement[] {
     parts.push(box);
   }
   return parts;
+}
+
+// -- When they leave your line --------------------------------------------------------
+
+// Checks running now, by advice key (a page drawn again waits for the same one)
+const sideChecks = new Map<string, Promise<SidelineAdvice | undefined>>();
+
+/** Each move of theirs that leaves your line: keep your opening (in which
+ *  order), or switch to another setup of yours. Stockfish checks each once. */
+function sidelineBox(card: OpeningCard, found: Summary): HTMLElement | null {
+  const lines = sidelinesOf(card);
+  if (!lines.length) return null;
+  const box = element("div", "mo-box mo-sides");
+  box.append(element("h3", "", "When they leave your line"));
+  const status = element("p", "mo-say");
+  box.append(status);
+  const rows = lines.map((sideline) => {
+    const candidates = candidatesFor(card, found, sideline);
+    const row = element("div", "mo-side");
+    box.append(row);
+    return { sideline, row, key: adviceKey(sideline, card.opening!.name, candidates), candidates };
+  });
+  box.append(element("p", "mo-side-note",
+    "Keep: your opening holds up here, played in this order. Switch: another setup of yours holds up better."));
+  const draw = () => {
+    const known = loadAdvice();
+    const left = rows.filter((r) => !known[r.key]).length;
+    status.textContent = left ? `Checking with Stockfish which of your setups fits each one: ${rows.length - left} of ${rows.length} done…`
+      : "Checked with Stockfish: each setup was played on a few moves against their best replies.";
+    for (const r of rows) drawSideline(card, r.sideline, r.row, known[r.key]);
+  };
+  draw();
+  const open = () => box.isConnected && !menu.hidden;
+  // (one at a time, after the page has drawn)
+  setTimeout(async () => {
+    for (const r of rows) {
+      if (!open()) return;
+      if (loadAdvice()[r.key]) continue;
+      let running = sideChecks.get(r.key);
+      if (!running) {
+        running = checkSideline((position, seconds, first) => coachLine(position, seconds, first), card, r.candidates, r.sideline, () => !open())
+          .then((advice) => {
+            if (advice) keepAdvice(r.key, advice);
+            return advice;
+          })
+          .catch(() => undefined)
+          .finally(() => sideChecks.delete(r.key));
+        sideChecks.set(r.key, running);
+      }
+      await running;
+      if (open()) draw();
+    }
+  }, 400);
+  return box;
+}
+
+function drawSideline(card: OpeningCard, sideline: Sideline, row: HTMLElement, advice?: SidelineAdvice) {
+  const head = element("div", "mo-row-head");
+  const label = element("span", "mo-side-name", sideline.name);
+  label.append(element("span", "mo-games", ` · ${sideline.games} game${sideline.games === 1 ? "" : "s"}`));
+  head.append(label, element("b", sideline.score < 50 ? "mo-low" : "", `${sideline.score}%`));
+  if (!advice) {
+    row.replaceChildren(head, element("p", "mo-side-wait", "Checking…"));
+    return;
+  }
+  const tags = element("div", "mo-side-tags");
+  const tag = advice.kind === "switch" ? `Switch to your ${advice.opening}` : `Keep the ${advice.opening}`;
+  tags.append(element("span", `mo-tag ${advice.kind}`, tag), element("span", "mo-tag checked", "✓ Stockfish-checked"));
+  const moves = element("div", "mo-side-moves");
+  for (const words of advice.pick.words) moves.append(element("span", "", capital(words)));
+  const practise = element("button", "mo-side-practise", advice.kind === "switch" ? "Practise the switch" : "Practise it");
+  practise.type = "button";
+  practise.addEventListener("click", () => practiseSideline(card, sideline, advice));
+  row.replaceChildren(head, tags, element("p", "mo-side-say", advice.words), moves, practise);
+}
+
+/** The sideline's position to play: your setup's first move, then sparring on. */
+function practiseSideline(card: OpeningCard, sideline: Sideline, advice: SidelineAdvice) {
+  const start = card.list[0].positions[0];
+  const best = advice.pick.moves[0];
+  addMistakes([{
+    fen: sideline.fen, best, line: { start: makeFen(start.toSetup()), moves: lineUci(start, sideline.line) },
+    kind: "drill", phase: "opening", source: `your ${card.name}`,
+  }]);
+  const mistake = loadMistakes().find((m) => m.id === mistakeId(sideline.fen, best));
+  if (!mistake) return;
+  const plan = advice.pick.words.join(", ");
+  const cue = advice.kind === "switch"
+    ? `Against ${sideline.name.toLowerCase()}, switch to your ${advice.opening} setup: ${plan}. Play the first move.`
+    : `Against ${sideline.name.toLowerCase()}, keep your ${advice.opening} in this order: ${plan}. Play the first move.`;
+  const title = advice.kind === "switch" ? `Switch to your ${advice.opening}` : `Your ${advice.opening}`;
+  startPractice([{ ...mistake, cue }], title, { replies: sparReplies(card, [], OPENING_PLIES) });
+  set.comeBack(backTo(card));
+  refresh();
 }
 
 // -- What Stockfish finds in your games of this opening -------------------------------

@@ -11,6 +11,7 @@ import { divide } from "../accuracy";
 import { fenOf } from "../review";
 import { analyser, coachAnalysis, gameMoves } from "../main";
 import { gameStory } from "../openingStory";
+import { adviceAt } from "../sidelines";
 import { type Phase, THEME_WORDS, chanceOf, planGameOf } from "../plan";
 import { OPENING_PLIES } from "../repertoire";
 import { moveReviews } from "./ratings";
@@ -136,9 +137,52 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
     });
     card.append(buttons, meant);
   }
+  const side = sidelinePart(positions, colour, opening);
+  if (side) card.append(side);
   const story = gameStoryPart(positions, colour, opening);
   if (story) card.append(story);
   return card;
+}
+
+/** Where they left your line, when My openings has already checked that
+ *  position: keep your opening (in which order) or switch to another setup. */
+function sidelinePart(positions: Chess[], colour: Color, opening: Opening): HTMLElement | null {
+  for (let ply = 1; ply <= Math.min(8, positions.length - 1); ply++) {
+    if (positions[ply].turn !== colour) continue; // after a move of theirs
+    const advice = adviceAt(fenOf(positions[ply]), opening.name);
+    if (!advice) continue;
+    const box = element("div", "oc-side");
+    const their = game.moves[ply - 1];
+    const words = their ? capital(moveWords(positions[ply - 1], their.move)) : "";
+    const tag = advice.kind === "switch" ? `Switch to your ${advice.opening}` : `Keep the ${advice.opening}`;
+    box.append(element("p", "oc-list-title", `They left your line: move ${Math.ceil(ply / 2)}, ${words.toLowerCase()}`));
+    const tags = element("div", "mo-side-tags");
+    tags.append(element("span", `mo-tag ${advice.kind}`, tag), element("span", "mo-tag checked", "✓ Stockfish-checked"));
+    box.append(tags, element("p", "oc-say", advice.words));
+    const practise = element("button", "oc-practise", advice.kind === "switch" ? "Practise the switch" : "Practise it");
+    practise.type = "button";
+    practise.addEventListener("click", () => {
+      const before = positions[ply];
+      const best = advice.pick.moves[0];
+      addMistakes([{
+        fen: fenOf(before), best, line: { start: game.fenAt(0), moves: game.moves.slice(0, ply).map((m) => makeUci(m.move)) },
+        kind: "drill", phase: "opening", source: `your ${opening.name}`,
+      }]);
+      const mistake = loadMistakes().find((m) => m.fen === fenOf(before) && m.best === best);
+      if (!mistake) return;
+      const plan = advice.pick.words.join(", ");
+      const cue = advice.kind === "switch"
+        ? `Against ${words.toLowerCase()}, switch to your ${advice.opening} setup: ${plan}. Play the first move.`
+        : `Against ${words.toLowerCase()}, keep your ${advice.opening} in this order: ${plan}. Play the first move.`;
+      const back = reviewComeBack();
+      startPractice([{ ...mistake, cue }], advice.kind === "switch" ? `Switch to your ${advice.opening}` : `Your ${advice.opening}`, {});
+      set.comeBack(back);
+      refresh();
+    });
+    box.append(practise);
+    return box;
+  }
+  return null;
 }
 
 // -- This game's story: setup in, kept to it when you shouldn't have, where it fell apart --

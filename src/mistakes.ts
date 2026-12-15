@@ -20,6 +20,7 @@ export interface Mistake {
   due: number;
   stage: number; // right answers in a row (5 = mastered)
   then?: string[]; // your game's moves after yours (UCI), for the story while practising (not saved)
+  cue?: string; // what the coach says when it comes up, instead of the usual (not saved)
   solution?: string[]; // a puzzle's moves after the first (UCI: their reply, your next move...), played out in a drill
 }
 

@@ -3926,6 +3926,73 @@ dialog[open]::backdrop {
   margin-top: 4px;
 }
 
+/* When they leave your line: keep or switch, for each move of theirs */
+.mo-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.mo-side .mo-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mo-side-name {
+  font-weight: 600;
+}
+.mo-side-tags,
+.mo-side-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mo-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #dfe8f0;
+  color: #24496b;
+}
+.mo-tag.switch {
+  background: #f6d9c6;
+  color: #7a3a12;
+}
+.mo-tag.checked {
+  font-weight: 400;
+  background: #e4eddf;
+  color: #246f46;
+}
+.mo-side-say,
+.mo-side-wait {
+  margin: 0;
+  line-height: 1.45;
+}
+.mo-side-wait {
+  color: var(--muted, #6f655e);
+}
+.mo-side-moves span {
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.mo-side-practise {
+  min-height: 44px;
+  align-self: flex-start;
+  padding: 0 16px;
+}
+.mo-side-note {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
 /* Your repertoire, its own page (from My openings) */
 .rep-grid {
   grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 13rem);
@@ -4397,4 +4464,19 @@ dialog[open]::backdrop {
 .po-line.todo .po-mark {
   background: var(--line);
   color: var(--muted);
+}
+
+/* The review's opening card: where they left your line */
+.opening-check .oc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.opening-check .oc-side .oc-practise {
+  min-height: 44px;
+  align-self: flex-start;
+  padding: 0 16px;
 }

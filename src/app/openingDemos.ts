@@ -976,7 +976,7 @@ export function showPracticePosition(index: number) {
   Object.assign(p, { index, tries: 0, hints: 0, state: "solving", waiting: false, mood: "talk", out: undefined, spar: undefined, shownWhy: false, why: undefined, whyReady: undefined });
   const last = line ? `${narrateMove(game.positionAt(game.length - 1), game.moves[game.length - 1].move, game.position.turn)} ` : "";
   const toMove = `${game.position.turn === "white" ? "White" : "Black"} to move.`;
-  p.note = `${toMove} From ${mistake.source}. ${last}` + (mistake.kind === "miss" ? "That was a slip. Can you punish it this time?"
+  p.note = `${toMove} From ${mistake.source}. ${last}` + (mistake.cue ? mistake.cue : mistake.kind === "miss" ? "That was a slip. Can you punish it this time?"
     : mistake.kind === "drill" ? "What's the move here?"
       : "Last time this went wrong. Find a better move.");
   // Practice that plays on, from your own game: first why your move hurt and the
@@ -1241,7 +1241,7 @@ export async function practiceMove(move: NormalMove) {
   }
   p.tries++;
   p.note = p.tries >= 2 ? "Not that either. Tap the bulb for a hint, or the eye to see it."
-    : mistake.kind === "drill" ? "Not quite. Think back to the lesson." : "Not quite. Have another look: what does their last move change?";
+    : mistake.cue ? "Not quite. Which move builds your setup?" : mistake.kind === "drill" ? "Not quite. Think back to the lesson." : "Not quite. Have another look: what does their last move change?";
   p.mood = "worried";
   refresh();
   setTimeout(() => {

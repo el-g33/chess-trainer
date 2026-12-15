@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.45",
+    items: [
+      { icon: "book", title: "When they leave your line", text: "My openings › an opening of yours now has a section for each move your opponents play to leave its main line. For each one, Stockfish plays your setups on a few moves against their best replies and the coach says Keep (your opening holds up, and in which order to play it, for example pawn to c6 and pawn to e5 before the knight goes to d7) or Switch (another setup of yours holds up better, and which of its pieces you already have). It checks each one once, in the background, while the page is open." },
+      { icon: "target", title: "Practise it", text: "Tap Practise it (or Practise the switch) to play that position: the coach names the setup, you play its first move, then you spar on from there against your opponents' moves. A game review shows the same advice on its opening card when the game left your line at a position that's been checked." },
+      { icon: "eye", title: "Why? when you're ready", text: "Practising a position where your game went wrong now opens with a short load screen while Stockfish checks your move, then the coach waits for you: tap Why? to see what your move let them do and what was better (it opens at once), or skip straight to playing the better move." },
+      { icon: "eye", title: "A streamlined look", text: "The coach's buttons fit beside its words when practising, for a better experience." },
+    ],
+  },
+  {
     version: "3.44",
     items: [
       { icon: "eye", title: "What your move exposes you to", text: "When you practise a position from your games, the story now opens with the idea behind the slip, for example: on c5 your knight can be chased by their pawn coming to d4, and you'd lose time moving it again. It then plays their best answer, labelled as such, with each quiet move explained (\"their queen moves to guard their pawn on e4\")." },
