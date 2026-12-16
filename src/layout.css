@@ -149,6 +149,15 @@ button.round:disabled {
   min-height: 38px;
 }
 
+/* (finger-sized) */
+.home-top {
+  gap: 6px;
+}
+.home-top .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
 .home-gap {
   flex: 1;
 }
@@ -215,11 +224,29 @@ button.round:disabled {
   font-weight: 600;
 }
 
-.mode-choice.on,
-.mode-choice.on:hover:not(:disabled) {
-  background: var(--sel-bg);
-  color: var(--sel-fg);
-  border-color: var(--sel-bg);
+.mode-choice {
+  min-height: 64px;
+}
+.mode-choice .mc-icon {
+  color: var(--accent);
+}
+.mc-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mc-words b {
+  font-size: 1.05rem;
+}
+.mc-words small {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+.mc-go {
+  color: var(--muted);
 }
 
 .home-next,
@@ -254,10 +281,17 @@ button.round:disabled {
   justify-self: end;
 }
 
-.setup-start {
-  justify-self: end;
+/* The main button: full width, always at the bottom of the screen */
+.setup-start.setup-go {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: auto;
+  width: 100%;
+  min-height: 52px;
   border-radius: 999px;
-  padding: 6px 18px;
+  font-size: 1.05rem;
+  box-shadow: 0 -10px 14px -6px var(--card);
 }
 
 .setup-label {
@@ -4620,4 +4654,202 @@ dialog[open]::backdrop {
 .train-row-box.open .train-row .tr-go:empty::after {
   content: "▾";
   font-size: 1rem;
+}
+
+/* Phones: the start screens fill the screen from the top (no card floating in
+   the middle), so the main button sits at the bottom of every setup */
+@media (max-width: 600px) {
+  .cover:has(#menu-card) {
+    place-items: stretch;
+    align-items: start;
+  }
+  .card.home {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(100dvh - 2 * var(--gutter));
+    display: flex;
+    flex-direction: column;
+  }
+  .card.home > .screen:not([hidden]) {
+    flex: 1;
+  }
+  .card.home > .screen[data-screen="welcome"]:not([hidden]) {
+    justify-content: center;
+  }
+}
+
+/* Import PGN: a chess.com month to download, then the file to open */
+.import-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.import-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--line);
+  background: var(--button);
+}
+.import-step h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1rem;
+}
+.import-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.import-step label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.import-step input,
+.import-step select {
+  min-height: 46px;
+  font-size: 1rem;
+}
+.import-when {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.import-link,
+#import-choose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.import-link {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.import-link.off {
+  background: var(--line);
+  color: var(--disabled);
+  cursor: default;
+}
+.import-step .setup-note {
+  margin: 0;
+}
+
+/* My openings, one opening: the score, one line, the practice card, the rest folded away */
+.mo-score {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 0 2px;
+}
+.mo-score b {
+  font-size: 2.1rem;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.mo-score span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.mo-lead {
+  margin: 0 2px;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.mo-practise-big {
+  min-height: 52px;
+  margin-top: 6px;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.mo-folds {
+  display: flex;
+  flex-direction: column;
+}
+.mo-folds:empty {
+  display: none;
+}
+.mo-fold > summary,
+.mo-fold-go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 2px;
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.mo-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.mo-fold > summary > span:first-child,
+.mo-fold-go > span {
+  flex: 1;
+  min-width: 0;
+}
+.mo-fold > summary small,
+.mo-fold-go small {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+.mo-fold-chev {
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 4px 2px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.mo-fold[open] .mo-fold-chev {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+.mo-fold > .mo-box {
+  padding: 0 2px 14px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.mo-fold-go {
+  width: 100%;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+.mo-fold-go::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin: 0 8px 0 2px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
 }

@@ -57,7 +57,7 @@ import {
   cap, depthButton, drillSays, lessonNotePages, openingShortName, practiceSays, scheduleDemo, showWhatYouGet, startDemoLine,
   lowerFirst, movePicture, practiseGameSlips,
 } from "./openingDemos";
-import { chooseHistoryFile, clearImportNote, importGames, importing, importNote, reviewImported } from "./onlineGames";
+import { openImport, clearImportNote, importGames, importing, importNote, reviewImported } from "./onlineGames";
 import { openPgnDialog, openSave } from "./pgnScreens";
 import { MOVE_MARKS, barName, gameScores, ratingClass } from "./playerBars";
 import { sidebarOn } from "./sidebar";
@@ -2156,7 +2156,7 @@ export function drawHistory() {
   file.innerHTML = `${icon("upload", 16)} Import PGN`;
   file.title = "Add games from a .pgn file (Lichess or chess.com)";
   file.disabled = importing;
-  file.addEventListener("click", chooseHistoryFile);
+  file.addEventListener("click", openImport);
   top.append(file);
   const get = element("button", "history-get", "");
   get.type = "button";

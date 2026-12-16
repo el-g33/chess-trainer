@@ -1,6 +1,6 @@
 // Games from Lichess and chess.com: read from answers shaped like theirs (no
 // network): your side, the result, the opening, and which games are wanted.
-import { chesscomOpening, fetchChesscom, fetchLichess, fromChesscom, fromLichess, fromPgnFile, youIn } from "../../src/online";
+import { chesscomMonthUrl, chesscomOpening, fetchChesscom, fetchLichess, fromChesscom, fromLichess, fromPgnFile, youIn } from "../../src/online";
 import { readPgn } from "../../src/pgn";
 
 const PGN = '[Event "x"]\n[ECOUrl "https://www.chess.com/openings/Italian-Game-Giuoco-Piano-4.c3"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 1-0';
@@ -104,5 +104,12 @@ export default async function run() {
   expect("File: draws, and Black's side", daily.user === "black" && daily.result === "draw");
   expect("File: openings", live.opening === "Italian Game" && li2.opening === "Sicilian Defense", `${live.opening} / ${li2.opening}`);
   expect("File: clock times left out of what's kept", !live.pgn.includes("%clk") && live.pgn.includes("1. e4 e5"));
+
+  // -- Import PGN: the monthly download link
+  expect("Month link", chesscomMonthUrl(" Some_Player ", 2025, 2) === "https://api.chess.com/pub/player/some_player/games/2025/02/pgn",
+    String(chesscomMonthUrl(" Some_Player ", 2025, 2)));
+  expect("Month link: no link without a real username", chesscomMonthUrl("", 2025, 2) === null && chesscomMonthUrl("a b", 2025, 2) === null
+    && chesscomMonthUrl("x/../y", 2025, 2) === null);
+  expect("Month link: a real month", chesscomMonthUrl("someone", 2025, 13) === null && chesscomMonthUrl("someone", 2025, 12)!.endsWith("/2025/12/pgn"));
   return { name: "Games from Lichess and chess.com", checks, failures };
 }

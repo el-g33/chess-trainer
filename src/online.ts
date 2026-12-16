@@ -256,3 +256,14 @@ export function fromPgnFile(games: PgnGame[], you: string): { games: OnlineGame[
   }
   return { games: found, skipped: games.length - found.length };
 }
+
+// chess.com usernames: letters, digits, _ and - (anything else can't be one)
+const CHESSCOM_NAME = /^[A-Za-z0-9_-]{3,25}$/;
+
+/** chess.com's public download of a player's games for one month, as a .pgn file
+ *  (games/YYYY/MM/pgn): the address Import PGN gives your browser to open. */
+export function chesscomMonthUrl(username: string, year: number, month: number): string | null {
+  const name = username.trim();
+  if (!CHESSCOM_NAME.test(name) || month < 1 || month > 12 || year < 2007) return null;
+  return `https://api.chess.com/pub/player/${name.toLowerCase()}/games/${year}/${String(month).padStart(2, "0")}/pgn`;
+}

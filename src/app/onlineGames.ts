@@ -1,14 +1,16 @@
 // Your games from Lichess and chess.com: brought into Game history with the
 // Get my games button, and reviewed from there (or from the Analyse a game screen)
 
-import { OnlineError, SOURCE_NAMES, type OnlineGame, type Source, type Wanted, fetchChesscom, fetchLichess, fromPgnFile, youIn } from "../online";
+import { OnlineError, SOURCE_NAMES, type OnlineGame, type Source, type Wanted, chesscomMonthUrl, fetchChesscom, fetchLichess, fromPgnFile, youIn } from "../online";
 import { type PgnGame, readPgn } from "../pgn";
 
 import { type SavedGame, drawDataCounts, historyRow, loadHistory, saveHistory, setHistoryFromReview } from "./coach";
+import { syncDropdowns } from "../dropdown";
 import { $, chesscomUserBox, lichessUserBox, profileDialog } from "./dom";
 import { refresh } from "./draw";
 import { startPreparing } from "./matches";
 import { pgnStatus, pickSide } from "./pgnScreens";
+import { saveSettings } from "./settings";
 import { playerName } from "./playerBars";
 import { hideMenu, resetBoard } from "./startScreens";
 import { menuOpen, pgnGames, set } from "./state";
@@ -128,6 +130,49 @@ export function chooseHistoryFile() {
   $<HTMLInputElement>("history-file").click();
 }
 
+// -- Import PGN: a month of chess.com games, by a link your browser opens ----------
+// (The app only builds the address of chess.com's public monthly download, the one
+// you could type yourself; your browser fetches it, one month at a time, and you
+// open the file it saves. Nothing is fetched from chess.com by the app.)
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function drawImportLink() {
+  const months = $<HTMLSelectElement>("cc-month");
+  const year = Number($<HTMLSelectElement>("cc-year").value);
+  // (no month that hasn't happened yet)
+  const now = new Date();
+  for (const option of months.options) {
+    option.disabled = year === now.getFullYear() && Number(option.value) > now.getMonth() + 1;
+  }
+  if (months.selectedOptions[0]?.disabled) months.value = String(now.getMonth() + 1);
+  const month = Number(months.value);
+  syncDropdowns();
+  const url = chesscomMonthUrl($<HTMLInputElement>("cc-user").value, year, month);
+  const link = $<HTMLAnchorElement>("cc-link");
+  if (url) link.href = url;
+  else link.removeAttribute("href");
+  link.classList.toggle("off", !url);
+  link.setAttribute("aria-disabled", String(!url));
+  $("cc-link-text").textContent = url ? `Download ${MONTHS[month - 1]} ${year}` : "Add your username first";
+}
+
+/** Import PGN: the dialog (a chess.com month to download, then the file to open). */
+export function openImport() {
+  const user = $<HTMLInputElement>("cc-user");
+  user.value = chesscomUserBox.value;
+  const now = new Date();
+  const years = $<HTMLSelectElement>("cc-year");
+  if (!years.options.length) {
+    for (let y = now.getFullYear(); y >= 2007; y--) years.append(new Option(String(y), String(y)));
+    $<HTMLSelectElement>("cc-month").append(...MONTHS.map((m, i) => new Option(m, String(i + 1))));
+    years.value = String(now.getFullYear());
+    $<HTMLSelectElement>("cc-month").value = String(now.getMonth() + 1);
+  }
+  drawImportLink();
+  $<HTMLDialogElement>("import-dialog").showModal();
+}
+
 async function importHistoryFile(file: File) {
   const found = readPgn(await file.text()).filter((g) => g.load().game.length > 0);
   const done = await addGamesFromPgn(found);
@@ -195,6 +240,23 @@ export function setupOnlineGames() {
     profileDialog.close();
     showHistory();
   });
+  // Import PGN: the username is kept with your others (Your profile)
+  $<HTMLInputElement>("cc-user").addEventListener("input", () => {
+    chesscomUserBox.value = $<HTMLInputElement>("cc-user").value.trim();
+    saveSettings();
+    drawImportLink();
+  });
+  for (const id of ["cc-month", "cc-year"]) $(id).addEventListener("change", drawImportLink);
+  $("cc-link").addEventListener("click", (event) => {
+    if (!$<HTMLAnchorElement>("cc-link").href) {
+      event.preventDefault();
+      $<HTMLInputElement>("cc-user").focus();
+    }
+  });
+  $("import-choose").addEventListener("click", () => {
+    $<HTMLDialogElement>("import-dialog").close();
+    chooseHistoryFile();
+  });
   $<HTMLInputElement>("history-file").addEventListener("change", (event) => {
     const box = event.target as HTMLInputElement;
     const file = box.files?.[0];
@@ -209,7 +271,7 @@ export function setupOnlineGames() {
   $("online-note").textContent = (CHESSCOM_IMPORT
     ? "Your usernames, to bring your games into Game history. Only your public games are read; nothing is posted."
     : "Your Lichess username, to bring your games into Game history. Only your public games are read; nothing is posted. " +
-      "Games from Chess.com: download them there as a .pgn file, open it in Analyse a game, and tap Add to Game history.") + independent;
+      "Games from Chess.com: use Import PGN in Game history, which makes the download link for a month of your games.") + independent;
 }
 
 /** The Analyse a game screen: your three latest games, to review with a tap. */

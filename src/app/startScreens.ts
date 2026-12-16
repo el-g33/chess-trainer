@@ -1,5 +1,6 @@
 // The start screens: the coach's welcome, then the setup for each mode
 
+import { dueMistakes } from "../mistakes";
 import type { Color } from "chessops/types";
 import { opposite } from "chessops/util";
 
@@ -121,11 +122,9 @@ export function drawHome() {
   $("home-bubble").textContent = homeChoice ? MODE_LINES[homeChoice] : greeting;
   $("level-check").hidden = levelCheckDone() || homeChoice !== null || !!loadPlan();
   drawPlanToday();
-  for (const button of menu.querySelectorAll<HTMLButtonElement>(".mode-choice")) {
-    const on = button.dataset.choice === homeChoice;
-    button.classList.toggle("on", on);
-    button.setAttribute("aria-checked", String(on));
-  }
+  // Training: what's waiting today, when something is
+  const due = dueMistakes().length;
+  $("train-sub").textContent = due ? `${due} ${due === 1 ? "mistake" : "mistakes"} due` : "Lessons, puzzles and your mistakes";
   $<HTMLButtonElement>("home-next").disabled = !homeChoice;
   syncDropdowns();
 
@@ -205,9 +204,10 @@ export function drawHome() {
 export function setupHome() {
   drawIcons();
   for (const button of menu.querySelectorAll<HTMLButtonElement>(".mode-choice")) {
+    // (one tap and you're in: no Next)
     button.addEventListener("click", () => {
       set.homeChoice(button.dataset.choice as HomeChoice);
-      drawHome();
+      showScreen(button.dataset.choice as HomeChoice);
     });
   }
   $("home-next").addEventListener("click", () => homeChoice && showScreen(homeChoice));

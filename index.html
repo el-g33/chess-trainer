@@ -70,13 +70,14 @@
           <p id="home-bubble" class="home-bubble" aria-live="polite"></p>
           <!-- Your lesson plan: today's session, while a plan is on -->
           <div id="plan-today" class="plan-today" hidden></div>
-          <div class="mode-choices" role="radiogroup" aria-label="What would you like to do?">
-            <button type="button" class="mode-choice" data-choice="play" role="radio" aria-checked="false"><span class="mc-icon" data-ico="knight" data-ico-size="22"></span>Play against the coach</button>
-            <button type="button" class="mode-choice" data-choice="practice" role="radio" aria-checked="false"><span class="mc-icon" data-ico="school" data-ico-size="22"></span>Practice match</button>
-            <button type="button" class="mode-choice" data-choice="analysis" role="radio" aria-checked="false"><span class="mc-icon" data-ico="search" data-ico-size="22"></span>Analyse a game</button>
-            <button type="button" class="mode-choice" data-choice="train" role="radio" aria-checked="false"><span class="mc-icon" data-ico="puzzle" data-ico-size="22"></span>Training</button>
+          <!-- Tap one and you're in -->
+          <div class="mode-choices">
+            <button type="button" class="mode-choice" data-choice="play"><span class="mc-icon" data-ico="knight" data-ico-size="22"></span><span class="mc-words"><b>Play against the coach</b><small>A real game, reviewed after</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
+            <button type="button" class="mode-choice" data-choice="practice"><span class="mc-icon" data-ico="school" data-ico-size="22"></span><span class="mc-words"><b>Practice match</b><small>Hints and ratings as you go</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
+            <button type="button" class="mode-choice" data-choice="analysis"><span class="mc-icon" data-ico="search" data-ico-size="22"></span><span class="mc-words"><b>Analyse a game</b><small>Yours, or one you paste in</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
+            <button type="button" class="mode-choice" data-choice="train"><span class="mc-icon" data-ico="puzzle" data-ico-size="22"></span><span class="mc-words"><b>Training</b><small id="train-sub">Lessons, puzzles and your mistakes</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
           </div>
-          <button type="button" id="home-next" class="home-next accent" disabled>Next</button>
+          <button type="button" id="home-next" class="home-next accent" hidden disabled>Next</button>
           <div id="level-check" class="level-check" hidden>
             <b>First time here?</b> Find your level: five quick positions, from easy to hard. I'll set your puzzle level and my playing strength to match.
             <div class="level-check-buttons">
@@ -93,7 +94,7 @@
           <div class="setup-head">
             <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
             <h2>Play</h2>
-            <button type="button" class="setup-start accent" data-start="play">Start</button>
+            <span class="setup-gap"></span>
           </div>
           <label class="setup-label">The coach's level</label>
           <div class="slot-level"><select id="level" aria-label="The coach's level"></select></div>
@@ -115,6 +116,8 @@
             <input type="number" id="tc-minutes" min="0.25" max="180" step="any" value="10" aria-label="Minutes each" /> min +
             <input type="number" id="tc-increment" min="0" max="60" step="1" value="5" aria-label="Seconds added per move" /> sec per move
           </span>
+          <!-- The main button: always at the bottom -->
+          <button type="button" class="setup-start setup-go accent" data-start="play">Start the game</button>
         </section>
 
         <!-- 2b. Practice: learn an opening, or a practice match -->
@@ -122,7 +125,7 @@
           <div class="setup-head">
             <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
             <h2>Practice match</h2>
-            <button type="button" class="setup-start accent" data-start="practice" disabled>Start</button>
+            <span class="setup-gap"></span>
           </div>
           <div class="match-panel">
             <div class="seg" id="match-colour">
@@ -137,6 +140,8 @@
             <select id="sf-opening"></select>
             <p id="practice-note" class="setup-note"></p>
           </div>
+          <!-- The main button: always at the bottom -->
+          <button type="button" class="setup-start setup-go accent" data-start="practice" disabled>Start the match</button>
         </section>
 
         <!-- 2c. Analyse a game: a game from a PGN -->
@@ -144,7 +149,7 @@
           <div class="setup-head">
             <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
             <h2>Analyse a game</h2>
-            <button type="button" class="setup-start accent" data-start="analysis" disabled>Start</button>
+            <span class="setup-gap"></span>
           </div>
           <!-- Your latest games (from here, Lichess and chess.com): tap one to review it -->
           <div id="your-games" class="your-games">
@@ -175,6 +180,8 @@
           <p id="fen-status" class="pgn-status"></p>
           <p class="setup-note"><button type="button" class="link-button" id="empty-board">Or explore on an empty board</button></p>
           <p class="setup-note"><button type="button" class="link-button" id="train-position">Or set up a position and play it out with me</button></p>
+          <!-- The main button: always at the bottom -->
+          <button type="button" class="setup-start setup-go accent" data-start="analysis" disabled>Analyse it</button>
         </section>
         <!-- 2d. Train: principles, puzzles and your own positions -->
         <section class="screen" data-screen="progress" hidden>
@@ -695,6 +702,34 @@
 
     <!-- Game history's Import PGN: a .pgn file from this device -->
     <input type="file" id="history-file" accept=".pgn,.txt,application/x-chess-pgn,application/vnd.chess-pgn,text/plain" hidden />
+
+    <!-- Import PGN: a month of chess.com games downloaded by your browser (the
+         app only makes the link), then the .pgn file opened here -->
+    <dialog id="import-dialog" class="settings-dialog import-dialog">
+      <form method="dialog">
+        <div class="settings-head">
+          <h3>Bring in your games</h3>
+          <button value="close" class="round soft" aria-label="Close"><span data-ico="close"></span></button>
+        </div>
+        <div class="import-step">
+          <h4><span class="import-num">1</span>Download a month from chess.com</h4>
+          <label for="cc-user">Your chess.com username</label>
+          <input type="text" id="cc-user" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <div class="import-when">
+            <select id="cc-month" aria-label="Month"></select>
+            <select id="cc-year" aria-label="Year"></select>
+          </div>
+          <a id="cc-link" class="import-link" target="_blank" rel="noopener noreferrer"><span data-ico="download" data-ico-size="18"></span><span id="cc-link-text">Download</span></a>
+          <p class="setup-note" id="cc-note">Opens chess.com in your browser, which saves that month's games to your device as a .pgn file. The app itself never contacts chess.com.</p>
+        </div>
+        <div class="import-step">
+          <h4><span class="import-num">2</span>Open the file here</h4>
+          <button type="button" id="import-choose"><span data-ico="upload" data-ico-size="18"></span> Choose the .pgn file</button>
+          <p class="setup-note">Usually in your Downloads folder. A .pgn file from Lichess works too. Games already here are skipped.</p>
+        </div>
+        <p class="setup-note">Chess Trainer is not affiliated with Chess.com or Lichess.</p>
+      </form>
+    </dialog>
 
     <!-- A new version has arrived in the background -->
     <div id="update-toast" class="update-toast" role="status" hidden>

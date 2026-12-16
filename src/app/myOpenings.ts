@@ -3,7 +3,6 @@
 // slip: your own choices, your opponents' replies, keeping to the setup, and
 // a position you keep meeting (Stockfish checks the move the coach points to).
 
-import { usesFull } from "../fullEngine";
 import { Chessground } from "@lichess-org/chessground";
 import type { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
@@ -311,20 +310,25 @@ function cardButton(card: OpeningCard): HTMLElement {
 function detailView(card: OpeningCard): HTMLElement[] {
   const detail = openingDetail(card);
   const parts: HTMLElement[] = [];
-  const stats = element("div", "mo-stats");
-  for (const [value, label] of [[String(card.games), "games"], [`${card.score}%`, "your score"],
-    [`${card.won}-${card.drawn}-${card.lost}`, "won-drawn-lost"]]) {
-    const box = element("div", "mo-stat");
-    box.append(element("b", "", value), element("small", "", label));
-    stats.append(box);
+  // the score, big, and one line from the coach
+  const score = element("div", "mo-score");
+  score.append(element("b", "", `${card.score}%`),
+    element("span", "", `from ${card.games} game${card.games === 1 ? "" : "s"} · ${card.won} won, ${card.drawn} drawn, ${card.lost} lost`));
+  const practice = element("div", "mo-story");
+  const more = element("div", "mo-folds");
+  const folds = element("div", "mo-folds");
+  parts.push(score, element("p", "mo-lead", detail.words), practice, folds, more);
+  drawStory(card, practice, more);
+  startChecking(card, practice, more);
+  if (summary) {
+    const sides = sidelineBox(card, summary);
+    if (sides) folds.append(sides);
   }
-  const story = element("div", "mo-story");
-  parts.push(stats, coachRow(detail.words), story);
-  drawStory(card, story);
-  startChecking(card, story);
+  const spars: HTMLElement[] = [];
   for (const table of detail.tables) {
     const box = element("div", "mo-box");
-    box.append(element("h3", "", table.title));
+    const [title, after] = table.title.split(", after ");
+    if (after) box.append(element("p", "mo-note", `After ${after}`));
     for (const row of table.rows) {
       const line = element("div", "mo-row");
       const head = element("div", "mo-row-head");
@@ -338,36 +342,48 @@ function detailView(card: OpeningCard): HTMLElement[] {
       line.append(head, bar);
       box.append(line);
     }
+    const n = table.rows.length;
+    const kind = table.whose === "theirs" ? (n === 1 ? "reply" : "replies") : (n === 1 ? "move" : "moves");
+    folds.append(fold(title, `${n} ${kind}`, box));
     // The reply you do worst against: spar against it
     const target = sparTarget(table);
     if (target) {
-      const spar = element("button", "mo-spar accent", `Spar against ${target.name.toLowerCase()}`);
+      const spar = element("button", "mo-fold-go");
       spar.type = "button";
+      spar.append(element("span", "", `Spar against ${target.name.toLowerCase()}`), element("small", "", `${target.score}%`));
       spar.addEventListener("click", () => {
         startSpar(sparOf(card, [...table.line, target.san], target.name.toLowerCase(), target.score));
         set.comeBack(backTo(card));
       });
-      box.append(spar);
+      spars.push(spar);
     }
-    parts.push(box);
   }
-  if (summary) {
-    const sides = sidelineBox(card, summary);
-    if (sides) parts.push(sides);
-  }
-  if (detail.often) parts.push(oftenBox(card, detail.often));
+  if (detail.often) folds.append(fold("A position you meet often", `${detail.often.games} games`, oftenBox(card, detail.often)));
   if (detail.kept) {
     const box = element("div", "mo-box");
-    box.append(element("h3", "", `Did you keep to the ${card.name}?`));
     for (const row of detail.kept) {
       const line = element("div", "mo-kept");
       line.append(element("span", "", row.name), element("span", "mo-games", `${row.games} game${row.games === 1 ? "" : "s"} · ${row.score}%`));
       box.append(line);
     }
     if (detail.keptNote) box.append(element("p", "mo-say", detail.keptNote));
-    parts.push(box);
+    folds.append(fold(`Did you keep to the ${card.name}?`, "", box));
   }
+  folds.append(...spars);
   return parts;
+}
+
+/** A section folded away to one row: tap it to open. */
+function fold(title: string, side: string, box: HTMLElement): HTMLElement {
+  const details = element("details", "mo-fold");
+  const head = element("summary", "");
+  head.append(element("span", "", title));
+  if (side) head.append(element("small", "", side));
+  const chevron = element("span", "mo-fold-chev");
+  chevron.setAttribute("aria-hidden", "true");
+  head.append(chevron);
+  details.append(head, box);
+  return details;
 }
 
 // -- When they leave your line --------------------------------------------------------
@@ -381,8 +397,7 @@ function sidelineBox(card: OpeningCard, found: Summary): HTMLElement | null {
   const lines = sidelinesOf(card);
   if (!lines.length) return null;
   const box = element("div", "mo-box mo-sides");
-  box.append(element("h3", "", "When they leave your line"));
-  const status = element("p", "mo-say");
+  const status = element("p", "mo-note");
   box.append(status);
   const rows = lines.map((sideline) => {
     const candidates = candidatesFor(card, found, sideline);
@@ -390,13 +405,11 @@ function sidelineBox(card: OpeningCard, found: Summary): HTMLElement | null {
     box.append(row);
     return { sideline, row, key: adviceKey(sideline, card.opening!.name, candidates), candidates };
   });
-  box.append(element("p", "mo-side-note",
-    "Keep: your opening holds up here, played in this order. Switch: another setup of yours holds up better."));
   const draw = () => {
     const known = loadAdvice();
     const left = rows.filter((r) => !known[r.key]).length;
-    status.textContent = left ? `Checking with Stockfish which of your setups fits each one: ${rows.length - left} of ${rows.length} done…`
-      : "Checked with Stockfish: each setup was played on a few moves against their best replies.";
+    status.textContent = left ? `Checking which of your setups fits each one: ${rows.length - left} of ${rows.length} done…` : "";
+    status.hidden = !left;
     for (const r of rows) drawSideline(card, r.sideline, r.row, known[r.key]);
   };
   draw();
@@ -421,7 +434,7 @@ function sidelineBox(card: OpeningCard, found: Summary): HTMLElement | null {
       if (open()) draw();
     }
   }, 400);
-  return box;
+  return fold("When they leave your line", `${rows.length} ${rows.length === 1 ? "line" : "lines"}`, box);
 }
 
 function drawSideline(card: OpeningCard, sideline: Sideline, row: HTMLElement, advice?: SidelineAdvice) {
@@ -469,14 +482,14 @@ function practiseSideline(card: OpeningCard, sideline: Sideline, advice: Sidelin
 const PRACTISE_AT_ONCE = 5;
 
 /** Check this opening's games (newest first) while its page is open, redrawing as each is done. */
-function startChecking(card: OpeningCard, host: HTMLElement) {
+function startChecking(card: OpeningCard, host: HTMLElement, more: HTMLElement) {
   const ids = new Set(card.list.map((g) => g.id));
   const games = loadHistory().filter((g) => ids.has(g.id) && !loadChecks()[g.id]);
   if (!games.length) return;
   const open = () => host.isConnected && !menu.hidden;
   // (after the page has drawn)
   setTimeout(() => void checkGames(games, open, () => {
-    if (open()) drawStory(card, host);
+    if (open()) drawStory(card, host, more);
   }), 300);
 }
 
@@ -512,12 +525,13 @@ function practiseSet(card: OpeningCard, list: SetPosition[]) {
   refresh();
 }
 
-function drawStory(card: OpeningCard, host: HTMLElement) {
+function drawStory(card: OpeningCard, host: HTMLElement, more: HTMLElement) {
   const checks = loadChecks();
   const total = card.list.filter((g) => g.id).length;
   const checked = card.list.filter((g) => g.id && checks[g.id]).length;
   const positions = practiceSet(card, checks);
   const parts: HTMLElement[] = [];
+  const folded: HTMLElement[] = [];
 
   // Practise your ...: the positions where a move cost you points
   const box = element("div", "mo-box mo-set");
@@ -525,28 +539,23 @@ function drawStory(card: OpeningCard, host: HTMLElement) {
   head.append(element("h3", "", `Practise your ${card.name}`));
   if (positions.length) head.append(element("span", "mo-games", `${positions.length} position${positions.length === 1 ? "" : "s"}`));
   box.append(head);
-  if (checked < total) {
-    box.append(element("p", "mo-note", `Checking your games with ${usesFull("checks") ? "full-strength " : ""}Stockfish: ${checked} of ${total}. ` +
-      (positions.length ? "More positions may appear as it goes." : "The positions to practise appear as they're found.")));
-  }
-  if (positions.length) {
-    box.append(element("p", "mo-note", "From your own games: positions where your move cost you points, the most often and most costly first."));
-  } else if (checked >= total) {
+  if (checked < total && !positions.length) {
+    box.append(element("p", "mo-note", `Checking your games: ${checked} of ${total}…`));
+  } else if (!positions.length) {
     box.append(element("p", "mo-note", "None of your moves in the first 12 cost you points here. Nothing to practise."));
   }
   const statuses = positions.map(statusOf);
-  positions.forEach((position, i) => {
-    const row = element("div", "mo-set-row");
-    const text = element("span", "");
-    text.append(element("b", "", position.after ? `After ${position.after}, move ${position.move}` : `Move ${position.move}`),
-      element("small", "", `Came up in ${position.reached} game${position.reached === 1 ? "" : "s"} · lost points in ${position.lost}`));
-    row.append(text, element("span", `mo-chip ${statuses[i].kind}`, statuses[i].label));
-    box.append(row);
-  });
+  if (positions.length) {
+    const due = statuses.filter((st) => st.kind === "due").length;
+    const learnt = statuses.filter((st) => st.kind === "learnt").length;
+    const said = [due ? `${due} due` : "", learnt ? `${learnt} learnt` : ""].filter(Boolean).join(" · ");
+    const still = checked < total ? ` More may come: ${checked} of ${total} games checked.` : "";
+    box.append(element("p", "mo-note", `Moves from your own games that cost you points${said ? ` (${said})` : ""}.${still}`));
+  }
   if (positions.length) {
     const ready = positions.filter((_, i) => statuses[i].kind === "due" || statuses[i].kind === "new").slice(0, PRACTISE_AT_ONCE);
     const chosen = ready.length ? ready : positions.slice(0, PRACTISE_AT_ONCE);
-    const go = element("button", "mo-practise accent", ready.length ? `Practise ${chosen.length} now` : `Practise ${chosen.length} again`);
+    const go = element("button", "mo-practise mo-practise-big accent", ready.length ? `Practise ${chosen.length} now` : `Practise ${chosen.length} again`);
     go.type = "button";
     go.addEventListener("click", () => practiseSet(card, chosen));
     box.append(go);
@@ -569,28 +578,25 @@ function drawStory(card: OpeningCard, host: HTMLElement) {
       return line;
     };
     const how = element("div", "mo-box");
-    how.append(element("h3", "", "How your games go"));
     if (story.setupOf) how.append(meter(`Kept to the ${card.name} setup`, story.setupIn, story.setupOf));
     how.append(meter("Still level or better at move 20", story.level, story.checked));
-    how.append(element("p", "mo-note", `From the ${story.checked} games checked so far.`));
-    parts.push(how);
+    folded.push(fold("How your games go", `${story.checked} game${story.checked === 1 ? "" : "s"}`, how));
 
     const fell = story.fell;
     if (fell.games) {
       const apart = element("div", "mo-box");
-      apart.append(element("h3", "", "When things fell apart"),
-        element("p", "mo-note", `In the ${fell.games} game${fell.games === 1 ? "" : "s"} where you went from level to worse.`));
+
       const themes = fell.themes.slice(0, 2).map(([theme, n]) => `${THEME_WORDS[theme].toLowerCase()} (${n})`).join(", ");
       if (fell.opening) apart.append(meter("In the opening (moves 1 to 10)", fell.opening, fell.games, undefined, true));
       if (fell.middlegame) apart.append(meter("In the middlegame", fell.middlegame, fell.games, themes ? `Mostly: ${themes}` : undefined, true));
       if (fell.endgame) apart.append(meter("In the endgame", fell.endgame, fell.games, undefined, true));
       if (fell.slowly) apart.append(meter("Slowly, with no one big slip", fell.slowly, fell.games, undefined, true));
-      parts.push(apart);
+      folded.push(fold("When things fell apart", `${fell.games} game${fell.games === 1 ? "" : "s"}`, apart));
     }
 
     if (story.kept.length) {
       const kept = element("div", "mo-box mo-kept-box");
-      kept.append(element("h3", "", "Where you kept to the setup but shouldn't have"));
+
       for (const p of story.kept) {
         kept.append(element("p", "mo-say", `${p.after ? `After ${p.after}, you` : "You"} played ${p.playedWords} in ${p.lost} games, and scored ${p.score}%. ` +
           `Here, ${p.bestWords} was stronger.`));
@@ -599,10 +605,14 @@ function drawStory(card: OpeningCard, host: HTMLElement) {
       go.type = "button";
       go.addEventListener("click", () => practiseSet(card, story.kept));
       kept.append(go);
-      parts.push(kept);
+      folded.push(fold("Where you kept to the setup but shouldn't have", `${story.kept.length}`, kept));
     }
   }
   host.replaceChildren(...parts);
+  // (keep the folds that were open)
+  const opened = new Set([...more.querySelectorAll("details[open] > summary > span:first-child")].map((s) => s.textContent ?? ""));
+  for (const f of folded) if (opened.has(f.querySelector("summary > span")?.textContent ?? "")) f.setAttribute("open", "");
+  more.replaceChildren(...folded);
 }
 
 /** Sparring against a line: the coach plays your opponents' moves from your games. */
@@ -620,7 +630,6 @@ function sparOf(card: OpeningCard, line: string[], move: string, score: number):
 
 function oftenBox(card: OpeningCard, often: OftenPosition): HTMLElement {
   const box = element("div", "mo-box");
-  box.append(element("h3", "", "A position you meet often"));
   const row = element("div", "mo-often");
   const board = element("div", `mo-board ${themeBox.value}`);
   board.setAttribute("role", "img");
