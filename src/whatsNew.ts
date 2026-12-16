@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.52",
+    items: [
+      { icon: "search", title: "Where did it go wrong?", text: "Open the summary of a game you lost and the coach asks first: tap Let me find it, step through the game (the ratings and eval bar stay hidden) and tap It went wrong here on the move you think lost it. The coach then shows the move where it really turned, says why, and how close you were; tap Try move N again to find a better move yourself, or Go through the review. Just show me skips the question. Each game is asked once, and the coach keeps count of how many you spot." },
+    ],
+  },
+  {
     version: "3.51",
     items: [
       { icon: "history", title: "Your whole history", text: "How you're doing now goes through every game you've brought in, not just the latest: your latest 30 at each time control first, then the rest, newest to oldest, while Home is open. It shows how far it has got (\"30 of 102 checked so far\"), and each game is only checked once. Your games now live in your browser's larger storage, with room for tens of thousands; they move across by themselves the first time you open this version, and backups still include them." },
