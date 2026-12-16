@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.48",
+    items: [
+      { icon: "download", title: "Your chess.com games, a month at a time", text: "Game history › Import PGN: type your chess.com username once, pick a month and year, and tap Download. Your browser saves that month's games as a .pgn file; then tap Choose the .pgn file to bring them in. Games already here are skipped." },
+      { icon: "target", title: "Practise your opening, simply", text: "My openings › an opening: one Practise now button takes you through the positions from your games where a move cost you points, and the coach tells you which one you're on (Position 1 of 5). Everything else is folded into rows: tap one to open it." },
+      { icon: "play", title: "Straight in", text: "On the home screen, tap Play, Practice, Analyse or Training and you're in, with no Next to press. Training tells you when mistakes are due." },
+      { icon: "eye", title: "A streamlined look", text: "Opening pages lead with your score and one line from the coach, the start button is always the big gold one at the bottom, and the top buttons are bigger, for a better experience." },
+    ],
+  },
+  {
     version: "3.47",
     items: [
       { icon: "chart", title: "Needs work", text: "Training › Openings: Your openings now shows your main opening with White and with Black, and underneath, the opening that needs work (the one losing more than it wins, after at least 5 games). Tap the card, or All, to see them all in My openings." },
