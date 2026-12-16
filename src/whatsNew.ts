@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.53",
+    items: [
+      { icon: "bullet", title: "Your clock", text: "How you're doing › Details now has Your clock, from the clock times in your games: how many losses were on time, how much of your time your first 10 moves take, how often you get down to the last seconds, your time left at moves 10, 20, 30 and 40, and (as your games are checked) your slips with time to spare against your slips when the clock is low. Games from Lichess now come in with their clocks too." },
+      { icon: "target", title: "Tests aimed at your weak spots", text: "How you're doing › Details: tap Test beside what keeps happening for 6 positions on that idea, or start Your weekly test: 10 positions on your two weakest ideas, some from your own games, each against a clock at your pace (15 seconds in bullet, 30 in blitz, a minute in rapid; or Untimed). Then See how you did shows your score by idea against last time; your weakest idea comes first next time, and the ones you missed go into Your mistakes." },
+    ],
+  },
+  {
     version: "3.52",
     items: [
       { icon: "search", title: "Where did it go wrong?", text: "Open the summary of a game you lost and the coach asks first: tap Let me find it, step through the game (the ratings and eval bar stay hidden) and tap It went wrong here on the move you think lost it. The coach then shows the move where it really turned, says why, and how close you were; tap Try move N again to find a better move yourself, or Go through the review. Just show me skips the question. Each game is asked once, and the coach keeps count of how many you spot." },
