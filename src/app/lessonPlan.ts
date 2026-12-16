@@ -614,21 +614,19 @@ async function startSet(plan: LessonPlan, title: string, rows: (band: PuzzleBand
 
 // -- Home: today's session -------------------------------------------------------------------
 
-/** The Today card on Home, while a plan is on. */
-export function drawPlanToday() {
-  const box = document.getElementById("plan-today");
-  if (!box) return;
+/** Today's session on Home, while a plan is on: what it's about, and the way in. */
+export function planToday(): { line: string; focus: string; go: string; start: () => void } | null {
   const plan = loadPlan();
-  box.hidden = !plan || plan.week >= plan.weeks.length;
-  if (box.hidden || !plan) return;
+  if (!plan || plan.week >= plan.weeks.length) return null;
   const week = plan.weeks[plan.week];
-  box.replaceChildren();
-  const words = element("span", "plan-today-words");
-  words.append(element("small", "", `Today · Week ${plan.week + 1}, session ${week.done + 1} of ${SESSIONS}`), element("b", "", FOCUS_WORDS[sessionFocus(plan)]));
-  box.append(words, button(plan.step ? "Continue" : "Start", "accent", () => {
-    openPlan();
-    openSession();
-  }));
+  return {
+    line: `Week ${plan.week + 1}, session ${week.done + 1} of ${SESSIONS}`, focus: FOCUS_WORDS[sessionFocus(plan)],
+    go: plan.step ? "Carry on with today's session" : "Start today's session",
+    start: () => {
+      openPlan();
+      openSession();
+    },
+  };
 }
 
 /** The Training row: your plan, or a way to make one. */

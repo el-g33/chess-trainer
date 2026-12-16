@@ -27,13 +27,14 @@ import { drawProgress, openingShortName, startDemo } from "./openingDemos";
 import { saveSettings } from "./settings";
 import { menuMode } from "./startMenu";
 import {
-  demo, fenPosition, freshViewTrail, greeting, homeChoice, learnColour, learnOpening, matchColour, mode, pgnGames, set,
+  demo, fenPosition, freshViewTrail, homeChoice, learnColour, learnOpening, matchColour, mode, pgnGames, set,
 } from "./state";
 import { closeLessonList, drawTrainScreen, levelCheckDone, setupTrain } from "./train";
-import { drawPlanToday, loadPlan, setupPlan } from "./lessonPlan";
+import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
+import { loadPlan, setupPlan } from "./lessonPlan";
 import { setupMyOpenings } from "./myOpenings";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -93,6 +94,8 @@ export const tcKindOf = (value: string) =>
 
 export function showScreen(screen: HomeScreen) {
   for (const section of menu.querySelectorAll<HTMLElement>(".screen")) section.hidden = section.dataset.screen !== screen;
+  if (screen === "doing") drawDoing();
+  if (screen === "progress") drawProgress();
   if (screen === "analysis") {
     drawYourGames();
     requestAnimationFrame(() => void showReviewSetupTour(false)); // the first time: how a game gets in
@@ -118,10 +121,9 @@ export function stickinessNote(): string {
 
 export function drawHome() {
   // Welcome
-  setFace($("home-face"), homeChoice ? "talk" : "wave", 96);
-  $("home-bubble").textContent = homeChoice ? MODE_LINES[homeChoice] : greeting;
+  setFace($("home-face"), "talk", 56);
   $("level-check").hidden = levelCheckDone() || homeChoice !== null || !!loadPlan();
-  drawPlanToday();
+  drawHomeCoach();
   // Training: what's waiting today, when something is
   const due = dueMistakes().length;
   $("train-sub").textContent = due ? `${due} ${due === 1 ? "mistake" : "mistakes"} due` : "Lessons, puzzles and your mistakes";
@@ -211,10 +213,7 @@ export function setupHome() {
     });
   }
   $("home-next").addEventListener("click", () => homeChoice && showScreen(homeChoice));
-  $("home-progress").addEventListener("click", () => {
-    showScreen("progress");
-    drawProgress();
-  });
+  setupDoing();
   setupTrain();
   setupPlan();
   setupMyOpenings();

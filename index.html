@@ -66,16 +66,18 @@
             <button type="button" class="icon-button help-button" aria-label="Help" title="Help"><span data-ico="quiz"></span></button>
             <button type="button" class="icon-button gear-button" aria-label="Settings" title="Settings"><span data-ico="gear"></span></button>
           </div>
-          <div id="home-face" class="home-face" aria-hidden="true"></div>
-          <p id="home-bubble" class="home-bubble" aria-live="polite"></p>
-          <!-- Your lesson plan: today's session, while a plan is on -->
-          <div id="plan-today" class="plan-today" hidden></div>
-          <!-- Tap one and you're in -->
-          <div class="mode-choices">
-            <button type="button" class="mode-choice" data-choice="play"><span class="mc-icon" data-ico="knight" data-ico-size="22"></span><span class="mc-words"><b>Play against the coach</b><small>A real game, reviewed after</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
-            <button type="button" class="mode-choice" data-choice="practice"><span class="mc-icon" data-ico="school" data-ico-size="22"></span><span class="mc-words"><b>Practice match</b><small>Hints and ratings as you go</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
-            <button type="button" class="mode-choice" data-choice="analysis"><span class="mc-icon" data-ico="search" data-ico-size="22"></span><span class="mc-words"><b>Analyse a game</b><small>Yours, or one you paste in</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
-            <button type="button" class="mode-choice" data-choice="train"><span class="mc-icon" data-ico="puzzle" data-ico-size="22"></span><span class="mc-words"><b>Training</b><small id="train-sub">Lessons, puzzles and your mistakes</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
+          <div class="home-coach">
+            <div id="home-face" class="home-face" aria-hidden="true"></div>
+            <p id="home-bubble" class="home-bubble" aria-live="polite"></p>
+          </div>
+          <!-- Today's session: your plan's, or your mistakes due -->
+          <div id="home-today" class="home-today"></div>
+          <!-- How you're doing, at one time control -->
+          <div id="home-doing" class="home-doing"></div>
+          <div class="home-rows">
+            <button type="button" class="home-row" id="home-import"><span class="mc-icon" data-ico="download" data-ico-size="22"></span><span class="mc-words"><b>Bring in your games</b><small>Lichess, or a month from chess.com</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
+            <button type="button" class="home-row mode-choice" data-choice="train"><span class="mc-icon" data-ico="puzzle" data-ico-size="22"></span><span class="mc-words"><b>Training</b><small id="train-sub">Lessons, puzzles and your mistakes</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
+            <button type="button" class="home-row mode-choice" data-choice="analysis"><span class="mc-icon" data-ico="search" data-ico-size="22"></span><span class="mc-words"><b>Analyse a game</b><small>Yours, or one you paste in</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
           </div>
           <button type="button" id="home-next" class="home-next accent" hidden disabled>Next</button>
           <div id="level-check" class="level-check" hidden>
@@ -85,7 +87,10 @@
               <button type="button" id="level-check-skip">Skip</button>
             </div>
           </div>
-          <button type="button" id="home-progress" class="link-button home-progress"><span data-ico="chart" data-ico-size="18"></span> Your progress</button>
+          <div class="home-play">
+            <button type="button" class="link-button mode-choice" data-choice="play"><span data-ico="knight" data-ico-size="18"></span> Play a game</button>
+            <button type="button" class="link-button mode-choice" data-choice="practice"><span data-ico="school" data-ico-size="18"></span> Practice match</button>
+          </div>
           <p id="engine-status" class="engine-status" hidden></p>
         </section>
 
@@ -191,6 +196,16 @@
             <span></span>
           </div>
           <div id="progress" class="progress"></div>
+        </section>
+
+        <!-- How you're doing: one time control, your latest games against the ones before -->
+        <section class="screen" data-screen="doing" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2>How you're doing</h2>
+            <span></span>
+          </div>
+          <div id="doing" class="doing"></div>
         </section>
 
         <!-- Your repertoire (from My openings): the openings you play -->

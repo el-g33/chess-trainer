@@ -11,6 +11,7 @@ import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire
 import { firstMoveOf, openingNamed } from "../../src/openings";
 import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
+import { type DoingGame, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 
 export default async function run() {
   const failures: string[] = [];
@@ -220,6 +221,54 @@ export default async function run() {
   expect("one game's story: the move the setup was complete", fullStory.setup?.met === 7 && fullStory.setup.move === 7 && !fullStory.kept && !fullStory.fell, JSON.stringify(fullStory));
   const said = summarise(Array.from({ length: 3 }, () => played("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6", "black", "win", "Pirc")), { e4: { opening: "Black Lion" } });
   expect("my openings: a game you marked goes under that opening", said.cards[0]?.name === "Pirc");
+
+  // -- How you're doing: each time control apart, your latest games against the ones before
+  expect("speed: the source's word", speedOf({ speed: "Bullet", timeControl: "600" }) === "Bullet" && speedOf({ speed: "correspondence" }) === "Daily");
+  expect("speed: from the clock", speedOf({ timeControl: "120+1" }) === "Bullet" && speedOf({ timeControl: "180+2" }) === "Blitz" &&
+    speedOf({ timeControl: "900+10" }) === "Rapid" && speedOf({ timeControl: "none" }) === "Untimed");
+  expect("speed: from the PGN, for games brought in earlier", speedOf({ source: "chesscom", pgn: '[TimeControl "300"]' }) === "Blitz" &&
+    speedOf({ source: "chesscom", pgn: '[TimeControl "600"]' }) === "Rapid" && speedOf({ pgn: '[TimeControl "1/86400"]' }) === "Daily" &&
+    speedOf({ pgn: '[TimeControl "-"]' }) === "Untimed");
+  const day = (i: number) => new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString();
+  const doing: DoingGame[] = [];
+  const doingChecks: Record<string, GameCheck> = {};
+  const slip = (theme: GameCheck["slips"][number]["theme"], phase: GameCheck["slips"][number]["phase"], drop: number) => ({ ply: 21, theme, phase, drop });
+  for (let i = 0; i < 50; i++) {
+    // bullet: the latest 30 leave a piece loose in a third of games; the 20 before blunder more
+    const id = `b${i}`;
+    doing.push({ id, date: day(i), speed: "Bullet", result: i % 2 ? "win" : "loss" });
+    const latest = i >= 20;
+    const slips = latest ? (i % 3 === 0 ? [slip("hung", "middlegame", 30)] : [slip("lost-other", "opening", 12)])
+      : [slip("hung", "middlegame", 30), slip("fork", "endgame", 40)];
+    doingChecks[id] = { len: 80, chances: [], best: {}, slips, v: 2, mid: 24, end: latest ? undefined : 60 };
+  }
+  for (let i = 0; i < 4; i++) {
+    doing.push({ id: `r${i}`, date: day(100 + i), speed: "Rapid", result: "draw" });
+    doingChecks[`r${i}`] = { len: 90, chances: [], best: {}, slips: [slip("missed-fork", "middlegame", 15)], v: 2, mid: 30, end: 70 };
+  }
+  doing.push({ id: "r9", date: day(200), speed: "Rapid", result: "win" }); // not checked yet
+  const reports = howYouDo(doing, doingChecks);
+  const bullet = reports.find((r) => r.speed === "Bullet")!;
+  const rapid = reports.find((r) => r.speed === "Rapid")!;
+  expect("how you're doing: each time control apart, bullet first", reports.length === 2 && reports[0] === bullet && reports[1] === rapid && bullet.total === 50 && rapid.total === 5 && rapid.checked === 4);
+  expect("how you're doing: the latest 30 against the 20 before", bullet.recent?.games === 30 && bullet.earlier?.games === 20);
+  expect("how you're doing: blunders and mistakes a game", bullet.recent!.blunders === 10 / 30 && bullet.recent!.mistakes === 20 / 30 &&
+    bullet.earlier!.blunders === 2, JSON.stringify(bullet.recent));
+  expect("how you're doing: slips a game, in the games that got to the endgame", bullet.recent!.phases.endgame.reached === 0 &&
+    bullet.earlier!.phases.endgame.reached === 20 && bullet.earlier!.phases.endgame.slips === 1);
+  expect("how you're doing: what keeps happening", bullet.recent!.habits.find((h) => h.theme === "hung")?.games === 10);
+  expect("how you're doing: tactics missed, and too few rapid games to compare", rapid.recent!.tactics === 1 && !rapid.earlier && rapid.recent!.score === 50);
+  const coachLine = coachSays(bullet);
+  expect("the coach: blunders down, and the habit to work on", coachLine.startsWith("Your blunders are down, from 2 to 0.3 a game.") &&
+    coachLine.includes("In 10 of your last 30 bullet games: a piece left where it could be taken."), coachLine);
+  expect("the coach: still checking", coachSays({ ...rapid, recent: undefined }).startsWith("I'm going through your rapid games: 0 of 5"));
+  expect("the coach: no games yet", coachSays(undefined).startsWith("Bring in your games"));
+  const next = toCheck(doing, doingChecks, "Rapid");
+  expect("checking: only games not checked yet, your chosen time control first", next.length === 1 && next[0].id === "r9");
+  const old = { ...doingChecks, b49: { ...doingChecks.b49, v: undefined } };
+  expect("checking: an older check is done again (it didn't keep the phases)", toCheck(doing, old).map((g) => g.id).join() === "r9,b49" ||
+    toCheck(doing, old).map((g) => g.id).join() === "b49,r9");
+
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };
 }

@@ -3238,25 +3238,35 @@ dialog[open]::backdrop {
   /* The main menu: the coach and his welcome on the left, the choices on the right */
   .screen[data-screen="welcome"]:not([hidden]) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "top top"
-      "face choices"
-      "bubble choices"
-      "level choices"
-      "progress next";
-    column-gap: 28px;
+      "coach today"
+      "doing rows"
+      "level rows"
+      "play rows";
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 24px;
     row-gap: 12px;
-    align-items: center;
+    align-items: start;
   }
   .screen[data-screen="welcome"] .home-top { grid-area: top; }
-  .screen[data-screen="welcome"] .home-face { grid-area: face; justify-self: center; }
-  .screen[data-screen="welcome"] .home-bubble { grid-area: bubble; }
+  .screen[data-screen="welcome"] .home-coach { grid-area: coach; }
+  .screen[data-screen="welcome"] .home-today { grid-area: today; }
+  .screen[data-screen="welcome"] .home-doing { grid-area: doing; }
+  .screen[data-screen="welcome"] .home-rows { grid-area: rows; }
   .screen[data-screen="welcome"] .level-check { grid-area: level; }
-  .screen[data-screen="welcome"] .home-progress { grid-area: progress; justify-self: center; }
-  .screen[data-screen="welcome"] .mode-choices { grid-area: choices; align-self: stretch; justify-content: center; }
-  .screen[data-screen="welcome"] .home-next { grid-area: next; }
+  .screen[data-screen="welcome"] .home-play { grid-area: play; }
+  .screen[data-screen="welcome"] .home-next { display: none; }
   .screen[data-screen="welcome"] .engine-status { grid-column: 1 / -1; }
+  /* How you're doing: two columns */
+  .doing:not(:empty) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .doing > .doing-wide { grid-column: 1 / -1; }
 
   /* Analyse a game: your games on the left, pasting a game or position on the right */
   .screen[data-screen="analysis"]:not([hidden]) {
@@ -4666,15 +4676,13 @@ dialog[open]::backdrop {
   .card.home {
     box-sizing: border-box;
     width: 100%;
+    min-width: 0;
     min-height: calc(100dvh - 2 * var(--gutter));
     display: flex;
     flex-direction: column;
   }
   .card.home > .screen:not([hidden]) {
     flex: 1;
-  }
-  .card.home > .screen[data-screen="welcome"]:not([hidden]) {
-    justify-content: center;
   }
 }
 
@@ -4852,4 +4860,227 @@ dialog[open]::backdrop {
   border-right: 2px solid var(--muted);
   border-bottom: 2px solid var(--muted);
   transform: rotate(-45deg);
+}
+
+/* Home: the coach first. What it says, today's session, how you're doing, then the rest
+   (a weaker rule than the desktop grid's) */
+.screen[data-screen="welcome"] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-coach {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.home-coach .home-face {
+  flex: none;
+}
+.home-coach .home-bubble {
+  flex: 1;
+  margin: 0;
+  min-height: 0;
+  text-align: left;
+  font-size: 1rem;
+}
+.home-coach .home-bubble::before {
+  top: 18px;
+  left: -8px;
+  border: 8px solid transparent;
+  border-right-color: var(--line);
+  border-left: 0;
+}
+.home-today,
+.home-doing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--card-radius, 14px);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.home-today {
+  border-color: var(--accent);
+}
+.home-today,
+.home-doing,
+.hd-speeds,
+.screen[data-screen="welcome"],
+.screen[data-screen="doing"] {
+  min-width: 0;
+}
+.home-today:empty,
+.home-doing:empty {
+  display: none;
+}
+.hd-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.hd-head b {
+  flex: 1;
+  font-size: 1.05rem;
+}
+.hd-head small,
+.hd-note {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.hd-note {
+  margin: 0;
+  line-height: 1.4;
+}
+.hd-go {
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.hd-more {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  min-height: 0;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.hd-more:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+.hd-speeds {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.hd-speeds button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 2px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.hd-speeds button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.hd-phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hd-phase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.hd-phase small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.hd-phase b {
+  font-size: 1.15rem;
+}
+.hd-phase.worst b {
+  color: #e8743b;
+}
+.home-rows {
+  display: flex;
+  flex-direction: column;
+}
+.home-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 2px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font-weight: 600;
+}
+.home-row:hover:not(:disabled) {
+  background: var(--soft);
+}
+.home-row .mc-icon {
+  color: var(--accent);
+}
+.home-play {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.home-play .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* How you're doing */
+.doing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.doing-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.doing-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.doing-tile b {
+  font-size: 1.5rem;
+}
+.doing-tile small {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.doing-tile small.better {
+  color: #3f9a6e;
+}
+.doing-tile small.worse {
+  color: #e8743b;
+}
+.doing .mo-box h3 {
+  font-size: 1rem;
+}
+.doing .mo-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.doing .mo-row-head span {
+  flex: 1;
+  min-width: 0;
+}
+.doing .mo-row-head b {
+  flex: none;
+  white-space: nowrap;
 }

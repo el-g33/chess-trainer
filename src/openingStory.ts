@@ -21,6 +21,9 @@ export interface GameCheck {
   chances: number[]; // your winning chance (0-100) at each ply, 0 = the start; -1 unknown
   best: Record<number, string>; // ply → Stockfish's move (UCI), where you were to move (the opening, and before each slip)
   slips: { ply: number; theme: Theme; phase: Phase; drop: number }[]; // ply: after your move (1 = the game's first move)
+  v?: 2; // checks made since the middlegame and endgame starts were kept
+  mid?: number; // the ply the middlegame starts (none: it never did)
+  end?: number; // the ply the endgame starts
 }
 
 export const COST = 8; // a move that drops your winning chance this much cost you points

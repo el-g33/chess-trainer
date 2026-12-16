@@ -14,6 +14,7 @@ import { readPgn } from "../pgn";
 import { chanceOf, planGameOf } from "../plan";
 import { rateGame } from "../rateGame";
 import { OPENING_PLIES } from "../repertoire";
+import { checkedFully } from "../howYouDo";
 import { fenOf } from "../review";
 
 import type { SavedGame } from "./coach";
@@ -67,8 +68,8 @@ async function checkGame(saved: SavedGame, stop: () => boolean): Promise<GameChe
     return chance === undefined ? -1 : Math.round(chance);
   });
   const division = divide(positions);
-  const phaseOf = (ply: number) => (division.middle === undefined || ply < division.middle ? "opening"
-    : division.end !== undefined && division.end <= ply ? "endgame" : "middlegame") as "opening" | "middlegame" | "endgame";
+  const phaseOf = (ply: number) => (division.end !== undefined && division.end <= ply ? "endgame"
+    : ply < (division.middle ?? division.end ?? Infinity) ? "opening" : "middlegame") as "opening" | "middlegame" | "endgame";
   const { game: planned } = planGameOf(saved.id, user, saved.result, positions, game.moves.map((m) => m.move as NormalMove),
     game.moves.map((m) => m.san), evals, ratings, phaseOf);
   const slips = planned.slips.map((s) => ({ ply: s.ply, theme: s.theme, phase: s.phase, drop: Math.round(s.drop) }));
@@ -79,7 +80,7 @@ async function checkGame(saved: SavedGame, stop: () => boolean): Promise<GameChe
     const move = evals.get(fenOf(position))?.best;
     if (move && position.isLegal(move)) best[ply] = makeUci(move);
   });
-  return { len: game.length, chances, best, slips };
+  return { len: game.length, chances, best, slips, v: 2, mid: division.middle, end: division.end };
 }
 
 /** Check these games (the ones not checked yet), one after another, until
@@ -90,7 +91,7 @@ export async function checkGames(games: SavedGame[], keepGoing: () => boolean, o
   running = state;
   const stop = () => state.stop || !keepGoing();
   for (const saved of games) {
-    if (loadChecks()[saved.id]) continue;
+    if (checkedFully(loadChecks()[saved.id])) continue;
     if (stop()) break;
     const found = await checkGame(saved, stop);
     if (found === undefined) break; // stopped
