@@ -91,6 +91,15 @@ function momentWords(review: Review, viewer: Color | null, mover: Color, ply: nu
   return { text: `${whose} mistake`, sign: "orange", ico: "hazard" };
 }
 
+/** A moment in words, from your side ("You left your knight hanging"), for Where did it go wrong. */
+export function momentSaying(list: (Review | undefined)[], ply: number): string {
+  const review = list[ply - 1];
+  if (!review) return "";
+  const viewer: Color | null = watching() ? null : listener();
+  const event = fundamentalEvents(list).find((e) => e.ply === ply && e.kind !== "took");
+  return event ? fundamentalWords(event, viewer) : momentWords(review, viewer, game.moverOf(ply), ply).text;
+}
+
 let moments: number[] | null = null; // going through the turning points only
 
 export const keyMomentsOn = () => moments !== null && reviewing;

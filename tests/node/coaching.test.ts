@@ -16,6 +16,7 @@ import { asGerund, ignoredThreat, isTrade, narrateMove, stopsPawn, verdict } fro
 import { positionalReason, reasonWords, recaptureReason } from "../../src/reasons";
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
+import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
 
@@ -215,6 +216,24 @@ export default async function run() {
   const answer = adviceFrom("Jobava", [tried("Jobava", 9, ["knight to c3"]), tried("Jobava", 2, ["pawn to e4", "knight to c3"], { adapt: true }), tried("London", 1.5, ["bishop to f4"])]);
   check("Sideline: your opening's own answer first", [answer?.kind, answer?.opening, answer?.words], ["keep", "Jobava",
     "Your Jobava holds level here if you start with pawn to e4. In this order: pawn to e4, knight to c3."]);
+
+  // Where did it go wrong: the move that turned the game, and what the coach says about your answer
+  const r = (before: number, after: number) => ({ rating: "Good", chanceBefore: before, chanceAfter: after } as Review);
+  const moverOf = (ply: number) => (ply % 2 ? "white" : "black") as "white" | "black";
+  // white: a small slip at move 3 (ply 5), the game turns at move 7 (ply 13: level to lost)
+  const lostGame = Array.from({ length: 20 }, () => r(50, 50));
+  lostGame[4] = r(60, 50);
+  lostGame[12] = r(55, 15);
+  lostGame[16] = r(15, 5);
+  check("Where it went wrong: the swing that changed who was better", turningMove(lostGame, "white", moverOf), 13);
+  check("Where it went wrong: only your own moves", turningMove(lostGame, "black", moverOf), null);
+  check("Where it went wrong: your move at or before the board", [yourMoveAt(14, "white", moverOf), yourMoveAt(0, "white", moverOf)], [13, null]);
+  const why = "You left your knight hanging.";
+  check("Where it went wrong: spot on", verdictWords(13, 13, [13], why).text, "Spot on: move 7 is where it turned. You left your knight hanging.");
+  check("Where it went wrong: close", verdictWords(15, 13, [13], why), { text: "Close: it turned one move earlier, at move 7. You left your knight hanging.", right: true });
+  check("Where it went wrong: another slip", verdictWords(17, 13, [13, 17], why).text, "Move 9 hurt too, but the big turn was move 7. You left your knight hanging.");
+  check("Where it went wrong: a fine move", verdictWords(5, 13, [13], why, "Good"), { text: "Not this time: your move 3 was fine. It turned at move 7. You left your knight hanging.", right: false });
+  check("Where it went wrong: no one move", verdictWords(9, null, [], "").text.startsWith("There wasn't one move that lost it"), true);
 
   return { name: "Coaching reasons", checks, failures };
 }

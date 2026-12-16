@@ -52,6 +52,7 @@ import {
 } from "./matches";
 import { type Fundamental, HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
 import { keyMomentsCard, turningPlies } from "./keyMoments";
+import { askCard, guessSays, stopAsking } from "./whereWrong";
 import { openingCheckCard } from "./openingCheck";
 import { analysisLineText, goTo } from "./moves";
 import {
@@ -226,6 +227,8 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     if (canReview) return { mood: "happy", text: "Good game! Shall we go through it together?", buttons: [{ ico: "search", label: "Review the game", run: onReviewGame, kind: "accent" }] };
     return { mood: "talk", text: game.length ? "That's the end of the game." : "Press New game to start.", buttons: [] };
   }
+  const guessing = guessSays();
+  if (guessing) return guessing;
   if (quizWaiting()) {
     return { mood: "think", text: "What are they threatening? Play their move on the board.", buttons: [{ ico: "close", label: "Stop the quiz", run: () => { set.quiz(null); refresh(); }, kind: "soft" }] };
   }
@@ -307,10 +310,10 @@ export function iconButton(button: CoachButton, size = 18): HTMLButtonElement {
   return element;
 }
 
-/** Practising on a phone: the coach's face and words under the board, where
+/** Practising on a phone (or finding where a game went wrong): the coach's face and words under the board, where
  *  there's room for all of them; the strip above keeps only the buttons.
  *  (A short phone has no room to spare under the board: the strip as it was.) */
-export const coachBelow = () => practice !== null && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
+export const coachBelow = () => (practice !== null || guessSays() !== null) && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
 
 function placeCoach(below: boolean) {
   const panel = $("coach-below");
@@ -1825,6 +1828,7 @@ let ratingInfo = false; // the level's explanation, shown with its i
 let statsDetails = false; // the statistics beyond overall accuracy (Details)
 
 export function drawStats() {
+  stopAsking(); // (back on the summary: the question is put again)
   const box = $("stats");
   box.replaceChildren();
   if (mode === "play") {
@@ -1981,7 +1985,8 @@ export function drawStats() {
         ". A phase needs 3 moves from a player to be scored."));
   }
   // the game's turning points, and the two ways in: just those, or every move
-  if (reviewing) box.append(keyMomentsCard(withBook(list), startReview));
+  // (a game you lost: first, where you think it went wrong)
+  if (reviewing) box.append(askCard(withBook(list), drawStats) ?? keyMomentsCard(withBook(list), startReview));
   box.append(card);
   // the opening you meant to play, and how the game kept to it
   const openingCard = reviewing ? openingCheckCard(drawStats) : null;

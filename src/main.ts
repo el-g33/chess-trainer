@@ -5,6 +5,7 @@
 //                   strategy coach (threat check, plan ahead, quiz, ideas)
 // This file holds the board, the shared types and the start-up; each part of
 // the page is a module in src/app (the shared state is src/app/state.ts).
+import { guessHidesRatings } from "./app/whereWrong";
 import { openStore } from "./store";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
@@ -376,8 +377,9 @@ Object.assign(ground.state.drawable.brushes, {
 // What's on screen
 // ---------------------------------------------------------------------------
 
-export const ratingsOn = () => mode === "practice"; // (always: the reviews are the coaching)
-export const evalOn = () => mode === "practice" && evalCheck.checked && !editor;
+// (always, the reviews being the coaching; hidden only while you look for where a game went wrong)
+export const ratingsOn = () => mode === "practice" && !guessHidesRatings();
+export const evalOn = () => mode === "practice" && evalCheck.checked && !editor && !guessHidesRatings();
 export const currentPly = () => viewPly ?? game.length;
 export const gameMoves = () => game.moves.map((m) => m.move);
 
