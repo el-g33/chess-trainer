@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.47",
+    items: [
+      { icon: "chart", title: "Needs work", text: "Training › Openings: Your openings now shows your main opening with White and with Black, and underneath, the opening that needs work (the one losing more than it wins, after at least 5 games). Tap the card, or All, to see them all in My openings." },
+      { icon: "eye", title: "A streamlined look", text: "Training says more with fewer words: short rows with an arrow, and the lesson plan shows its week, for a better experience." },
+    ],
+  },
+  {
     version: "3.46",
     items: [
       { icon: "target", title: "Play it yourself, any time", text: "Going through Why? when you practise a position from your games, Play it yourself now stays at the top on every step, so you can try the better move as soon as you've seen enough." },
