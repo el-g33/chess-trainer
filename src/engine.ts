@@ -123,7 +123,8 @@ export class Engine {
 
   /** Stockfish's top `lines` moves for a position, each with its score from
    *  the point of view of the side to move and the line it expects. */
-  analyse(fen: string, movetimeMs: number, lines = 2, onlyMoves?: string[], depth?: number): Promise<AnalysisLine[]> {
+  analyse(fen: string, movetimeMs: number, lines = 2, onlyMoves?: string[], depth?: number,
+    onDepth?: (best: AnalysisLine, depth: number) => void): Promise<AnalysisLine[]> {
     return this.enqueue(async () => {
       this.send("setoption name Skill Level value 20");
       this.send(`setoption name MultiPV value ${lines}`);
@@ -145,6 +146,8 @@ export class Engine {
           mate: kind === "mate" ? value : undefined,
           pv: words.slice(at("pv") + 1),
         });
+        // (the search so far, as it goes deeper: for a first look while it finishes)
+        if (multipv === 1 && onDepth) onDepth(found.get(1)!, Number(words[at("depth") + 1]));
       };
       this.listeners.push(collect);
       // A fixed depth gives the same answer every time, on any device (the time

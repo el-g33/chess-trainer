@@ -27,6 +27,10 @@ const POISON_DROP = 15;
 // time instead depends on how fast and how busy the device is). The time is
 // only a safety limit for the odd position that takes much longer.
 const THINK_DEPTH = 12;
+// The eval bar shows the score as the look goes deeper, from this depth (a few
+// hundredths of a second in), redrawn at most this often
+const EARLY_DEPTH = 6;
+const EARLY_REDRAW_MS = 150;
 const THINK_LIMIT = 4.0;
 // ...deeper for the second look at inaccuracies, mistakes and sacrifices
 const DEEP_DEPTH = 16;
@@ -53,6 +57,10 @@ const FULL_POOL = Math.min(POOL, ((navigator as Navigator & { deviceMemory?: num
 // Copies with nothing to do for this long are shut down, to give the phone its
 // memory back (each holds tens of MB); they start again when there's work
 const REST_AFTER_MS = 30_000;
+// ...all but one: it stays ready for longer, so a move you try while reading a
+// review is looked at straight away (starting Stockfish again takes a moment,
+// full strength several seconds)
+const LAST_REST_AFTER_MS = 5 * 60_000;
 
 type Job =
   | { kind: "eval"; position: Chess; fens: string[] }
@@ -81,6 +89,9 @@ export class Analyser {
   private generation = 0; // goes up when the results are forgotten
   private reviewDepth: ReviewDepth = "quick";
   private restTimer = 0;
+  // The position on screen while its look runs: the score so far, depth by depth
+  private early: { fen: string; score: Score } | null = null;
+  private earlyShown = 0;
 
   /** Called after each position Stockfish finishes. */
   constructor(private onUpdate: () => void) {}
@@ -159,6 +170,12 @@ export class Analyser {
   /** Does this move offer a piece the opponent can't safely take? */
   isPoisoned(before: Chess, move: NormalMove): boolean {
     return this.poisoned.has(`${fenOf(before)} ${makeUci(move)}`);
+  }
+
+  /** The score so far for a position still being looked at (the one on screen):
+   *  for the eval bar, which moves at once while the move is rated. */
+  earlyScore(fen: string): Score | undefined {
+    return this.early?.fen === fen ? this.early.score : undefined;
   }
 
   /** Has this position had its second, longer look? */
@@ -260,7 +277,11 @@ export class Analyser {
     window.clearTimeout(this.restTimer);
     this.restTimer = window.setTimeout(() => {
       if (this.busy.size) return;
-      for (const engine of this.engines.splice(0)) engine.quit();
+      for (const engine of this.engines.splice(1)) engine.quit();
+      this.restTimer = window.setTimeout(() => {
+        if (this.busy.size) return;
+        for (const engine of this.engines.splice(0)) engine.quit();
+      }, LAST_REST_AFTER_MS - REST_AFTER_MS);
     }, REST_AFTER_MS);
   }
 
@@ -272,7 +293,18 @@ export class Analyser {
     if (job.kind === "eval") {
       const fen = job.fens[0];
       await engine.newGame(); // a clean memory: the same answer whatever was looked at before
-      const lines = await engine.analyse(fen, think.time, 2, undefined, think.depth);
+      // (the position on screen comes first: its score so far shows in the eval bar)
+      const onScreen = this.wanted[0] && fenOf(this.wanted[0]) === fen;
+      const lines = await engine.analyse(fen, think.time, 2, undefined, think.depth, onScreen ? (best, depth) => {
+        if (!live() || depth < EARLY_DEPTH) return;
+        this.early = { fen, score: lineScore(job.position, best) };
+        // (a redraw at most every so often)
+        if (performance.now() - this.earlyShown >= EARLY_REDRAW_MS) {
+          this.earlyShown = performance.now();
+          this.onUpdate();
+        }
+      } : undefined);
+      if (this.early?.fen === fen) this.early = null;
       if (live() && (!this.evals.has(fen) || !this.deepDone.has(fen))) this.evals.set(fen, toEvaluation(job.position, lines));
       return;
     }

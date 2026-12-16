@@ -325,7 +325,8 @@ export function drawEvalBar() {
   } else if (isDrawnPosition(position) || (!analysis && !preview && viewPly === null && game.outcome())) {
     [fraction, label] = [0.5, "½"];
   } else {
-    const score = analyser.evals.get(fenOf(position))?.score;
+    // (while Stockfish is still looking: its score so far, so the bar moves at once)
+    const score = analyser.evals.get(fenOf(position))?.score ?? analyser.earlyScore(fenOf(position));
     if (score?.mate !== undefined) {
       [fraction, label] = [score.mate > 0 ? 1 : 0, `M${Math.abs(score.mate)}`];
     } else if (score) {
