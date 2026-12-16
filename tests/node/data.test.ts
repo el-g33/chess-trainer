@@ -11,6 +11,8 @@ import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire
 import { firstMoveOf, openingNamed } from "../../src/openings";
 import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
+import { groupsFor, testPlan, testWords, weakest, weeklyDue } from "../../src/weakTests";
+import { clockFigures, clockSays, clocksOf } from "../../src/clockStats";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 
 export default async function run() {
@@ -272,6 +274,54 @@ export default async function run() {
   const old = { ...doingChecks, b49: { ...doingChecks.b49, v: undefined } };
   expect("checking: an older check is done again (it didn't keep the phases)", toCheck(doing, old).map((g) => g.id).join() === "r9,b49" ||
     toCheck(doing, old).map((g) => g.id).join() === "b49,r9");
+
+  // -- Your clock: from the PGN's clock comments
+  const clocked = (id: string, user: "white" | "black", result: "win" | "loss", seconds: number[], lostOnTime = false, control = "120+1") => ({
+    id, date: day(Number(id.slice(1))), user, result,
+    pgn: `[TimeControl "${control}"]\n[Termination "${lostOnTime ? "Black won on time" : "Black won by checkmate"}"]\n\n` +
+      seconds.map((s, i) => `${i % 2 === 0 ? `${i / 2 + 1}. ` : ""}Nf3 {[%clk 0:${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}]}`).join(" ") + " 0-1",
+  });
+  expect("clocks: read after each move", JSON.stringify(clocksOf(clocked("c0", "white", "win", [118, 119, 100, 90]).pgn)) === "[118,119,100,90]");
+  expect("clocks: a move without one", JSON.stringify(clocksOf("1. e4 {[%clk 0:00:59]} e5 2. Nf3 *")) === "[59,null,null]");
+  // white: 20 moves each; in the 4 lost on time your clock runs down to 8 seconds
+  const timeline = (low: boolean) => Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? (low ? Math.max(8, 120 - 6 * (i / 2 + 1)) : 120 - 2 * (i / 2 + 1)) : 110));
+  const clockGames = [
+    ...Array.from({ length: 4 }, (_, i) => clocked(`c${i + 1}`, "white" as const, "loss" as const, timeline(true), true)),
+    ...Array.from({ length: 4 }, (_, i) => clocked(`c${i + 5}`, "white" as const, "loss" as const, timeline(false))),
+    ...Array.from({ length: 4 }, (_, i) => clocked(`c${i + 9}`, "white" as const, "win" as const, timeline(false))),
+    clocked("c13", "white", "win", timeline(false), false, "60+0"),
+  ];
+  const slipCheck = (plies: number[]): GameCheck => ({ len: 40, chances: [], best: 0, v: 2, slips: plies.map((ply) => ({ ply, theme: "hung", phase: "middlegame", drop: 25 })) });
+  const clockChecks: Record<string, GameCheck> = Object.fromEntries(clockGames.map((g) => [g.id, slipCheck(Number(g.id.slice(1)) <= 4 ? [3, 37, 39] : [3])]));
+  const clock = clockFigures(clockGames, clockChecks)!;
+  expect("clocks: the control you play most, and losses on time", clock.control === "120+1" && clock.games === 12 && clock.losses === 8 && clock.lostOnTime === 4,
+    JSON.stringify(clock));
+  expect("clocks: your first 10 moves' share, and games down to the last 15 seconds", Math.round(clock.openingShare! * 100) === 33 && clock.lowGames === 4 && clock.low === 15,
+    `${clock.openingShare} ${clock.lowGames}`);
+  expect("clocks: time left after move 10 and 20", clock.left[0].move === 10 && Math.round(clock.left[0].seconds) === 87 && clock.left[1].move === 20,
+    JSON.stringify(clock.left));
+  expect("clocks: slips with time to spare, and in the low time", clock.slips!.spare === 1 && clock.slips!.lowSlips === 2 && clock.slips!.lowGames === 4,
+    JSON.stringify(clock.slips));
+  const clockLine = clockSays(clock, "bullet")!;
+  expect("the coach on your clock: losses on time and the opening", clockLine.startsWith("Your clock is losing you bullet games: 4 of your 8 losses were on time.") &&
+    clockLine.includes("Your first 10 moves take 33% of your time"), clockLine);
+  expect("the coach on your clock: slips when it's low", (clockSays({ ...clock, lostOnTime: 0, openingShare: 0.1 }, "bullet") ?? "").startsWith(
+    "Your slips pile up when the clock is low: 2 a game in the last 15 seconds, against 1 with time to spare."));
+  expect("the coach on your clock: too few games", clockSays({ ...clock, games: 3 }, "bullet") === undefined);
+
+  // -- Tests aimed at your weak spots
+  const habitsSeen = [{ theme: "missed-tactic" as const, games: 6 }, { theme: "hung" as const, games: 5 }, { theme: "pawn" as const, games: 4 }];
+  expect("tests: your habits' ideas first", groupsFor(habitsSeen).slice(0, 2).join() === "tactics,loose");
+  const lastCopy = { date: "2026-12-01T10:00:00Z", speed: "Bullet", kind: "weekly" as const, right: 6, total: 10, groups: { tactics: [4, 4] as [number, number], loose: [1, 3] as [number, number], yours: [1, 3] as [number, number] } };
+  expect("tests: the idea you did worst in last time comes first", weakest(lastCopy) === "loose" && groupsFor(habitsSeen, lastCopy)[0] === "loose");
+  expect("tests: 4, 3 and 3 of your own", JSON.stringify(testPlan("weekly", ["loose", "forks"], 9)) === '[["loose",4],["forks",3],["yours",3]]');
+  expect("tests: puzzles in place of your own when there are too few", JSON.stringify(testPlan("weekly", ["loose", "forks"], 1)) === '[["loose",5],["forks",4],["yours",1]]' &&
+    JSON.stringify(testPlan("weekly", ["loose", "forks"], 0)) === '[["loose",5],["forks",5]]');
+  expect("tests: one idea, 6 positions", JSON.stringify(testPlan("forks", ["loose"], 3)) === '[["forks",6]]');
+  const now = { ...lastCopy, date: "2026-12-08T10:00:00Z", right: 8 };
+  expect("tests: the words after", testWords(now, lastCopy).startsWith("8 of 10, up from 6 last time. Loose pieces come first"), testWords(now, lastCopy));
+  expect("tests: weekly, due after 7 days", !weeklyDue([lastCopy], "Bullet", Date.parse("2026-12-05T10:00:00Z")) &&
+    weeklyDue([lastCopy], "Bullet", Date.parse("2026-12-08T10:00:00Z")) && weeklyDue([lastCopy], "Blitz", Date.parse("2026-12-05T10:00:00Z")));
 
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };

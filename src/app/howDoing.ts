@@ -5,7 +5,9 @@
 import {
   type DoingGame, type Figures, type Speed, type SpeedReport, HABIT_WORDS, RECENT, basicsFirst, coachSays, howYouDo, perGame, speedOf, toCheck, worstPhase,
 } from "../howYouDo";
+import { clockFigures, clockSays, mmss, round, timeWords } from "../clockStats";
 import { dueMistakes } from "../mistakes";
+import { GROUP_OF, GROUP_WORDS, type Group, type TestKind, lastTest, secondsFor, testPlan, weeklyDue, groupsFor } from "../weakTests";
 import type { Phase } from "../plan";
 import { element, loadHistory } from "./coach";
 import { $, menu } from "./dom";
@@ -14,6 +16,7 @@ import { planToday, openPlan } from "./lessonPlan";
 import { openImport } from "./onlineGames";
 import { startPractice } from "./openingDemos";
 import { showScreen } from "./startScreens";
+import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
 const PHASES: [Phase, string][] = [["opening", "Opening"], ["middlegame", "Middlegame"], ["endgame", "Endgame"]];
@@ -204,6 +207,9 @@ export function drawDoing(check = true) {
   const recent = on.recent;
   const earlier = on.earlier;
   const speed = words(on.speed);
+  const clock = clockFigures(loadHistory().filter((g) => (g.source || g.mode === "play") && speedOf(g) === on.speed), loadChecks());
+  const fresh = freshResult;
+  if (fresh && fresh.result.speed === on.speed) parts.push(resultCard(fresh.result, fresh.words));
   const about = !recent ? `Checking your ${speed} games…`
     : earlier ? `Your last ${recent.games} ${speed} games, against the ${earlier.games} before them`
       : `Your last ${recent.games} ${speed} game${recent.games === 1 ? "" : "s"}`;
@@ -238,13 +244,25 @@ export function drawDoing(check = true) {
     if (habits.length) {
       const keeps = element("div", "mo-box");
       keeps.append(element("h3", "", "What keeps happening"));
+      const tested = new Set<string>(); // (one test for each idea, on its first row)
       for (const habit of habits) {
         const name = HABIT_WORDS[habit.theme];
-        keeps.append(meterRow(name.charAt(0).toUpperCase() + name.slice(1), `${habit.games} of ${recent.games} games`, (100 * habit.games) / recent.games, habit === habits[0]));
+        const row = meterRow(name.charAt(0).toUpperCase() + name.slice(1), `${habit.games} of ${recent.games} games`, (100 * habit.games) / recent.games, habit === habits[0]);
+        const group = GROUP_OF[habit.theme];
+        const first = group && !tested.has(group);
+        if (group) tested.add(group);
+        keeps.append(first ? testRow(row, `A test on ${GROUP_WORDS[group].toLowerCase()}`, () => void startTest(on.speed, group, recent.habits)) : row);
+      }
+      if (clock?.slips && clock.slips.lowGames >= 3 && clock.slips.lowSlips > 0) {
+        const row = meterRow(`Slips in ${timeWords(clock.low)}`, `${round(clock.slips.lowSlips)} a game`, Math.min(100, 50 * clock.slips.lowSlips), clock.slips.lowSlips >= 2 * clock.slips.spare);
+        keeps.append(testRow(row, "A quick-fire test", () => void startTest(on.speed, "quick", recent.habits)));
       }
       parts.push(keeps);
     }
   }
+  const clockBox = clockCard(clock, on.speed);
+  if (clockBox) parts.push(clockBox);
+  if (recent) parts.push(weeklyCard(on.speed, recent.habits));
   const say = element("p", "mo-say doing-wide", coachSays(on));
   const progress = element("button", "hd-more doing-wide", "Your progress over time ›");
   progress.type = "button";
@@ -252,6 +270,120 @@ export function drawDoing(check = true) {
   parts.push(say, progress);
   box.replaceChildren(...parts);
   if (check) keepChecking(games, on.speed);
+}
+
+/** A row of What keeps happening, with a test on it. */
+function testRow(row: HTMLElement, label: string, run: () => void): HTMLElement {
+  const line = element("div", "test-row");
+  const go = element("button", "test-pill", "Test");
+  go.type = "button";
+  go.title = label;
+  go.setAttribute("aria-label", label);
+  go.addEventListener("click", run);
+  line.append(row, go);
+  return line;
+}
+
+function smallTile(value: string, label: string, kind = ""): HTMLElement {
+  const box = element("div", `doing-tile inset ${kind}`);
+  box.append(element("b", "", value), element("small", "", label));
+  return box;
+}
+
+/** Your clock: what the clock times in your games say. */
+function clockCard(clock: ReturnType<typeof clockFigures>, speed: Speed): HTMLElement | null {
+  if (!clock || clock.games < 5) return null;
+  const box = element("div", "mo-box");
+  const control = `${clock.base % 60 ? `${clock.base}s` : clock.base / 60}+${clock.inc}`;
+  box.append(element("h3", "", `Your clock · ${control}`));
+  const said = clockSays(clock, words(speed));
+  if (said) box.append(element("p", "mo-say", said));
+  const tiles = element("div", "doing-tiles three");
+  tiles.append(
+    smallTile(`${clock.lostOnTime} of ${clock.losses}`, "losses on time", clock.lostOnTime >= 2 && clock.lostOnTime >= clock.losses / 4 ? "bad" : ""),
+    smallTile(clock.openingShare === undefined ? "–" : `${Math.round(clock.openingShare * 100)}%`, "of your time on your first 10 moves",
+      (clock.openingShare ?? 0) >= 0.2 ? "bad" : ""),
+    smallTile(`${clock.lowGames}`, `game${clock.lowGames === 1 ? "" : "s"} down to ${timeWords(clock.low)}`),
+  );
+  box.append(tiles);
+  if (clock.left.length) {
+    box.append(element("p", "hd-note", "Time left, as the game goes"));
+    box.append(meterRow("Start", mmss(clock.base), 100));
+    for (const at of clock.left) box.append(meterRow(`Move ${at.move}`, mmss(at.seconds), (100 * at.seconds) / clock.base, at.seconds < clock.low * 2));
+  }
+  if (clock.slips) {
+    box.append(element("p", "hd-note", "Slips and your clock"));
+    const slips = element("div", "doing-tiles");
+    slips.append(
+      smallTile(round(clock.slips.spare), "slips a game with time to spare", "good"),
+      smallTile(clock.slips.lowGames ? round(clock.slips.lowSlips) : "–", `slips a game in ${timeWords(clock.low)} ${clock.slips.lowGames ? `(${clock.slips.lowGames} game${clock.slips.lowGames === 1 ? "" : "s"} got there)` : "(none of these games got there)"}`,
+        clock.slips.lowSlips > clock.slips.spare ? "bad" : ""),
+    );
+    box.append(slips);
+  } else {
+    box.append(element("p", "hd-note", "Slips and your clock: filled in as your games are checked."));
+  }
+  box.append(element("p", "hd-note", `From your last ${clock.games} ${words(speed)} games at ${control}.`));
+  return box;
+}
+
+/** Your weekly test: what's in it, and the way in. */
+function weeklyCard(speed: Speed, habits: Parameters<typeof groupsFor>[0]): HTMLElement {
+  const box = element("div", "mo-box");
+  const results = loadTests();
+  const due = weeklyDue(results, speed);
+  box.append(element("h3", "", due ? "Your weekly test" : "Your weekly test · done this week"));
+  const own = ownCount();
+  const plan = testPlan("weekly", groupsFor(habits, lastTest(results, speed, "weekly")), own);
+  const seconds = secondsFor(speed);
+  const total = plan.reduce((n, [, count]) => n + count, 0);
+  box.append(element("p", "mo-say", `${total} positions on your weak spots${seconds ? `, at ${words(speed)} speed` : ""}: spot the danger before you move.${own ? " Some are from your own games." : ""}`));
+  const counts = element("div", "test-counts");
+  for (const [group, count] of plan) {
+    const row = element("div");
+    row.append(element("span", "", group === "loose" ? "Loose pieces (yours, and theirs)" : GROUP_WORDS[group as Group]), element("b", "", String(count)));
+    counts.append(row);
+  }
+  box.append(counts);
+  const last = lastTest(results, speed, "weekly");
+  if (seconds) box.append(element("p", "hd-note", `Each position: ${seconds} seconds (your ${words(speed)} pace).${last ? ` Last time: ${last.right} of ${last.total}.` : ""}`));
+  const begin = (kind: TestKind, timed: boolean) => startTest(speed, kind, habits, timed);
+  const buttons = element("div", "test-buttons");
+  const go = element("button", "hd-go accent", due ? "Start the test" : "Take it again");
+  go.type = "button";
+  go.addEventListener("click", () => void begin("weekly", true));
+  buttons.append(go);
+  if (seconds) {
+    const untimed = element("button", "hd-go soft", "Untimed");
+    untimed.type = "button";
+    untimed.addEventListener("click", () => void begin("weekly", false));
+    buttons.append(untimed);
+  }
+  box.append(buttons);
+  return box;
+}
+
+/** After a test: how you did, by idea. */
+function resultCard(result: ReturnType<typeof loadTests>[number], said: string): HTMLElement {
+  const box = element("div", "mo-box doing-wide");
+  const head = element("div", "hd-head");
+  head.append(element("b", "", "After your test"));
+  const close = element("button", "hd-more", "Done");
+  close.type = "button";
+  close.addEventListener("click", () => {
+    clearFresh();
+    drawDoing(false);
+  });
+  head.append(close);
+  box.append(head, element("p", "test-score", `${result.right} / ${result.total}`), element("p", "mo-say", said));
+  const counts = element("div", "test-counts");
+  for (const [group, [right, total]] of Object.entries(result.groups) as [Group, [number, number]][]) {
+    const row = element("div");
+    row.append(element("span", "", GROUP_WORDS[group]), element("b", right === total ? "good" : right * 2 < total ? "bad" : "", `${right} of ${total}`));
+    counts.append(row);
+  }
+  box.append(counts);
+  return box;
 }
 
 export function setupDoing() {

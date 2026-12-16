@@ -76,7 +76,7 @@ export function fromLichess(game: LichessGame, username: string): OnlineGame | n
 }
 
 export async function fetchLichess(username: string, wanted: Wanted, get: Fetch = fetch): Promise<OnlineGame[]> {
-  const query = new URLSearchParams({ max: String(wanted.max), pgnInJson: "true", opening: "true", clocks: "false", evals: "false" });
+  const query = new URLSearchParams({ max: String(wanted.max), pgnInJson: "true", opening: "true", clocks: "true", evals: "false" });
   if (wanted.since) query.set("since", String(wanted.since + 1));
   if (wanted.before) query.set("until", String(wanted.before - 1));
   const response = await reach("Lichess", () =>

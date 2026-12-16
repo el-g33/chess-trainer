@@ -5084,3 +5084,89 @@ dialog[open]::backdrop {
   flex: none;
   white-space: nowrap;
 }
+
+/* A test: position N of M, a dot for each, and the clock */
+.test-hud {
+  color: var(--text);
+}
+.test-hud #test-count {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.test-dots {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  justify-content: center;
+}
+.test-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.test-dots i.now { background: #d4a83a; }
+.test-dots i.right { background: #3f9a6e; }
+.test-dots i.wrong { background: #e0563f; }
+.test-ring {
+  --left: 100%;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#d4a83a 0 var(--left), var(--line) var(--left));
+}
+.test-ring.short { background: conic-gradient(#e0563f 0 var(--left), var(--line) var(--left)); }
+.test-ring[hidden] { display: none; }
+.test-ring span {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* How you're doing: your clock, tests */
+.doing-tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.doing-tiles.three .doing-tile { padding: 10px 8px; text-align: center; }
+.doing-tiles.three .doing-tile b { font-size: 1.25rem; }
+.doing-tile.bad b { color: #e8743b; }
+.doing-tile.good b { color: #3f9a6e; }
+.doing-tile.inset { background: var(--bg, rgba(0, 0, 0, 0.15)); }
+.mo-box .hd-note { margin: 0; }
+.mo-box .mo-say { margin: 0; }
+.test-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.test-row .mo-row { flex: 1; min-width: 0; }
+.test-pill {
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-weight: 600;
+  font-size: 0.82rem;
+  background: var(--accent, #d4a83a);
+  color: var(--accent-text, #1d2b24);
+  cursor: pointer;
+}
+.test-counts { display: flex; flex-direction: column; }
+.test-counts div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+.test-counts div:first-child { border-top: 0; }
+.test-counts b.good { color: #3f9a6e; }
+.test-counts b.bad { color: #e8743b; }
+.test-score { font-size: 2.4rem; font-weight: 700; text-align: center; margin: 0; }
+.test-buttons { display: flex; flex-direction: column; gap: 8px; }

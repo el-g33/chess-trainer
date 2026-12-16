@@ -940,6 +940,14 @@ export function practiseGameSlips() {
 }
 
 /** Practise these positions, one after another. */
+/** A test (src/app/tests.ts) follows a practice set: each position as it comes up,
+ *  each answer (right first time or not), and the words at the end. */
+export const practiceHooks: {
+  shown?: (p: Practice) => void;
+  result?: (p: Practice, right: boolean) => void;
+  done?: (p: Practice) => string | undefined;
+} = {};
+
 export function startPractice(list: Mistake[], title = "Your mistakes", playOut?: PlayOutSetup) {
   if (!list.length) return;
   findLines(list);
@@ -958,7 +966,8 @@ export function showPracticePosition(index: number) {
   const mistake = p.list[index];
   if (!mistake) {
     p.state = "done";
-    p.note = p.right === p.list.length
+    const tested = practiceHooks.done?.(p);
+    p.note = tested ? tested : p.right === p.list.length
       ? `All ${p.list.length} right first time. Well done!`
       : `That's all for now: ${p.right} of ${p.list.length} right first time. The others come back tomorrow.`;
     p.mood = p.right === p.list.length ? "wow" : "happy";
@@ -982,6 +991,7 @@ export function showPracticePosition(index: number) {
       : "Last time this went wrong. Find a better move.");
   // Practice that plays on, from your own game: first why your move hurt and the
   // better move, then you play it, then you spar on from there
+  practiceHooks.shown?.(p);
   const explain = !!p.playOut && !!mistake.played && mistake.kind !== "drill" && mistake.played !== mistake.best;
   if (explain) {
     // (Stockfish checks your game's move first, behind a load screen, so the
@@ -1261,13 +1271,15 @@ export function practiceSolved(before: Chess, move: NormalMove) {
   // (after the explanation, it's recorded once the sparring is done)
   const updated = p.shownWhy ? undefined : recordAttempt(mistake.id, firstTime);
   if (firstTime) p.right++;
+  practiceHooks.result?.(p, firstTime);
   p.state = "solved";
   void play("right");
   const words = moveInWords(before, move, before.turn);
   if (p.playOut) return startPlayOut(p, `${firstTime || p.shownWhy ? "That's it!" : "That's it."} ${words}`);
-  p.note = firstTime
-    ? `That's it! ${words} It comes back ${updated ? comesBack(updated) : "later"}.`
-    : `That's it. ${words} It took a few tries, so it comes back ${updated ? comesBack(updated) : "tomorrow"}.`;
+  // (a puzzle that isn't one of your mistakes doesn't come back)
+  p.note = !updated ? `${firstTime ? "That's it!" : "That's it."} ${words}`
+    : firstTime ? `That's it! ${words} It comes back ${comesBack(updated)}.`
+    : `That's it. ${words} It took a few tries, so it comes back ${comesBack(updated)}.`;
   p.mood = firstTime ? "wow" : "happy";
   refresh();
 }
@@ -1284,6 +1296,7 @@ export function practiceShow() {
   const played = game.play(best);
   moveSound(played.san, before.turn);
   recordAttempt(mistake.id, false);
+  practiceHooks.result?.(p, false);
   if (p.playOut) return startPlayOut(p, `${moveInWords(before, best, before.turn)} That was the move.`);
   p.state = "shown";
   p.note = `${moveInWords(before, best, before.turn)} That was the move: it comes back tomorrow.`;

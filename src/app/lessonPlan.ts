@@ -131,7 +131,7 @@ function workOutDiagnosis(games: SavedGame[]) {
 }
 
 /** Puzzles at about your level: from your opponents' ratings, else your puzzle level. */
-function bandFor(): PuzzleBand {
+export function bandFor(): PuzzleBand {
   const ratings = loadHistory().flatMap((g) => (g.opponentRating ? [g.opponentRating] : [])).slice(0, 40).sort((a, b) => a - b);
   const typical = ratings[ratings.length >> 1];
   if (typical) return typical < 900 ? "first" : typical < 1200 ? "beginner" : typical < 1600 ? "club" : "advanced";
@@ -504,7 +504,7 @@ type Row = [string, string, string, number, string];
 let puzzles: Promise<Record<string, Record<PuzzleBand, Row[]>>> | null = null;
 let openingPuzzles: Promise<Record<string, Record<PuzzleBand, Row[]>>> | null = null;
 
-const themed = async () => {
+export const themed = async () => {
   puzzles ??= fetch(`${import.meta.env.BASE_URL}puzzles/themes.json`).then((r) => r.json());
   return puzzles.catch(() => ({} as Record<string, Record<PuzzleBand, Row[]>>));
 };
@@ -566,7 +566,7 @@ function positionMistake(p: PlanPosition): Mistake {
 }
 
 /** A Lichess puzzle as a position to solve: their move first, then yours to find. */
-function puzzleMistake(row: Row): Mistake[] {
+export function puzzleMistake(row: Row): Mistake[] {
   const [id, fen, moves] = row;
   const [theirs, yours] = moves.split(" ");
   const parsed = readPgn(`[FEN "${fen}"]\n[SetUp "1"]\n\n*`)[0]?.load().game;
