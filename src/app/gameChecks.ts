@@ -22,16 +22,21 @@ import type { SavedGame } from "./coach";
 
 const KEY = "chess-trainer-game-checks"; // { history id: GameCheck }
 
-let cache: Record<string, GameCheck> | null = null;
+let cache: { raw: string | null; checks: Record<string, GameCheck> } | null = null;
 
+/** Your games' checks, unpacked once and kept ready (again only when what's kept has changed). */
 export function loadChecks(): Record<string, GameCheck> {
-  if (cache) return cache;
-  try {
-    cache = JSON.parse(getItem(KEY) ?? "{}") as Record<string, GameCheck>;
-  } catch {
-    cache = {};
+  const raw = getItem(KEY);
+  if (cache?.raw !== raw) {
+    let checks: Record<string, GameCheck> = {};
+    try {
+      checks = JSON.parse(raw ?? "{}") as Record<string, GameCheck>;
+    } catch {
+      // (unreadable: none)
+    }
+    cache = { raw, checks };
   }
-  return cache;
+  return cache.checks;
 }
 
 function keepCheck(id: string, check: GameCheck) {
@@ -39,6 +44,7 @@ function keepCheck(id: string, check: GameCheck) {
   all[id] = check;
   try {
     setItem(KEY, JSON.stringify(all));
+    cache = { raw: getItem(KEY), checks: all };
   } catch {
     // storage full or blocked: it's checked again next time
   }

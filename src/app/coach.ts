@@ -2022,12 +2022,22 @@ const keepImported = () => (roomy() ? 50000 : 2000);
 export const HISTORY_KEY = "chess-trainer-history";
 export const historyResults = new Set<SavedGame["result"]>();
 
+// Your games, unpacked once and kept ready: unpacked again only when what's
+// kept has changed (saved here, or a backup put back)
+let historyRead: { raw: string | null; games: SavedGame[] } | null = null;
+
 export function loadHistory(): SavedGame[] {
-  try {
-    return JSON.parse(getItem(HISTORY_KEY) ?? "[]");
-  } catch {
-    return [];
+  const raw = getItem(HISTORY_KEY);
+  if (historyRead?.raw !== raw) {
+    let games: SavedGame[] = [];
+    try {
+      games = JSON.parse(raw ?? "[]");
+    } catch {
+      // (unreadable: none)
+    }
+    historyRead = { raw, games };
   }
+  return [...historyRead.games]; // (a copy of the list, so sorting it doesn't change what's kept)
 }
 
 export function saveHistory(games: SavedGame[]) {
@@ -2038,7 +2048,10 @@ export function saveHistory(games: SavedGame[]) {
   for (;;) {
     const kept = new Set([...own, ...imported]);
     try {
-      setItem(HISTORY_KEY, JSON.stringify(sorted.filter((g) => kept.has(g))));
+      const games = sorted.filter((g) => kept.has(g));
+      const raw = JSON.stringify(games);
+      setItem(HISTORY_KEY, raw);
+      historyRead = { raw: getItem(HISTORY_KEY), games };
       return;
     } catch {
       // storage full: the oldest games brought in make room (they can be got

@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.51",
+    items: [
+      { icon: "history", title: "Your whole history", text: "How you're doing now goes through every game you've brought in, not just the latest: your latest 30 at each time control first, then the rest, newest to oldest, while Home is open. It shows how far it has got (\"30 of 102 checked so far\"), and each game is only checked once. Your games now live in your browser's larger storage, with room for tens of thousands; they move across by themselves the first time you open this version, and backups still include them." },
+      { icon: "target", title: "Auto, from your games", text: "Settings › Gameplay › Coach me on › Auto (from your games): while basic slips (a piece left loose, a fork, a free piece not taken) still show up in a quarter or more of your latest games, the coach sticks to those; once they don't, it points out the finer moves too." },
+    ],
+  },
+  {
     version: "3.50",
     items: [
       { icon: "target", title: "Every review rated", text: "Move ratings are always on now (the switch has gone), so every game you bring in gets the coach's full review. Settings › Gameplay › The coach has the Eval bar, and Plans I suggest (attacking or positional: the other plan the coach offers when you tap Strategy)." },
