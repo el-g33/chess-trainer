@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.50",
+    items: [
+      { icon: "target", title: "Every review rated", text: "Move ratings are always on now (the switch has gone), so every game you bring in gets the coach's full review. Settings › Gameplay › The coach has the Eval bar, and Plans I suggest (attacking or positional: the other plan the coach offers when you tap Strategy)." },
+      { icon: "eye", title: "A streamlined look", text: "Settings › Gameplay starts with the coach; Tick in your last 10 seconds is under Playing against the coach, then Sound and Stockfish, for a better experience." },
+    ],
+  },
+  {
     version: "3.49",
     items: [
       { icon: "chart", title: "How you're doing", text: "Home now opens with your coach: what your latest games show, and the one thing to work on first. How you're doing keeps bullet, blitz, rapid and daily apart: tap one to see slips a game in the opening, middlegame and endgame, and Details for blunders, mistakes and tactics missed a game, what keeps happening, and how your latest 30 games compare with the ones before. Your games are checked in the background while Home is open." },

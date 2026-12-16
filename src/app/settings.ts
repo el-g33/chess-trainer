@@ -5,7 +5,7 @@ import type { Mode } from "../main";
 import {
   arrowStyleBox, chesscomUserBox, clockTickBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, lichessUserBox, myOpeningBox,
   opponentBox, piecesBox,
-  planModeBox, playerNameBox, rateMovesBox, reviewDepthBox, sfOpeningBox, soundOn, soundStyleBox, soundVolume,
+  planModeBox, playerNameBox, reviewDepthBox, sfOpeningBox, soundOn, soundStyleBox, soundVolume,
   tcIncrement, tcMinutes, themeBox, timeControlBox, uiThemeBox,
 } from "./dom";
 import { menuMode } from "./startMenu";
@@ -59,7 +59,6 @@ export function saveSettings() {
     colour: colourBox.value,
     sfOpening: sfOpeningBox.value,
     myOpening: myOpeningBox.value,
-    rateMoves: rateMovesBox.checked,
     evalBar: evalCheck.checked,
     boardTheme: themeBox.value,
     planMode: planModeBox.value,

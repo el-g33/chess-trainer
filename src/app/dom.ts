@@ -28,7 +28,6 @@ export const exitAnalysisButton = $<HTMLButtonElement>("exit-analysis");
 export const reviewArea = $("review-area");
 export const reviewBox = $("review");
 export const reviewProgress = $("review-progress");
-export const rateMovesBox = $<HTMLInputElement>("rate-moves");
 export const replyButton = $<HTMLButtonElement>("reply-button");
 export const modeTitle = $("mode-title");
 export const evalBar = $("eval-bar");

@@ -609,21 +609,8 @@
           </select>
         </div>
         <div class="settings-grid inactive" data-settings-panel="gameplay" aria-hidden="true">
-          <h4 class="settings-group wide">While you play</h4>
-          <label class="check wide"><input type="checkbox" id="eval-check" checked /> Eval bar (practice)</label>
-          <label class="check wide"><input type="checkbox" id="rate-moves" checked /> Rate moves (practice)</label>
-          <label for="plan-mode">Playing style</label>
-          <select id="plan-mode">
-            <option value="positional">Positional</option>
-            <option value="attacking">Attacking</option>
-          </select>
-          <h4 class="settings-group wide">Sound</h4>
-          <label class="check"><input type="checkbox" id="sound-on" checked /> Sounds</label>
-          <input type="range" id="sound-volume" min="0" max="100" value="70" aria-label="Sound volume" />
-          <label for="sound-style">Sound style</label>
-          <select id="sound-style"></select>
-          <label class="check wide"><input type="checkbox" id="clock-tick" checked /> Tick in your last 10 seconds</label>
           <h4 class="settings-group wide">The coach</h4>
+          <label class="check wide"><input type="checkbox" id="eval-check" checked /> Eval bar</label>
           <label for="coach-focus">Coach me on</label>
           <select id="coach-focus">
             <option value="fundamentals">Fundamentals</option>
@@ -637,11 +624,23 @@
             <option value="16">Fast</option>
             <option value="0">Instant</option>
           </select>
+          <label for="plan-mode">Plans I suggest</label>
+          <select id="plan-mode">
+            <option value="positional">Positional</option>
+            <option value="attacking">Attacking</option>
+          </select>
           <label for="review-depth">Review depth</label>
           <select id="review-depth">
             <option value="quick">Quick</option>
             <option value="deep">Deep (slower)</option>
           </select>
+          <h4 class="settings-group wide">Playing against the coach</h4>
+          <label class="check wide"><input type="checkbox" id="clock-tick" checked /> Tick in your last 10 seconds</label>
+          <h4 class="settings-group wide">Sound</h4>
+          <label class="check"><input type="checkbox" id="sound-on" checked /> Sounds</label>
+          <input type="range" id="sound-volume" min="0" max="100" value="70" aria-label="Sound volume" />
+          <label for="sound-style">Sound style</label>
+          <select id="sound-style"></select>
           <h4 class="settings-group wide">Stockfish</h4>
           <div id="sf-full" class="sf-full wide"></div>
         </div>

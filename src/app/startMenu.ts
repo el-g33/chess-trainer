@@ -13,7 +13,7 @@ import { setTypeSpeed } from "../talk";
 
 import {
   $, arrowStyleBox, clockTickBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, menu, menuCard, myOpeningBox,
-  opponentBox, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox, rateMovesBox, reviewDepthBox,
+  opponentBox, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox, reviewDepthBox,
   sfOpeningBox, soundOn,
   soundStyleBox, soundVolume, tcIncrement, tcMinutes, themeBox, timeControlBox, uiThemeBox,
 } from "./dom";
@@ -57,7 +57,6 @@ export function buildMenu() {
   if (saved.myOpening) myOpeningBox.value = currentName(saved.myOpening);
   for (const box of [colourBox, sfOpeningBox, myOpeningBox]) if (box.selectedIndex < 0) box.selectedIndex = 0;
   set.matchColour(REPERTOIRE.find((o) => menuName(o) === myOpeningBox.value)?.colour ?? (saved.colour === "Black" ? "black" : "white"));
-  if (saved.rateMoves !== undefined) rateMovesBox.checked = saved.rateMoves;
   if (saved.evalBar !== undefined) evalCheck.checked = saved.evalBar;
   if (saved.boardTheme) themeBox.value = saved.boardTheme;
   if (saved.planMode) planModeBox.value = saved.planMode;

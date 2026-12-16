@@ -33,7 +33,7 @@ import { DEMOS, demoSteps, type Demo, type DemoStep } from "./demos";
 import { whatYouGet } from "./outlook";
 import { fenOf, type Review } from "./review";
 import type { CoachEngine, Plan, Threat } from "./strategy";
-import { $, arrowStyleBox, engineStatus, evalCheck, rateMovesBox } from "./app/dom";
+import { $, arrowStyleBox, engineStatus, evalCheck } from "./app/dom";
 import { message } from "./app/popups";
 import { showTour } from "./app/featureTour";
 import { gameScores } from "./app/playerBars";
@@ -375,7 +375,7 @@ Object.assign(ground.state.drawable.brushes, {
 // What's on screen
 // ---------------------------------------------------------------------------
 
-export const ratingsOn = () => mode === "practice" && rateMovesBox.checked;
+export const ratingsOn = () => mode === "practice"; // (always: the reviews are the coaching)
 export const evalOn = () => mode === "practice" && evalCheck.checked && !editor;
 export const currentPly = () => viewPly ?? game.length;
 export const gameMoves = () => game.moves.map((m) => m.move);

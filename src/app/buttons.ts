@@ -18,7 +18,7 @@ import { addPgnToHistory, openProfile, setupOnlineGames } from "./onlineGames";
 import {
   $, arrowStyleBox, coachFocusBox, coachSpeedBox, demoPick, demoPlay, evalCheck, exitAnalysisButton, fenInput, lineBack, lineExit,
   lineForward, navButtons, newButton, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox,
-  rateMovesBox, replyButton, resignButton,
+  replyButton, resignButton,
   profileDialog, reviewButton, reviewDepthBox, settingsDialog, showDemoButton, soundOn, soundStyleBox, soundVolume, themeBox,
   toolButtons, uiThemeBox, undoButton,
 } from "./dom";
@@ -90,10 +90,6 @@ export function wireButtons() {
   exitAnalysisButton.addEventListener("click", exitAnalysis);
   replyButton.addEventListener("click", () => {
     set.showReply(!showReply);
-    refresh();
-  });
-  rateMovesBox.addEventListener("change", () => {
-    saveSettings();
     refresh();
   });
   evalCheck.addEventListener("change", () => {

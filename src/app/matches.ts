@@ -24,7 +24,7 @@ import { play } from "../sounds";
 
 import { applyView, closeOverlay, explainMove, onHome, recordGame } from "./coach";
 import {
-  $, colourBox, levelBox, myOpeningBox, rateMovesBox, reviewDepthBox, sfOpeningBox, tcIncrement, tcMinutes,
+  $, colourBox, levelBox, myOpeningBox, reviewDepthBox, sfOpeningBox, tcIncrement, tcMinutes,
   timeControlBox,
 } from "./dom";
 import { refresh } from "./draw";
@@ -370,7 +370,6 @@ export const PREP_STALL_MS = 30000; // no progress for this long: show what's re
 export const PREP_MAX_MS = 90000; // ...and never longer than this, progress or not
 
 export function startPreparing() {
-  if (!rateMovesBox.checked) return;
   set.deepening(null);
   useDepth(reviewDepthBox.value === "deep" ? "deep" : "quick");
   restoreAnalysis();
