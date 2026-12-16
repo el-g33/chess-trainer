@@ -11,7 +11,7 @@ import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire
 import { firstMoveOf, openingNamed } from "../../src/openings";
 import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
-import { type DoingGame, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
+import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 
 export default async function run() {
   const failures: string[] = [];
@@ -263,6 +263,10 @@ export default async function run() {
     coachLine.includes("In 10 of your last 30 bullet games: a piece left where it could be taken."), coachLine);
   expect("the coach: still checking", coachSays({ ...rapid, recent: undefined }).startsWith("I'm going through your rapid games: 0 of 5"));
   expect("the coach: no games yet", coachSays(undefined).startsWith("Bring in your games"));
+  expect("Auto: the basics while they decide a quarter of your games", bullet.recent!.basics === 10 && basicsFirst(bullet) === true &&
+    basicsFirst(rapid) === undefined && basicsFirst({ ...bullet, recent: { ...bullet.recent!, basics: 5 } }) === false);
+  const many: DoingGame[] = Array.from({ length: 400 }, (_, i) => ({ id: `m${i}`, date: day(i), speed: "Blitz", result: "win" }));
+  expect("checking: the whole history, newest first", toCheck(many, {}).length === 400 && toCheck(many, {})[0].id === "m399" && toCheck(many, {})[30].id === "m369");
   const next = toCheck(doing, doingChecks, "Rapid");
   expect("checking: only games not checked yet, your chosen time control first", next.length === 1 && next[0].id === "r9");
   const old = { ...doingChecks, b49: { ...doingChecks.b49, v: undefined } };

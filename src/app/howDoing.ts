@@ -3,7 +3,7 @@
 // figures. Your games are checked in the background while Home is open.
 
 import {
-  type DoingGame, type Figures, type Speed, type SpeedReport, HABIT_WORDS, RECENT, coachSays, howYouDo, perGame, speedOf, toCheck, worstPhase,
+  type DoingGame, type Figures, type Speed, type SpeedReport, HABIT_WORDS, RECENT, basicsFirst, coachSays, howYouDo, perGame, speedOf, toCheck, worstPhase,
 } from "../howYouDo";
 import { dueMistakes } from "../mistakes";
 import type { Phase } from "../plan";
@@ -110,7 +110,8 @@ function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined) {
   const chips = speedChips(reports, on, drawHomeCoach);
   if (chips) parts.push(chips);
   if (on.recent) {
-    parts.push(phaseTiles(on.recent), element("p", "hd-note", `Slips a game, in your last ${on.recent.games} ${words(on.speed)} game${on.recent.games === 1 ? "" : "s"}`));
+    const older = on.checked < on.total ? ` · ${on.checked} of ${on.total} checked so far` : "";
+    parts.push(phaseTiles(on.recent), element("p", "hd-note", `Slips a game, in your last ${on.recent.games} ${words(on.speed)} game${on.recent.games === 1 ? "" : "s"}${older}`));
   } else {
     parts.push(element("p", "hd-note", `Checking your ${words(on.speed)} games…`));
   }
@@ -207,7 +208,9 @@ export function drawDoing(check = true) {
     : earlier ? `Your last ${recent.games} ${speed} games, against the ${earlier.games} before them`
       : `Your last ${recent.games} ${speed} game${recent.games === 1 ? "" : "s"}`;
   const still = Math.min(RECENT, on.total) - (recent?.games ?? 0);
-  parts.push(element("p", "hd-note doing-wide", still > 0 ? `${about}. Checking ${still} more…` : `${about}.`));
+  const older = on.total - on.checked;
+  parts.push(element("p", "hd-note doing-wide", still > 0 ? `${about}. Checking ${still} more…`
+    : older > 0 ? `${about}. Going through the rest of your history: ${on.checked} of ${on.total} ${speed} games checked…` : `${about}.`));
   if (recent) {
     const tiles = element("div", "doing-tiles doing-wide");
     tiles.append(
@@ -255,4 +258,16 @@ export function setupDoing() {
   $("home-import").addEventListener("click", () => {
     openImport();
   });
+}
+
+// Coach me on, Auto: worked out again only when games or checks have changed
+let basicsKnown: { key: string; first: boolean | undefined } | null = null;
+
+/** Whether your games say the coach should stick to the basics (see basicsFirst). */
+export function basicsFromGames(): boolean | undefined {
+  const games = doingGames();
+  const checks = loadChecks();
+  const key = `${games.length}:${Object.keys(checks).length}:${localStorage.getItem(SPEED_KEY) ?? ""}`;
+  if (basicsKnown?.key !== key) basicsKnown = { key, first: basicsFirst(chosen(howYouDo(games, checks))) };
+  return basicsKnown.first;
 }

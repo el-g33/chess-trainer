@@ -16,6 +16,7 @@ import { rateGame } from "../rateGame";
 import { OPENING_PLIES } from "../repertoire";
 import { checkedFully } from "../howYouDo";
 import { fenOf } from "../review";
+import { getItem, setItem } from "../store";
 
 import type { SavedGame } from "./coach";
 
@@ -26,7 +27,7 @@ let cache: Record<string, GameCheck> | null = null;
 export function loadChecks(): Record<string, GameCheck> {
   if (cache) return cache;
   try {
-    cache = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, GameCheck>;
+    cache = JSON.parse(getItem(KEY) ?? "{}") as Record<string, GameCheck>;
   } catch {
     cache = {};
   }
@@ -37,7 +38,7 @@ function keepCheck(id: string, check: GameCheck) {
   const all = loadChecks();
   all[id] = check;
   try {
-    localStorage.setItem(KEY, JSON.stringify(all));
+    setItem(KEY, JSON.stringify(all));
   } catch {
     // storage full or blocked: it's checked again next time
   }

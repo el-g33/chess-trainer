@@ -11,6 +11,7 @@ import { analyser } from "../main";
 import { type Review, fenOf } from "../review";
 
 import { coachFocusBox } from "./dom";
+import { basicsFromGames } from "./howDoing";
 import { SAVED_RATINGS, slipKind } from "./openingDemos";
 import { game, puzzleLevel } from "./state";
 
@@ -24,11 +25,12 @@ export interface Fundamental {
 }
 
 /** Whether the coach looks at the fundamentals only: chosen in the settings,
- *  or (Automatic) at the beginner level found by "Find my level". */
+ *  or (Auto) while your games say the basics still decide a quarter of them or
+ *  more; with too few games checked to say, the level "Find my level" found. */
 export function fundamentalsOn(): boolean {
   if (coachFocusBox.value === "fundamentals") return true;
   if (coachFocusBox.value === "everything") return false;
-  return puzzleLevel === "beginner";
+  return basicsFromGames() ?? puzzleLevel === "beginner";
 }
 
 const NAMES: Record<Role, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };

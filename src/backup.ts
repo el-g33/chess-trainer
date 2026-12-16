@@ -3,6 +3,8 @@
 // somewhere safe or move to another device - and back again, either added to
 // what's here (nothing lost) or replacing it.
 
+import { bigKeysHeld, getItem, removeItem, setItem } from "./store";
+
 const PREFIX = "chess-trainer-";
 const NOTE_KEY = "chess-trainer-backup"; // when the last backup was made (not itself backed up)
 const FORMAT = 1;
@@ -33,7 +35,7 @@ export interface BackupContents {
 
 const read = (key: string) => {
   try {
-    return localStorage.getItem(key);
+    return getItem(key);
   } catch {
     return null;
   }
@@ -54,6 +56,7 @@ function ownKeys(): string[] {
       const key = localStorage.key(i);
       if (key?.startsWith(PREFIX) && key !== NOTE_KEY) keys.push(key);
     }
+    for (const key of bigKeysHeld()) if (!keys.includes(key)) keys.push(key); // (your games, in the large storage)
   } catch {
     // storage blocked: nothing to back up
   }
@@ -161,14 +164,14 @@ export function restoreBackup(backup: BackupContents, how: "add" | "replace"): b
   const before: Record<string, string> = {};
   for (const key of ownKeys()) before[key] = read(key) ?? "";
   try {
-    if (how === "replace") for (const key of ownKeys()) localStorage.removeItem(key);
-    for (const [key, value] of Object.entries(result)) localStorage.setItem(key, value);
+    if (how === "replace") for (const key of ownKeys()) removeItem(key);
+    for (const [key, value] of Object.entries(result)) setItem(key, value);
     return true;
   } catch {
     // full storage, say: put things back as they were
     try {
-      for (const key of ownKeys()) localStorage.removeItem(key);
-      for (const [key, value] of Object.entries(before)) localStorage.setItem(key, value);
+      for (const key of ownKeys()) removeItem(key);
+      for (const [key, value] of Object.entries(before)) setItem(key, value);
     } catch {
       // nothing more can be done
     }

@@ -1,6 +1,7 @@
 // The coach: the review spoken by a cartoon face (a strip above the board on
 // phones; a feed of earlier moves and a speech bubble on desktops)
 
+import { getItem, roomy, setItem } from "../store";
 import type { DrawShape } from "@lichess-org/chessground/draw";
 import type { Key } from "@lichess-org/chessground/types";
 import { attacks } from "chessops/attacks";
@@ -2014,14 +2015,16 @@ export interface SavedGame {
 }
 
 const KEEP_OWN = 500; // your games here
-const KEEP_IMPORTED = 2000; // games from Lichess and chess.com (they can be got again)
+// games from Lichess and chess.com (they can be got again): a whole history in
+// the large storage, fewer where only the small one can be used
+const keepImported = () => (roomy() ? 50000 : 2000);
 
 export const HISTORY_KEY = "chess-trainer-history";
 export const historyResults = new Set<SavedGame["result"]>();
 
 export function loadHistory(): SavedGame[] {
   try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
+    return JSON.parse(getItem(HISTORY_KEY) ?? "[]");
   } catch {
     return [];
   }
@@ -2031,11 +2034,11 @@ export function saveHistory(games: SavedGame[]) {
   // newest first; games brought in never push out your own
   const sorted = [...games].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   const own = sorted.filter((g) => !g.source).slice(0, KEEP_OWN);
-  let imported = sorted.filter((g) => g.source).slice(0, KEEP_IMPORTED);
+  let imported = sorted.filter((g) => g.source).slice(0, keepImported());
   for (;;) {
     const kept = new Set([...own, ...imported]);
     try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(sorted.filter((g) => kept.has(g))));
+      setItem(HISTORY_KEY, JSON.stringify(sorted.filter((g) => kept.has(g))));
       return;
     } catch {
       // storage full: the oldest games brought in make room (they can be got

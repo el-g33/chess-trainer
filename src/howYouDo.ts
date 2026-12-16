@@ -15,6 +15,7 @@ export const EARLIER = 10; // games before those needed to compare with
 const BLUNDER = 20; // a slip that drops your winning chance more than this is a blunder (as in the review)
 
 const OWN: ReadonlySet<Theme> = new Set(["hung", "fork", "pawn", "mated", "lost-other"]);
+const BASICS: ReadonlySet<Theme> = new Set(["hung", "fork", "pawn", "mated", "missed-mate", "missed-free", "missed-fork"]);
 const TACTICS: ReadonlySet<Theme> = new Set(["missed-free", "missed-fork", "missed-tactic", "missed-mate"]);
 
 /** What keeps happening, as the coach says it. */
@@ -63,6 +64,7 @@ export interface Figures {
   tactics: number; // tactics missed, a game
   phases: Record<Phase, { reached: number; slips: number }>; // slips a game, in the games that got there
   habits: { theme: Theme; games: number }[]; // most games first
+  basics: number; // games with a basic slip: a piece or pawn left, a fork or mate walked into or missed, a loose piece not taken
 }
 
 export interface SpeedReport {
@@ -84,6 +86,7 @@ function figuresOf(games: DoingGame[], checks: Record<string, GameCheck>): Figur
   let mistakes = 0;
   let tactics = 0;
   let points = 0;
+  let basics = 0;
   for (const game of games) {
     const check = checks[game.id];
     points += game.result === "win" ? 1 : game.result === "draw" ? 0.5 : 0;
@@ -91,6 +94,7 @@ function figuresOf(games: DoingGame[], checks: Record<string, GameCheck>): Figur
     if (check.mid !== undefined && check.mid < check.len) phases.middlegame.reached++;
     if (check.end !== undefined && check.end < check.len) phases.endgame.reached++;
     const seen = new Set<Theme>();
+    if (check.slips.some((s) => BASICS.has(s.theme))) basics++;
     for (const slip of check.slips) {
       if (OWN.has(slip.theme)) {
         if (slip.drop > BLUNDER) blunders++;
@@ -105,7 +109,7 @@ function figuresOf(games: DoingGame[], checks: Record<string, GameCheck>): Figur
   for (const phase of Object.values(phases)) phase.slips = phase.reached ? phase.slips / phase.reached : 0;
   return {
     games: games.length, score: Math.round((100 * points) / n),
-    blunders: blunders / n, mistakes: mistakes / n, tactics: tactics / n, phases,
+    blunders: blunders / n, mistakes: mistakes / n, tactics: tactics / n, phases, basics,
     // (the concrete ones: "a quieter slip" says nothing to work on)
     habits: [...habits].filter(([theme]) => theme !== "lost-other" && theme !== "missed-other")
       .map(([theme, count]) => ({ theme, games: count })).sort((a, b) => b.games - a.games),
@@ -131,7 +135,7 @@ export function howYouDo(games: DoingGame[], checks: Record<string, GameCheck>):
 }
 
 /** The games to check next: each time control's latest first, then the ones before. */
-export function toCheck(games: DoingGame[], checks: Record<string, GameCheck>, first?: Speed, upTo = 150): DoingGame[] {
+export function toCheck(games: DoingGame[], checks: Record<string, GameCheck>, first?: Speed, upTo = Infinity): DoingGame[] {
   const order = [...SPEEDS].sort((a, b) => Number(b === first) - Number(a === first));
   const bySpeed = order.map((speed) => games.filter((g) => g.speed === speed).sort((a, b) => b.date.localeCompare(a.date)).slice(0, upTo));
   const wanted = (list: DoingGame[]) => list.filter((g) => !checkedFully(checks[g.id]));
@@ -176,4 +180,12 @@ export function coachSays(report: SpeedReport | undefined): string {
   }
   if (recent.games < wanted) parts.push("I'm still checking the rest.");
   return parts.join(" ");
+}
+
+/** Coach me on, Auto: the basics while they still decide a quarter of your
+ *  latest games or more (undefined: not enough games checked to say). */
+export function basicsFirst(report: SpeedReport | undefined): boolean | undefined {
+  const recent = report?.recent;
+  if (!recent || recent.games < 10) return undefined;
+  return recent.basics >= recent.games / 4;
 }
