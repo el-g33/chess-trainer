@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.49",
+    items: [
+      { icon: "chart", title: "How you're doing", text: "Home now opens with your coach: what your latest games show, and the one thing to work on first. How you're doing keeps bullet, blitz, rapid and daily apart: tap one to see slips a game in the opening, middlegame and endgame, and Details for blunders, mistakes and tactics missed a game, what keeps happening, and how your latest 30 games compare with the ones before. Your games are checked in the background while Home is open." },
+      { icon: "target", title: "Today's session", text: "On Home: your lesson plan's session, or your mistakes that are due, one tap away. No plan yet? Make one from there." },
+      { icon: "eye", title: "A streamlined look", text: "Home puts your games first: Bring in your games, Training and Analyse a game, with Play a game and Practice match at the bottom, for a better experience." },
+    ],
+  },
+  {
     version: "3.48",
     items: [
       { icon: "download", title: "Your chess.com games, a month at a time", text: "Game history › Import PGN: type your chess.com username once, pick a month and year, and tap Download. Your browser saves that month's games as a .pgn file; then tap Choose the .pgn file to bring them in. Games already here are skipped." },
