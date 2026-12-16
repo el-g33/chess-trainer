@@ -4087,6 +4087,10 @@ dialog[open]::backdrop {
 .train-cards.openings #train-principles {
   order: 1;
 }
+.train-openings,
+.train-row-box {
+  align-self: stretch;
+}
 .train-openings .seg {
   margin-bottom: 0;
 }
@@ -4128,6 +4132,35 @@ dialog[open]::backdrop {
 .yo-score {
   margin-left: auto;
   font-weight: 700;
+}
+.yo-lines {
+  gap: 6px;
+  font-size: 1rem;
+}
+.yo-slot {
+  flex: none;
+  width: 6.2em;
+  font-size: 0.85rem;
+  align-self: center;
+}
+/* the opening losing more than it wins: a reason to open the card */
+.yo-line.weak {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.yo-line.weak .yo-slot {
+  color: var(--accent);
+  font-weight: 700;
+}
+.yo-line.weak .yo-score {
+  color: var(--accent);
+}
+/* the rows say where they go with an arrow alone */
+.train-row .tr-go:empty::after {
+  content: "›";
+  font-size: 1.3rem;
+  line-height: 1;
 }
 .your-openings small {
   color: var(--muted);
@@ -4583,4 +4616,8 @@ dialog[open]::backdrop {
     font-size: 1rem;
     line-height: 1.4;
   }
+}
+.train-row-box.open .train-row .tr-go:empty::after {
+  content: "▾";
+  font-size: 1rem;
 }

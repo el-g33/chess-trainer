@@ -636,8 +636,9 @@ export function drawPlanRow() {
   const note = document.getElementById("plan-row-note");
   if (!note) return;
   const plan = loadPlan();
-  note.textContent = !plan ? "What your games say to work on, in short daily sessions"
-    : plan.week >= plan.weeks.length ? "Your four weeks are done" : `Week ${plan.week + 1}: ${FOCUS_WORDS[sessionFocus(plan)]}`;
+  // (short: the week's theme is on the plan itself)
+  note.textContent = !plan ? "Made from your games"
+    : plan.week >= plan.weeks.length ? "Your four weeks are done" : `Week ${plan.week + 1}`;
 }
 
 export function setupPlan() {

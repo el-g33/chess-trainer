@@ -288,15 +288,14 @@
             <!-- Openings: how yours are going, learning one, traps; then (last) principles -->
             <div id="train-openings" class="train-openings" hidden>
               <button type="button" class="your-openings" id="train-my-openings">
-                <span class="yo-head"><span class="tc-ico" data-ico="chart" data-ico-size="20"></span><b>Your openings</b><span class="tr-go">See how they're going</span></span>
+                <span class="yo-head"><span class="tc-ico" data-ico="chart" data-ico-size="20"></span><b>Your openings</b><span class="tr-go" id="yo-all">Open</span></span>
                 <span class="yo-lines" id="yo-lines"></span>
-                <small>Your score, the lines that cost you points, sparring, and positions to practise.</small>
               </button>
               <div class="train-row-box" id="learn-box">
                 <button type="button" class="train-row" id="learn-open" aria-expanded="false">
                   <span class="tc-ico" data-ico="school" data-ico-size="20"></span>
                   <span class="tr-label"><b>Learn an opening</b><small id="learn-note"></small></span>
-                  <span class="tr-go">Open</span>
+                  <span class="tr-go" aria-hidden="true"></span>
                 </button>
                 <div class="learn-pick" id="learn-pick" hidden>
                   <div class="seg" id="learn-colour">
@@ -310,14 +309,14 @@
             <button type="button" class="train-row" id="train-principles">
               <span class="tc-ico" data-ico="book" data-ico-size="20"></span>
               <span class="tr-label"><b>Principles</b><small id="principles-note"></small></span>
-              <span class="tr-go">Open</span>
+              <span class="tr-go" aria-hidden="true"></span>
             </button>
             <!-- Puzzles (Opening traps on the Openings tab): tap, then choose the level -->
             <div class="train-row-box" id="train-puzzles">
               <button type="button" class="train-row" id="puzzles-open" aria-expanded="false">
                 <span class="tc-ico" data-ico="puzzle" data-ico-size="20"></span>
                 <span class="tr-label"><b id="puzzles-title">Puzzles</b><small id="puzzles-note"></small></span>
-                <span class="tr-go">Start</span>
+                <span class="tr-go" aria-hidden="true"></span>
               </button>
               <div class="puzzle-pick" id="puzzle-pick" hidden>
                 <small>Choose a level</small>

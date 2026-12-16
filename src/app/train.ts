@@ -99,11 +99,11 @@ export function drawTrainScreen() {
   $("train-openings").hidden = !openings;
   $("train-cards").classList.toggle("openings", openings);
   $("puzzles-title").textContent = openings ? "Opening traps" : "Puzzles";
-  $("puzzles-note").textContent = openings ? "Quick wins to spot early on" : "";
+  $("puzzles-note").textContent = "";
   if (openings) void drawYourOpenings();
   if (!openings) showPuzzleLevels(true);
   const lessons = LESSONS[lessonPhase()];
-  $("principles-note").textContent = lessons.length ? `${lessons.length} short lessons` : "Being written";
+  $("principles-note").textContent = lessons.length ? `${lessons.length} lessons` : "Being written";
   // The puzzles row opens the levels; choosing one starts them
   const chips = $("puzzle-levels");
   chips.replaceChildren(...PUZZLE_LEVELS.map(([value, label]) => {
