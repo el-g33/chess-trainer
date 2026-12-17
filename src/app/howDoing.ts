@@ -16,6 +16,7 @@ import { showScreen } from "./startScreens";
 import { startToday, swapGame, todayMeta, todayPlan } from "./todayGame";
 import { type PlanTheme, THEME_WORDS } from "../todayPlan";
 import { icon } from "../icons";
+import { enhanceSelects, syncDropdowns } from "../dropdown";
 import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
@@ -183,36 +184,53 @@ function shortSays(on: SpeedReport | undefined, checking: boolean): string {
   return "Bring in your latest games.";
 }
 
-/** How you're doing, on Home: three numbers; tap for the details. */
+/** How you're doing, on Home: three numbers; tap for the details.
+ *  (Its heading, with the time-control dropdown, is made once and kept: the card is
+ *  drawn again as games are checked, and a new dropdown would close one that's open.) */
+let doingHead: { head: HTMLElement; pick: HTMLSelectElement; one: HTMLElement; speeds: string } | null = null;
+
+function headFor(reports: SpeedReport[], on: SpeedReport): HTMLElement {
+  if (!doingHead) {
+    const head = element("div", "hd-head");
+    const pick = document.createElement("select");
+    pick.className = "hd-speed-pick";
+    pick.setAttribute("aria-label", "Time control");
+    pick.addEventListener("change", () => {
+      localStorage.setItem(SPEED_KEY, pick.value);
+      drawHomeCoach();
+    });
+    const one = element("span", "hd-speed-one");
+    head.append(linkButton("Slips a game ›", () => showScreen("doing"), "hd-title"), pick, one);
+    enhanceSelects(head);
+    doingHead = { head, pick, one, speeds: "" };
+  }
+  const { pick, one } = doingHead;
+  const speeds = reports.map((r) => r.speed).join(",");
+  if (speeds !== doingHead.speeds) {
+    doingHead.speeds = speeds;
+    pick.replaceChildren(...reports.map((r) => {
+      const option = document.createElement("option");
+      option.value = r.speed;
+      option.textContent = r.speed;
+      return option;
+    }));
+  }
+  pick.value = on.speed;
+  pick.hidden = reports.length < 2;
+  one.hidden = reports.length >= 2;
+  one.textContent = on.speed;
+  syncDropdowns();
+  return doingHead.head;
+}
+
 function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined) {
   const box = $("home-doing");
   if (!on) {
     box.replaceChildren();
     return;
   }
-  const head = element("div", "hd-head");
-  const title = linkButton("Slips a game ›", () => showScreen("doing"), "hd-title");
-  head.append(title);
-  if (reports.length > 1) {
-    const pick = document.createElement("select");
-    pick.className = "hd-speed-pick";
-    pick.setAttribute("aria-label", "Time control");
-    for (const report of reports) {
-      const option = document.createElement("option");
-      option.value = report.speed;
-      option.textContent = report.speed;
-      option.selected = report === on;
-      pick.append(option);
-    }
-    pick.addEventListener("change", () => {
-      localStorage.setItem(SPEED_KEY, pick.value);
-      drawHomeCoach();
-    });
-    head.append(pick);
-  } else {
-    head.append(element("span", "hd-speed-one", on.speed));
-  }
-  const parts: HTMLElement[] = [head];
+  const head = headFor(reports, on);
+  const parts: HTMLElement[] = [];
   if (on.recent) {
     const tiles = phaseTiles(on.recent, true);
     tiles.addEventListener("click", () => showScreen("doing"));
@@ -220,7 +238,9 @@ function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined) {
   } else {
     parts.push(element("p", "hd-note", "Checking…"));
   }
-  box.replaceChildren(...parts);
+  if (box.firstElementChild !== head) box.replaceChildren(head);
+  while (head.nextSibling) head.nextSibling.remove();
+  box.append(...parts);
 }
 
 const homeOpen = () => !menu.hidden && !menu.querySelector<HTMLElement>('.screen[data-screen="welcome"]')!.hidden;
