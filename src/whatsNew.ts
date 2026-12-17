@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.54",
+    items: [
+      { icon: "eye", title: "The eval bar moves at once", text: "When you try a move in a review, the eval bar now moves straight away while the coach is still checking the move, and the rating follows a moment later. Stockfish also stays ready for 5 minutes after you last used it (it used to rest after 30 seconds), so trying a move after reading a review for a while no longer waits for it to load again." },
+    ],
+  },
+  {
     version: "3.53",
     items: [
       { icon: "bullet", title: "Your clock", text: "How you're doing › Details now has Your clock, from the clock times in your games: how many losses were on time, how much of your time your first 10 moves take, how often you get down to the last seconds, your time left at moves 10, 20, 30 and 40, and (as your games are checked) your slips with time to spare against your slips when the clock is low. Games from Lichess now come in with their clocks too." },
