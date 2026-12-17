@@ -225,6 +225,11 @@ export function drawMomentsBar() {
   $("moment-next").textContent = next === undefined ? "Summary ›" : "Next ›";
 }
 
+/** Back to every move (Today's game moves on from the turning move). */
+export function endMoments() {
+  moments = null;
+}
+
 /** The review bar's button: from the turning points to the full review (every
  *  move, from the one on screen), or back into the turning points. */
 export function switchReview() {

@@ -358,6 +358,18 @@ export default async function run() {
   const reply = parseSan(whyPositions[7], "dxe5") as NormalMove;
   const why = whyItHappened(whyPositions, whyMoves, "white", 7, reply);
   expect("today: why it happened, the pawn that guarded the knight moved off", why?.ply === 7 && why.move === "pawn to d5" && why.square === "e5" && why.piece === "knight", JSON.stringify(why));
+  // (a knight that only arrived with the turning move: no earlier guard to blame)
+  const late = [Chess.default()];
+  const lateMoves: NormalMove[] = [];
+  for (const san of ["d4", "d6", "d5", "a6", "Nf3", "a5", "Ne5"]) {
+    const move = parseSan(late[late.length - 1], san) as NormalMove;
+    const next = late[late.length - 1].clone();
+    next.play(move);
+    lateMoves.push(move);
+    late.push(next);
+  }
+  const onto = whyItHappened(late, lateMoves, "white", 7, parseSan(late[7], "dxe5") as NormalMove);
+  expect("today: a piece that only arrived with the turning move: put where nothing guarded it", onto?.onto === true && onto.move === "knight to e5" && onto.ply === 7, JSON.stringify(onto));
   expect("today: no reason without a reply", whyItHappened(whyPositions, whyMoves, "white", 7, undefined) === undefined);
   expect("today: the rule", ruleFor("hung", why) === "Before a pawn moves: what was it guarding?" && ruleFor("fork") .includes("two of your pieces"));
   expect("today: the opening's name from the game", pgnOpening('[ECOUrl "https://www.chess.com/openings/Grob-Opening-1...d5-2.h3"]') === "Grob Opening" &&

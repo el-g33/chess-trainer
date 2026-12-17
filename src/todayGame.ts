@@ -114,6 +114,7 @@ export interface Why {
   square: string; // "e5"
   guard: string; // "pawn"
   piece: string; // the piece that was lost: "rook"
+  onto?: boolean; // the turning move put it there (nothing guarded the square), rather than taking a guard away
 }
 
 /** Why it happened: their reply took a piece of yours that was left with no guard, and
@@ -132,9 +133,21 @@ export function whyItHappened(positions: Chess[], moves: NormalMove[], user: Col
     const piece = before.board.get(move.from);
     if (!piece || move.from === reply.to || move.to === reply.to) continue; // (the guard itself: not the piece lost)
     if (!guards(before, move.from, reply.to)) continue;
+    // (the piece lost stood there all along, from before that move to the turn: it was guarding that piece)
+    let stood = true;
+    for (let k = ply - 1; k <= turn; k++) {
+      const there = positions[k]?.board.get(reply.to);
+      if (!there || there.color !== user || there.role !== taken.role) stood = false;
+    }
+    if (!stood) continue;
     if (guards(positions[ply], move.to, reply.to)) continue; // (it still guards it from its new square)
     const castle = piece.role === "king" && Math.abs((move.from % 8) - (move.to % 8)) > 1;
     return { ply, move: castle ? "castling" : `${ROLE[piece.role]} to ${makeSquare(move.to)}`, square: makeSquare(reply.to), guard: ROLE[piece.role], piece: ROLE[taken.role] };
+  }
+  // The turning move itself put the piece on a square nothing guarded
+  const last = moves[turn - 1];
+  if (last && last.to === reply.to && positions[turn - 1]?.board.get(last.from)?.role === taken.role) {
+    return { ply: turn, move: `${ROLE[taken.role]} to ${makeSquare(last.to)}`, square: makeSquare(reply.to), guard: "", piece: ROLE[taken.role], onto: true };
   }
   return undefined;
 }
@@ -150,6 +163,7 @@ export function loosePiece(positions: Chess[], user: Color, turn: number, reply:
 
 /** The one rule to take into your next game, for this kind of slip. */
 export function ruleFor(theme: Theme | undefined, why?: Why): string {
+  if (why?.onto) return "Before a piece moves: will anything guard it on its new square?";
   if (why) return why.guard === "pawn" ? "Before a pawn moves: what was it guarding?" : `Before a piece moves: what was it guarding?`;
   switch (theme) {
     case "hung": return "Before each move: is every piece still guarded?";

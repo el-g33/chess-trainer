@@ -25,6 +25,7 @@ import { speedOf } from "../howYouDo";
 import { type CoachButton, type CoachSay, type SavedGame, applyView, coachBelow, loadHistory } from "./coach";
 import { refresh } from "./draw";
 import { loadChecks } from "./gameChecks";
+import { endMoments } from "./keyMoments";
 import { gameKey, prepHooks, withBook } from "./matches";
 import { goTo } from "./moves";
 import { reviewImported } from "./onlineGames";
@@ -207,6 +208,7 @@ function toWrong(w: Walk) {
 
 function toWhy(w: Walk, answer: number | null) {
   endAsking();
+  endMoments(); // (no turning-points bar: the coach has the room under the board)
   const turned = answer ?? w.pick.ply;
   w.turned = turned;
   w.step = "why";
@@ -228,7 +230,8 @@ function whyText(w: Walk): string {
   const why = w.why;
   if (why) {
     const what = `${why.move} took the guard off your ${why.piece} on ${why.square}`;
-    parts.push(why.ply === w.turned ? `Why it happened: ${what}.` : `Why it happened: it started at move ${moveNo(why.ply)}, when ${what}.`);
+    if (why.onto) parts.push(`Why it happened: ${why.move} put your ${why.piece} where nothing guarded it.`);
+    else parts.push(why.ply === w.turned ? `Why it happened: ${what}.` : `Why it happened: it started at move ${moveNo(why.ply)}, when ${what}.`);
   }
   if (Math.abs(w.turned! - w.pick.ply) <= 2) {
     const habit = habitWords(w.pick, speedOf(w.saved));
