@@ -14,6 +14,7 @@ export const RELEASES: Release[] = [
     version: "3.57",
     items: [
       { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: a simpler Home with fewer words. Today's game is one card with a Start button (All N › lists the whole set), Play, Practice, Analyse and Training are back as four tiles, and How you're doing is three numbers (tap the card for the details)." },
+      { icon: "chart", title: "Picking the time control on Home", text: "The time-control drop-down on How you're doing now stays open while your games are being checked (it used to close straight away), so you can switch between bullet, blitz and the others." },
     ],
   },
   {
