@@ -7,12 +7,14 @@ import { RELEASES, newSinceLastVisit } from "../../src/whatsNew";
 import pkg from "../../package.json";
 import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
+import type { NormalMove } from "chessops/types";
 import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf } from "../../src/repertoire";
 import { firstMoveOf, openingNamed } from "../../src/openings";
 import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
 import { groupsFor, testPlan, testWords, weakest, weeklyDue } from "../../src/weakTests";
 import { clockFigures, clockSays, clocksOf } from "../../src/clockStats";
+import { habitWords, pgnOpening, ruleFor, todayPicks, turnOf, whyItHappened } from "../../src/todayGame";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 
 export default async function run() {
@@ -322,6 +324,44 @@ export default async function run() {
   expect("tests: the words after", testWords(now, lastCopy).startsWith("8 of 10, up from 6 last time. Loose pieces come first"), testWords(now, lastCopy));
   expect("tests: weekly, due after 7 days", !weeklyDue([lastCopy], "Bullet", Date.parse("2026-12-05T10:00:00Z")) &&
     weeklyDue([lastCopy], "Bullet", Date.parse("2026-12-08T10:00:00Z")) && weeklyDue([lastCopy], "Blitz", Date.parse("2026-12-05T10:00:00Z")));
+
+  // -- Today: one of your games
+  const lostCheck = (ply: number, theme: GameCheck["slips"][number]["theme"], drop = 20): GameCheck => {
+    const chances = Array.from({ length: 41 }, (_, i) => (i < ply ? 50 : 10));
+    return { len: 40, chances, best: {}, slips: [{ ply, theme, phase: "middlegame", drop }] };
+  };
+  const todayChecks: Record<string, GameCheck> = {
+    a: lostCheck(15, "lost-other"), b: lostCheck(21, "hung"), c: lostCheck(9, "fork"), d: lostCheck(9, "hung"),
+    e: { ...lostCheck(9, "hung"), chances: Array.from({ length: 41 }, () => 50) }, // (lost on time: still level at the end)
+  };
+  const todayGames = [
+    { id: "a", date: "2026-12-10", speed: "Bullet", result: "loss" as const },
+    { id: "b", date: "2026-12-09", speed: "Bullet", result: "loss" as const },
+    { id: "c", date: "2026-12-11", speed: "Blitz", result: "loss" as const },
+    { id: "d", date: "2026-12-12", speed: "Bullet", result: "win" as const },
+    { id: "e", date: "2026-12-12", speed: "Bullet", result: "loss" as const },
+  ];
+  const picks = todayPicks(todayGames, todayChecks, "Bullet", new Set());
+  expect("today: your time control's losses, a named slip first, then the others", picks.map((p) => p.id).join() === "b,a,c", picks.map((p) => p.id).join());
+  expect("today: a game gone through goes to the end", todayPicks(todayGames, todayChecks, "Bullet", new Set(["b"])).map((p) => p.id).join() === "a,c,b");
+  expect("today: not a game lost on time from a level position", turnOf(todayChecks.e) === undefined && turnOf(todayChecks.b)?.ply === 21);
+  expect("today: how often it happens", habitWords(picks[1], "Bullet") === "" && picks[0].habit === 3 && habitWords({ ...picks[0], habit: 4, of: 10 }, "Bullet") === "It's the 4th time in your last 10 bullet games.");
+  const whyPositions = [Chess.default()];
+  const whyMoves: NormalMove[] = [];
+  for (const san of ["d4", "d6", "Nf3", "a6", "Ne5", "a5", "d5"]) {
+    const move = parseSan(whyPositions[whyPositions.length - 1], san) as NormalMove;
+    const next = whyPositions[whyPositions.length - 1].clone();
+    next.play(move);
+    whyMoves.push(move);
+    whyPositions.push(next);
+  }
+  const reply = parseSan(whyPositions[7], "dxe5") as NormalMove;
+  const why = whyItHappened(whyPositions, whyMoves, "white", 7, reply);
+  expect("today: why it happened, the pawn that guarded the knight moved off", why?.ply === 7 && why.move === "pawn to d5" && why.square === "e5" && why.piece === "knight", JSON.stringify(why));
+  expect("today: no reason without a reply", whyItHappened(whyPositions, whyMoves, "white", 7, undefined) === undefined);
+  expect("today: the rule", ruleFor("hung", why) === "Before a pawn moves: what was it guarding?" && ruleFor("fork") .includes("two of your pieces"));
+  expect("today: the opening's name from the game", pgnOpening('[ECOUrl "https://www.chess.com/openings/Grob-Opening-1...d5-2.h3"]') === "Grob Opening" &&
+    pgnOpening('[Opening "London System"]') === "London System");
 
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };

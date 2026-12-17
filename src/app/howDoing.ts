@@ -6,16 +6,14 @@ import {
   type DoingGame, type Figures, type Speed, type SpeedReport, HABIT_WORDS, RECENT, basicsFirst, coachSays, howYouDo, perGame, speedOf, toCheck, worstPhase,
 } from "../howYouDo";
 import { clockFigures, clockSays, mmss, round, timeWords } from "../clockStats";
-import { dueMistakes } from "../mistakes";
 import { GROUP_OF, GROUP_WORDS, type Group, type TestKind, lastTest, secondsFor, testPlan, weeklyDue, groupsFor } from "../weakTests";
 import type { Phase } from "../plan";
 import { element, loadHistory } from "./coach";
 import { $, menu } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
-import { planToday, openPlan } from "./lessonPlan";
 import { openImport } from "./onlineGames";
-import { startPractice } from "./openingDemos";
 import { showScreen } from "./startScreens";
+import { againToday, finishedToday, skipToday, startToday, todayList, todayMeta } from "./todayGame";
 import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
@@ -67,33 +65,50 @@ function phaseTiles(figures: Figures): HTMLElement {
 
 // -- Home ---------------------------------------------------------------------------------------
 
-/** Today's session: your plan's, or your mistakes due, or a plan to make. */
-function drawToday() {
+/** Today: one of your games, a recent loss that one move turned, to go through step by step.
+ *  (Your mistakes and the 4-week plan are in Training.) */
+function drawToday(speed: Speed | undefined, checking: boolean) {
   const box = $("home-today");
   const head = element("div", "hd-head");
-  head.append(element("b", "", "Today's session"));
-  const plan = planToday();
-  const due = dueMistakes();
-  let note: string;
-  let go: HTMLButtonElement;
-  if (plan) {
-    head.append(element("small", "", plan.line));
-    note = plan.focus;
-    go = element("button", "hd-go accent", plan.go);
-    go.addEventListener("click", plan.start);
-  } else if (due.length) {
-    const now = due.slice(0, 10);
-    note = `${now.length} of your mistakes${due.length > now.length ? ` (${due.length} due in all)` : ""}, each one from your games.`;
-    go = element("button", "hd-go accent", "Start today's session");
-    go.addEventListener("click", () => startPractice(now));
-  } else {
-    head.replaceChildren(element("b", "", "Your lesson plan"));
-    note = "Four weeks of sessions, made from what your games show.";
-    go = element("button", "hd-go accent", "Make my plan");
-    go.addEventListener("click", openPlan);
+  const list = todayList(loadChecks(), speed);
+  const finished = finishedToday();
+  const go = (label: string, run: () => void, kind = "accent") => {
+    const button = element("button", `hd-go ${kind}`, label);
+    button.type = "button";
+    button.addEventListener("click", run);
+    return button;
+  };
+  const another = (run: () => void) => {
+    const button = element("button", "hd-more hd-another", "Another game");
+    button.type = "button";
+    button.addEventListener("click", run);
+    return button;
+  };
+  if (finished) {
+    head.append(element("b", "", "Today's game: done ✓"));
+    const parts: HTMLElement[] = [head];
+    if (finished.rule) parts.push(element("p", "hd-rule", finished.rule), element("p", "hd-note", "Take that into your next game."));
+    if (list.length) parts.push(another(() => { againToday(); drawToday(speed, checking); }));
+    box.replaceChildren(...parts);
+    return;
   }
-  go.type = "button";
-  box.replaceChildren(head, element("p", "hd-note", note), go);
+  head.append(element("b", "", "Today: one of your games"));
+  const first = list[0];
+  if (!first) {
+    const note = checking ? "Checking your games: once a game you lost has been checked, the coach picks one to go through with you."
+      : "No game to go through yet: none of your checked games was lost by one move. Bring in your latest games.";
+    const parts: HTMLElement[] = [head, element("p", "hd-note", note)];
+    if (!checking) parts.push(go("Bring in my games", openImport, "soft"));
+    box.replaceChildren(...parts);
+    return;
+  }
+  const { pick, saved } = first;
+  const [line, when] = todayMeta(saved, pick, loadChecks()[saved.id]?.len ?? 0);
+  const steps = element("div", "hd-steps");
+  for (const step of ["The opening", "Your plan", "Where it went wrong", "Fix it"]) steps.append(element("span", "", step));
+  box.replaceChildren(head, element("p", "hd-game", line), element("p", "hd-note", when), steps,
+    go("Go through it", () => startToday(saved, pick)),
+    ...(list.length > 1 ? [another(() => { skipToday(saved.id); drawToday(speed, checking); })] : []));
 }
 
 /** How you're doing, on Home. */
@@ -153,7 +168,7 @@ export function drawHomeCoach(check = true) {
   const reports = howYouDo(games, loadChecks());
   const on = chosen(reports);
   $("home-bubble").textContent = coachSays(on);
-  drawToday();
+  drawToday(on?.speed, toCheck(games, loadChecks(), on?.speed).length > 0);
   drawDoingCard(reports, on);
   if (check) keepChecking(games, on?.speed);
 }

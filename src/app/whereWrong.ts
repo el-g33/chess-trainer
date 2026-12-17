@@ -31,6 +31,8 @@ interface Asking {
   state: "asking" | "answered";
   guess?: number;
   words?: string;
+  from?: number; // where the question starts (Today's game: after the opening)
+  intro?: string; // what the coach says there
 }
 
 let asking: Asking | null = null;
@@ -97,6 +99,25 @@ export function askCard(list: (Review | undefined)[], redraw: () => void): HTMLE
   return box;
 }
 
+/** Ask now, from this move on (Today's game: once the opening has been gone through). */
+export function askFrom(list: (Review | undefined)[], user: Color, from: number, intro: string) {
+  asking = { of: game, key: gameKey(), user, answer: turningMove(list, user, (p) => game.moverOf(p)), list, state: "asking", from, intro };
+  set.currentView("board");
+  set.stepper(null);
+  goTo(from);
+  refresh();
+}
+
+/** The answer, once given: the move that turned it and what the coach said. */
+export function guessAnswer(): { answer: number | null; words: string } | null {
+  return on() && asking!.state === "answered" ? { answer: asking!.answer, words: asking!.words ?? "" } : null;
+}
+
+/** Done with the question (Today's game moves on). */
+export function endAsking() {
+  asking = null;
+}
+
 function keep(key: string, guess: number | null, answer: number | null, right: boolean) {
   const kept = loadKept();
   kept[key] = { guess, answer, right };
@@ -144,6 +165,9 @@ export function guessSays(): CoachSay | null {
         run: () => { if (yours) answer(yours); } },
       { ico: "eye", label: "I don't know, show me", kind: "soft" as const, labelled: true, run: () => answer(null) },
     ];
+    if (a.intro && ply === a.from) {
+      return { mood: "think", text: a.intro, buttons: buttons.map((b) => ({ ...b, labelled: roomBelow() })), key: `guess:${ply}` };
+    }
     const text = ply === 0 ? "Step through the game with the arrows and stop on the move you think lost it."
       : yours ? `Move ${moveNo(yours)}: is this where it went wrong? If not, keep going.` : "Keep going: your first move is next.";
     // (in the strip above the board there's only room for icons: the words say which)

@@ -53,6 +53,7 @@ import {
 import { type Fundamental, HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
 import { keyMomentsCard, turningPlies } from "./keyMoments";
 import { askCard, guessSays, stopAsking } from "./whereWrong";
+import { todayOn, todaySays } from "./todayGame";
 import { openingCheckCard } from "./openingCheck";
 import { analysisLineText, goTo } from "./moves";
 import {
@@ -227,6 +228,8 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     if (canReview) return { mood: "happy", text: "Good game! Shall we go through it together?", buttons: [{ ico: "search", label: "Review the game", run: onReviewGame, kind: "accent" }] };
     return { mood: "talk", text: game.length ? "That's the end of the game." : "Press New game to start.", buttons: [] };
   }
+  const today = todaySays();
+  if (today) return today;
   const guessing = guessSays();
   if (guessing) return guessing;
   if (quizWaiting()) {
@@ -313,7 +316,7 @@ export function iconButton(button: CoachButton, size = 18): HTMLButtonElement {
 /** Practising on a phone (or finding where a game went wrong): the coach's face and words under the board, where
  *  there's room for all of them; the strip above keeps only the buttons.
  *  (A short phone has no room to spare under the board: the strip as it was.) */
-export const coachBelow = () => (practice !== null || guessSays() !== null) && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
+export const coachBelow = () => (practice !== null || guessSays() !== null || todayOn()) && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
 
 function placeCoach(below: boolean) {
   const panel = $("coach-below");

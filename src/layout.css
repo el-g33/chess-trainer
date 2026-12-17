@@ -5170,3 +5170,33 @@ dialog[open]::backdrop {
 .test-counts b.bad { color: #e8743b; }
 .test-score { font-size: 2.4rem; font-weight: 700; text-align: center; margin: 0; }
 .test-buttons { display: flex; flex-direction: column; gap: 8px; }
+
+/* Today: one of your games (Home) */
+.hd-game {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.98rem;
+}
+.hd-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.hd-steps span {
+  border-top: 4px solid var(--accent);
+  padding-top: 5px;
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.hd-rule {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.hd-another {
+  align-self: center;
+}

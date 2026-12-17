@@ -885,8 +885,11 @@ export function saveGameMistakes(list: (Review | undefined)[]) {
   const added = addMistakes(found);
   set.savedFromReview({ key: gameKey(), ids: found.map((m) => mistakeId(m.fen, m.best)), added, plies });
   // New ones: said once, in the spotlight (the review marks each as you reach it)
-  if (added) showSlips(list, plies, you, earlier ? added : 0);
+  if (added && !slipsHooks.quiet?.()) showSlips(list, plies, you, earlier ? added : 0);
 }
+
+/** Today's game goes through the game its own way: no slips pop-up. */
+export const slipsHooks: { quiet?: () => boolean } = {};
 
 const SLIP_KINDS: [string, string, string][] = [
   ["Blunder", "Blunder", "Blunders"], ["Mistake", "Mistake", "Mistakes"],

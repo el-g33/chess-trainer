@@ -424,9 +424,13 @@ export function drawPrep(list: (Review | undefined)[]) {
   saveGameMistakes(withBook(list));
   saveGameSummary(withBook(list));
   stopPreparing();
-  set.currentView("stats");
+  if (!prepHooks.done?.()) set.currentView("stats");
   applyView();
 }
+
+/** Something that opened the review (Today's game) can take over once it's ready:
+ *  true when it has chosen the view itself. */
+export const prepHooks: { done?: () => boolean } = {};
 
 // -- Games reviewed before: their analysis is kept, so they open at once -----------
 
