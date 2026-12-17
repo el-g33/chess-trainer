@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.55",
+    items: [
+      { icon: "search", title: "Today: one of your games", text: "Home's Today card now picks a recent game you lost where one move turned it (your time control first, your most common kind of slip first) and goes through it with you in four steps. Tap Go through it: the opening and your plan (the setup you reached, a move from another plan; tap Show me to see it), then where it went wrong (you find the move first), why it happened (only when the board shows it, such as a pawn that moved off the square it guarded), and the one rule to take into your next game. Fix it then lets you play that move again and play on for 5 moves, and saves it to Your mistakes. Another game picks a different one. Your mistakes and the 4-week plan are in Training." },
+    ],
+  },
+  {
     version: "3.54",
     items: [
       { icon: "eye", title: "The eval bar moves at once", text: "When you try a move in a review, the eval bar now moves straight away while the coach is still checking the move, and the rating follows a moment later. Stockfish also stays ready for 5 minutes after you last used it (it used to rest after 30 seconds), so trying a move after reading a review for a while no longer waits for it to load again." },
