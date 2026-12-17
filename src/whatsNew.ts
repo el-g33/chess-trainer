@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.56",
+    items: [
+      { icon: "target", title: "Your games to work through", text: "Home's Today is now a plan: the things that cost you most at your time control (a piece or pawn left loose, walking into a fork or a checkmate, going wrong in the opening, slips when your clock is low), worst first, with one of your games as the clearest example of each. Tap Go through game N; each one is ticked off when you've fixed it, and its rule joins Your rules so far. Show me another ... game swaps in a different game for that theme. When the set is done, or your latest games change what's most common, the coach makes a new one. Where the boards show it, the coach links the slip to your other games (\"It's the same shape as 7 of your other 15 loose-piece games\")." },
+      { icon: "search", title: "Finding where it went wrong", text: "When the coach asks where a game went wrong, the arrows under the board now jump from one of your moves to the next (their reply plays in on the way), the gold button names the move on the board (\"This one lost it · Move 14 · knight to e5\"), and your moves are listed above it to tap. Not sure? Show me where it turned is just below." },
+    ],
+  },
+  {
     version: "3.55",
     items: [
       { icon: "search", title: "Today: one of your games", text: "Home's Today card now picks a recent game you lost where one move turned it (your time control first, your most common kind of slip first) and goes through it with you in four steps. Tap Go through it: the opening and your plan (the setup you reached, a move from another plan; tap Show me to see it), then where it went wrong (you find the move first), why it happened (only when the board shows it, such as a pawn that moved off the square it guarded), and the one rule to take into your next game. Fix it then lets you play that move again and play on for 5 moves, and saves it to Your mistakes. Another game picks a different one. Your mistakes and the 4-week plan are in Training." },

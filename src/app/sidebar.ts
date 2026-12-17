@@ -9,7 +9,7 @@ const WIDE = window.matchMedia("(min-width: 1000px) and (orientation: landscape)
 
 // The sidebar's parts, in order from top to bottom
 const PARTS = [
-  ".stats-view", "#coach-strip", "#review-bar", "#whatif-bar", ".moves-area", "#stepper", "#editor-panel",
+  ".stats-view", "#coach-strip", "#review-bar", "#hunt-panel", "#whatif-bar", ".moves-area", "#stepper", "#editor-panel",
   "#drill-setup", "#demo-panel", "#moment-nav", ".board-controls",
 ];
 

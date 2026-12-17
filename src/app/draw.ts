@@ -1,5 +1,6 @@
 // Drawing everything
 
+import { drawHunt } from "./whereWrong";
 import type { DrawShape } from "@lichess-org/chessground/draw";
 import type { Key } from "@lichess-org/chessground/types";
 import { drawPlayOut } from "./playOut";
@@ -70,6 +71,7 @@ export function refresh() {
   drawPrep(reviews);
   drawStatsBack();
   drawMomentsBar();
+  drawHunt();
   drawPlayOut();
 }
 

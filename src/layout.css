@@ -5287,3 +5287,124 @@ dialog[open]::backdrop {
 .hd-plan-games::after {
   content: " games";
 }
+
+/* Where did it go wrong: your moves, and the gold button for the one on the board */
+html body .board-area.hunting .board-controls,
+html body .board-area.hunting .move-strip,
+html body.sidebar .board-area.hunting .moves-area {
+  display: none;
+}
+.hunt-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.hunt-panel[hidden] {
+  display: none;
+}
+.hunt-chips {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.hunt-chip {
+  flex: none;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.hunt-chip.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.hunt-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.hunt-arrow {
+  flex: none;
+  width: 66px;
+  min-height: 54px;
+  padding: 2px;
+  border-radius: 14px;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hunt-arrow b {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.hunt-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hunt-pick small {
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.hunt-line {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 22px;
+}
+.hunt-line button {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line);
+}
+.hunt-line button.past {
+  background: var(--muted);
+  opacity: 0.6;
+}
+.hunt-line button.now {
+  height: 20px;
+  background: var(--accent);
+  opacity: 1;
+}
+.hunt-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.hunt-unsure {
+  align-self: center;
+  border: 0;
+  background: none;
+  min-height: 0;
+  padding: 4px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-decoration: underline;
+}

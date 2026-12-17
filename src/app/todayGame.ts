@@ -298,8 +298,9 @@ function toWrong(w: Walk) {
   }
   const list = withBook(moveReviews());
   w.step = "wrong";
-  askFrom(list, w.user, Math.min(OPENING_END, game.length),
-    "Now step on through the game and stop on the move you think lost it. The ratings stay hidden while you look.",
+  // (from the end of the opening, or a few moves before the slip when it came earlier)
+  askFrom(list, w.user, Math.max(0, Math.min(OPENING_END, game.length, w.pick.ply - 7)),
+    "Tap the gold button on the move you think lost it.",
     w.pick.ply); // (the slip this game was picked for)
 }
 
