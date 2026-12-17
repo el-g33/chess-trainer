@@ -74,11 +74,13 @@
           <div id="home-today" class="home-today"></div>
           <!-- How you're doing, at one time control -->
           <div id="home-doing" class="home-doing"></div>
-          <div class="home-rows">
-            <button type="button" class="home-row" id="home-import"><span class="mc-icon" data-ico="download" data-ico-size="22"></span><span class="mc-words"><b>Bring in your games</b><small>Lichess, or a month from chess.com</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
-            <button type="button" class="home-row mode-choice" data-choice="train"><span class="mc-icon" data-ico="puzzle" data-ico-size="22"></span><span class="mc-words"><b>Training</b><small id="train-sub">Lessons, puzzles and your mistakes</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
-            <button type="button" class="home-row mode-choice" data-choice="analysis"><span class="mc-icon" data-ico="search" data-ico-size="22"></span><span class="mc-words"><b>Analyse a game</b><small>Yours, or one you paste in</small></span><span class="mc-go" data-ico="next" data-ico-size="18"></span></button>
+          <div class="home-tiles">
+            <button type="button" class="home-tile mode-choice" data-choice="play"><span class="mc-icon" data-ico="knight" data-ico-size="22"></span>Play</button>
+            <button type="button" class="home-tile mode-choice" data-choice="practice"><span class="mc-icon" data-ico="school" data-ico-size="22"></span>Practice</button>
+            <button type="button" class="home-tile mode-choice" data-choice="analysis"><span class="mc-icon" data-ico="search" data-ico-size="22"></span>Analyse</button>
+            <button type="button" class="home-tile mode-choice" data-choice="train"><span class="mc-icon" data-ico="puzzle" data-ico-size="22"></span><span class="ht-words">Training<small id="train-sub"></small></span></button>
           </div>
+          <button type="button" class="link-button home-import" id="home-import"><span data-ico="download" data-ico-size="18"></span> Bring in your games</button>
           <button type="button" id="home-next" class="home-next accent" hidden disabled>Next</button>
           <div id="level-check" class="level-check" hidden>
             <b>First time here?</b> Find your level: five quick positions, from easy to hard. I'll set your puzzle level and my playing strength to match.
@@ -86,10 +88,6 @@
               <button type="button" id="level-check-start" class="accent">Find my level</button>
               <button type="button" id="level-check-skip">Skip</button>
             </div>
-          </div>
-          <div class="home-play">
-            <button type="button" class="link-button mode-choice" data-choice="play"><span data-ico="knight" data-ico-size="18"></span> Play a game</button>
-            <button type="button" class="link-button mode-choice" data-choice="practice"><span data-ico="school" data-ico-size="18"></span> Practice match</button>
           </div>
           <p id="engine-status" class="engine-status" hidden></p>
         </section>

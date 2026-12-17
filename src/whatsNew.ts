@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.57",
+    items: [
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: a simpler Home with fewer words. Today's game is one card with a Start button (All N › lists the whole set), Play, Practice, Analyse and Training are back as four tiles, and How you're doing is three numbers (tap the card for the details)." },
+    ],
+  },
+  {
     version: "3.56",
     items: [
       { icon: "target", title: "Your games to work through", text: "Home's Today is now a plan: the things that cost you most at your time control (a piece or pawn left loose, walking into a fork or a checkmate, going wrong in the opening, slips when your clock is low), worst first, with one of your games as the clearest example of each. Tap Go through game N; each one is ticked off when you've fixed it, and its rule joins Your rules so far. Show me another ... game swaps in a different game for that theme. When the set is done, or your latest games change what's most common, the coach makes a new one. Where the boards show it, the coach links the slip to your other games (\"It's the same shape as 7 of your other 15 loose-piece games\")." },
