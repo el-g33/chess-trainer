@@ -1,6 +1,5 @@
-// Today: one of your games, walked through (the screen is src/app/todayGame.ts).
-// Which game (a recent loss that one move of yours turned), what to say about its
-// opening, why the turning move happened (only when the board shows it: an earlier
+// Today: one of your games, walked through (the screen is src/app/todayGame.ts; which
+// games, src/todayPlan.ts). What to say about its opening, why the turning move happened (only when the board shows it: an earlier
 // move of yours took a guard off the square the piece was lost on), and the one
 // rule to take into your next game. Pure: no screen, no engine.
 
@@ -9,82 +8,9 @@ import type { Chess } from "chessops/chess";
 import type { Color, NormalMove, Square } from "chessops/types";
 import { makeSquare } from "chessops/util";
 
-import type { GameCheck } from "./openingStory";
 import type { Theme } from "./plan";
 
-const OWN: ReadonlySet<Theme> = new Set(["hung", "fork", "pawn", "mated", "lost-other"]); // a move that made things worse
-const CLEAR: ReadonlySet<Theme> = new Set(["hung", "fork", "pawn", "mated"]); // ...with a name to it
-const BIG = 12; // as openingStory: a drop this big is where a game turns
-const LEVEL = 40; // a winning chance from here up is level, give or take
-const LOST = 35; // at the end, your chance this low or under: lost on the board
 export const OPENING_END = 20; // plies: the opening is moves 1 to 10
-const CHOOSE_FROM = 5; // the newest losses the coach chooses among
-const HABIT_GAMES = 10;
-
-export interface TodayGame {
-  id: string;
-  date: string;
-  speed: string;
-  result: "win" | "draw" | "loss";
-}
-
-export interface TodayPick {
-  id: string;
-  ply: number; // your move that turned it (1 = the game's first move)
-  theme: Theme;
-  habit: number; // games of the last 10 at this speed with this kind of slip (this one included)
-  of: number; // ...of how many
-}
-
-/** The move of yours that turned a lost game (none: it wasn't one move, or not lost on the board). */
-export function turnOf(check: GameCheck): GameCheck["slips"][number] | undefined {
-  const end = check.chances[Math.min(check.len, check.chances.length - 1)] ?? -1;
-  if (end < 0 || end > LOST) return undefined;
-  // (the biggest swing, as the review's own "where it turned")
-  return check.slips.filter((s) => OWN.has(s.theme) && s.drop >= BIG && (check.chances[s.ply - 1] ?? -1) >= LEVEL)
-    .reduce<GameCheck["slips"][number] | undefined>((big, s) => (!big || s.drop > big.drop ? s : big), undefined);
-}
-
-/** The games to go through, best first: lost at your time control (else any), newest
- *  first, the one with your most common kind of slip chosen from the newest few. Games
- *  already done (or passed over today) go to the end. */
-export function todayPicks(games: TodayGame[], checks: Record<string, GameCheck>, speed: string | undefined, done: ReadonlySet<string>): TodayPick[] {
-  const newest = [...games].sort((a, b) => b.date.localeCompare(a.date));
-  const habitCount = (theme: Theme, at: string) => {
-    const recent = newest.filter((g) => g.speed === at && checks[g.id]).slice(0, HABIT_GAMES);
-    return { habit: recent.filter((g) => checks[g.id].slips.some((s) => s.theme === theme)).length, of: recent.length };
-  };
-  const picks = (list: TodayGame[]) => list.flatMap((g) => {
-    const check = checks[g.id];
-    const turn = g.result === "loss" && check ? turnOf(check) : undefined;
-    return turn ? [{ id: g.id, ply: turn.ply, theme: turn.theme, ...habitCount(turn.theme, g.speed) }] : [];
-  });
-  const mine = picks(newest.filter((g) => !speed || g.speed === speed));
-  const rest = picks(newest.filter((g) => speed && g.speed !== speed));
-  const fresh = mine.filter((p) => !done.has(p.id));
-  // (of the newest few, the most common kind of slip first; the newest of those)
-  // (a slip with a name - a piece left loose, a fork - before a quieter one)
-  const few = fresh.slice(0, CHOOSE_FROM);
-  const rank = (p: TodayPick) => (CLEAR.has(p.theme) ? 100 : 0) + p.habit;
-  const first = few.reduce<TodayPick | undefined>((best, p) => (!best || rank(p) > rank(best) ? p : best), undefined);
-  const order = [...(first ? [first] : []), ...fresh.filter((p) => p !== first), ...rest.filter((p) => !done.has(p.id)),
-    ...[...mine, ...rest].filter((p) => done.has(p.id))];
-  return order;
-}
-
-/** "a piece left loose at move 19" */
-export const SLIP_WORDS: Record<Theme, string> = {
-  hung: "a piece left loose",
-  fork: "a fork walked into",
-  pawn: "a pawn left loose",
-  mated: "a checkmate walked into",
-  "lost-other": "it turned",
-  "missed-free": "a free piece not taken",
-  "missed-fork": "a fork missed",
-  "missed-tactic": "a tactic missed",
-  "missed-mate": "a checkmate missed",
-  "missed-other": "a chance missed",
-};
 
 /** How it stood: "about even", "you were better", "you were worse" (your winning chance). */
 export function standingWords(chance: number): string {
@@ -174,19 +100,13 @@ export function ruleFor(theme: Theme | undefined, why?: Why): string {
   }
 }
 
-/** "It's the 4th time in your last 10 bullet games." (nothing under 2) */
-export function habitWords(pick: TodayPick, speed: string): string {
-  if (pick.habit < 2 || !CLEAR.has(pick.theme)) return "";
-  const nth = pick.habit === 2 ? "2nd" : pick.habit === 3 ? "3rd" : `${pick.habit}th`;
-  return `It's the ${nth} time in your last ${pick.of} ${speed.toLowerCase()} games.`;
-}
-
 /** The opening's name from a game's PGN (its Opening header, else the name in its ECOUrl). */
 export function pgnOpening(pgn: string): string | undefined {
   const named = /\[Opening "([^"]+)"\]/.exec(pgn)?.[1];
   if (named && named !== "?") return named;
   const slug = /\[ECOUrl "[^"]*\/openings\/([^"]+)"\]/.exec(pgn)?.[1];
   if (!slug) return undefined;
-  const name = slug.split(/-\d/)[0].replace(/-/g, " ").trim();
-  return name || undefined;
+  const name = slug.split(/[-.]*\d/)[0].replace(/-/g, " ").trim();
+  // (the opening, not its variation: "Pirc Defense", not "Pirc Defense Modern Defense Geller")
+  return /^.*?\b(?:Defense|Defence|Opening|Game|Gambit|Attack|System)\b/.exec(name)?.[0] ?? (name || undefined);
 }

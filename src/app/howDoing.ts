@@ -13,7 +13,8 @@ import { $, menu } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
 import { openImport } from "./onlineGames";
 import { showScreen } from "./startScreens";
-import { againToday, finishedToday, skipToday, startToday, todayList, todayMeta } from "./todayGame";
+import { startToday, swapGame, todayMeta, todayPlan } from "./todayGame";
+import { type PlanTheme, THEME_TITLE, THEME_WORDS } from "../todayPlan";
 import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
@@ -65,51 +66,79 @@ function phaseTiles(figures: Figures): HTMLElement {
 
 // -- Home ---------------------------------------------------------------------------------------
 
-/** Today: one of your games, a recent loss that one move turned, to go through step by step.
+const COUNT_WORDS = ["None", "One", "Two", "Three", "Four", "Five", "Six"];
+
+/** Today: your plan, one of your games for each theme that costs you most, worst first.
+ *  Returns what the coach says about it on Home (nothing: no plan yet).
  *  (Your mistakes and the 4-week plan are in Training.) */
-function drawToday(speed: Speed | undefined, checking: boolean) {
+function drawToday(speed: Speed | undefined, checking: boolean): string | undefined {
   const box = $("home-today");
-  const head = element("div", "hd-head");
-  const list = todayList(loadChecks(), speed);
-  const finished = finishedToday();
+  const plan = todayPlan(loadChecks(), speed);
   const go = (label: string, run: () => void, kind = "accent") => {
     const button = element("button", `hd-go ${kind}`, label);
     button.type = "button";
     button.addEventListener("click", run);
     return button;
   };
-  const another = (run: () => void) => {
-    const button = element("button", "hd-more hd-another", "Another game");
-    button.type = "button";
-    button.addEventListener("click", run);
-    return button;
-  };
-  if (finished) {
-    head.append(element("b", "", "Today's game: done ✓"));
-    const parts: HTMLElement[] = [head];
-    if (finished.rule) parts.push(element("p", "hd-rule", finished.rule), element("p", "hd-note", "Take that into your next game."));
-    if (list.length) parts.push(another(() => { againToday(); drawToday(speed, checking); }));
-    box.replaceChildren(...parts);
-    return;
-  }
-  head.append(element("b", "", "Today: one of your games"));
-  const first = list[0];
-  if (!first) {
-    const note = checking ? "Checking your games: once a game you lost has been checked, the coach picks one to go through with you."
-      : "No game to go through yet: none of your checked games was lost by one move. Bring in your latest games.";
+  if (!plan || !speed) {
+    const head = element("div", "hd-head");
+    head.append(element("b", "", "Your games to work through"));
+    const note = checking ? "Checking your games: once enough of them have been checked, the coach picks one of your games for each thing that keeps costing you."
+      : "Nothing to work through yet: none of your checked games was lost by one move. Bring in your latest games.";
     const parts: HTMLElement[] = [head, element("p", "hd-note", note)];
     if (!checking) parts.push(go("Bring in my games", openImport, "soft"));
     box.replaceChildren(...parts);
-    return;
+    return undefined;
   }
-  const { pick, saved } = first;
-  const [line, when] = todayMeta(saved, pick, loadChecks()[saved.id]?.len ?? 0);
-  const steps = element("div", "hd-steps");
-  for (const step of ["The opening", "Your plan", "Where it went wrong", "Fix it"]) steps.append(element("span", "", step));
-  box.replaceChildren(head, element("p", "hd-game", line), element("p", "hd-note", when), steps,
-    go("Go through it", () => startToday(saved, pick)),
-    ...(list.length > 1 ? [another(() => { skipToday(saved.id); drawToday(speed, checking); })] : []));
+  const head = element("div", "hd-head");
+  head.append(element("b", "", `Your games to work through · ${speed}`));
+  const progress = element("div", "hd-progress");
+  for (const row of plan.rows) progress.append(element("i", row.done ? "done" : row === plan.next ? "now" : ""));
+  const total = plan.rows.length;
+  const of = plan.rows[0].item.of;
+  const list = element("ol", "hd-plan");
+  plan.rows.forEach((row, i) => {
+    const item = element("li", row.done ? "done" : row === plan.next ? "now" : "");
+    const text = element("span", "hd-plan-text");
+    const sub = row === plan.next && row.saved ? todayMeta(row.saved)
+      : row.item.theme === "clock" ? `Under ${row.item.low} seconds · ${row.item.games} of your last ${row.item.of} games`
+        : `${row.item.games} of your last ${row.item.of} games`;
+    text.append(element("b", "", THEME_TITLE[row.item.theme]), element("small", "", sub));
+    item.append(element("span", "hd-plan-n", row.done ? "✓" : String(i + 1)), text, element("span", "hd-plan-games", `${row.item.games}`));
+    list.append(item);
+  });
+  const parts: HTMLElement[] = [head, progress, element("p", "hd-note", `${plan.doneCount} of ${total} done · from your last ${of} ${words(speed)} games`), list];
+  const next = plan.next;
+  if (next) {
+    parts.push(go(`Go through game ${plan.rows.indexOf(next) + 1}`, () => startToday(plan, next)));
+    if (next.others > 0) {
+      const another = element("button", "hd-more hd-another", `Show me another ${SWAP_WORDS[next.item.theme]} game`);
+      another.type = "button";
+      another.addEventListener("click", () => {
+        swapGame(speed, next.item.theme);
+        drawHomeCoach(false);
+      });
+      parts.push(another);
+    }
+  }
+  if (plan.rules.length) parts.push(element("p", "hd-note", `Your rules so far: ${plan.rules.map((r) => `"${r}"`).join(" · ")}`));
+  else parts.push(element("p", "hd-note", "When all of these are done, or your latest games change what's most common, I make a new set."));
+  box.replaceChildren(...parts);
+  // What the coach says
+  const nextWords = next ? THEME_WORDS[next.item.theme] : "";
+  if (plan.lastToday && plan.doneCount) {
+    const left = total - plan.doneCount;
+    return left ? `${COUNT_WORDS[plan.doneCount] ?? plan.doneCount} down, ${(COUNT_WORDS[left] ?? String(left)).toLowerCase()} to go. Next time: ${nextWords}.` : "That's the set done. Well done!";
+  }
+  if (!plan.doneCount) {
+    return `${COUNT_WORDS[total] ?? total} thing${total === 1 ? "" : "s"} come${total === 1 ? "s" : ""} up most in your ${words(speed)} games. One game of yours for each, worst first. Today: ${nextWords}.`;
+  }
+  return next ? `${plan.doneCount} of ${total} done. Today: ${nextWords}.` : undefined;
 }
+
+const SWAP_WORDS: Record<PlanTheme, string> = {
+  hung: "loose-piece", fork: "fork", pawn: "loose-pawn", mated: "checkmate", opening: "opening", clock: "low-clock",
+};
 
 /** How you're doing, on Home. */
 function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined) {
@@ -167,8 +196,8 @@ export function drawHomeCoach(check = true) {
   const games = doingGames();
   const reports = howYouDo(games, loadChecks());
   const on = chosen(reports);
-  $("home-bubble").textContent = coachSays(on);
-  drawToday(on?.speed, toCheck(games, loadChecks(), on?.speed).length > 0);
+  const planSays = drawToday(on?.speed, toCheck(games, loadChecks(), on?.speed).length > 0);
+  $("home-bubble").textContent = planSays ?? coachSays(on);
   drawDoingCard(reports, on);
   if (check) keepChecking(games, on?.speed);
 }

@@ -17,9 +17,13 @@ import { firstMoveOf, goalWords, isStartPosition, popularName } from "../opening
 import { chanceOf } from "../plan";
 import { checkOpening, intendedOpening, whiteOpeningOf } from "../repertoire";
 import { fenOf } from "../review";
+import { OPENING_END, loosePiece, pgnOpening, type Why, ruleFor, standingWords, whyItHappened } from "../todayGame";
 import {
-  OPENING_END, SLIP_WORDS, loosePiece, pgnOpening, type TodayPick, type Why, habitWords, ruleFor, standingWords, todayPicks, whyItHappened,
-} from "../todayGame";
+  type PlanGame, type PlanItem, type PlanPick, type PlanTheme, RECENT_GAMES, type Shape, THEME_WORDS, buildPlan, clockRule, linkWords, shapeOf,
+} from "../todayPlan";
+import { clocksOf, controlOf, mmss } from "../clockStats";
+import type { Theme } from "../plan";
+import { readPgn } from "../pgn";
 import { moveNo } from "../whereWrong";
 import { speedOf } from "../howYouDo";
 import { type CoachButton, type CoachSay, type SavedGame, applyView, coachBelow, loadHistory } from "./coach";
@@ -35,28 +39,31 @@ import { showMenu } from "./startMenu";
 import { game, gameHeaders, reviewing, set } from "./state";
 import { askFrom, endAsking, guessAnswer } from "./whereWrong";
 
-const KEY = "chess-trainer-today"; // { day, done: game ids gone through, skipped: passed over today, finished, rule }
+const KEY = "chess-trainer-today-plan"; // Today's plan, per time control: themes done, games gone through, swaps
+
+interface Done {
+  id: string; // the game
+  rule: string;
+}
 
 interface Kept {
-  day: number;
-  done: string[];
-  skipped: string[];
-  finished?: string; // the game gone through today
-  rule?: string; // its rule
+  plans: Record<string, { done: Partial<Record<PlanTheme, Done>>; swap: Partial<Record<PlanTheme, number>> }>; // by time control
+  used: string[]; // games gone through (a new set picks others)
+  last?: { day: number; speed: string; theme: PlanTheme }; // the game gone through last
 }
 
 function loadKept(): Kept {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Kept | null;
-    if (kept && kept.day === dayNumber()) return kept;
-    return { day: dayNumber(), done: kept?.done ?? [], skipped: [] };
+    if (kept?.plans) return kept;
   } catch {
-    return { day: dayNumber(), done: [], skipped: [] };
+    // (unreadable: start again)
   }
+  return { plans: {}, used: [] };
 }
 
 function saveKept(kept: Kept) {
-  kept.done = kept.done.slice(-300);
+  kept.used = kept.used.slice(-500);
   try {
     localStorage.setItem(KEY, JSON.stringify(kept));
   } catch {
@@ -64,34 +71,90 @@ function saveKept(kept: Kept) {
   }
 }
 
-/** The games to go through (best first), for Home. */
-export function todayList(checks: Record<string, GameCheck>, speed: string | undefined): { pick: TodayPick; saved: SavedGame }[] {
-  const history = loadHistory().filter((g) => g.source || g.mode === "play");
+const clockCache = new Map<string, { clocks: (number | undefined)[]; base?: number; inc?: number }>();
+function clockOf(saved: SavedGame) {
+  let found = clockCache.get(saved.id);
+  if (!found) {
+    const control = controlOf(saved.pgn);
+    found = { clocks: clocksOf(saved.pgn), base: control?.base, inc: control?.inc };
+    clockCache.set(saved.id, found);
+  }
+  return found;
+}
+
+export interface PlanRow {
+  item: PlanItem;
+  saved?: SavedGame; // its game (the one done, or the one to go through)
+  pick?: PlanPick;
+  done: boolean;
+  rule?: string;
+  others: number; // other games to swap to
+}
+
+export interface TodayPlan {
+  speed: string;
+  rows: PlanRow[];
+  next: PlanRow | undefined; // today's
+  doneCount: number;
+  rules: string[];
+  lastToday?: PlanTheme; // a game gone through today, and its theme
+}
+
+/** Today's plan at this time control (null: no theme with a game to show yet). */
+export function todayPlan(checks: Record<string, GameCheck>, speed: string | undefined): TodayPlan | null {
+  if (!speed) return null;
+  const history = loadHistory().filter((g) => (g.source || g.mode === "play") && speedOf(g) === speed);
   const byId = new Map(history.map((g) => [g.id, g]));
+  const colours = Object.fromEntries(history.map((g) => [g.id, g.user]));
+  const games: PlanGame[] = history.filter((g) => checks[g.id]).map((g) => {
+    const clock = clockOf(g);
+    return { id: g.id, date: g.date, result: g.result, clocks: clock.clocks, base: clock.base };
+  });
+  const items = buildPlan(games, checks, colours);
+  if (!items.length) return null;
   const kept = loadKept();
-  const games = history.map((g) => ({ id: g.id, date: g.date, speed: speedOf(g), result: g.result }));
-  return todayPicks(games, checks, speed, new Set([...kept.done, ...kept.skipped]))
-    .flatMap((pick) => (byId.has(pick.id) ? [{ pick, saved: byId.get(pick.id)! }] : []));
+  let plan = kept.plans[speed] ?? { done: {}, swap: {} };
+  // (every theme done: the set stays done for the day, then a new set, with games not gone through yet)
+  const finishedToday = kept.last?.day === dayNumber() && kept.last.speed === speed;
+  if (items.every((i) => plan.done[i.theme]) && !finishedToday) {
+    plan = { done: {}, swap: {} };
+    kept.plans[speed] = plan;
+    saveKept(kept);
+  }
+  const used = new Set(kept.used);
+  const rows: PlanRow[] = items.map((item) => {
+    const done = plan.done[item.theme];
+    if (done) return { item, saved: byId.get(done.id), done: true, rule: done.rule, others: 0 };
+    const fresh = item.picks.filter((p) => !used.has(p.id) && byId.has(p.id));
+    const list = fresh.length ? fresh : item.picks.filter((p) => byId.has(p.id));
+    const pick = list[(plan.swap[item.theme] ?? 0) % Math.max(1, list.length)];
+    return { item, pick, saved: pick ? byId.get(pick.id) : undefined, done: false, others: list.length - 1 };
+  });
+  const last = kept.last;
+  return {
+    speed, rows, next: rows.find((r) => !r.done && r.pick), doneCount: rows.filter((r) => r.done).length,
+    rules: rows.flatMap((r) => (r.done && r.rule ? [r.rule] : [])),
+    lastToday: last && last.day === dayNumber() && last.speed === speed ? last.theme : undefined,
+  };
 }
 
-/** Today's game is done: its rule (for Home), else nothing. */
-export function finishedToday(): { id: string; rule: string } | null {
+/** Another game for this theme. */
+export function swapGame(speed: string, theme: PlanTheme) {
   const kept = loadKept();
-  return kept.finished ? { id: kept.finished, rule: kept.rule ?? "" } : null;
-}
-
-/** Pass over this game today ("Another game"). */
-export function skipToday(id: string) {
-  const kept = loadKept();
-  if (!kept.skipped.includes(id)) kept.skipped.push(id);
+  const plan = kept.plans[speed] ?? { done: {}, swap: {} };
+  plan.swap[theme] = (plan.swap[theme] ?? 0) + 1;
+  kept.plans[speed] = plan;
   saveKept(kept);
 }
 
-/** Another game after today's is done. */
-export function againToday() {
+function markDone(speed: string, theme: PlanTheme, id: string, rule: string) {
   const kept = loadKept();
-  delete kept.finished;
-  delete kept.rule;
+  const plan = kept.plans[speed] ?? { done: {}, swap: {} };
+  plan.done[theme] = { id, rule };
+  delete plan.swap[theme];
+  kept.plans[speed] = plan;
+  if (!kept.used.includes(id)) kept.used.push(id);
+  kept.last = { day: dayNumber(), speed, theme };
   saveKept(kept);
 }
 
@@ -102,13 +165,19 @@ type Step = "opening" | "drift" | "wrong" | "why";
 interface Walk {
   of: typeof game | null; // the game on the board (once it has opened)
   saved: SavedGame;
-  pick: TodayPick;
+  pick: PlanPick;
+  item: PlanItem;
+  index: number; // game N of the plan
+  total: number;
+  speed: string;
   user: Color;
   step: Step;
   opening: string; // what the coach says about the opening
   drift?: { ply: number; text: string }; // a move from another plan, or a setup move that wasn't right here
   turned?: number;
   why?: Why;
+  told?: string; // the opening theme: what the costly move was
+  link?: string; // what links it to your other games
   rule?: string;
 }
 
@@ -121,10 +190,13 @@ slipsHooks.quiet = () => walk !== null && (walk.of === null || walk.of === game)
 export const todayOn = () => on();
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const lower = (speed: string) => speed.toLowerCase();
 
-/** Go through this game: the review opens (once every move is checked) at the end of the opening. */
-export function startToday(saved: SavedGame, pick: TodayPick) {
-  walk = { of: null, saved, pick, user: saved.user, step: "opening", opening: "" };
+/** Go through this game of the plan: the review opens (once every move is checked) at the end of the opening. */
+export function startToday(plan: TodayPlan, row: PlanRow) {
+  if (!row.saved || !row.pick) return;
+  const index = plan.rows.indexOf(row) + 1;
+  walk = { of: null, saved: row.saved, pick: row.pick, item: row.item, index, total: plan.rows.length, speed: plan.speed, user: row.saved.user, step: "opening", opening: "" };
   prepHooks.done = () => {
     prepHooks.done = undefined;
     if (!walk || walk.of !== null) return false;
@@ -135,10 +207,20 @@ export function startToday(saved: SavedGame, pick: TodayPick) {
     goTo(Math.min(OPENING_END, game.length));
     return true;
   };
-  reviewImported(saved);
+  reviewImported(row.saved);
 }
 
-/** Step 1's words: the opening you played, your setup, a move from another plan, how it stood. */
+/** Why this game: "Game 2 of 6: walking into a fork. It came up in 7 of your last 28 bullet games, and this game shows it clearly." */
+function introWords(w: Walk): string {
+  const { theme, games, of, low } = w.item;
+  const head = `Game ${w.index} of ${w.total}: ${THEME_WORDS[theme]}.`;
+  const speed = lower(w.speed);
+  if (theme === "opening") return `${head} You were worse by move 10 in ${games} of your last ${of} ${speed} games, and this one shows it clearly.`;
+  if (theme === "clock") return `${head} In ${games} of your last ${of} ${speed} games, a slip came with under ${low} seconds left. This one shows it clearly.`;
+  return `${head} It came up in ${games} of your last ${of} ${speed} games, and this one shows it clearly.`;
+}
+
+/** Step 1's words: why this game, the opening you played, your setup, a move from another plan, how it stood. */
 function openingWords(w: Walk) {
   const positions = Array.from({ length: game.length + 1 }, (_, ply) => game.positionAt(ply));
   const moves = game.moves.map((m) => m.move as NormalMove);
@@ -148,7 +230,7 @@ function openingWords(w: Walk) {
   // (the review's own look at it, else the background check's)
   const looked = chanceOf(analyser.evals.get(fenOf(positions[end]))?.score, w.user);
   const standing = looked !== undefined ? looked : chances[end] ?? -1;
-  const parts: string[] = [];
+  const parts: string[] = [introWords(w), "First, the opening."];
   const first = isStartPosition(positions[0]) ? firstMoveOf(positions[0], moves) : null;
   const opening = first ? intendedOpening(w.user, first, gameHeaders.Date, gameKey(), undefined, undefined, positions)
     ?? (w.user === "white" ? whiteOpeningOf(positions, first) : undefined) : undefined;
@@ -167,11 +249,9 @@ function openingWords(w: Walk) {
       const played = game.moves[ply - 1];
       const words = played ? moveWordsAt(ply) : goalWords(checked.drift.goal);
       let text = `Move ${moveNo(ply)}, ${words}, belongs to the ${checked.drift.into}, not your ${checked.system.label}.`;
-      const better = check?.best[ply - 1];
+      const better = betterAt(ply);
       const drop = (chances[ply - 1] ?? -1) >= 0 && (chances[ply] ?? -1) >= 0 ? chances[ply - 1] - chances[ply] : 0;
-      const move = better ? parseUciSafe(better) : undefined;
-      const betterMove = move && positions[ply - 1].isLegal(move) ? move : undefined;
-      if (drop >= 8 && betterMove) text += ` It cost you: ${wordsOf(positions[ply - 1], betterMove)} was better.`;
+      if (drop >= 8 && better) text += ` It cost you: ${better} was better.`;
       else text += " It didn't cost you anything yet, but it's a different plan.";
       w.drift = { ply, text };
     } else if (story.kept) {
@@ -180,10 +260,9 @@ function openingWords(w: Walk) {
     }
   } else {
     const name = [...openingInfo()].reverse().find((i) => i.opening)?.opening?.[1] ?? w.saved.opening ?? pgnOpening(w.saved.pgn);
-    if (name) parts.push(`The opening was the ${popularName(name)}.`);
+    if (name) parts.push(`You played the ${popularName(name)}.`);
   }
-  if (standing >= 0 && end >= OPENING_END) parts.push(`Out of the opening, at move 10, ${standingWords(standing)}.`);
-  else if (!parts.length) parts.push("Here's how the opening went.");
+  if (standing >= 0 && end >= OPENING_END) parts.push(`At move 10, ${standingWords(standing)}.`);
   w.opening = parts.join(" ");
 }
 
@@ -199,11 +278,49 @@ function wordsOf(before: Chess, move: NormalMove): string {
 
 const moveWordsAt = (ply: number) => wordsOf(game.positionAt(ply - 1), game.moves[ply - 1].move as NormalMove);
 
+/** The better move before your move at this ply, in words (the review's, else the background check's). */
+function betterAt(ply: number): string | undefined {
+  const before = game.positionAt(ply - 1);
+  const best = analyser.evals.get(fenOf(before))?.best ?? (() => {
+    const uci = walk && loadChecks()[walk.saved.id]?.best[ply - 1];
+    return uci ? parseUciSafe(uci) : undefined;
+  })();
+  return best && before.isLegal(best) ? wordsOf(before, best as NormalMove) : undefined;
+}
+
 function toWrong(w: Walk) {
+  // The opening: no hunting for it, the move that cost most in the opening
+  if (w.item.theme === "opening") {
+    const ply = w.pick.ply;
+    const better = betterAt(ply);
+    w.told = `This game went wrong in the opening: move ${moveNo(ply)}, ${moveWordsAt(ply)}, cost you the most.${better ? ` ${capital(better)} was better.` : ""}`;
+    return toWhy(w, ply);
+  }
   const list = withBook(moveReviews());
   w.step = "wrong";
   askFrom(list, w.user, Math.min(OPENING_END, game.length),
-    "Now step on through the game and stop on the move you think lost it. The ratings stay hidden while you look.");
+    "Now step on through the game and stop on the move you think lost it. The ratings stay hidden while you look.",
+    w.pick.ply); // (the slip this game was picked for)
+}
+
+/** Your other recent games at this time control with the same kind of slip: their shapes. */
+function otherShapes(w: Walk): Shape[] {
+  const theme = w.item.theme as Theme;
+  const checks = loadChecks();
+  const recent = loadHistory().filter((g) => (g.source || g.mode === "play") && speedOf(g) === w.speed && checks[g.id] && g.id !== w.saved.id)
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT_GAMES - 1);
+  const shapes: Shape[] = [];
+  for (const g of recent) {
+    const slip = checks[g.id].slips.find((s) => s.theme === theme);
+    if (!slip) continue;
+    const [parsed] = readPgn(g.pgn);
+    if (!parsed) continue;
+    const { game: loaded } = parsed.load();
+    const positions = Array.from({ length: loaded.length + 1 }, (_, ply) => loaded.positionAt(ply));
+    const shape = shapeOf(w.item.theme, positions, loaded.moves.map((m) => m.move as NormalMove), g.user, slip.ply);
+    shapes.push(shape ?? { key: "", broad: "", words: "", broadWords: "" });
+  }
+  return shapes;
 }
 
 function toWhy(w: Walk, answer: number | null) {
@@ -213,30 +330,66 @@ function toWhy(w: Walk, answer: number | null) {
   w.turned = turned;
   w.step = "why";
   const positions = Array.from({ length: game.length + 1 }, (_, ply) => game.positionAt(ply));
+  const moves = game.moves.map((m) => m.move as NormalMove);
   const reply = analyser.evals.get(fenOf(positions[turned]))?.best;
-  w.why = whyItHappened(positions, game.moves.map((m) => m.move as NormalMove), w.user, turned, reply);
+  const theme = w.item.theme;
+  w.why = theme === "opening" ? undefined : whyItHappened(positions, moves, w.user, turned, reply);
   const sameSlip = Math.abs(turned - w.pick.ply) <= 2;
-  // (no name to the slip: what their reply took, if it was left loose)
-  const loose = loosePiece(positions, w.user, turned, reply);
-  const theme = sameSlip && w.pick.theme !== "lost-other" ? w.pick.theme : loose ? (loose === "pawn" ? "pawn" : "hung") : undefined;
-  w.rule = ruleFor(theme, w.why);
+  // What links it to your other games
+  w.link = "";
+  if (theme === "opening") {
+    const name = w.saved.opening || pgnOpening(w.saved.pgn);
+    w.link = name ? openingLink(w, popularName(name)) : "";
+  } else if (theme === "clock") {
+    const clock = clockOf(w.saved);
+    const left = clock.clocks.length ? (turned <= 2 ? clock.base : clock.clocks[turned - 3]) : undefined;
+    w.link = sameSlip && left !== undefined ? `You had ${mmss(left)} left when you played it.` : "";
+  } else if (sameSlip && theme !== "mated") {
+    w.link = linkWords(theme, shapeOf(theme, positions, moves, w.user, turned, reply), otherShapes(w));
+  }
+  // The rule
+  if (theme === "opening") w.rule = "In the opening: before each move, check what their last move threatens.";
+  else if (theme === "clock") {
+    const clock = clockOf(w.saved);
+    w.rule = clock.base ? clockRule(clock.base, clock.inc ?? 0) : "Keep time in hand for the middlegame.";
+  } else {
+    // (another kind of slip turned it: what their reply took, if it was left loose)
+    const loose = loosePiece(positions, w.user, turned, reply);
+    const kind: Theme | undefined = sameSlip ? theme : loose ? (loose === "pawn" ? "pawn" : "hung") : undefined;
+    w.rule = ruleFor(kind, w.why);
+  }
   set.currentView("board");
   goTo(turned);
   refresh();
 }
 
+/** "3 of your 5 games that went wrong in the opening were in the Scotch." */
+function openingLink(w: Walk, name: string): string {
+  const checks = loadChecks();
+  const recent = loadHistory().filter((g) => (g.source || g.mode === "play") && speedOf(g) === w.speed && checks[g.id])
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT_GAMES);
+  const worse = recent.filter((g) => {
+    const c = checks[g.id];
+    const at = c.chances[Math.min(OPENING_END, c.chances.length - 1)] ?? -1;
+    return c.len > OPENING_END && at >= 0 && at < 40 && (c.chances[0] ?? -1) >= 40;
+  });
+  const same = worse.filter((g) => {
+    const theirs = g.opening || pgnOpening(g.pgn);
+    return theirs && popularName(theirs) === name;
+  }).length;
+  return same >= 2 ? `${same} of your ${worse.length} games that went wrong in the opening were in the ${name}.` : "";
+}
+
 function whyText(w: Walk): string {
   const parts: string[] = [];
+  if (w.told) parts.push(w.told);
   const why = w.why;
   if (why) {
     const what = `${why.move} took the guard off your ${why.piece} on ${why.square}`;
     if (why.onto) parts.push(`Why it happened: ${why.move} put your ${why.piece} where nothing guarded it.`);
     else parts.push(why.ply === w.turned ? `Why it happened: ${what}.` : `Why it happened: it started at move ${moveNo(why.ply)}, when ${what}.`);
   }
-  if (Math.abs(w.turned! - w.pick.ply) <= 2) {
-    const habit = habitWords(w.pick, speedOf(w.saved));
-    if (habit) parts.push(habit.replace(/\.$/, `: ${SLIP_WORDS[w.pick.theme]}.`));
-  }
+  if (w.link) parts.push(w.link);
   parts.push(`Take into your next game: ${w.rule}`);
   return parts.join(" ");
 }
@@ -248,13 +401,9 @@ function fixIt(w: Walk) {
   const before = game.positionAt(ply);
   const best = analyser.evals.get(fenOf(before))?.best;
   const played = game.moves[ply]?.move;
-  const kept = loadKept();
-  if (!kept.done.includes(w.saved.id)) kept.done.push(w.saved.id);
-  kept.finished = w.saved.id;
-  kept.rule = w.rule;
-  saveKept(kept);
+  markDone(w.speed, w.item.theme, w.saved.id, w.rule ?? "");
+  walk = null;
   if (!best || !before.isLegal(best)) {
-    walk = null;
     showMenu();
     return;
   }
@@ -265,7 +414,6 @@ function fixIt(w: Walk) {
     kind: "miss", phase: ply < OPENING_END ? "opening" : "middlegame", source: "today's game",
   }]);
   const mistake = loadMistakes().find((m) => m.fen === fenOf(before) && m.best === bestUci);
-  walk = null;
   if (!mistake) {
     showMenu();
     return;
@@ -286,6 +434,7 @@ export function todaySays(): CoachSay | null {
   const say = (text: string, buttons: CoachButton[], cue: string, key: string): CoachSay =>
     ({ mood: "talk", text: room ? text : `${text} ${cue}`, buttons: buttons.map((b) => ({ ...b, labelled: room })), key });
   const next = { ico: "skipNext", kind: "accent" as const };
+  const nextLabel = w.item.theme === "opening" ? "Next: where it cost you" : "Next: where it went wrong";
   if (w.step === "opening" || w.step === "drift") {
     const buttons: CoachButton[] = [];
     const show = w.step === "opening" && w.drift;
@@ -296,7 +445,7 @@ export function todaySays(): CoachSay | null {
         refresh();
       } });
     }
-    buttons.push({ ...next, label: "Next: where it went wrong", run: () => toWrong(w) });
+    buttons.push({ ...next, label: nextLabel, run: () => toWrong(w) });
     const cue = show ? `Tap the eye to see move ${moveNo(w.drift!.ply)}, or the gold button for the next step.` : "Tap the gold button for the next step.";
     return say(w.step === "drift" ? w.drift!.text : w.opening, buttons, w.step === "drift" ? "Tap the gold button for the next step." : cue, `today:${w.step}`);
   }
@@ -308,16 +457,15 @@ export function todaySays(): CoachSay | null {
   return say(whyText(w), [{ ico: "target", label: "Fix it", kind: "accent", run: () => fixIt(w) }], "Tap the target to fix it.", "today:why");
 }
 
-/** The game's line on Home: "Bullet 2+1 · you lost as White · London System". */
-export function todayMeta(saved: SavedGame, pick: TodayPick, len: number): [string, string] {
+/** The game's line on the plan: "Bullet 2+1 · lost as White · London · 2 days ago". */
+export function todayMeta(saved: SavedGame): string {
   const kept = /^\d+(\+\d+)?$/.test(saved.timeControl) ? saved.timeControl : /\[TimeControl "(\d+(?:\+\d+)?)"\]/.exec(saved.pgn)?.[1];
   const control = kept ? controlWords(kept) : "";
   const opening = saved.opening || pgnOpening(saved.pgn);
-  const parts = [[speedOf(saved), control].filter(Boolean).join(" "), `you lost as ${capital(saved.user)}`, opening ? popularName(opening) : ""].filter(Boolean);
   const days = Math.round((dayNumber() - dayNumber(new Date(saved.date))));
-  const when = days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? `${days} days ago`
+  const when = days <= 0 ? "today" : days === 1 ? "yesterday" : days < 7 ? `${days} days ago`
     : new Date(saved.date).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  return [parts.join(" · "), `${when} · ${Math.ceil(len / 2)} moves · ${pick.theme === "lost-other" ? "one move turned it" : SLIP_WORDS[pick.theme]}`];
+  return [[speedOf(saved), control].filter(Boolean).join(" "), `lost as ${capital(saved.user)}`, opening ? popularName(opening) : "", when].filter(Boolean).join(" · ");
 }
 
 /** "180+2" → "3+2" */

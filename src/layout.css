@@ -5200,3 +5200,90 @@ dialog[open]::backdrop {
 .hd-another {
   align-self: center;
 }
+
+/* Today's plan (Home): your games to work through */
+.hd-progress {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.hd-progress i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.hd-progress i.done {
+  background: var(--good, #7fd6a0);
+}
+.hd-progress i.now {
+  background: var(--accent);
+}
+.hd-plan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hd-plan li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.hd-plan li:first-child {
+  border-top: 0;
+}
+.hd-plan li.now {
+  margin: 0 -14px;
+  padding: 9px 14px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-top: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+}
+.hd-plan li.now + li {
+  border-top: 0;
+}
+.hd-plan-n {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--soft);
+  color: var(--muted);
+}
+.hd-plan li.done .hd-plan-n {
+  background: var(--good, #7fd6a0);
+  color: #1d2b24;
+}
+.hd-plan li.now .hd-plan-n {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hd-plan-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+  font-size: 0.92rem;
+}
+.hd-plan-text small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.hd-plan li.done .hd-plan-text b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.hd-plan-games {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.hd-plan-games::after {
+  content: " games";
+}

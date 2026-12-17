@@ -100,8 +100,8 @@ export function askCard(list: (Review | undefined)[], redraw: () => void): HTMLE
 }
 
 /** Ask now, from this move on (Today's game: once the opening has been gone through). */
-export function askFrom(list: (Review | undefined)[], user: Color, from: number, intro: string) {
-  asking = { of: game, key: gameKey(), user, answer: turningMove(list, user, (p) => game.moverOf(p)), list, state: "asking", from, intro };
+export function askFrom(list: (Review | undefined)[], user: Color, from: number, intro: string, answer?: number) {
+  asking = { of: game, key: gameKey(), user, answer: answer ?? turningMove(list, user, (p) => game.moverOf(p)), list, state: "asking", from, intro };
   set.currentView("board");
   set.stepper(null);
   goTo(from);

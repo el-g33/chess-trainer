@@ -14,7 +14,9 @@ import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from 
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
 import { groupsFor, testPlan, testWords, weakest, weeklyDue } from "../../src/weakTests";
 import { clockFigures, clockSays, clocksOf } from "../../src/clockStats";
-import { habitWords, pgnOpening, ruleFor, todayPicks, turnOf, whyItHappened } from "../../src/todayGame";
+import { pgnOpening, ruleFor, whyItHappened } from "../../src/todayGame";
+import { buildPlan, clockRule, forkShape, linkWords } from "../../src/todayPlan";
+import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 
 export default async function run() {
@@ -330,22 +332,35 @@ export default async function run() {
     const chances = Array.from({ length: 41 }, (_, i) => (i < ply ? 50 : 10));
     return { len: 40, chances, best: {}, slips: [{ ply, theme, phase: "middlegame", drop }] };
   };
-  const todayChecks: Record<string, GameCheck> = {
-    a: lostCheck(15, "lost-other"), b: lostCheck(21, "hung"), c: lostCheck(9, "fork"), d: lostCheck(9, "hung"),
-    e: { ...lostCheck(9, "hung"), chances: Array.from({ length: 41 }, () => 50) }, // (lost on time: still level at the end)
+  const openingCheck = (): GameCheck => ({ len: 40, chances: Array.from({ length: 41 }, (_, i) => (i < 9 ? 50 : 30)), best: {}, slips: [] });
+  const planChecks: Record<string, GameCheck> = {
+    g1: lostCheck(21, "hung"), g2: lostCheck(23, "hung"), g3: { ...lostCheck(21, "hung"), chances: Array.from({ length: 41 }, () => 60) },
+    g4: lostCheck(25, "fork"), g5: lostCheck(27, "fork"), g6: openingCheck(), g7: openingCheck(),
   };
-  const todayGames = [
-    { id: "a", date: "2026-12-10", speed: "Bullet", result: "loss" as const },
-    { id: "b", date: "2026-12-09", speed: "Bullet", result: "loss" as const },
-    { id: "c", date: "2026-12-11", speed: "Blitz", result: "loss" as const },
-    { id: "d", date: "2026-12-12", speed: "Bullet", result: "win" as const },
-    { id: "e", date: "2026-12-12", speed: "Bullet", result: "loss" as const },
+  const clocks = (lowAt: number) => Array.from({ length: 40 }, (_, i) => (i === lowAt ? 10 : 100));
+  const planGames = [
+    { id: "g1", date: "2026-12-10", result: "loss" as const, clocks: clocks(18), base: 120 },
+    { id: "g2", date: "2026-12-09", result: "loss" as const, clocks: clocks(20), base: 120 },
+    { id: "g3", date: "2026-12-08", result: "win" as const },
+    { id: "g4", date: "2026-12-07", result: "loss" as const },
+    { id: "g5", date: "2026-12-06", result: "loss" as const },
+    { id: "g6", date: "2026-12-05", result: "loss" as const },
+    { id: "g7", date: "2026-12-04", result: "loss" as const },
   ];
-  const picks = todayPicks(todayGames, todayChecks, "Bullet", new Set());
-  expect("today: your time control's losses, a named slip first, then the others", picks.map((p) => p.id).join() === "b,a,c", picks.map((p) => p.id).join());
-  expect("today: a game gone through goes to the end", todayPicks(todayGames, todayChecks, "Bullet", new Set(["b"])).map((p) => p.id).join() === "a,c,b");
-  expect("today: not a game lost on time from a level position", turnOf(todayChecks.e) === undefined && turnOf(todayChecks.b)?.ply === 21);
-  expect("today: how often it happens", habitWords(picks[1], "Bullet") === "" && picks[0].habit === 3 && habitWords({ ...picks[0], habit: 4, of: 10 }, "Bullet") === "It's the 4th time in your last 10 bullet games.");
+  const planColours = Object.fromEntries(planGames.map((g) => [g.id, "white" as const]));
+  const plan = buildPlan(planGames, planChecks, planColours);
+  expect("today's plan: the themes, most often first", plan.map((i) => `${i.theme}:${i.games}`).join() === "hung:3,fork:2,opening:2,clock:2", plan.map((i) => `${i.theme}:${i.games}`).join());
+  expect("today's plan: a lost game for each (not a win)", plan[0].picks.map((p) => p.id).join() === "g1,g2" && plan[1].picks.map((p) => p.id).join() === "g4,g5");
+  expect("today's plan: the opening's costliest move", plan[2].picks[0].ply === 9 && plan[2].picks[0].drop === 20);
+  expect("today's plan: slips with the clock low", plan[3].low === 15 && plan[3].picks[0].clock === 10);
+  const forkAt = Chess.fromSetup(parseFen("4k3/8/8/8/3n4/8/8/R3K3 b - - 0 1").unwrap()).unwrap();
+  const fork = forkShape(forkAt, "white");
+  expect("today: a fork's shape", fork?.words === "their knight hitting your king and rook", JSON.stringify(fork));
+  const otherShape = { ...fork!, key: "fork:knight:queen+rook" };
+  expect("today: linked to your other fork games", linkWords("fork", fork, [fork, fork, otherShape]) === "It's the same shape as 2 of your other 3 fork games: their knight hitting your king and rook." &&
+    linkWords("fork", fork, [fork, otherShape, otherShape]) === "It's the same shape as 3 of your other 3 fork games: their knight forking two of your pieces." &&
+    linkWords("fork", fork, [fork]) === "");
+  expect("today: the clock rule", clockRule(120, 1) === "By move 10, keep at least 1:30 on the clock.");
   const whyPositions = [Chess.default()];
   const whyMoves: NormalMove[] = [];
   for (const san of ["d4", "d6", "Nf3", "a6", "Ne5", "a5", "d5"]) {
@@ -373,7 +388,9 @@ export default async function run() {
   expect("today: no reason without a reply", whyItHappened(whyPositions, whyMoves, "white", 7, undefined) === undefined);
   expect("today: the rule", ruleFor("hung", why) === "Before a pawn moves: what was it guarding?" && ruleFor("fork") .includes("two of your pieces"));
   expect("today: the opening's name from the game", pgnOpening('[ECOUrl "https://www.chess.com/openings/Grob-Opening-1...d5-2.h3"]') === "Grob Opening" &&
-    pgnOpening('[Opening "London System"]') === "London System");
+    pgnOpening('[Opening "London System"]') === "London System" &&
+    pgnOpening('[ECOUrl "https://www.chess.com/openings/Kings-Indian-Attack...3.d4-Bf5"]') === "Kings Indian Attack" &&
+    pgnOpening('[ECOUrl "https://www.chess.com/openings/Pirc-Defense-Modern-Defense-Geller-Variation"]') === "Pirc Defense");
 
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };
