@@ -6,7 +6,7 @@ import { makeSan, parseSan } from "chessops/san";
 import type { Color, NormalMove } from "chessops/types";
 import { opposite, parseUci } from "chessops/util";
 
-import type { ReviewDepth, SavedAnalysis } from "../analyser";
+import type { Analyser, ReviewDepth, SavedAnalysis } from "../analyser";
 import { Clock, type TimeControl, parseTimeControl, thinkTime, timeControlTag } from "../clock";
 import { afterMove as positionAfter } from "../coach";
 import { Game, type Outcome } from "../game";
@@ -383,7 +383,7 @@ export function startPreparing() {
   set.preparingSince(performance.now());
   stopLoading?.();
   set.stopLoading(startLoadAnimation($("prep-stage"), $("prep-caption")));
-  $("prep-screen").hidden = false;
+  $("prep-screen").hidden = !!prepHooks.behind; // (Today's game: the walk-through starts at once)
 }
 
 export function stopPreparing() {
@@ -430,7 +430,7 @@ export function drawPrep(list: (Review | undefined)[]) {
 
 /** Something that opened the review (Today's game) can take over once it's ready:
  *  true when it has chosen the view itself. */
-export const prepHooks: { done?: () => boolean } = {};
+export const prepHooks: { done?: () => boolean; behind?: boolean } = {};
 
 // -- Games reviewed before: their analysis is kept, so they open at once -----------
 
@@ -489,17 +489,28 @@ export function useDepth(depth: ReviewDepth) {
 /** Keep this game's analysis (the most recent games only). */
 export function keepAnalysis() {
   if (!game.length) return;
+  keepAnalysisOf(game, analyser, analysisKey());
+}
+
+/** The depth a review is done at (Settings). */
+export const wantedDepth = (): ReviewDepth => (reviewDepthBox.value === "deep" ? "deep" : "quick");
+
+/** The key a game's analysis is kept under, at this depth. */
+export const analysisKeyOf = (of: Game, depth: ReviewDepth) => `${keyOfGame(of)}${depth === "deep" ? ":deep" : ""}`;
+
+/** Keep a game's analysis, from any Stockfish (Today's game, looked at ahead of time). */
+export function keepAnalysisOf(of: Game, from: Analyser, key: string) {
   const all = savedAnalyses();
-  const key = analysisKey();
   delete all[key];
   // the game's positions, and the ones after each best (and second best) move, which the ratings use too
-  const fens = gameFens();
-  for (let ply = 0; ply <= game.length; ply++) {
-    const position = game.positionAt(ply);
-    const found = analyser.evals.get(fenOf(position));
+  const fens = new Set<string>();
+  for (let ply = 0; ply <= of.length; ply++) fens.add(fenOf(of.positionAt(ply)));
+  for (let ply = 0; ply <= of.length; ply++) {
+    const position = of.positionAt(ply);
+    const found = from.evals.get(fenOf(position));
     for (const move of [found?.best, found?.second]) if (move && position.isLegal(move)) fens.add(fenOf(positionAfter(position, move)));
   }
-  all[key] = analyser.save(fens);
+  all[key] = from.save(fens);
   const keys = Object.keys(all);
   for (const old of keys.slice(0, Math.max(0, keys.length - ANALYSIS_KEEP))) delete all[old];
   try {

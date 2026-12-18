@@ -19,7 +19,7 @@ import { checkOpening, intendedOpening, whiteOpeningOf } from "../repertoire";
 import { fenOf } from "../review";
 import { OPENING_END, loosePiece, pgnOpening, type Why, ruleFor, standingWords, whyItHappened } from "../todayGame";
 import {
-  type PlanGame, type PlanItem, type PlanPick, type PlanTheme, RECENT_GAMES, type Shape, THEME_WORDS, buildPlan, clockRule, linkWords, shapeOf,
+  type PlanGame, type PlanItem, type PlanPick, type PlanTheme, RECENT_GAMES, type Shape, THEME_SHORT, buildPlan, clockRule, linkWords, shapeOf,
 } from "../todayPlan";
 import { clocksOf, controlOf, mmss } from "../clockStats";
 import type { Theme } from "../plan";
@@ -28,15 +28,15 @@ import { moveNo } from "../whereWrong";
 import { speedOf } from "../howYouDo";
 import { type CoachButton, type CoachSay, type SavedGame, applyView, coachBelow, loadHistory } from "./coach";
 import { refresh } from "./draw";
-import { loadChecks } from "./gameChecks";
+import { loadChecks, prepareReview } from "./gameChecks";
 import { endMoments } from "./keyMoments";
-import { gameKey, prepHooks, withBook } from "./matches";
+import { analysisKeyOf, gameKey, stopPreparing, keepAnalysisOf, prepHooks, savedAnalyses, wantedDepth, withBook } from "./matches";
 import { goTo } from "./moves";
 import { reviewImported } from "./onlineGames";
 import { slipsHooks, startPractice } from "./openingDemos";
 import { moveReviews, openingInfo } from "./ratings";
 import { showMenu } from "./startMenu";
-import { game, gameHeaders, reviewing, set } from "./state";
+import { currentView, game, gameHeaders, menuOpen, practice, preparing, reviewing, set } from "./state";
 import { askFrom, endAsking, guessAnswer } from "./whereWrong";
 
 const KEY = "chess-trainer-today-plan"; // Today's plan, per time control: themes done, games gone through, swaps
@@ -182,42 +182,73 @@ interface Walk {
 }
 
 let walk: Walk | null = null;
+// Step 4, fix it: the practice it started (the heading stays while it's on)
+let fixing: { w: Walk; of: typeof practice } | null = null;
+const fixOn = () => fixing !== null && fixing.of !== null && fixing.of === practice && !menuOpen && currentView === "board";
 
-const on = () => walk !== null && walk.of === game && reviewing;
+/** Today's game on the screen, in any of its 4 steps (the heading shows, nothing else). */
+export const todayFocus = () => on() || fixOn();
+
+const on = () => walk !== null && walk.of === game && reviewing && currentView === "board";
 slipsHooks.quiet = () => walk !== null && (walk.of === null || walk.of === game);
 
 /** Is Today's game on the board (the coach talks it through)? */
 export const todayOn = () => on();
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const lower = (speed: string) => speed.toLowerCase();
 
-/** Go through this game of the plan: the review opens (once every move is checked) at the end of the opening. */
+/** Go through this game of the plan. Step 1 starts at once, on the board; the review
+ *  (every move rated) is got ready behind it, at once when it was looked at ahead of time. */
 export function startToday(plan: TodayPlan, row: PlanRow) {
   if (!row.saved || !row.pick) return;
   const index = plan.rows.indexOf(row) + 1;
-  walk = { of: null, saved: row.saved, pick: row.pick, item: row.item, index, total: plan.rows.length, speed: plan.speed, user: row.saved.user, step: "opening", opening: "" };
+  const w: Walk = { of: null, saved: row.saved, pick: row.pick, item: row.item, index, total: plan.rows.length, speed: plan.speed, user: row.saved.user, step: "opening", opening: "" };
+  walk = w;
   prepHooks.done = () => {
     prepHooks.done = undefined;
-    if (!walk || walk.of !== null) return false;
-    walk.of = game;
-    openingWords(walk);
+    if (walk !== w || w.of !== game) return false;
+    openingWords(w); // (again: the review's own look at the position at move 10)
     set.currentView("board");
-    applyView(); // (the board shown first, so the coach's words are measured for their room)
-    goTo(Math.min(OPENING_END, game.length));
+    setTimeout(refresh); // (the next step's button, now the review is ready)
     return true;
   };
+  prepHooks.behind = true;
   reviewImported(row.saved);
+  prepHooks.behind = false;
+  if (walk !== w) return;
+  w.of = game;
+  openingWords(w);
+  set.currentView("board");
+  applyView(); // (the board shown first, so the coach's words are measured for their room)
+  goTo(Math.min(OPENING_END, game.length));
 }
 
-/** Why this game: "Game 2 of 6: walking into a fork. It came up in 7 of your last 28 bullet games, and this game shows it clearly." */
-function introWords(w: Walk): string {
-  const { theme, games, of, low } = w.item;
-  const head = `Game ${w.index} of ${w.total}: ${THEME_WORDS[theme]}.`;
-  const speed = lower(w.speed);
-  if (theme === "opening") return `${head} You were worse by move 10 in ${games} of your last ${of} ${speed} games, and this one shows it clearly.`;
-  if (theme === "clock") return `${head} In ${games} of your last ${of} ${speed} games, a slip came with under ${low} seconds left. This one shows it clearly.`;
-  return `${head} It came up in ${games} of your last ${of} ${speed} games, and this one shows it clearly.`;
+/** Today's next game, looked at ahead of time while Home is open and your games are
+ *  checked, so Start opens it at once. */
+let readying: string | null = null;
+
+/** Today's next game, ready to look at ahead of time (or null: none, or done). */
+function nextToReady(speed: string | undefined) {
+  const row = todayPlan(loadChecks(), speed)?.next;
+  if (!row?.saved || readying === row.saved.id) return null;
+  const [parsed] = readPgn(row.saved.pgn);
+  if (!parsed) return null;
+  const { game: loaded } = parsed.load();
+  const depth = wantedDepth();
+  const key = analysisKeyOf(loaded, depth);
+  return savedAnalyses()[key] ? null : { id: row.saved.id, loaded, depth, key };
+}
+
+/** Is there a game of Today's to look at ahead of time? */
+export const needsReady = (speed: string | undefined) => nextToReady(speed) !== null;
+
+export async function readyNext(speed: string | undefined, keepGoing: () => boolean) {
+  const next = nextToReady(speed);
+  if (!next) return;
+  const { id, loaded, depth, key } = next;
+  readying = id;
+  const done = await prepareReview(loaded, depth, keepGoing, (found) => keepAnalysisOf(loaded, found, key));
+  if (!done && readying === id) readying = null;
 }
 
 /** Step 1's words: why this game, the opening you played, your setup, a move from another plan, how it stood. */
@@ -230,7 +261,7 @@ function openingWords(w: Walk) {
   // (the review's own look at it, else the background check's)
   const looked = chanceOf(analyser.evals.get(fenOf(positions[end]))?.score, w.user);
   const standing = looked !== undefined ? looked : chances[end] ?? -1;
-  const parts: string[] = [introWords(w), "First, the opening."];
+  const parts: string[] = [];
   const first = isStartPosition(positions[0]) ? firstMoveOf(positions[0], moves) : null;
   const opening = first ? intendedOpening(w.user, first, gameHeaders.Date, gameKey(), undefined, undefined, positions)
     ?? (w.user === "white" ? whiteOpeningOf(positions, first) : undefined) : undefined;
@@ -239,10 +270,10 @@ function openingWords(w: Walk) {
     const story = gameStory(positions, game.moves.map((m) => m.san), w.user, opening, chances, check?.best ?? {}, []);
     parts.push(`You played the ${opening.name}.`);
     const setup = story.setup;
-    if (setup && setup.met === setup.of) parts.push(`By move ${setup.move} your whole setup was on the board.`);
+    if (setup && setup.met === setup.of) parts.push(`Your whole setup was on the board by move ${setup.move}.`);
     else if (setup) {
       const missing = checked.missing[0];
-      parts.push(`By move ${setup.move} you had ${setup.met} of your ${setup.of} setup moves${missing ? `; ${goalWords(missing)} never came` : ""}.`);
+      parts.push(missing ? `${capital(goalWords(missing))} never came.` : `By move ${setup.move} you had ${setup.met} of your ${setup.of} setup moves.`);
     }
     if (checked.drift) {
       const ply = checked.drift.ply;
@@ -263,7 +294,7 @@ function openingWords(w: Walk) {
     if (name) parts.push(`You played the ${popularName(name)}.`);
   }
   if (standing >= 0 && end >= OPENING_END) parts.push(`At move 10, ${standingWords(standing)}.`);
-  w.opening = parts.join(" ");
+  w.opening = parts.join(" ") || "First, the opening.";
 }
 
 const parseUciSafe = (uci: string) => parseUci(uci) as NormalMove | undefined;
@@ -421,6 +452,7 @@ function fixIt(w: Walk) {
   }
   const then = game.moves.slice(ply + 1, ply + 11).map((m) => makeUci(m.move));
   startPractice([{ ...mistake, played: mistake.played ?? (played ? makeUci(played) : undefined), then }], "Today: fix it", {});
+  fixing = { w, of: practice };
   set.comeBack({ label: "Done for today", run: () => showMenu() });
   refresh();
 }
@@ -431,11 +463,11 @@ export function todaySays(): CoachSay | null {
   if (!on()) return null;
   const w = walk!;
   // (beside the board on a computer, or on a short phone, there's only room for icons: the words say which)
-  const room = coachBelow();
+  const room = coachBelow() || document.body.classList.contains("sidebar");
   const say = (text: string, buttons: CoachButton[], cue: string, key: string): CoachSay =>
     ({ mood: "talk", text: room ? text : `${text} ${cue}`, buttons: buttons.map((b) => ({ ...b, labelled: room })), key });
   const next = { ico: "skipNext", kind: "accent" as const };
-  const nextLabel = w.item.theme === "opening" ? "Next: where it cost you" : "Next: where it went wrong";
+  const nextLabel = w.item.theme === "opening" ? "Next: the costly move" : "Next: find the slip";
   if (w.step === "opening" || w.step === "drift") {
     const buttons: CoachButton[] = [];
     const show = w.step === "opening" && w.drift;
@@ -446,7 +478,9 @@ export function todaySays(): CoachSay | null {
         refresh();
       } });
     }
-    buttons.push({ ...next, label: nextLabel, run: () => toWrong(w) });
+    // (the review still being got ready: the next step waits for it)
+    if (preparing) buttons.push({ ico: "history", label: "Getting the game ready…", kind: "soft", run: () => undefined });
+    else buttons.push({ ...next, label: nextLabel, run: () => toWrong(w) });
     const cue = show ? `Tap the eye to see move ${moveNo(w.drift!.ply)}, or the gold button for the next step.` : "Tap the gold button for the next step.";
     return say(w.step === "drift" ? w.drift!.text : w.opening, buttons, w.step === "drift" ? "Tap the gold button for the next step." : cue, `today:${w.step}`);
   }
@@ -455,7 +489,59 @@ export function todaySays(): CoachSay | null {
     if (!got) return null; // (still asking)
     return say(got.words, [{ ...next, label: "Next: why it happened", run: () => toWhy(w, got.answer) }], "Tap the gold button for why it happened.", "today:answered");
   }
-  return say(whyText(w), [{ ico: "target", label: "Fix it", kind: "accent", run: () => fixIt(w) }], "Tap the target to fix it.", "today:why");
+  return say(whyText(w), [
+    { ico: "target", label: "Fix it", kind: "accent", run: () => fixIt(w) },
+    { ico: "chart", label: "Full review", kind: "soft", run: () => fullReview() },
+  ], "Tap the target to fix it.", "today:why");
+}
+
+/** Leave the walk-through for Home (the game stays on the plan). */
+export function leaveToday() {
+  walk = null;
+  fixing = null;
+  prepHooks.done = undefined;
+  endAsking();
+  if (preparing) stopPreparing();
+  showMenu();
+  drawTodayHead();
+}
+
+/** Leave the walk-through for the game's full review (it isn't ticked off). */
+function fullReview() {
+  walk = null;
+  set.currentView("stats");
+  refresh();
+}
+
+const STEPS = ["Opening", "Find the slip", "Why", "Fix it"];
+
+/** The walk-through's heading, in the top bar: the theme, the game, and the 4 steps. */
+export function drawTodayHead() {
+  const live = todayFocus();
+  document.body.classList.toggle("today-walk", live);
+  const head = document.getElementById("today-head");
+  if (!head) return;
+  head.hidden = !live;
+  if (!live) return;
+  const w = on() ? walk! : fixing!.w;
+  const now = !on() ? 3 : w.step === "opening" || w.step === "drift" ? 0 : w.step === "wrong" ? 1 : 2;
+  const key = `${w.saved.id}:${now}`;
+  if (head.dataset.key === key) return;
+  head.dataset.key = key;
+  const title = document.createElement("b");
+  title.textContent = `${THEME_SHORT[w.item.theme]} · game ${w.index} of ${w.total}`;
+  const meta = document.createElement("small");
+  meta.textContent = todayMeta(w.saved);
+  const steps = document.createElement("div");
+  steps.className = "th-steps";
+  const names = w.item.theme === "opening" ? ["Opening", "The costly move", "Why", "Fix it"] : STEPS;
+  names.forEach((name, i) => {
+    const step = document.createElement("span");
+    step.className = i < now ? "done" : i === now ? "now" : "";
+    step.textContent = name;
+    steps.append(step);
+  });
+  head.replaceChildren(title, meta, steps);
 }
 
 /** The game's line on the plan: "Bullet 2+1 · lost as White · London · 2 days ago". */

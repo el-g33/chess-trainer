@@ -5573,3 +5573,141 @@ html body.sidebar .board-area.hunting .moves-area {
 .home-doing .dd-arrow {
   opacity: 1;
 }
+
+/* Today's game: one step at a time, nothing else on the screen */
+.today-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+}
+.today-head[hidden] {
+  display: none;
+}
+.today-head b,
+.today-head small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.today-head b {
+  font-size: 1rem;
+}
+.today-head small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.th-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+.th-steps span {
+  border-top: 4px solid var(--line);
+  padding-top: 3px;
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.th-steps span.done {
+  border-color: var(--accent);
+}
+.th-steps span.now {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+body.today-walk .game-top {
+  height: auto;
+  min-height: var(--top);
+}
+body.today-walk .game-top > :not(#home-button):not(#today-head),
+body.today-walk #review-bar,
+body.today-walk #move-strip,
+body.today-walk .board-controls,
+body.today-walk #moment-nav,
+body.today-walk .player-bar,
+body.today-walk.coach-down #coach-strip {
+  display: none !important;
+}
+body.today-walk #coach-below {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+body.today-walk #coach-below .coach-bubble {
+  flex: 1;
+  min-width: 0;
+}
+body.today-walk #coach-below .strip-actions {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+body.today-walk #coach-below .strip-actions button {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 999px;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+body.today-walk #coach-below .strip-actions button.soft {
+  min-height: 40px;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+/* (on a computer: the coach beside the board, with room for all its words and labelled buttons) */
+html body.sidebar.today-walk .moves-area {
+  display: none !important;
+}
+body.sidebar.today-walk .coach-bubble.fixed {
+  height: auto;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+}
+body.sidebar.today-walk #strip-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: hidden;
+  height: 7em; /* (a fixed room, so the words are cut into pieces that fit it) */
+  flex-basis: 100%;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+body.sidebar.today-walk .strip-actions {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body.sidebar.today-walk .strip-actions button {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 999px;
+  justify-content: center;
+  font-weight: 700;
+}
+body.sidebar.today-walk .strip-actions button.soft {
+  min-height: 36px;
+  background: none;
+  border: 0;
+  color: var(--accent);
+}
+body.sidebar.today-walk .strip-actions .piece-nav {
+  display: none;
+}
+html body.sidebar.today-walk #coach-strip {
+  height: auto;
+  min-height: 0;
+  flex: none;
+  align-items: flex-start;
+}

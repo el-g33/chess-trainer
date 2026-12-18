@@ -53,7 +53,7 @@ import {
 import { type Fundamental, HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
 import { keyMomentsCard, turningPlies } from "./keyMoments";
 import { askCard, guessSays, stopAsking } from "./whereWrong";
-import { todayOn, todaySays } from "./todayGame";
+import { todayFocus, todayOn, todaySays } from "./todayGame";
 import { openingCheckCard } from "./openingCheck";
 import { analysisLineText, goTo } from "./moves";
 import {
@@ -318,9 +318,17 @@ export function iconButton(button: CoachButton, size = 18): HTMLButtonElement {
  *  (A short phone has no room to spare under the board: the strip as it was.) */
 export const coachBelow = () => (practice !== null || guessSays() !== null || todayOn()) && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
 
+let placedAs = "";
 function placeCoach(below: boolean) {
   const panel = $("coach-below");
-  if (!panel.hidden === below) return;
+  // (Today's game: the coach's buttons go under its words too, so you read, then tap)
+  const today = below && todayFocus();
+  const as = `${below}:${today}`;
+  if (as === placedAs) return;
+  placedAs = as;
+  const actions = $("strip-actions");
+  if (today) panel.append(actions);
+  else $("coach-strip").querySelector(".coach-bubble")!.append(actions);
   panel.hidden = !below;
   document.body.classList.toggle("coach-down", below);
   const face = $("strip-face");

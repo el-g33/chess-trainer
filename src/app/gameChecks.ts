@@ -8,7 +8,8 @@ import type { NormalMove } from "chessops/types";
 import { makeUci } from "chessops/util";
 
 import { divide } from "../accuracy";
-import { Analyser } from "../analyser";
+import { Analyser, type ReviewDepth } from "../analyser";
+import type { Game } from "../game";
 import type { GameCheck } from "../openingStory";
 import { readPgn } from "../pgn";
 import { chanceOf, planGameOf } from "../plan";
@@ -106,6 +107,27 @@ export async function checkGames(games: SavedGame[], keepGoing: () => boolean, o
     onEach();
   }
   if (running === state) running = null;
+}
+
+/** Today's game, looked at ahead of time (once your games are checked), as a review
+ *  would: `keep` saves what was found, so the review opens at once. False: stopped. */
+export async function prepareReview(game: Game, depth: ReviewDepth, keepGoing: () => boolean, keep: (found: Analyser) => void): Promise<boolean> {
+  if (running) return false;
+  const state = { stop: false };
+  running = state;
+  if (!checker) checker = new Analyser(() => {});
+  checker.depth = depth;
+  checker.forget();
+  try {
+    const ratings = await rateGame(game, checker, 4, () => state.stop || !keepGoing());
+    if (!ratings) return false;
+    keep(checker);
+    return true;
+  } finally {
+    checker.depth = "light";
+    checker.forget();
+    if (running === state) running = null;
+  }
 }
 
 /** Stop checking (another screen needs Stockfish). */

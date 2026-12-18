@@ -36,6 +36,11 @@ export const THEME_TITLE: Record<PlanTheme, string> = {
   clock: "Slips when your clock is low",
 };
 
+/** Short names, for Home and the walk-through's heading. */
+export const THEME_SHORT: Record<PlanTheme, string> = {
+  hung: "Loose pieces", fork: "Forks", pawn: "Loose pawns", mated: "Checkmates", opening: "The opening", clock: "Low clock",
+};
+
 export const THEME_WORDS: Record<PlanTheme, string> = {
   hung: "a piece left loose",
   fork: "walking into a fork",

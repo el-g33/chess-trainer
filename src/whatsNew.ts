@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.58",
+    items: [
+      { icon: "target", title: "Today's game, one step at a time", text: "Start now opens today's game straight away: the coach looks at it ahead of time while Home is open, once your games are checked. Going through it, the top shows the theme, the game and the 4 steps (Opening, Find the slip, Why, Fix it), the coach says one or two short sentences, and the button for the next step is right under them. Full review (at the Why step) opens the whole review; Back takes you Home, and the game stays on your plan." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: nothing else on the screen while you go through today's game, and the top bar no longer stays over Home after a game's statistics." },
+    ],
+  },
+  {
     version: "3.57",
     items: [
       { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: a simpler Home with fewer words. Today's game is one card with a Start button (All N › lists the whole set), Play, Practice, Analyse and Training are back as four tiles, and How you're doing is three numbers (tap the card for the details)." },

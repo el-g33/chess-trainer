@@ -6,6 +6,7 @@
 import { closeOverlay, closeStepper, onNewGame, overlayOpen } from "./coach";
 import { $, menu } from "./dom";
 import { refresh } from "./draw";
+import { leaveToday, todayFocus } from "./todayGame";
 import { analysis, currentView, menuOpen, reviewing, set, stepper, viewTrail } from "./state";
 
 /** One step back inside the app; false when there's nowhere left to go (Home). */
@@ -36,6 +37,11 @@ export function stepBack(): boolean {
     const back = links.find((link) => !link.classList.contains("setup-back")) ?? links[0];
     if (!back) return false; // Home itself
     back.click();
+    return true;
+  }
+  // Today's game: back to Home (it stays on the plan for next time)
+  if (todayFocus()) {
+    leaveToday();
     return true;
   }
   // in a game: the view you stepped in from (a review's summary, Game history

@@ -14,6 +14,7 @@ import { badgeSvg } from "../badge";
 import { isCastling, afterMove as positionAfter } from "../coach";
 import { demoFor } from "../demos";
 import { syncDropdowns } from "../dropdown";
+import { drawTodayHead } from "./todayGame";
 import {
   ARROWS_AT_ONCE, BRILLIANT_ARROW, DEVIATE_ARROW, GUESS_ARROW, OPPONENT_ARROW, THREAT_ARROW, YOUR_ARROW, analyser,
   base, bendKnightArrows, brilliantShown, currentPly, evalOn, ground, insights, markThreats, previewPlan, quizLinePositions,
@@ -57,6 +58,7 @@ export function refresh() {
   drawEvalBar();
   drawMoveList(reviews, info);
   drawReview(reviews, info);
+  drawTodayHead(); // (first: the coach's words are measured in the room it leaves)
   drawCoachFace(reviews);
   drawEditor();
   drawDrillSetup();

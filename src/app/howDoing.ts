@@ -13,8 +13,8 @@ import { $, menu } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
 import { openImport } from "./onlineGames";
 import { showScreen } from "./startScreens";
-import { startToday, swapGame, todayMeta, todayPlan } from "./todayGame";
-import { type PlanTheme, THEME_WORDS } from "../todayPlan";
+import { needsReady, readyNext, startToday, swapGame, todayMeta, todayPlan } from "./todayGame";
+import { type PlanTheme, THEME_SHORT, THEME_WORDS } from "../todayPlan";
 import { icon } from "../icons";
 import { enhanceSelects, syncDropdowns } from "../dropdown";
 import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
@@ -68,10 +68,7 @@ function phaseTiles(figures: Figures, short = false): HTMLElement {
 
 // -- Home ---------------------------------------------------------------------------------------
 
-/** Short names and icons for Home (the long words are said in the walk-through). */
-const SHORT: Record<PlanTheme, string> = {
-  hung: "Loose pieces", fork: "Forks", pawn: "Loose pawns", mated: "Checkmates", opening: "The opening", clock: "Low clock",
-};
+/** Icons for Home (the long words are said in the walk-through). */
 const THEME_ICON: Record<PlanTheme, string> = {
   hung: "hazard", fork: "knight", pawn: "target", mated: "flag", opening: "book", clock: "bullet",
 };
@@ -116,12 +113,12 @@ function drawToday(speed: Speed | undefined, checking: boolean): string | undefi
     const ico = element("span", "hd-theme-ico");
     ico.innerHTML = icon(THEME_ICON[next.item.theme], 24);
     const text = element("span", "hd-theme-text");
-    text.append(element("b", "", SHORT[next.item.theme]));
+    text.append(element("b", "", THEME_SHORT[next.item.theme]));
     if (next.saved) text.append(element("small", "", todayMeta(next.saved)));
     theme.append(ico, text);
     parts.push(theme, goButton("Start", () => startToday(plan, next)));
   } else {
-    parts.push(element("p", "hd-done", next ? `Done for today ✓ · Next: ${SHORT[next.item.theme]}` : `All ${plan.rows.length} done ✓ · New set tomorrow`));
+    parts.push(element("p", "hd-done", next ? `Done for today ✓ · Next: ${THEME_SHORT[next.item.theme]}` : `All ${plan.rows.length} done ✓ · New set tomorrow`));
   }
   const links = element("div", "hd-links");
   links.append(linkButton(`All ${plan.rows.length} ›`, () => openPlanSheet(speed)));
@@ -160,7 +157,7 @@ function openPlanSheet(speed: Speed) {
   plan.rows.forEach((row, i) => {
     const item = element("li", row.done ? "done" : row === plan.next ? "now" : "");
     const text = element("span", "hd-plan-text");
-    text.append(element("b", "", SHORT[row.item.theme]));
+    text.append(element("b", "", THEME_SHORT[row.item.theme]));
     item.append(element("span", "hd-plan-n", row.done ? "✓" : String(i + 1)), text, element("span", "hd-plan-games", `${row.item.games}`));
     list.append(item);
   });
@@ -251,21 +248,31 @@ let checking: { first: Speed | undefined } | null = null;
  *  while Home or How you're doing is open. */
 function keepChecking(games: DoingGame[], first: Speed | undefined) {
   if (checking && checking.first === first) return;
-  const list = toCheck(games, loadChecks(), first);
-  if (!list.length) return;
-  const byId = new Map(loadHistory().map((g) => [g.id, g]));
-  const saved = list.flatMap((g) => byId.get(g.id) ?? []);
   const mine = { first };
   checking = mine; // (a new run stops the one before)
+  const mineOn = () => checking === mine;
   // (after the screen has drawn)
-  setTimeout(() => {
-    if (checking !== mine) return;
-    void checkGames(saved, () => checking === mine && (homeOpen() || doingOpen()), () => {
+  setTimeout(async () => {
+    if (!mineOn()) return;
+    // Today's next game first, looked at ahead of time (once there's a plan), so Start opens it at once
+    if (homeOpen()) await readyNext(first, () => mineOn() && homeOpen());
+    if (!mineOn()) return;
+    const list = toCheck(games, loadChecks(), first);
+    if (!list.length) {
+      checking = null;
+      return;
+    }
+    const byId = new Map(loadHistory().map((g) => [g.id, g]));
+    const saved = list.flatMap((g) => byId.get(g.id) ?? []);
+    let readyFirst = false; // (a plan has appeared, or moved on: its game first)
+    await checkGames(saved, () => mineOn() && !readyFirst && (homeOpen() || doingOpen()), () => {
       if (homeOpen()) drawHomeCoach(false);
       else if (doingOpen()) drawDoing(false);
-    }).finally(() => {
-      if (checking === mine) checking = null;
+      if (homeOpen() && needsReady(first)) readyFirst = true;
     });
+    if (!mineOn()) return;
+    checking = null;
+    if (readyFirst && homeOpen()) keepChecking(games, first);
   }, 600);
 }
 
