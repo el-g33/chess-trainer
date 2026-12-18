@@ -855,6 +855,9 @@ interface WhyCard {
 
 export const SAVED_RATINGS = new Set(["Mistake", "Miss", "Missed Win", "Blunder"]);
 
+/** Where a puzzle came from, in words: never an opponent's name (puzzles saved before 3.58.1 kept it). */
+const fromWords = (source: string) => (/^your game against (?!the coach$)/.test(source) ? "one of your games" : source);
+
 /** After a review: your mistakes, misses and blunders become puzzles. */
 export function saveGameMistakes(list: (Review | undefined)[]) {
   const you = listener();
@@ -866,7 +869,7 @@ export function saveGameMistakes(list: (Review | undefined)[]) {
       : division.end !== undefined && division.end <= ply ? "endgame" : "middlegame";
   const opponent = gameHeaders[you === "white" ? "Black" : "White"];
   const source = /^(Stockfish|Coach)\b/.test(opponent ?? "") ? "your game against the coach"
-    : opponent && opponent !== "?" ? `your game against ${opponent}` : "one of your games";
+    : "one of your games"; // (never the opponent's name)
   const plies: number[] = [];
   const found = list.flatMap((review, i) => {
     if (!review || !SAVED_RATINGS.has(review.rating) || !review.bestSan || game.moverOf(i + 1) !== you) return [];
@@ -989,7 +992,7 @@ export function showPracticePosition(index: number) {
   const last = line ? `${narrateMove(game.positionAt(game.length - 1), game.moves[game.length - 1].move, game.position.turn)} ` : "";
   const count = p.list.length > 1 ? `Position ${index + 1} of ${p.list.length}. ` : "";
   const toMove = `${count}${game.position.turn === "white" ? "White" : "Black"} to move.`;
-  p.note = `${toMove} From ${mistake.source}. ${last}` + (mistake.cue ? mistake.cue : mistake.kind === "miss" ? "That was a slip. Can you punish it this time?"
+  p.note = `${toMove} From ${fromWords(mistake.source)}. ${last}` + (mistake.cue ? mistake.cue : mistake.kind === "miss" ? "That was a slip. Can you punish it this time?"
     : mistake.kind === "drill" ? "What's the move here?"
       : "Last time this went wrong. Find a better move.");
   // Practice that plays on, from your own game: first why your move hurt and the
@@ -1001,7 +1004,7 @@ export function showPracticePosition(index: number) {
     // coaching opens ready: Why? shows the card at once)
     p.state = "why";
     p.waiting = true;
-    p.note = `${toMove} From ${mistake.source}. ${last}Last time this went wrong. Tap Why? to see what it let them do, and what was better.`;
+    p.note = `${toMove} From ${fromWords(mistake.source)}. ${last}Last time this went wrong. Tap Why? to see what it let them do, and what was better.`;
     showSetup(p);
     p.whyReady = buildWhy(p, index);
     void p.whyReady.then((card) => {
