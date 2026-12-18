@@ -477,7 +477,7 @@ html body #game:has(#moment-nav:not([hidden])) {
 body[data-view="stats"] .game-top {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: 9; /* (under Home and the other screens over the board: they're 10) */
   background: var(--bg);
 }
 
