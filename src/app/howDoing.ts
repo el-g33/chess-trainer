@@ -11,12 +11,10 @@ import { $, menu } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
 import { openImport } from "./onlineGames";
 import { showScreen } from "./startScreens";
-import { needsReady, readyNext, startToday, swapGame, todayMeta, todayPlan } from "./todayGame";
-import { type PlanTheme, THEME_SHORT, THEME_WORDS } from "../todayPlan";
 import { icon } from "../icons";
 import { enhanceSelects, syncDropdowns } from "../dropdown";
-import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
-import { drawStats, openRow, statsFor, statsLine, topRow } from "./statsScreen";
+import { clearFresh, freshResult, loadTests, ownCount, startTest, trainedToday } from "./tests";
+import { type Stats, drawStats, openRow, statsFor, statsLine, trainIt, trainRow, trainWords } from "./statsScreen";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
 
@@ -36,10 +34,6 @@ const words = (speed: Speed) => speed.toLowerCase();
 
 // -- Home ---------------------------------------------------------------------------------------
 
-/** Icons for Home (the long words are said in the walk-through). */
-const THEME_ICON: Record<PlanTheme, string> = {
-  hung: "hazard", fork: "knight", pawn: "target", mated: "flag", opening: "book", clock: "bullet",
-};
 
 function goButton(label: string, run: () => void, kind = "accent") {
   const button = element("button", `hd-go ${kind}`, label);
@@ -55,94 +49,35 @@ function linkButton(label: string, run: () => void, extra = "") {
   return button;
 }
 
-/** Today: your plan, one of your games for each theme that costs you most, worst first.
- *  Returns what the coach says about it on Home (nothing: no plan yet).
- *  (Your mistakes and the 4-week plan are in Training.) */
-function drawToday(speed: Speed | undefined, checking: boolean): string | undefined {
+/** Today: the Train set for the question most worth working on (Your stats).
+ *  Returns what the coach says about it on Home (nothing: not enough games checked yet). */
+function drawTrainCard(speed: Speed | undefined, stats: Stats | undefined, checking: boolean): string | undefined {
   const box = $("home-today");
-  const plan = todayPlan(loadChecks(), speed);
-  if (!plan || !speed) {
-    const head = element("div", "hd-head");
-    head.append(element("b", "", "Today"));
-    box.replaceChildren(head, element("p", "hd-note", checking ? "Checking your games…" : "Nothing to work on yet."));
-    if (!checking) box.append(goButton("Bring in my games", openImport, "soft"));
-    return undefined;
-  }
   const head = element("div", "hd-head");
   head.append(element("b", "", "Today"));
-  const dots = element("span", "hd-dots");
-  dots.setAttribute("aria-label", `${plan.doneCount} of ${plan.rows.length} done`);
-  for (const row of plan.rows) dots.append(element("i", row.done ? "done" : row === plan.next ? "now" : ""));
-  head.append(dots);
-  const parts: HTMLElement[] = [head];
-  const next = plan.next;
-  if (next && !(plan.lastToday && plan.doneCount)) {
-    const theme = element("div", "hd-theme");
-    const ico = element("span", "hd-theme-ico");
-    ico.innerHTML = icon(THEME_ICON[next.item.theme], 24);
-    const text = element("span", "hd-theme-text");
-    text.append(element("b", "", THEME_SHORT[next.item.theme]));
-    if (next.saved) text.append(element("small", "", todayMeta(next.saved)));
-    theme.append(ico, text);
-    parts.push(theme, goButton("Start", () => startToday(plan, next)));
-  } else {
-    parts.push(element("p", "hd-done", next ? `Done for today ✓ · Next: ${THEME_SHORT[next.item.theme]}` : `All ${plan.rows.length} done ✓ · New set tomorrow`));
+  const row = stats ? trainRow(stats.rows) : undefined;
+  if (!speed || !stats || !row?.train) {
+    box.replaceChildren(head, element("p", "hd-note", checking ? "Checking your games…" : "Nothing to train yet."));
+    if (!checking && !stats?.games.length) box.append(goButton("Bring in my games", openImport, "soft"));
+    return undefined;
   }
-  const links = element("div", "hd-links");
-  links.append(linkButton(`All ${plan.rows.length} ›`, () => openPlanSheet(speed)));
-  if (next && next.others > 0 && !(plan.lastToday && plan.doneCount)) {
-    links.append(linkButton("Another game ⟳", () => {
-      swapGame(speed, next.item.theme);
-      drawHomeCoach(false);
-    }));
-  }
-  parts.push(links);
-  box.replaceChildren(...parts);
-  // What the coach says: one short line
-  if (!next) return "All done. Well done!";
-  if (plan.lastToday && plan.doneCount) return "Done for today. Well done!";
-  return `Today: ${THEME_WORDS[next.item.theme]}.`;
+  const train = row.train;
+  const done = trainedToday(speed);
+  const theme = element("div", "hd-theme");
+  const ico = element("span", "hd-theme-ico");
+  ico.innerHTML = icon(TRAIN_ICON[train.key.split(":")[0]] ?? "puzzle", 24);
+  const text = element("span", "hd-theme-text");
+  text.append(element("b", "", train.name), element("small", "", `${row.short ?? row.answer} · ${trainWords(train)}`));
+  theme.append(ico, text);
+  box.replaceChildren(head, theme, goButton(done ? "Train again" : "Start", () => trainIt(row, stats), done ? "soft" : "accent"));
+  if (done) return "Done for today. Well done!";
+  return `Today: ${train.name.toLowerCase()}.`;
 }
 
-/** The whole set, in a sheet over Home. */
-function openPlanSheet(speed: Speed) {
-  const plan = todayPlan(loadChecks(), speed);
-  if (!plan) return;
-  let sheet = document.getElementById("plan-sheet") as HTMLDialogElement | null;
-  if (!sheet) {
-    sheet = document.createElement("dialog");
-    sheet.id = "plan-sheet";
-    sheet.className = "settings-dialog plan-sheet";
-    sheet.addEventListener("click", (event) => {
-      if (event.target === sheet) sheet!.close();
-    });
-    document.body.append(sheet);
-  }
-  const dialog = sheet;
-  const head = element("div", "hd-head");
-  head.append(element("b", "", `Your ${plan.rows.length} for ${words(speed)}`), linkButton("Close", () => dialog.close()));
-  const list = element("ol", "hd-plan");
-  plan.rows.forEach((row, i) => {
-    const item = element("li", row.done ? "done" : row === plan.next ? "now" : "");
-    const text = element("span", "hd-plan-text");
-    text.append(element("b", "", THEME_SHORT[row.item.theme]));
-    item.append(element("span", "hd-plan-n", row.done ? "✓" : String(i + 1)), text, element("span", "hd-plan-games", `${row.item.games}`));
-    list.append(item);
-  });
-  const parts: HTMLElement[] = [head, list, element("p", "hd-note", `From your last ${plan.rows[0].item.of} ${words(speed)} games.`)];
-  if (plan.rules.length) parts.push(element("p", "hd-note", `Your rules: ${plan.rules.map((r) => `"${r}"`).join(" · ")}`));
-  const next = plan.next;
-  if (next) {
-    parts.push(goButton(`Start game ${plan.rows.indexOf(next) + 1}`, () => {
-      dialog.close();
-      startToday(plan, next);
-    }));
-  }
-  dialog.replaceChildren(...parts);
-  if (!dialog.open) dialog.showModal();
-}
+const TRAIN_ICON: Record<string, string> = {
+  loose: "hazard", free: "target", fork: "knight", pin: "eye", discovered: "eye", backrank: "flag", mate: "flag",
+};
 
-/** What the coach says on Home when there's no plan yet: one short line. */
 function shortSays(on: SpeedReport | undefined, checking: boolean): string {
   if (!on) return "Bring in your games and I'll find what costs you.";
   if (checking) return `Checking your ${words(on.speed)} games: ${on.recent?.games ?? 0} so far.`;
@@ -188,31 +123,31 @@ function headFor(reports: SpeedReport[], on: SpeedReport): HTMLElement {
   return doingHead.head;
 }
 
-function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined) {
+function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined, known?: Stats) {
   const box = $("home-doing");
   if (!on) {
     box.replaceChildren();
     return;
   }
   const head = headFor(reports, on);
-  const stats = statsFor(on.speed);
-  const top = topRow(stats.rows);
+  const stats = known ?? statsFor(on.speed);
   let body: HTMLElement;
   if (!stats.rows.length) {
     body = element("p", "hd-note", statsLine(stats));
-  } else if (top) {
-    body = element("button", "hd-stat");
-    (body as HTMLButtonElement).type = "button";
-    const qa = element("span", "ys-qa");
-    qa.append(element("small", "", top.question), element("b", "", top.short ?? top.answer));
-    body.append(element("i", `ys-dot ${top.tone}`), qa, element("span", "ys-chev", "›"));
-    body.addEventListener("click", () => openStats(top.key));
   } else {
     body = element("button", "hd-stat");
     (body as HTMLButtonElement).type = "button";
+    const work = stats.rows.filter((r) => r.tone === "bad").length;
     const qa = element("span", "ys-qa");
-    qa.append(element("small", "", `Your last ${stats.games.length} ${words(on.speed)} games`), element("b", "", "Nothing stands out: well played"));
-    body.append(element("i", "ys-dot good"), qa, element("span", "ys-chev", "›"));
+    qa.append(element("small", "", statsLine(stats)));
+    const dots = element("span", "hd-stat-dots");
+    for (const row of stats.rows) {
+      const dot = element("i", `ys-dot ${row.tone}`);
+      dot.title = `${row.question} ${row.answer}`;
+      dots.append(dot);
+    }
+    qa.append(dots, element("b", "", work ? `${work} to work on` : "Nothing stands out: well played"));
+    body.append(qa, element("span", "ys-chev", "›"));
     body.addEventListener("click", () => openStats(null));
   }
   if (box.firstElementChild !== head) box.replaceChildren(head);
@@ -240,9 +175,6 @@ function keepChecking(games: DoingGame[], first: Speed | undefined) {
   // (after the screen has drawn)
   setTimeout(async () => {
     if (!mineOn()) return;
-    // Today's next game first, looked at ahead of time (once there's a plan), so Start opens it at once
-    if (homeOpen()) await readyNext(first, () => mineOn() && homeOpen());
-    if (!mineOn()) return;
     const list = toCheck(games, loadChecks(), first);
     if (!list.length) {
       checking = null;
@@ -250,15 +182,12 @@ function keepChecking(games: DoingGame[], first: Speed | undefined) {
     }
     const byId = new Map(loadHistory().map((g) => [g.id, g]));
     const saved = list.flatMap((g) => byId.get(g.id) ?? []);
-    let readyFirst = false; // (a plan has appeared, or moved on: its game first)
-    await checkGames(saved, () => mineOn() && !readyFirst && (homeOpen() || doingOpen()), () => {
+    await checkGames(saved, () => mineOn() && (homeOpen() || doingOpen()), () => {
       if (homeOpen()) drawHomeCoach(false);
       else if (doingOpen()) drawDoing(false);
-      if (homeOpen() && needsReady(first)) readyFirst = true;
     });
     if (!mineOn()) return;
     checking = null;
-    if (readyFirst && homeOpen()) keepChecking(games, first);
   }, 600);
 }
 
@@ -268,9 +197,10 @@ export function drawHomeCoach(check = true) {
   const reports = howYouDo(games, loadChecks());
   const on = chosen(reports);
   const checking = toCheck(games, loadChecks(), on?.speed).length > 0;
-  const planSays = drawToday(on?.speed, checking);
-  $("home-bubble").textContent = planSays ?? shortSays(on, checking);
-  drawDoingCard(reports, on);
+  const stats = on ? statsFor(on.speed) : undefined;
+  const trainSays = drawTrainCard(on?.speed, stats, checking);
+  $("home-bubble").textContent = trainSays ?? shortSays(on, checking);
+  drawDoingCard(reports, on, stats);
   if (check) keepChecking(games, on?.speed);
 }
 

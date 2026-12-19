@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.60",
+    items: [
+      { icon: "puzzle", title: "Train sets", text: "Each question in Your stats about the board now has a Train button: 10 positions on that idea, about 4 from your own games mixed with 6 Lichess puzzles at your level. In your own positions it's the move before it went wrong: spot what they'd do and find a safe move (for free pieces, it's the other way round: take what they left). Your positions come back when they're due, like Your mistakes. At the end you see your score from your games and from the puzzles, and how long you took a position; the ones you missed come back in Your mistakes." },
+      { icon: "target", title: "Today is your Train set", text: "Home's Today card now trains the question most worth working on (for example Loose bishops): tap Start for its 10 positions. Once you've trained, it says Done for today, and Train again is there if you want more." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: Your stats on Home is one dot for each question and how many need work." },
+    ],
+  },
+  {
     version: "3.59",
     items: [
       { icon: "chart", title: "Your stats", text: "How you're doing is now Your stats: nine questions about your last 50 games at one time control (pick it at the top), each answered in a few words, with a dot that says how it's going (orange needs work, gold so-so, green fine). On the board: how you lose, which tactics catch you out, which pieces you leave loose, whether you take free material, and whether you win won games. Clock and openings: how you use your clock, and the opening that lets you down. You as a player: whether you play worse after losing, and who you lose points to. Tap a question to open it: the figures behind it, one thing to do (from your own games), and See the games, which opens each game at the move that mattered." },

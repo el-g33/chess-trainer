@@ -5756,8 +5756,28 @@ html body.sidebar.today-walk #coach-strip {
   text-align: left;
   cursor: pointer;
 }
-.ys-head:has(> :nth-child(3):last-child),
-.hd-stat { grid-template-columns: 10px minmax(0, 1fr) auto; }
+.ys-head:has(> :nth-child(3):last-child) { grid-template-columns: 10px minmax(0, 1fr) auto; }
+.hd-stat { grid-template-columns: minmax(0, 1fr) auto; }
+.hd-stat-dots {
+  display: flex;
+  gap: 6px;
+  margin: 7px 0 5px;
+}
+.ys-buttons {
+  display: flex;
+  gap: 8px;
+}
+.ys-buttons > button { flex: 1; min-width: 0; }
+.ys-train {
+  padding: 9px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
 .hd-stat {
   padding: 8px 2px 2px;
 }

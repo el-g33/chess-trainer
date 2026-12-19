@@ -18,7 +18,7 @@ import { pgnOpening, ruleFor, whyItHappened } from "../../src/todayGame";
 import { buildPlan, clockRule, forkShape, linkWords } from "../../src/todayPlan";
 import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
-import { type StatGame, causeOf, slipKind, topRow, yourStats } from "../../src/yourStats";
+import { type StatGame, causeOf, slipKind, topRow, trainRow, yourStats } from "../../src/yourStats";
 import { parseUci } from "chessops/util";
 
 export default async function run() {
@@ -427,6 +427,11 @@ export default async function run() {
   expect("your stats: free pieces missed of those there were", row("free").answer === "You missed 3 of 23", row("free").answer);
   expect("your stats: Home's card shows the top orange row", topRow(stats)?.key === "tactics");
   expect("your stats: no clock times, nothing said", row("clock").tone === "none");
+  expect("your stats: a Train set for the tactic, from each of your slips", row("tactics").train?.key === "fork" && row("tactics").train?.positions.length === 5 &&
+    row("tactics").train?.take === false && row("tactics").train?.themes.includes("fork") === true);
+  expect("your stats: free pieces train the other way round: take it", row("free").train?.take === true && row("free").train?.positions.length === 3);
+  expect("your stats: how you lose trains what decides it", row("lose").train?.key === "fork");
+  expect("your stats: Home trains the question most worth working on", trainRow(stats)?.key === "tactics");
 
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };

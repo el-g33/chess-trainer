@@ -4,6 +4,8 @@
 // shows the one most worth working on.
 
 import type { NormalMove } from "chessops/types";
+import { makeFen } from "chessops/fen";
+import { makeUci } from "chessops/util";
 
 import { clockFigures, clockSays } from "../clockStats";
 import { type Speed, checkedFully, speedOf } from "../howYouDo";
@@ -12,7 +14,8 @@ import { openingOfGame, sanWords } from "../openingSummary";
 import { readPgn } from "../pgn";
 import { OPENING_PLIES, loadGamePlans, loadRepertoire } from "../repertoire";
 import {
-  type GameRef, type Group, GROUP_WORDS, STATS_GAMES, type StatGame, type StatRow, statGameOf, topRow, yourStats,
+  type GameRef, type Group, GROUP_WORDS, STATS_GAMES, type StatGame, type StatRow, TRAIN_OWN, TRAIN_SIZE, type Train,
+  statGameOf, topRow, trainRow, yourStats,
 } from "../yourStats";
 import { type SavedGame, applyView, element, loadHistory } from "./coach";
 import { refresh } from "./draw";
@@ -22,6 +25,9 @@ import { goTo } from "./moves";
 import { reviewImported } from "./onlineGames";
 import { slipsHooks } from "./openingDemos";
 import { currentGameId, preparing, set } from "./state";
+import { showMenu } from "./startMenu";
+import { showScreen } from "./startScreens";
+import { type OwnPosition, startTrain } from "./tests";
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -80,7 +86,48 @@ export function statsFor(speed: Speed): Stats {
   return { speed, games, wanted: Math.min(STATS_GAMES, mine.length), rows, byId: new Map(mine.map((g) => [g.id, g])) };
 }
 
-export { topRow };
+export { topRow, trainRow };
+
+/** Your positions for a Train set: the position before each slip, with Stockfish's move there. */
+function ownPositions(train: Train, stats: Stats): OwnPosition[] {
+  const checks = loadChecks();
+  const out: OwnPosition[] = [];
+  for (const ref of train.positions) {
+    const saved = stats.byId.get(ref.id);
+    const best = checks[ref.id]?.best[(ref.ply ?? 0) - 1];
+    if (!saved || !ref.ply || !best) continue;
+    const [parsed] = readPgn(saved.pgn);
+    if (!parsed) continue;
+    const { game } = parsed.load();
+    const at = ref.ply - 1;
+    const before = game.positionAt(at);
+    if (before.turn !== saved.user || !game.moves[at]) continue;
+    const fen = makeFen(before.toSetup());
+    if (out.some((o) => o.fen === fen)) continue;
+    out.push({
+      fen, best, played: makeUci(game.moves[at].move),
+      line: { start: makeFen(game.positionAt(0).toSetup()), moves: game.moves.slice(0, at).map((m) => makeUci(m.move)) },
+      phase: at < 20 ? "opening" : "middlegame",
+    });
+  }
+  return out;
+}
+
+/** "10 positions: 4 from your games, 6 puzzles" */
+export function trainWords(train: Train): string {
+  const own = Math.min(TRAIN_OWN, new Set(train.positions.map((p) => `${p.id}:${p.ply}`)).size);
+  return own ? `${TRAIN_SIZE} positions: ${own} from your games, ${TRAIN_SIZE - own} puzzles` : `${TRAIN_SIZE} puzzles`;
+}
+
+/** Start a question's Train set; afterwards, back to Your stats. */
+export function trainIt(row: StatRow, stats: Stats) {
+  if (!row.train) return;
+  openKey = row.key;
+  void startTrain(stats.speed, row.train, ownPositions(row.train, stats), TRAIN_SIZE, TRAIN_OWN, () => {
+    showMenu();
+    showScreen("doing");
+  });
+}
 
 /** "Last 50 bullet games · won 22, lost 26, drew 2" */
 export function statsLine(stats: Stats): string {
@@ -283,12 +330,20 @@ export function drawStats(box: HTMLElement, stats: Stats) {
       const detail = element("div", "ys-detail");
       detail.append(...picture(row));
       if (row.todo) detail.append(element("p", "ys-todo", row.todo));
+      const buttons = element("div", "ys-buttons");
       if (row.games.length) {
         const see = element("button", "ys-see", `See the ${row.games.length === 1 ? "game" : `${row.games.length} games`}`);
         see.type = "button";
         see.addEventListener("click", () => openGames(row, stats));
-        detail.append(see);
+        buttons.append(see);
       }
+      if (row.train) {
+        const train = element("button", "ys-train", `Train ${row.train.name.toLowerCase().replace("keeping your queen safe", "your queen")}`);
+        train.type = "button";
+        train.addEventListener("click", () => trainIt(row, stats));
+        buttons.append(train);
+      }
+      if (buttons.childElementCount) detail.append(buttons);
       item.append(detail);
     }
     parts.push(item);

@@ -203,6 +203,29 @@ export interface Bar { label: string; value: number; text: string; bad?: boolean
 export interface Squares { label: string; filled: number; text: string; bad?: boolean }
 export interface GameRef { id: string; ply?: number }
 
+/** A Train set for a question: your own positions (the move before it went wrong, or a
+ *  free piece you didn't take) and Lichess puzzles on the same idea. */
+export interface Train {
+  key: string; // "loose:bishop", "fork", "free"
+  name: string; // "Loose bishops"
+  themes: string[]; // Lichess puzzle themes
+  cue: string; // what the coach says over your own positions
+  puzzleCue: string; // ...and over the puzzles
+  take: boolean; // your positions: take what's there (else: find a safe move before they punish it)
+  positions: GameRef[]; // your slips (the position is the one before your move)
+}
+
+export const TRAIN_SIZE = 10;
+export const TRAIN_OWN = 4; // your own positions in a set, at most
+
+const KIND_TRAIN: Partial<Record<Kind, Omit<Train, "positions" | "key" | "take">>> = {
+  fork: { name: "Forks", themes: ["fork"], cue: "Their next move could fork you here. Find a safe move.", puzzleCue: "Look for a fork: one piece hitting two things." },
+  pin: { name: "Pins", themes: ["pin", "skewer"], cue: "Look along the lines to your king and queen before you move. Find a safe move.", puzzleCue: "Look for a pin or a skewer." },
+  discovered: { name: "Discovered attacks", themes: ["discoveredAttack"], cue: "Watch their pieces lined up behind another of theirs. Find a safe move.", puzzleCue: "Look for a discovered attack." },
+  backrank: { name: "Back-rank mates", themes: ["backRankMate"], cue: "Watch your back rank. Find a safe move.", puzzleCue: "There's a checkmate on the back rank." },
+  mate: { name: "Checkmates", themes: ["mateIn1", "mateIn2"], cue: "Watch for their checks. Find a safe move.", puzzleCue: "There's a checkmate here." },
+};
+
 export interface StatRow {
   key: "lose" | "tactics" | "loose" | "free" | "won" | "clock" | "opening" | "tilt" | "rivals";
   group: Group;
@@ -216,6 +239,7 @@ export interface StatRow {
   table?: { head: string[]; rows: string[][]; bad?: number };
   todo?: string; // what to do: from your own figures
   games: GameRef[]; // the games behind it
+  train?: Train;
 }
 
 export interface StatsInput {
@@ -314,6 +338,11 @@ function gamesWith(games: StatGame[], test: (s: StatSlip) => boolean): GameRef[]
   });
 }
 
+/** Every slip of this kind (a game can have more than one). */
+function slipsOf(games: StatGame[], test: (s: StatSlip) => boolean): GameRef[] {
+  return games.flatMap((g) => g.slips.filter(test).map((s) => ({ id: g.id, ply: s.ply })));
+}
+
 function tacticsRow(input: StatsInput): StatRow {
   const n = input.games.length;
   const kinds: Kind[] = ["fork", "pin", "discovered", "backrank", "mate"];
@@ -327,6 +356,7 @@ function tacticsRow(input: StatsInput): StatRow {
   if (!all.length) return { ...row, answer: `None in your last ${n} games`, tone: "good", todo: "No forks, pins or mates have cost you a piece in these games." };
   row.answer = `${KIND_PLURAL[top]}, in ${plural(by[top].length, "game")}`;
   row.games = by[top];
+  row.train = { key: top, take: false, ...KIND_TRAIN[top]!, positions: slipsOf(input.games, (s) => s.kind === top) };
   row.short = row.answer;
   row.tone = all.length >= n / 5 ? "bad" : all.length >= n / 10 ? "mid" : "good";
   if (top === "fork") {
@@ -360,6 +390,11 @@ function looseRow(input: StatsInput): StatRow {
   };
   if (!pieces.length) return { ...row, answer: `No pieces in your last ${n} games`, tone: "good", todo: by.pawn.length ? `Only pawns: ${plural(by.pawn.length, "game")}.` : undefined };
   row.games = by[top];
+  row.train = {
+    key: `loose:${top}`, name: top === "queen" ? "Keeping your queen safe" : `Loose ${ROLE_WORDS[top][0]}s`, take: false, themes: ["hangingPiece"],
+    cue: `Your ${ROLE_WORDS[top][0]} was left loose after your move here. Find a safe move.`, puzzleCue: "Something is loose. Find it.",
+    positions: slipsOf(input.games, (s) => s.kind === "loose" && s.role === top),
+  };
   row.answer = `${ROLE_WORDS[top][1]}, in ${plural(by[top].length, "game")}`;
   row.short = row.answer;
   row.tone = pieces.length >= n / 4 ? "bad" : pieces.length >= n / 8 ? "mid" : "good";
@@ -381,6 +416,13 @@ function freeRow(input: StatsInput): StatRow {
     { label: "Missed", value: missed, text: String(missed), bad: missed > 0 },
   ];
   row.answer = missed ? `You missed ${missed} of ${total}` : `Yes: all ${total}`;
+  if (missed) {
+    row.train = {
+      key: "free", name: "Free pieces", take: true, themes: ["hangingPiece", "capturingDefender"],
+      cue: "They left something for nothing here. Take it.", puzzleCue: "Something is loose. Find it.",
+      positions: input.games.flatMap((g) => g.missed.map((ply) => ({ id: g.id, ply }))),
+    };
+  }
   row.short = `Free pieces missed: ${missed} of ${total}`;
   row.tone = missed >= total * 0.4 ? "bad" : missed >= total * 0.2 ? "mid" : "good";
   row.todo = missed
@@ -559,8 +601,23 @@ function rivalsRow(input: StatsInput): StatRow {
 
 /** All nine questions, in the screen's order. */
 export function yourStats(input: StatsInput): StatRow[] {
-  return [loseRow(input), tacticsRow(input), looseRow(input), freeRow(input), wonRow(input),
+  const rows = [loseRow(input), tacticsRow(input), looseRow(input), freeRow(input), wonRow(input),
     clockRow(input), openingRow(input), tiltRow(input), rivalsRow(input)];
+  // How you lose: train what decides most of them (a piece left loose, or a tactic)
+  const lose = rows[0];
+  const loose = lose.stack?.find((b) => b.label === CAUSE_WORDS.loose)?.value ?? 0;
+  const tactic = lose.stack?.find((b) => b.label === CAUSE_WORDS.tactic)?.value ?? 0;
+  if (loose || tactic) lose.train = (loose >= tactic ? rows[2] : rows[1]).train;
+  return rows;
+}
+
+/** The question Home trains today: the one most worth working on that has a Train set. */
+export function trainRow(rows: StatRow[]): StatRow | undefined {
+  const top = topRow(rows);
+  if (top?.train?.positions.length) return top;
+  const order = ["tactics", "loose", "free"];
+  const trainable = rows.filter((r) => r.train && order.includes(r.key)).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  return trainable.find((r) => r.tone === "bad") ?? trainable.find((r) => r.tone === "mid") ?? trainable[0];
 }
 
 /** Home's card: the row most worth working on (the first orange one; else the first gold one). */
