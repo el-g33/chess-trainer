@@ -16,6 +16,7 @@ export const RELEASES: Release[] = [
       { icon: "puzzle", title: "Train sets", text: "Each question in Your stats about the board now has a Train button: 10 positions on that idea, about 4 from your own games mixed with 6 Lichess puzzles at your level. In your own positions it's the move before it went wrong: spot what they'd do and find a safe move (for free pieces, it's the other way round: take what they left). Your positions come back when they're due, like Your mistakes. At the end you see your score from your games and from the puzzles, and how long you took a position; the ones you missed come back in Your mistakes." },
       { icon: "target", title: "Today is your Train set", text: "Home's Today card now trains the question most worth working on (for example Loose bishops): tap Start for its 10 positions. Once you've trained, it says Done for today, and Train again is there if you want more." },
       { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: Your stats on Home is one dot for each question and how many need work." },
+      { icon: "bulb", title: "Where a line leaves you", text: "When the coach plays a line out, the last words now say where material stands at its end. A line that only wins back what you were already down now says \"you win the material back, and it's level\" (or that you're still a pawn down), not \"you come out two pawns up\"." },
     ],
   },
   {

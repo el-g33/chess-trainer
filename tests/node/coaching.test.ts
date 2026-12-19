@@ -8,6 +8,7 @@ import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 
 import { betterCard } from "../../src/better";
+import { materialWords } from "../../src/materialWords";
 import { pieceRoute } from "../../src/plans";
 import { isSacrifice } from "../../src/review";
 import { forkOf, freeTake, pinWins, replyWins } from "../../src/tactics";
@@ -234,6 +235,21 @@ export default async function run() {
   check("Where it went wrong: another slip", verdictWords(17, 13, [13, 17], why).text, "Move 9 hurt too, but the big turn was move 7. You left your knight hanging.");
   check("Where it went wrong: a fine move", verdictWords(5, 13, [13], why, "Good"), { text: "Not this time: your move 3 was fine. It turned at move 7. You left your knight hanging.", right: false });
   check("Where it went wrong: no one move", verdictWords(9, null, [], "").text.startsWith("There wasn't one move that lost it"), true);
+
+  // The end of a line: where material stands, not only what the line wins
+  const pos = (fen: string) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
+  // (White two pawns down at the start: winning two back is level, not "two pawns up")
+  check("Line outcome: two pawns back from two down is level", materialWords(pos("4k3/pp6/8/8/8/8/8/4K3 w - - 0 1"), pos("4k3/8/8/8/8/8/8/4K3 w - - 0 1"), "white", "white"),
+    "you win the material back, and it's level.");
+  check("Line outcome: one back from two down", materialWords(pos("4k3/pp6/8/8/8/8/8/4K3 w - - 0 1"), pos("4k3/p7/8/8/8/8/8/4K3 w - - 0 1"), "white", "white"),
+    "you win some of it back, but you are still a pawn down.");
+  check("Line outcome: two pawns won from level", materialWords(pos("4k3/pp6/8/8/8/8/PP6/4K3 w - - 0 1"), pos("4k3/8/8/8/8/8/PP6/4K3 w - - 0 1"), "white", "white"),
+    "you come out two pawns up.");
+  check("Line outcome: a queen each is a trade, and a knight won from level", materialWords(pos("3qk3/8/2n5/8/8/8/8/2NQK3 w - - 0 1"), pos("4k3/8/8/8/8/8/8/2N1K3 w - - 0 1"), "white", "white"),
+    "you come out a knight up.");
+  check("Line outcome: their queen", materialWords(pos("3qk3/8/8/8/8/8/8/3RK3 w - - 0 1"), pos("4k3/8/8/8/8/8/8/3RK3 w - - 0 1"), "white", null),
+    "White wins Black's queen.");
+  check("Line outcome: a queen trade wins nothing", materialWords(pos("3qk3/8/8/8/8/8/8/3QK3 w - - 0 1"), pos("4k3/8/8/8/8/8/8/4K3 w - - 0 1"), "white", "white"), undefined);
 
   return { name: "Coaching reasons", checks, failures };
 }

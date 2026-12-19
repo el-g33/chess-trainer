@@ -7,7 +7,7 @@ import type { Key } from "@lichess-org/chessground/types";
 import { attacks } from "chessops/attacks";
 import { Chess, normalizeMove } from "chessops/chess";
 import { makeSan, parseSan } from "chessops/san";
-import type { Color, NormalMove, Role as PieceRole } from "chessops/types";
+import type { Color, NormalMove } from "chessops/types";
 import { makeSquare, makeUci, opposite } from "chessops/util";
 
 import { accuracyRating, divide, gameAccuracy, phaseAccuracy, playedLike } from "../accuracy";
@@ -33,6 +33,7 @@ import {
   type OpeningInfo, REPERTOIRE, firstMoveOf, goalWords, isStartPosition, mainFamily, popularName, systemFor,
 } from "../openings";
 import { SOURCE_NAMES, type Source } from "../online";
+import { materialWords } from "../materialWords";
 import { readPgn, writePgn } from "../pgn";
 import { ratingName } from "../ratingNames";
 import { type Evaluation, type Review, fenOf, isDrawnPosition, isSacrifice, verdictWords, winningChance } from "../review";
@@ -1319,29 +1320,12 @@ export function endWith(texts: string[], outcome: string) {
 /** How a line ends for `side`, in words: checkmate, the biggest piece won, or
  *  the verdict ("you" when `side` is the viewer's, "they" when it isn't). */
 export function lineOutcome(start: Chess, line: NormalMove[], score: Score, side: Color, viewer: Color | null): string {
-  const you = side === viewer;
   const positions = [start];
   for (const move of line) positions.push(positionAfter(positions[positions.length - 1], move));
   const end = positions[positions.length - 1];
   if (end.isCheckmate()) return "it's checkmate!";
-  const gain = materialFor(end, side) - materialFor(start, side);
-  if (gain >= 3) {
-    // the most valuable piece of theirs that went missing
-    const them = opposite(side);
-    // (net: a queen each is a trade, not a queen won)
-    const gone = (colour: Color, role: PieceRole) => start.board.pieces(colour, role).size() - end.board.pieces(colour, role).size();
-    const lost = (["queen", "rook", "bishop", "knight"] as PieceRole[]).find((role) => gone(them, role) > gone(side, role));
-    const named = viewer === null; // watching: "White wins Black's queen"
-    const who = named ? colourName(side) : you ? "you" : "they";
-    const win = named ? "wins" : "win";
-    const come = named ? "comes" : "come";
-    if (lost === "queen") return `${who} ${win} ${whoseOf(them, viewer)} queen.`;
-    return gain >= 5 ? `${who} ${come} out well ahead in material.` : `${who} ${come} out a ${lost ? NAME[lost] : "piece"} up.`;
-  }
-  if (gain >= 1) {
-    const who = viewer === null ? colourName(side) : you ? "you" : "they";
-    return `${who} ${viewer === null ? "comes" : "come"} out ${gain >= 2 ? "two pawns" : "a pawn"} up.`;
-  }
+  const material = materialWords(start, end, side, viewer);
+  if (material) return material;
   return `${coachVerdict(score, viewer)}.`;
 }
 
