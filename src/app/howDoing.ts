@@ -3,11 +3,9 @@
 // figures. Your games are checked in the background while Home is open.
 
 import {
-  type DoingGame, type Figures, type Speed, type SpeedReport, HABIT_WORDS, RECENT, basicsFirst, coachSays, howYouDo, perGame, speedOf, toCheck, worstPhase,
+  type DoingGame, type Speed, type SpeedReport, basicsFirst, coachSays, howYouDo, speedOf, toCheck,
 } from "../howYouDo";
-import { clockFigures, clockSays, mmss, round, timeWords } from "../clockStats";
-import { GROUP_OF, GROUP_WORDS, type Group, type TestKind, lastTest, secondsFor, testPlan, weeklyDue, groupsFor } from "../weakTests";
-import type { Phase } from "../plan";
+import { GROUP_WORDS, type Group, type TestKind, lastTest, secondsFor, testPlan, weeklyDue, groupsFor } from "../weakTests";
 import { element, loadHistory } from "./coach";
 import { $, menu } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
@@ -18,9 +16,9 @@ import { type PlanTheme, THEME_SHORT, THEME_WORDS } from "../todayPlan";
 import { icon } from "../icons";
 import { enhanceSelects, syncDropdowns } from "../dropdown";
 import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
+import { drawStats, openRow, statsFor, statsLine, topRow } from "./statsScreen";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
-const PHASES: [Phase, string][] = [["opening", "Opening"], ["middlegame", "Middlegame"], ["endgame", "Endgame"]];
 
 /** Your games the coach looks at: from Lichess or chess.com, and your games against the coach. */
 function doingGames(): DoingGame[] {
@@ -35,36 +33,6 @@ function chosen(reports: SpeedReport[]): SpeedReport | undefined {
 }
 
 const words = (speed: Speed) => speed.toLowerCase();
-
-function speedChips(reports: SpeedReport[], on: SpeedReport | undefined, redraw: () => void): HTMLElement | null {
-  if (reports.length < 2) return null;
-  const chips = element("div", "hd-speeds");
-  chips.setAttribute("role", "group");
-  chips.setAttribute("aria-label", "Time control");
-  for (const report of reports) {
-    const chip = element("button", report === on ? "on" : "", report.speed);
-    chip.type = "button";
-    chip.setAttribute("aria-pressed", String(report === on));
-    chip.addEventListener("click", () => {
-      localStorage.setItem(SPEED_KEY, report.speed);
-      redraw();
-    });
-    chips.append(chip);
-  }
-  return chips;
-}
-
-function phaseTiles(figures: Figures, short = false): HTMLElement {
-  const worst = worstPhase(figures);
-  const tiles = element("div", "hd-phases");
-  for (const [phase, name] of PHASES) {
-    const { reached, slips } = figures.phases[phase];
-    const tile = element("div", `hd-phase${phase === worst ? " worst" : ""}`);
-    tile.append(element("small", "", short && phase === "middlegame" ? "Middle" : short && phase === "endgame" ? "End" : name), element("b", "", reached ? perGame(slips) : "–"));
-    tiles.append(tile);
-  }
-  return tiles;
-}
 
 // -- Home ---------------------------------------------------------------------------------------
 
@@ -197,7 +165,7 @@ function headFor(reports: SpeedReport[], on: SpeedReport): HTMLElement {
       drawHomeCoach();
     });
     const one = element("span", "hd-speed-one");
-    head.append(linkButton("Slips a game ›", () => showScreen("doing"), "hd-title"), pick, one);
+    head.append(linkButton("Your stats ›", () => openStats(null), "hd-title"), pick, one);
     enhanceSelects(head);
     doingHead = { head, pick, one, speeds: "" };
   }
@@ -227,17 +195,35 @@ function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined) {
     return;
   }
   const head = headFor(reports, on);
-  const parts: HTMLElement[] = [];
-  if (on.recent) {
-    const tiles = phaseTiles(on.recent, true);
-    tiles.addEventListener("click", () => showScreen("doing"));
-    parts.push(tiles);
+  const stats = statsFor(on.speed);
+  const top = topRow(stats.rows);
+  let body: HTMLElement;
+  if (!stats.rows.length) {
+    body = element("p", "hd-note", statsLine(stats));
+  } else if (top) {
+    body = element("button", "hd-stat");
+    (body as HTMLButtonElement).type = "button";
+    const qa = element("span", "ys-qa");
+    qa.append(element("small", "", top.question), element("b", "", top.short ?? top.answer));
+    body.append(element("i", `ys-dot ${top.tone}`), qa, element("span", "ys-chev", "›"));
+    body.addEventListener("click", () => openStats(top.key));
   } else {
-    parts.push(element("p", "hd-note", "Checking…"));
+    body = element("button", "hd-stat");
+    (body as HTMLButtonElement).type = "button";
+    const qa = element("span", "ys-qa");
+    qa.append(element("small", "", `Your last ${stats.games.length} ${words(on.speed)} games`), element("b", "", "Nothing stands out: well played"));
+    body.append(element("i", "ys-dot good"), qa, element("span", "ys-chev", "›"));
+    body.addEventListener("click", () => openStats(null));
   }
   if (box.firstElementChild !== head) box.replaceChildren(head);
   while (head.nextSibling) head.nextSibling.remove();
-  box.append(...parts);
+  box.append(body);
+}
+
+/** Your stats, with one question open (or none). */
+function openStats(key: Parameters<typeof openRow>[0]) {
+  openRow(key);
+  showScreen("doing");
 }
 
 const homeOpen = () => !menu.hidden && !menu.querySelector<HTMLElement>('.screen[data-screen="welcome"]')!.hidden;
@@ -290,32 +276,6 @@ export function drawHomeCoach(check = true) {
 
 // -- How you're doing ---------------------------------------------------------------------------
 
-function tile(value: string, label: string, change?: { text: string; better: boolean }): HTMLElement {
-  const box = element("div", "doing-tile");
-  box.append(element("b", "", value), element("span", "", label));
-  if (change) box.append(element("small", change.better ? "better" : "worse", change.text));
-  return box;
-}
-
-/** Against your earlier games: "▼ from 2.1" (lower is better, except your score). */
-function compare(now: number, before: number | undefined, show: (n: number) => string, higherIsBetter = false) {
-  if (before === undefined || show(now) === show(before)) return undefined;
-  const up = now > before;
-  return { text: `${up ? "▲" : "▼"} from ${show(before)}`, better: up === higherIsBetter };
-}
-
-function meterRow(label: string, value: string, share: number, low = false): HTMLElement {
-  const line = element("div", "mo-row");
-  const top = element("div", "mo-row-head");
-  top.append(element("span", "", label), element("b", low ? "mo-low" : "", value));
-  const bar = element("div", "mo-meter");
-  const fill = element("span", low ? "low" : "");
-  fill.style.width = `${Math.max(0, Math.min(100, share))}%`;
-  bar.append(fill);
-  line.append(top, bar);
-  return line;
-}
-
 export function drawDoing(check = true) {
   const box = $("doing");
   const games = doingGames();
@@ -328,133 +288,52 @@ export function drawDoing(check = true) {
     box.replaceChildren(element("p", "hd-note doing-wide", coachSays(undefined)), go);
     return;
   }
+  drawStatsPick(reports, on);
+  const stats = element("div", "ys-list doing-wide");
+  drawStats(stats, statsFor(on.speed));
   const parts: HTMLElement[] = [];
-  const chips = speedChips(reports, on, drawDoing);
-  if (chips) {
-    chips.classList.add("doing-wide");
-    parts.push(chips);
-  }
-  const recent = on.recent;
-  const earlier = on.earlier;
-  const speed = words(on.speed);
-  const clock = clockFigures(loadHistory().filter((g) => (g.source || g.mode === "play") && speedOf(g) === on.speed), loadChecks());
   const fresh = freshResult;
   if (fresh && fresh.result.speed === on.speed) parts.push(resultCard(fresh.result, fresh.words));
-  const about = !recent ? `Checking your ${speed} games…`
-    : earlier ? `Your last ${recent.games} ${speed} games, against the ${earlier.games} before them`
-      : `Your last ${recent.games} ${speed} game${recent.games === 1 ? "" : "s"}`;
-  const still = Math.min(RECENT, on.total) - (recent?.games ?? 0);
-  const older = on.total - on.checked;
-  parts.push(element("p", "hd-note doing-wide", still > 0 ? `${about}. Checking ${still} more…`
-    : older > 0 ? `${about}. Going through the rest of your history: ${on.checked} of ${on.total} ${speed} games checked…` : `${about}.`));
-  if (recent) {
-    const tiles = element("div", "doing-tiles doing-wide");
-    tiles.append(
-      tile(perGame(recent.blunders), "Blunders a game", compare(recent.blunders, earlier?.blunders, perGame)),
-      tile(perGame(recent.mistakes), "Mistakes a game", compare(recent.mistakes, earlier?.mistakes, perGame)),
-      tile(perGame(recent.tactics), "Tactics missed a game", compare(recent.tactics, earlier?.tactics, perGame)),
-      tile(`${recent.score}%`, "Your score", compare(recent.score, earlier?.score, (n) => `${Math.round(n)}%`, true)),
-    );
-    parts.push(tiles);
-
-    // Where the slips come
-    const where = element("div", "mo-box");
-    where.append(element("h3", "", "Where your slips come"));
-    const worst = worstPhase(recent);
-    const most = Math.max(0.1, ...PHASES.map(([p]) => recent.phases[p].slips));
-    for (const [phase, name] of PHASES) {
-      const { reached, slips } = recent.phases[phase];
-      if (!reached) continue;
-      where.append(meterRow(`${name} · ${reached} game${reached === 1 ? "" : "s"}`, `${perGame(slips)} a game`, (100 * slips) / most, phase === worst));
-    }
-    parts.push(where);
-
-    // What keeps happening
-    const habits = recent.habits.slice(0, 4);
-    if (habits.length) {
-      const keeps = element("div", "mo-box");
-      keeps.append(element("h3", "", "What keeps happening"));
-      const tested = new Set<string>(); // (one test for each idea, on its first row)
-      for (const habit of habits) {
-        const name = HABIT_WORDS[habit.theme];
-        const row = meterRow(name.charAt(0).toUpperCase() + name.slice(1), `${habit.games} of ${recent.games} games`, (100 * habit.games) / recent.games, habit === habits[0]);
-        const group = GROUP_OF[habit.theme];
-        const first = group && !tested.has(group);
-        if (group) tested.add(group);
-        keeps.append(first ? testRow(row, `A test on ${GROUP_WORDS[group].toLowerCase()}`, () => void startTest(on.speed, group, recent.habits)) : row);
-      }
-      if (clock?.slips && clock.slips.lowGames >= 3 && clock.slips.lowSlips > 0) {
-        const row = meterRow(`Slips in ${timeWords(clock.low)}`, `${round(clock.slips.lowSlips)} a game`, Math.min(100, 50 * clock.slips.lowSlips), clock.slips.lowSlips >= 2 * clock.slips.spare);
-        keeps.append(testRow(row, "A quick-fire test", () => void startTest(on.speed, "quick", recent.habits)));
-      }
-      parts.push(keeps);
-    }
-  }
-  const clockBox = clockCard(clock, on.speed);
-  if (clockBox) parts.push(clockBox);
-  if (recent) parts.push(weeklyCard(on.speed, recent.habits));
-  const say = element("p", "mo-say doing-wide", coachSays(on));
+  parts.push(stats);
+  if (on.recent) parts.push(weeklyCard(on.speed, on.recent.habits));
   const progress = element("button", "hd-more doing-wide", "Your progress over time ›");
   progress.type = "button";
   progress.addEventListener("click", () => showScreen("progress"));
-  parts.push(say, progress);
+  parts.push(progress);
   box.replaceChildren(...parts);
   if (check) keepChecking(games, on.speed);
 }
 
-/** A row of What keeps happening, with a test on it. */
-function testRow(row: HTMLElement, label: string, run: () => void): HTMLElement {
-  const line = element("div", "test-row");
-  const go = element("button", "test-pill", "Test");
-  go.type = "button";
-  go.title = label;
-  go.setAttribute("aria-label", label);
-  go.addEventListener("click", run);
-  line.append(row, go);
-  return line;
-}
-
-function smallTile(value: string, label: string, kind = ""): HTMLElement {
-  const box = element("div", `doing-tile inset ${kind}`);
-  box.append(element("b", "", value), element("small", "", label));
-  return box;
-}
-
-/** Your clock: what the clock times in your games say. */
-function clockCard(clock: ReturnType<typeof clockFigures>, speed: Speed): HTMLElement | null {
-  if (!clock || clock.games < 5) return null;
-  const box = element("div", "mo-box");
-  const control = `${clock.base % 60 ? `${clock.base}s` : clock.base / 60}+${clock.inc}`;
-  box.append(element("h3", "", `Your clock · ${control}`));
-  const said = clockSays(clock, words(speed));
-  if (said) box.append(element("p", "mo-say", said));
-  const tiles = element("div", "doing-tiles three");
-  tiles.append(
-    smallTile(`${clock.lostOnTime} of ${clock.losses}`, "losses on time", clock.lostOnTime >= 2 && clock.lostOnTime >= clock.losses / 4 ? "bad" : ""),
-    smallTile(clock.openingShare === undefined ? "–" : `${Math.round(clock.openingShare * 100)}%`, "of your time on your first 10 moves",
-      (clock.openingShare ?? 0) >= 0.2 ? "bad" : ""),
-    smallTile(`${clock.lowGames}`, `game${clock.lowGames === 1 ? "" : "s"} down to ${timeWords(clock.low)}`),
-  );
-  box.append(tiles);
-  if (clock.left.length) {
-    box.append(element("p", "hd-note", "Time left, as the game goes"));
-    box.append(meterRow("Start", mmss(clock.base), 100));
-    for (const at of clock.left) box.append(meterRow(`Move ${at.move}`, mmss(at.seconds), (100 * at.seconds) / clock.base, at.seconds < clock.low * 2));
+/** The time control, in the screen's head. */
+let statsPick: HTMLSelectElement | null = null;
+function drawStatsPick(reports: SpeedReport[], on: SpeedReport) {
+  const slot = menu.querySelector<HTMLElement>('.screen[data-screen="doing"] .setup-head > span:last-child');
+  if (!slot) return;
+  if (!statsPick) {
+    statsPick = document.createElement("select");
+    statsPick.className = "hd-speed-pick";
+    statsPick.setAttribute("aria-label", "Time control");
+    statsPick.addEventListener("change", () => {
+      localStorage.setItem(SPEED_KEY, statsPick!.value);
+      openRow(null);
+      drawDoing();
+    });
+    slot.append(statsPick);
+    enhanceSelects(slot);
   }
-  if (clock.slips) {
-    box.append(element("p", "hd-note", "Slips and your clock"));
-    const slips = element("div", "doing-tiles");
-    slips.append(
-      smallTile(round(clock.slips.spare), "slips a game with time to spare", "good"),
-      smallTile(clock.slips.lowGames ? round(clock.slips.lowSlips) : "–", `slips a game in ${timeWords(clock.low)} ${clock.slips.lowGames ? `(${clock.slips.lowGames} game${clock.slips.lowGames === 1 ? "" : "s"} got there)` : "(none of these games got there)"}`,
-        clock.slips.lowSlips > clock.slips.spare ? "bad" : ""),
-    );
-    box.append(slips);
-  } else {
-    box.append(element("p", "hd-note", "Slips and your clock: filled in as your games are checked."));
+  const speeds = reports.map((r) => r.speed).join(",");
+  if (statsPick.dataset.speeds !== speeds) {
+    statsPick.dataset.speeds = speeds;
+    statsPick.replaceChildren(...reports.map((r) => {
+      const option = document.createElement("option");
+      option.value = r.speed;
+      option.textContent = r.speed;
+      return option;
+    }));
   }
-  box.append(element("p", "hd-note", `From your last ${clock.games} ${words(speed)} games at ${control}.`));
-  return box;
+  statsPick.value = on.speed;
+  slot.classList.toggle("ys-pick-one", reports.length < 2);
+  syncDropdowns();
 }
 
 /** Your weekly test: what's in it, and the way in. */

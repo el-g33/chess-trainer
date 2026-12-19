@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.59",
+    items: [
+      { icon: "chart", title: "Your stats", text: "How you're doing is now Your stats: nine questions about your last 50 games at one time control (pick it at the top), each answered in a few words, with a dot that says how it's going (orange needs work, gold so-so, green fine). On the board: how you lose, which tactics catch you out, which pieces you leave loose, whether you take free material, and whether you win won games. Clock and openings: how you use your clock, and the opening that lets you down. You as a player: whether you play worse after losing, and who you lose points to. Tap a question to open it: the figures behind it, one thing to do (from your own games), and See the games, which opens each game at the move that mattered." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: Home's card now shows the one question most worth working on, and opens Your stats." },
+    ],
+  },
+  {
     version: "3.58",
     items: [
       { icon: "target", title: "Today's game, one step at a time", text: "Start now opens today's game straight away: the coach looks at it ahead of time while Home is open, once your games are checked. Going through it, the top shows the theme, the game and the 4 steps (Opening, Find the slip, Why, Fix it), the coach says one or two short sentences, and the button for the next step is right under them. Full review (at the Why step) opens the whole review; Back takes you Home, and the game stays on your plan." },

@@ -18,6 +18,8 @@ import { pgnOpening, ruleFor, whyItHappened } from "../../src/todayGame";
 import { buildPlan, clockRule, forkShape, linkWords } from "../../src/todayPlan";
 import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
+import { type StatGame, causeOf, slipKind, topRow, yourStats } from "../../src/yourStats";
+import { parseUci } from "chessops/util";
 
 export default async function run() {
   const failures: string[] = [];
@@ -391,6 +393,40 @@ export default async function run() {
     pgnOpening('[Opening "London System"]') === "London System" &&
     pgnOpening('[ECOUrl "https://www.chess.com/openings/Kings-Indian-Attack...3.d4-Bf5"]') === "Kings Indian Attack" &&
     pgnOpening('[ECOUrl "https://www.chess.com/openings/Pirc-Defense-Modern-Defense-Geller-Variation"]') === "Pirc Defense");
+
+  // Your stats: how a piece fell, and the nine questions
+  const at = (fen: string) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
+  const uci = (text: string) => parseUci(text) as NormalMove;
+  const forked = slipKind(at("r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1"), uci("b5c7"), "hung", "black");
+  expect("your stats: a knight check that hits the rook is a fork", forked.kind === "fork" && forked.by === "knight", JSON.stringify(forked));
+  const loose = slipKind(at("4k3/8/8/3b4/8/8/8/3RK3 w - - 0 1"), uci("d1d5"), "hung", "black");
+  expect("your stats: taken on their very next move: a loose piece", loose.kind === "loose" && loose.role === "bishop", JSON.stringify(loose));
+  const pinned = slipKind(at("k7/8/8/3b4/8/8/8/4K2Q w - - 0 1"), uci("h1d5"), "hung", "black");
+  expect("your stats: a pinned piece taken counts as a pin", pinned.kind === "pin" && pinned.role === "bishop", JSON.stringify(pinned));
+  const mated = slipKind(at("4k3/8/8/8/8/8/8/4K3 w - - 0 1"), undefined, "mated", "black", at("4R1k1/5ppp/8/8/8/8/8/4K3 b - - 0 1"));
+  expect("your stats: mated behind your own pawns: back rank", mated.kind === "backrank");
+  expect("your stats: a slip their reply didn't punish keeps its theme", slipKind(at("4k3/8/8/8/8/8/8/4K3 w - - 0 1"), uci("e1e2"), "fork", "black").kind === "fork");
+  const statGame = (i: number, result: StatGame["result"], extra: Partial<StatGame> = {}): StatGame => ({
+    id: `s${i}`, date: new Date(Date.UTC(2026, 10, 1, 10, 0) + i * 10 * 60000).toISOString(), colour: "white", result, onTime: false,
+    chances: Array(60).fill(50), slips: [], taken: [], missed: [], rating: 1000, theirs: 1000, ...extra,
+  });
+  const forkSlip = { ply: 31, theme: "fork" as const, drop: 40, kind: "fork" as const, by: "knight" as const };
+  const statGames: StatGame[] = [];
+  for (let i = 0; i < 20; i++) {
+    const lost = i % 2 === 0;
+    statGames.push(statGame(i, lost ? "loss" : "win", lost ? { slips: i < 10 ? [forkSlip] : [], missed: i < 6 ? [21] : [], taken: [25] } : { taken: [25] }));
+  }
+  statGames.push(statGame(20, "loss", { onTime: true }));
+  const stats = yourStats({ speed: "bullet", games: statGames, all: statGames.map((g) => ({ date: g.date, result: g.result })) });
+  const row = (key: string) => stats.find((r) => r.key === key)!;
+  expect("your stats: how you lose, by what decided it", row("lose").stack?.find((b) => b.label === "A tactic")?.value === 5 && row("lose").stack?.find((b) => b.label === "On time")?.value === 1,
+    JSON.stringify(row("lose").stack));
+  expect("your stats: on time, from a position you could still play", causeOf(statGames[20]).cause === "time");
+  expect("your stats: the tactic that catches you out, with what to do", row("tactics").answer === "Forks, in 5 games" && row("tactics").tone === "bad" &&
+    !!row("tactics").todo?.includes("knight"), JSON.stringify(row("tactics")));
+  expect("your stats: free pieces missed of those there were", row("free").answer === "You missed 3 of 23", row("free").answer);
+  expect("your stats: Home's card shows the top orange row", topRow(stats)?.key === "tactics");
+  expect("your stats: no clock times, nothing said", row("clock").tone === "none");
 
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };

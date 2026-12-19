@@ -118,7 +118,7 @@ export function draw() {
   parts.push(row("In use", full ? "Full strength" : "Lite (built in)"));
   if (state.kind === "none") {
     parts.push(element("p", "sf-note",
-      "The built-in Stockfish is quick and light. The full-strength one sees deeper, so reviews and the checks behind How you're doing and My openings are more exact. " +
+      "The built-in Stockfish is quick and light. The full-strength one sees deeper, so reviews and the checks behind Your stats and My openings are more exact. " +
       `It's a one-off download of ${ABOUT}, kept on this device.`));
     parts.push(mobileBox());
     const go = button(`Download full strength · ${ABOUT}`, () => void download(), true);
@@ -155,7 +155,7 @@ export function draw() {
     const uses = fullUses();
     parts.push(
       checkbox("Deep game reviews", uses.deep, use("deep")),
-      checkbox("Checking your games", uses.checks, use("checks"), "For How you're doing, My openings and your lesson plan."),
+      checkbox("Checking your games", uses.checks, use("checks"), "For Your stats, My openings and your lesson plan."),
       checkbox("Quick reviews and the coach while you practise", uses.quick, use("quick"), "Off: Lite keeps these quick."),
     );
     parts.push(element("p", "sf-note", "Practice games against the coach always use Lite's levels. Games already reviewed keep their review until you look at them again."));
