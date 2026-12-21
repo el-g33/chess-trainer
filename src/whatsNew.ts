@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.61",
+    items: [
+      { icon: "home", title: "Home, phase by phase", text: "Home now shows your games the way a game goes. At the top, your last 50 games at one time control: won, lost and drawn, your accuracy, and your blunders, mistakes and misses a game (tap it for Your stats). Below it, the opening, the middlegame and the endgame, each with its accuracy, a dot that says how it's going, and how many of your losses it decided; the opening also shows how often you come out of it ahead, level or behind. The coach says where your games turn. The Today card is gone: training now lives in each phase." },
+      { icon: "chart", title: "A screen for each phase", text: "Tap a phase on Home to open it: its figures, the losses it decided (See the games opens each one at the move that mattered), and Your stats' questions about that phase's moves only. The opening also shows how you come out of it (tap Ahead, Level or Behind for those games), which opening lets you down, and a button to practise in My openings. Train the opening, middlegame or endgame starts 10 positions on what costs you most there; the endgame's set is endgames from your games and endgame puzzles." },
+    ],
+  },
+  {
     version: "3.60",
     items: [
       { icon: "puzzle", title: "Train sets", text: "Each question in Your stats about the board now has a Train button: 10 positions on that idea, about 4 from your own games mixed with 6 Lichess puzzles at your level. In your own positions it's the move before it went wrong: spot what they'd do and find a safe move (for free pieces, it's the other way round: take what they left). Your positions come back when they're due, like Your mistakes. At the end you see your score from your games and from the puzzles, and how long you took a position; the ones you missed come back in Your mistakes." },

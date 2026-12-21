@@ -14,7 +14,7 @@ import { openingOfGame, sanWords } from "../openingSummary";
 import { readPgn } from "../pgn";
 import { OPENING_PLIES, loadGamePlans, loadRepertoire } from "../repertoire";
 import {
-  type GameRef, type Group, GROUP_WORDS, STATS_GAMES, type StatGame, type StatRow, TRAIN_OWN, TRAIN_SIZE, type Train,
+  type GameRef, type Group, GROUP_WORDS, STATS_GAMES, type StatGame, type StatRow, type StatsInput, TRAIN_OWN, TRAIN_SIZE, type Train,
   statGameOf, topRow, trainRow, yourStats,
 } from "../yourStats";
 import { type SavedGame, applyView, element, loadHistory } from "./coach";
@@ -67,6 +67,7 @@ export interface Stats {
   wanted: number; // games there are to check (up to STATS_GAMES)
   rows: StatRow[];
   byId: Map<string, SavedGame>;
+  input?: StatsInput; // what the rows were made from (for a phase's own rows)
 }
 
 export const ENOUGH = 10; // checked games before the questions are answered
@@ -79,11 +80,12 @@ export function statsFor(speed: Speed): Stats {
   const checked = mine.filter((g) => checkedFully(checks[g.id]) && checks[g.id].len > 0).slice(0, STATS_GAMES);
   const games = checked.flatMap((g) => statGame(g) ?? []);
   const clock = clockFigures(mine, checks, STATS_GAMES);
-  const rows = games.length >= ENOUGH ? yourStats({
+  const input: StatsInput = {
     speed: speed.toLowerCase(), games, all: mine.map((g) => ({ date: g.date, result: g.result })),
     clock, clockSays: clockSays(clock, speed.toLowerCase()),
-  }) : [];
-  return { speed, games, wanted: Math.min(STATS_GAMES, mine.length), rows, byId: new Map(mine.map((g) => [g.id, g])) };
+  };
+  const rows = games.length >= ENOUGH ? yourStats(input) : [];
+  return { speed, games, wanted: Math.min(STATS_GAMES, mine.length), rows, byId: new Map(mine.map((g) => [g.id, g])), input };
 }
 
 export { topRow, trainRow };
@@ -120,13 +122,13 @@ export function trainWords(train: Train): string {
 }
 
 /** Start a question's Train set; afterwards, back to Your stats. */
-export function trainIt(row: StatRow, stats: Stats) {
+export function trainIt(row: Pick<StatRow, "key" | "train">, stats: Stats, back: () => void = () => {
+  showMenu();
+  showScreen("doing");
+}) {
   if (!row.train) return;
   openKey = row.key;
-  void startTrain(stats.speed, row.train, ownPositions(row.train, stats), TRAIN_SIZE, TRAIN_OWN, () => {
-    showMenu();
-    showScreen("doing");
-  });
+  void startTrain(stats.speed, row.train, ownPositions(row.train, stats), TRAIN_SIZE, TRAIN_OWN, back);
 }
 
 /** "Last 50 bullet games · won 22, lost 26, drew 2" */
@@ -224,6 +226,11 @@ const dateWords = (iso: string) => new Date(iso).toLocaleDateString(undefined, {
 
 /** The games behind a row, in a sheet: tap one to open it at that move. */
 function openGames(row: StatRow, stats: Stats) {
+  openGameList(row.question, row.games, stats);
+}
+
+/** Games in a sheet: tap one to open it at the move that mattered. */
+export function openGameList(title: string, refs: GameRef[], stats: Stats) {
   let sheet = document.getElementById("stats-games") as HTMLDialogElement | null;
   if (!sheet) {
     sheet = document.createElement("dialog");
@@ -239,9 +246,9 @@ function openGames(row: StatRow, stats: Stats) {
   const close = element("button", "hd-more", "Close");
   close.type = "button";
   close.addEventListener("click", () => dialog.close());
-  head.append(element("b", "", row.question), close);
+  head.append(element("b", "", title), close);
   const list = element("ol", "hd-plan ys-games");
-  for (const ref of row.games) {
+  for (const ref of refs) {
     const saved = stats.byId.get(ref.id);
     if (!saved) continue;
     const item = element("li");
@@ -310,7 +317,16 @@ export function drawStats(box: HTMLElement, stats: Stats) {
       group = row.group;
       parts.push(element("h3", "ys-group", GROUP_WORDS[group]));
     }
-    const open = openKey === row.key;
+    parts.push(rowElement(row, stats, () => drawStats(box, stats)));
+  }
+  box.replaceChildren(...parts);
+}
+
+
+/** One question: its line, and (open) the picture, what to do, and its buttons. */
+export function rowElement(row: StatRow, stats: Stats, redraw: () => void, back?: () => void,
+  state: { key: StatRow["key"] | null } = { get key() { return openKey; }, set key(k) { openKey = k; } }): HTMLElement {
+    const open = state.key === row.key;
     const item = element("div", `ys-row${open ? " open" : ""}`);
     const top = element("button", "ys-head");
     top.type = "button";
@@ -322,8 +338,8 @@ export function drawStats(box: HTMLElement, stats: Stats) {
     if (tiny) top.append(tiny);
     top.append(element("span", "ys-chev", open ? "⌄" : "›"));
     top.addEventListener("click", () => {
-      openKey = open ? null : row.key;
-      drawStats(box, stats);
+      state.key = open ? null : row.key;
+      redraw();
     });
     item.append(top);
     if (open) {
@@ -340,13 +356,11 @@ export function drawStats(box: HTMLElement, stats: Stats) {
       if (row.train) {
         const train = element("button", "ys-train", `Train ${row.train.name.toLowerCase().replace("keeping your queen safe", "your queen")}`);
         train.type = "button";
-        train.addEventListener("click", () => trainIt(row, stats));
+        train.addEventListener("click", () => trainIt(row, stats, back));
         buttons.append(train);
       }
       if (buttons.childElementCount) detail.append(buttons);
       item.append(detail);
     }
-    parts.push(item);
-  }
-  box.replaceChildren(...parts);
+  return item;
 }

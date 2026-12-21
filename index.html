@@ -70,10 +70,10 @@
             <div id="home-face" class="home-face" aria-hidden="true"></div>
             <p id="home-bubble" class="home-bubble" aria-live="polite"></p>
           </div>
-          <!-- Today's session: your plan's, or your mistakes due -->
-          <div id="home-today" class="home-today"></div>
-          <!-- Your stats, at one time control: the question most worth working on -->
+          <!-- Your games at one time control: the overall figures (tap for Your stats) -->
           <div id="home-doing" class="home-doing"></div>
+          <!-- ...and phase by phase: the opening, the middlegame, the endgame (tap one for its screen) -->
+          <div id="home-phases" class="home-phases"></div>
           <div class="home-tiles">
             <button type="button" class="home-tile mode-choice" data-choice="play"><span class="mc-icon" data-ico="knight" data-ico-size="22"></span>Play</button>
             <button type="button" class="home-tile mode-choice" data-choice="practice"><span class="mc-icon" data-ico="school" data-ico-size="22"></span>Practice</button>
@@ -204,6 +204,16 @@
             <span></span>
           </div>
           <div id="doing" class="doing"></div>
+        </section>
+
+        <!-- One phase of your games (from Home) -->
+        <section class="screen" data-screen="phase" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2 id="phase-title">The opening</h2>
+            <span></span>
+          </div>
+          <div id="phase" class="phase"></div>
         </section>
 
         <!-- Your repertoire (from My openings): the openings you play -->

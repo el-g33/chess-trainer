@@ -20,6 +20,7 @@ import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 import { type StatGame, causeOf, slipKind, topRow, trainRow, yourStats } from "../../src/yourStats";
 import { parseUci } from "chessops/util";
+import { endgameTrain, moveAccuracy, outOfOpening, phaseInput, phaseReport } from "../../src/phaseStats";
 
 export default async function run() {
   const failures: string[] = [];
@@ -432,6 +433,21 @@ export default async function run() {
   expect("your stats: free pieces train the other way round: take it", row("free").train?.take === true && row("free").train?.positions.length === 3);
   expect("your stats: how you lose trains what decides it", row("lose").train?.key === "fork");
   expect("your stats: Home trains the question most worth working on", trainRow(stats)?.key === "tactics");
+
+  // Home by phase
+  expect("phases: a move that keeps your chance is accurate; a big drop is not", moveAccuracy(50, 50) > 99 && moveAccuracy(70, 20) < 20 && moveAccuracy(50, 60) > 99);
+  const phased = statGames.map((g, i) => ({ ...g, mid: 20, end: 45, ...(i >= 17 ? { chances: [...Array(20).fill(50), ...Array(40).fill(20)] } : {}) }));
+  const report = phaseReport(phased);
+  const [op, mg, eg] = report.phases;
+  expect("phases: the losses decided in the middlegame (the forks at ply 31); behind out of the opening: the opening", mg.decided.length === 5 && mg.tone === "bad" && op.decided.every((r) => r.id === "s18" || r.id === "s20"), JSON.stringify(op.decided));
+  expect("phases: how you come out of the opening", op.out?.behind.length === 4 && op.out.level.length === 17 && outOfOpening(phased[0]) === 50, JSON.stringify(op.out));
+  expect("phases: every game got to the endgame here", eg.games === 21 && report.results.loss === 11);
+  expect("phases: the coach says where your games turn", report.coach.includes("middlegame") && report.coach.includes("5 of your 11"), report.coach);
+  expect("phases: the slips a game, in the phase they came", mg.blunders > 0 && op.blunders === 0 && eg.blunders === 0);
+  const mgInput = phaseInput({ speed: "bullet", games: phased, all: [] }, "middlegame");
+  const opInput = phaseInput({ speed: "bullet", games: phased, all: [] }, "opening");
+  expect("phases: a phase's own questions see only its slips", mgInput.games[0].slips.length === 1 && opInput.games[0].slips.length === 0 && opInput.games[0].missed.length === 0);
+  expect("phases: the endgame trains endgames", endgameTrain(phased).themes.includes("rookEndgame") && endgameTrain(phased).positions.length === 0);
 
   localStorage.clear();
   return { name: "Your mistakes, progress and backups", checks, failures };

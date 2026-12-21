@@ -11,10 +11,11 @@ import { $, menu } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
 import { openImport } from "./onlineGames";
 import { showScreen } from "./startScreens";
-import { icon } from "../icons";
 import { enhanceSelects, syncDropdowns } from "../dropdown";
-import { clearFresh, freshResult, loadTests, ownCount, startTest, trainedToday } from "./tests";
-import { type Stats, drawStats, openRow, statsFor, statsLine, trainIt, trainRow, trainWords } from "./statsScreen";
+import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
+import { type Stats, drawStats, openRow, statsFor, statsLine } from "./statsScreen";
+import { PHASE_WORDS, phaseReport } from "../phaseStats";
+import { openPhase, tile } from "./phaseScreen";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
 
@@ -35,48 +36,12 @@ const words = (speed: Speed) => speed.toLowerCase();
 // -- Home ---------------------------------------------------------------------------------------
 
 
-function goButton(label: string, run: () => void, kind = "accent") {
-  const button = element("button", `hd-go ${kind}`, label);
-  button.type = "button";
-  button.addEventListener("click", run);
-  return button;
-}
-
 function linkButton(label: string, run: () => void, extra = "") {
   const button = element("button", `hd-more ${extra}`.trim(), label);
   button.type = "button";
   button.addEventListener("click", run);
   return button;
 }
-
-/** Today: the Train set for the question most worth working on (Your stats).
- *  Returns what the coach says about it on Home (nothing: not enough games checked yet). */
-function drawTrainCard(speed: Speed | undefined, stats: Stats | undefined, checking: boolean): string | undefined {
-  const box = $("home-today");
-  const head = element("div", "hd-head");
-  head.append(element("b", "", "Today"));
-  const row = stats ? trainRow(stats.rows) : undefined;
-  if (!speed || !stats || !row?.train) {
-    box.replaceChildren(head, element("p", "hd-note", checking ? "Checking your games…" : "Nothing to train yet."));
-    if (!checking && !stats?.games.length) box.append(goButton("Bring in my games", openImport, "soft"));
-    return undefined;
-  }
-  const train = row.train;
-  const done = trainedToday(speed);
-  const theme = element("div", "hd-theme");
-  const ico = element("span", "hd-theme-ico");
-  ico.innerHTML = icon(TRAIN_ICON[train.key.split(":")[0]] ?? "puzzle", 24);
-  const text = element("span", "hd-theme-text");
-  text.append(element("b", "", train.name), element("small", "", `${row.short ?? row.answer} · ${trainWords(train)}`));
-  theme.append(ico, text);
-  box.replaceChildren(head, theme, goButton(done ? "Train again" : "Start", () => trainIt(row, stats), done ? "soft" : "accent"));
-  if (done) return "Done for today. Well done!";
-  return `Today: ${train.name.toLowerCase()}.`;
-}
-
-const TRAIN_ICON: Record<string, string> = {
-  loose: "hazard", free: "target", fork: "knight", pin: "eye", discovered: "eye", backrank: "flag", mate: "flag",
-};
 
 function shortSays(on: SpeedReport | undefined, checking: boolean): string {
   if (!on) return "Bring in your games and I'll find what costs you.";
@@ -131,28 +96,73 @@ function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined, know
   }
   const head = headFor(reports, on);
   const stats = known ?? statsFor(on.speed);
-  let body: HTMLElement;
-  if (!stats.rows.length) {
-    body = element("p", "hd-note", statsLine(stats));
-  } else {
-    body = element("button", "hd-stat");
-    (body as HTMLButtonElement).type = "button";
-    const work = stats.rows.filter((r) => r.tone === "bad").length;
-    const qa = element("span", "ys-qa");
-    qa.append(element("small", "", statsLine(stats)));
-    const dots = element("span", "hd-stat-dots");
-    for (const row of stats.rows) {
-      const dot = element("i", `ys-dot ${row.tone}`);
-      dot.title = `${row.question} ${row.answer}`;
-      dots.append(dot);
-    }
-    qa.append(dots, element("b", "", work ? `${work} to work on` : "Nothing stands out: well played"));
-    body.append(qa, element("span", "ys-chev", "›"));
-    body.addEventListener("click", () => openStats(null));
+  const body: HTMLElement[] = [];
+  if (!stats.rows.length) body.push(element("p", "hd-note", statsLine(stats)));
+  else {
+    const report = phaseReport(stats.games);
+    const { win, loss, draw } = report.results;
+    body.push(element("p", "hd-note hp-line", `Last ${report.games} · won ${win}, lost ${loss}, drew ${draw}`));
+    const tiles = element("div", "hp-tiles");
+    tiles.append(
+      tile(report.accuracy !== undefined ? `${report.accuracy}%` : "–", "accuracy"),
+      tile(a1(report.blunders), "blunders a game"),
+      tile(a1(report.mistakes), "mistakes"),
+      tile(a1(report.misses), "misses"),
+    );
+    body.push(tiles);
   }
+  head.querySelector<HTMLElement>(".hd-title")!.textContent = `Your ${words(on.speed)} games ›`;
   if (box.firstElementChild !== head) box.replaceChildren(head);
   while (head.nextSibling) head.nextSibling.remove();
-  box.append(body);
+  box.append(...body);
+  drawPhases(stats);
+}
+
+const a1 = (n: number) => (Math.round(n * 10) / 10).toString();
+
+/** Home's three phases, on a numbered rail: tap one for its screen. */
+function drawPhases(stats: Stats | undefined) {
+  const box = $("home-phases");
+  if (!stats?.rows.length) {
+    box.replaceChildren();
+    return;
+  }
+  const report = phaseReport(stats.games);
+  box.replaceChildren(...report.phases.map((f, i) => {
+    const item = element("div", "hp-phase");
+    const rail = element("span", "hp-rail");
+    rail.append(element("span", `hp-n ${f.tone}`, String(i + 1)));
+    if (i < 2) rail.append(element("i", "hp-ln"));
+    const card = element("button", "hp-card");
+    (card as HTMLButtonElement).type = "button";
+    const top = element("span", "hp-top");
+    const right = f.accuracy === undefined ? "" : i > 0 ? `${f.accuracy}% · ${f.games} games` : `${f.accuracy}% accuracy`;
+    top.append(element("b", "", PHASE_WORDS[f.phase]), element("small", "", right));
+    const text = element("span", "hp-text");
+    text.append(top, element("span", "hp-say", f.say));
+    if (f.out && stats.games.length) {
+      const stack = element("span", "ys-stack hp-stack");
+      const key = element("span", "ys-key");
+      for (const [label, refs, colour] of [["ahead", f.out.ahead, "#5fd07a"], ["level", f.out.level, "#d8ab3e"], ["behind", f.out.behind, "#f18a59"]] as const) {
+        const bit = element("i");
+        bit.style.flex = String(refs.length);
+        bit.style.background = colour;
+        stack.append(bit);
+        const k = element("span");
+        const sw = element("i");
+        sw.style.background = colour;
+        k.append(sw, `${label} ${refs.length}`);
+        key.append(k);
+      }
+      text.append(stack, key);
+    } else if (f.games) {
+      text.append(element("small", "hp-counts", `${a1(f.blunders)} blunders · ${a1(f.mistakes)} mistakes · ${a1(f.misses)} misses a game`));
+    }
+    card.append(text, element("span", "ys-chev", "›"));
+    card.addEventListener("click", () => openPhase(f.phase, stats));
+    item.append(rail, card);
+    return item;
+  }));
 }
 
 /** Your stats, with one question open (or none). */
@@ -198,9 +208,10 @@ export function drawHomeCoach(check = true) {
   const on = chosen(reports);
   const checking = toCheck(games, loadChecks(), on?.speed).length > 0;
   const stats = on ? statsFor(on.speed) : undefined;
-  const trainSays = drawTrainCard(on?.speed, stats, checking);
-  $("home-bubble").textContent = trainSays ?? shortSays(on, checking);
+  const says = stats?.rows.length ? phaseReport(stats.games).coach : undefined;
+  $("home-bubble").textContent = says ?? shortSays(on, checking);
   drawDoingCard(reports, on, stats);
+  if (!on) drawPhases(undefined);
   if (check) keepChecking(games, on?.speed);
 }
 

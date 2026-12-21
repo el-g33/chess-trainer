@@ -3241,11 +3241,11 @@ dialog[open]::backdrop {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "top top"
-      "coach today"
-      "doing today"
-      "level tiles"
-      "level import"
-      ". .";
+      "coach phases"
+      "doing phases"
+      "tiles phases"
+      "import phases"
+      "level phases";
     grid-template-rows: auto auto auto auto auto 1fr;
     column-gap: 24px;
     row-gap: 12px;
@@ -3253,7 +3253,7 @@ dialog[open]::backdrop {
   }
   .screen[data-screen="welcome"] .home-top { grid-area: top; }
   .screen[data-screen="welcome"] .home-coach { grid-area: coach; }
-  .screen[data-screen="welcome"] .home-today { grid-area: today; }
+  .screen[data-screen="welcome"] .home-phases { grid-area: phases; }
   .screen[data-screen="welcome"] .home-doing { grid-area: doing; }
   .screen[data-screen="welcome"] .home-tiles { grid-area: tiles; margin: 0; }
   .screen[data-screen="welcome"] .home-import { grid-area: import; }
@@ -5954,4 +5954,104 @@ html body.sidebar.today-walk #coach-strip {
 }
 @media (min-width: 900px) {
   .ys-list { width: 100%; max-width: 680px; margin: 0 auto; }
+}
+
+/* Home by phase (3.61): the overall figures, then the three phases on a rail */
+.hp-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.hp-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: var(--soft);
+  text-align: center;
+}
+.hp-tile b { font-size: 1.3rem; }
+.hp-tile.bad b { color: #f18a59; }
+.hp-tile small { color: var(--muted); font-size: 0.76rem; line-height: 1.2; }
+.hp-line { margin-top: -4px; }
+.home-phases {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.home-phases:empty { display: none; }
+.hp-phase {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+}
+.hp-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 10px;
+}
+.hp-n {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--line);
+  color: #1b1b1b;
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex: none;
+}
+.hp-n.bad { background: #f18a59; }
+.hp-n.mid { background: #d8ab3e; }
+.hp-n.good { background: #5fd07a; }
+.hp-ln {
+  flex: 1;
+  width: 3px;
+  margin: 3px 0 -7px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.hp-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius, 14px);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hp-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hp-top { display: flex; align-items: baseline; gap: 8px; }
+.hp-top b { flex: 1; font-size: 1.05rem; }
+.hp-top small, .hp-counts { color: var(--muted); font-size: 0.8rem; }
+.hp-say { line-height: 1.35; }
+.hp-stack { margin-top: 4px; }
+.phase { display: flex; flex-direction: column; gap: 10px; }
+.hp-sub { text-align: center; margin: 0; }
+.hp-box { padding: 12px 14px; gap: 8px; }
+.hp-bar {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  min-height: 0;
+  cursor: pointer;
+}
+.hp-note { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+.hp-decided .ys-qa b { display: block; margin-bottom: 2px; }
+.hp-buttons > button { min-height: 48px; }
+.hp-train-words { text-align: center; }
+@media (min-width: 900px) {
+  .phase { width: 100%; max-width: 680px; margin: 0 auto; }
 }

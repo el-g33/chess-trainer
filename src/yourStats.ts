@@ -16,7 +16,7 @@ import { opposite, parseUci } from "chessops/util";
 import { afterMove } from "./coach";
 import type { ClockFigures } from "./clockStats";
 import type { GameCheck } from "./openingStory";
-import type { Theme } from "./plan";
+import type { Phase, Theme } from "./plan";
 import { exchangeGain, forkOf, freeTake, pinWins } from "./tactics";
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
@@ -36,6 +36,7 @@ export interface StatSlip {
   kind: Kind;
   role?: Role; // the piece that fell (loose, pin)
   by?: Role; // the piece that forked
+  phase?: Phase;
 }
 
 export interface StatGame {
@@ -51,6 +52,14 @@ export interface StatGame {
   slips: StatSlip[];
   taken: number[]; // plies where you took a free piece (and it held)
   missed: number[]; // plies where you left one (it cost you)
+  mid?: number; // the ply the middlegame starts (none: it never did)
+  end?: number; // the ply the endgame starts
+}
+
+/** The phase a position (by ply) is in, in this game. */
+export function phaseAt(game: Pick<StatGame, "mid" | "end">, ply: number): Phase {
+  if (game.end !== undefined && ply >= game.end) return "endgame";
+  return ply < (game.mid ?? game.end ?? Infinity) ? "opening" : "middlegame";
 }
 
 const OWN = new Set<Theme>(["hung", "fork", "pawn", "mated", "lost-other"]);
@@ -163,7 +172,7 @@ export function statGameOf(input: GameInput, check: GameCheck): StatGame {
   const { positions, moves, colour } = input;
   const last = positions[positions.length - 1];
   const slips: StatSlip[] = check.slips.map((slip) => ({
-    ply: slip.ply, theme: slip.theme, drop: slip.drop,
+    ply: slip.ply, theme: slip.theme, drop: slip.drop, phase: slip.phase,
     ...(positions[slip.ply] ? slipKind(positions[slip.ply], moves[slip.ply], slip.theme, colour, last) : { kind: "other" as Kind }),
   }));
   const taken: number[] = [];
@@ -190,6 +199,7 @@ export function statGameOf(input: GameInput, check: GameCheck): StatGame {
     ...(mine > 0 && theirs > 0 ? { rating: mine, theirs } : {}),
     ...(input.opening ? { opening: input.opening } : {}),
     chances: check.chances, slips, taken, missed,
+    ...(check.mid !== undefined ? { mid: check.mid } : {}), ...(check.end !== undefined ? { end: check.end } : {}),
   };
 }
 
