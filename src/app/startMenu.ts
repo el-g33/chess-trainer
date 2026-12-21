@@ -164,3 +164,12 @@ export function applyLook() {
   ground.set({ animation: { enabled: movingPiecesBox.checked, duration: 220 } });
   document.documentElement.classList.toggle("no-art", !artBox.checked);
 }
+
+// A menu screen opens at its top: the menu scrolls as one page (on phones) or
+// inside its card (desktop), so without this a screen opened from a scrolled
+// Home would start part-way down, its heading out of sight.
+new MutationObserver((changes) => {
+  if (!changes.some((c) => c.target instanceof HTMLElement && c.target.classList.contains("screen") && !c.target.hidden && c.oldValue !== null)) return;
+  menu.scrollTop = 0;
+  menuCard.scrollTop = 0;
+}).observe(menu, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
