@@ -13,7 +13,7 @@ export const RELEASES: Release[] = [
   {
     version: "3.62",
     items: [
-      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: a softer, rounder font, cards without outlines that float on soft shadows, and a chess piece in each theme's colour in the background of the menus (never behind the board)." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: a softer, rounder font, cards without outlines that float on soft shadows, a chess piece in each theme's colour in the background of the menus (never behind the board), and Home's phase cards now show just the figures (the coach says what they mean)." },
       { icon: "gear", title: "Moving pieces and background art", text: "Settings, Appearance has two new switches. Moving pieces: turn it off and pieces jump straight to their squares instead of gliding (it starts off if your device is set to reduce motion). Chess art in the background: turn it off for plain menus." },
     ],
   },

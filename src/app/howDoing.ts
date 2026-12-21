@@ -136,10 +136,26 @@ function drawPhases(stats: Stats | undefined) {
     const card = element("button", "hp-card");
     (card as HTMLButtonElement).type = "button";
     const top = element("span", "hp-top");
-    const right = f.accuracy === undefined ? "" : i > 0 ? `${f.accuracy}% · ${f.games} games` : `${f.accuracy}% accuracy`;
+    const right = f.accuracy === undefined ? "" : i > 0 ? `${f.accuracy}% accuracy · ${f.games} games` : `${f.accuracy}% accuracy`;
     top.append(element("b", "", PHASE_WORDS[f.phase]), element("small", "", right));
     const text = element("span", "hp-text");
-    text.append(top, element("span", "hp-say", f.say));
+    text.append(top);
+    if (f.games) {
+      // the figures only: the coach above says what they mean
+      const losses = report.results.loss;
+      const figures = element("span", "hp-figs");
+      for (const [value, label, bad] of [
+        [a1(f.blunders), "blunders", f.blunders >= 0.4],
+        [a1(f.mistakes), "mistakes", f.mistakes >= 0.6],
+        [a1(f.misses), "misses", f.misses >= 1],
+        [String(f.decided.length), f.decided.length === 1 ? "loss decided" : "losses decided", losses > 0 && f.decided.length >= Math.max(2, losses * 0.3)],
+      ] as const) {
+        const fig = element("span", `hp-fig${bad ? " bad" : ""}`);
+        fig.append(element("b", "", value), element("small", "", label));
+        figures.append(fig);
+      }
+      text.append(figures);
+    } else text.append(element("small", "hp-counts", "None of these games got there"));
     if (f.out && stats.games.length) {
       const stack = element("span", "ys-stack hp-stack");
       const key = element("span", "ys-key");
@@ -151,12 +167,10 @@ function drawPhases(stats: Stats | undefined) {
         const k = element("span");
         const sw = element("i");
         sw.style.background = colour;
-        k.append(sw, `${label} ${refs.length}`);
+        k.append(sw, `${refs.length} ${label}`);
         key.append(k);
       }
       text.append(stack, key);
-    } else if (f.games) {
-      text.append(element("small", "hp-counts", `${a1(f.blunders)} blunders · ${a1(f.mistakes)} mistakes · ${a1(f.misses)} misses a game`));
     }
     card.append(text, element("span", "ys-chev", "›"));
     card.addEventListener("click", () => openPhase(f.phase, stats));

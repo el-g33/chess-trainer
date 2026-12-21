@@ -6055,3 +6055,21 @@ html body.sidebar.today-walk #coach-strip {
 @media (min-width: 900px) {
   .phase { width: 100%; max-width: 680px; margin: 0 auto; }
 }
+.hp-figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+.hp-fig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft) 80%, var(--bg));
+  text-align: center;
+}
+.hp-fig b { font-size: 1.05rem; }
+.hp-fig.bad b { color: #f18a59; }
+.hp-fig small { color: var(--muted); font-size: 0.7rem; line-height: 1.15; }
