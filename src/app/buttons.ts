@@ -16,7 +16,7 @@ import {
 import { drawLookRows } from "./lookPickers";
 import { addPgnToHistory, openProfile, setupOnlineGames } from "./onlineGames";
 import {
-  $, arrowStyleBox, coachFocusBox, coachSpeedBox, demoPick, demoPlay, evalCheck, exitAnalysisButton, fenInput, lineBack, lineExit,
+  $, arrowStyleBox, artBox, coachFocusBox, movingPiecesBox, coachSpeedBox, demoPick, demoPlay, evalCheck, exitAnalysisButton, fenInput, lineBack, lineExit,
   lineForward, navButtons, newButton, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox,
   replyButton, resignButton,
   profileDialog, reviewButton, reviewDepthBox, settingsDialog, showDemoButton, soundOn, soundStyleBox, soundVolume, themeBox,
@@ -35,7 +35,7 @@ import { closeDialog, dialog } from "./popups";
 import { setupRepertoireSettings } from "./repertoireSettings";
 import { setupEngineSettings } from "./engineSettings";
 import { saveSettings, setupSettingsTabs } from "./settings";
-import { THEME_BOARDS, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
+import { THEME_BOARDS, applyLook, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
 import { drawHome } from "./startScreens";
 import { orientation, currentView, demo, menuOpen, preview, set, showReply, stepper } from "./state";
 import { exitPreview, onQuizButton, startTask, stepPreview } from "./strategyCoach";
@@ -91,6 +91,10 @@ export function wireButtons() {
   replyButton.addEventListener("click", () => {
     set.showReply(!showReply);
     refresh();
+  });
+  for (const box of [movingPiecesBox, artBox]) box.addEventListener("change", () => {
+    applyLook();
+    saveSettings();
   });
   evalCheck.addEventListener("change", () => {
     saveSettings();

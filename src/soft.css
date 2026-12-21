@@ -1,0 +1,165 @@
+/* The soft look (3.62), on every theme: the Nunito font (shipped with the app),
+   cards that float on soft shadows with no outlines and rounder corners, and a
+   chess piece in the theme's colour in the background of the menu screens
+   (never behind the board). Settings › Appearance can turn the art off. */
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("./fonts/nunito.woff2") format("woff2-variations"), url("./fonts/nunito.woff2") format("woff2");
+}
+
+:root,
+:root[data-ui] {
+  font-family: "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 15.5px;
+  --card-radius: 20px;
+  --soft-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 18px rgb(0 0 0 / 0.07);
+  --art: url("./art/wN.svg");
+  --art-colour: var(--accent);
+  --art-opacity: 0.12;
+}
+:root[data-ui="ember"],
+:root[data-ui="classicdark"],
+:root[data-ui="forest"],
+:root[data-ui="violet"] {
+  --soft-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 22px rgb(0 0 0 / 0.22);
+  --art-opacity: 0.16;
+}
+:root[data-ui="ember"] { --art: url("./art/wR.svg"); --art-opacity: 0.14; }
+:root[data-ui="classicdark"] { --art: url("./art/wK.svg"); }
+:root[data-ui="violet"] { --art: url("./art/wQ.svg"); --art-colour: #8fa8ff; --art-opacity: 0.2; }
+:root[data-ui="stone"] { --art: url("./art/wB.svg"); --art-colour: #f2eeea; --art-opacity: 0.4; }
+:root[data-ui="rose"] { --art: url("./art/wQ.svg"); --art-opacity: 0.1; }
+:root[data-ui="forest"] { --art-opacity: 0.18; }
+
+/* The menu: the screens sit on the page colour, the art behind them */
+#menu {
+  isolation: isolate;
+}
+#menu::before,
+#menu::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--art-colour);
+  opacity: var(--art-opacity);
+  -webkit-mask: var(--art) center / contain no-repeat;
+  mask: var(--art) center / contain no-repeat;
+}
+#menu::before {
+  right: max(-90px, -12vw);
+  bottom: -40px;
+  width: min(78vw, 460px);
+  aspect-ratio: 1;
+}
+#menu::after {
+  left: 8px;
+  top: 6px;
+  width: 84px;
+  aspect-ratio: 1;
+  transform: scaleX(-1);
+}
+:root.no-art #menu::before,
+:root.no-art #menu::after {
+  display: none;
+}
+.card.home {
+  position: relative;
+  border: 0;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: none;
+}
+@media (min-width: 601px) {
+  .cover:has(#menu-card) {
+    background: color-mix(in srgb, var(--bg) 86%, #000);
+  }
+  .card.home {
+    box-shadow: 0 10px 40px rgb(0 0 0 / 0.18);
+  }
+}
+@media (max-width: 600px) {
+  .card.home {
+    background: transparent;
+    padding-inline: 4px;
+  }
+}
+:root[data-ui="violet"] .card.home {
+  background: color-mix(in srgb, #33365e 70%, transparent);
+}
+
+/* Cards: no outlines, a soft shadow, slightly see-through */
+.cover :is(.home-doing, .hp-card, .ys-row, .home-tile, .home-bubble, .level-check, .doing-tile, .mo-card, .mo-box,
+  .stats-card, .rep-group, .train-card, .hp-box, .coach-text),
+dialog .ys-games .ys-game {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow: var(--soft-shadow);
+}
+.cover :is(.home-doing, .hp-card, .home-tile, .level-check, .mo-card, .train-card) {
+  border-radius: var(--card-radius);
+}
+.cover .ys-row {
+  border-radius: 18px;
+}
+.cover .ys-row.open {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.cover .home-bubble {
+  border-radius: 18px;
+}
+.cover .home-bubble::before {
+  border-bottom-color: color-mix(in srgb, var(--card) 88%, transparent);
+}
+.cover .home-coach .home-bubble::before {
+  border-bottom-color: transparent;
+  border-right-color: color-mix(in srgb, var(--card) 88%, transparent);
+}
+.cover .hp-tile,
+.cover .home-doing .hp-tile {
+  background: color-mix(in srgb, var(--soft) 80%, var(--bg));
+  border-radius: 14px;
+}
+.cover .ys-see {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Lighter type: headings and figures a touch less heavy, paler dots */
+.hd-head b,
+.hp-top b,
+.home-tile {
+  font-weight: 700;
+}
+.ys-qa b,
+.hp-tile b {
+  font-weight: 700;
+}
+h2 {
+  font-weight: 700;
+}
+.ys-dot,
+.hp-n {
+  filter: saturate(0.85) brightness(1.05);
+}
+
+/* Warm stone: its taupe page is too dark for grey words, so the menu sits on a lighter stone */
+:root[data-ui="stone"] .cover:has(#menu-card) {
+  background: #d3ccc6;
+  --art-opacity: 0.65;
+}
+:root[data-ui="stone"] .card.home {
+  background: color-mix(in srgb, #d3ccc6 82%, transparent);
+}
+@media (min-width: 601px) {
+  :root[data-ui="stone"] .cover:has(#menu-card) {
+    background: #9a908a;
+    --art-opacity: 0.4;
+  }
+}
+@media (max-width: 600px) {
+  :root[data-ui="stone"] .card.home,
+  :root[data-ui="violet"] .card.home { background: transparent; }
+}

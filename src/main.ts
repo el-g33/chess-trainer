@@ -22,6 +22,7 @@ import "@lichess-org/chessground/assets/chessground.base.css";
 import "./style.css";
 import "./themes.css";
 import "./layout.css";
+import "./soft.css";
 import { Analyser, lineMove, lineScore } from "./analyser";
 import { afterMove as positionAfter, standardUci } from "./coach";
 import { Engine } from "./engine";

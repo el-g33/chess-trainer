@@ -5,14 +5,14 @@ import type { Color } from "chessops/types";
 import { PRESETS } from "../clock";
 import { enhanceSelects } from "../dropdown";
 import { DEFAULT_LEVEL, LEVELS } from "../levels";
-import { type Mode, NO_OPENING, STOCKFISH_DECIDES, SUGGESTED, applyArrowStyle } from "../main";
+import { type Mode, NO_OPENING, STOCKFISH_DECIDES, SUGGESTED, applyArrowStyle, ground } from "../main";
 import { REPERTOIRE, currentName, menuName, menuOrder } from "../openings";
 import { PIECE_CHOICES, setPalette } from "../pieces";
 import { SOUND_STYLES, type SoundStyle, play, setSound, soundForMove } from "../sounds";
 import { setTypeSpeed } from "../talk";
 
 import {
-  $, arrowStyleBox, clockTickBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, menu, menuCard, myOpeningBox,
+  $, arrowStyleBox, artBox, clockTickBox, movingPiecesBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, menu, menuCard, myOpeningBox,
   opponentBox, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox, reviewDepthBox,
   sfOpeningBox, soundOn,
   soundStyleBox, soundVolume, tcIncrement, tcMinutes, themeBox, timeControlBox, uiThemeBox,
@@ -80,6 +80,10 @@ export function buildMenu() {
   if (saved.tcMinutes) tcMinutes.value = String(saved.tcMinutes);
   if (saved.tcIncrement !== undefined) tcIncrement.value = String(saved.tcIncrement);
   if (saved.clockTick !== undefined) clockTickBox.checked = saved.clockTick;
+  // Moving pieces: on, unless you've turned it off or your device asks for less motion
+  movingPiecesBox.checked = saved.movingPieces ?? !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  artBox.checked = saved.art ?? true;
+  applyLook();
   applySound();
   $("app-version").textContent = `Version ${__BUILD__}`;
   if (themeBox.selectedIndex < 0) themeBox.selectedIndex = 0;
@@ -153,4 +157,10 @@ export function showMenu() {
   set.greeting(pickGreeting());
   showScreen("welcome");
   menu.hidden = false;
+}
+
+/** Moving pieces and the background art, from Settings › Appearance. */
+export function applyLook() {
+  ground.set({ animation: { enabled: movingPiecesBox.checked, duration: 220 } });
+  document.documentElement.classList.toggle("no-art", !artBox.checked);
 }
