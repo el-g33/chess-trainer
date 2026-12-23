@@ -40,6 +40,9 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/fullEngine.ts` the opt-in full-strength Stockfish (~99 MB, downloaded in 8 MB checked parts into
   the browser's cache; `full.json` made by `scripts/copy-engine.mjs`; not in the offline copy) and which
   uses it; `src/app/engineSettings.ts` its Settings › Gameplay group. Playing against you is always Lite
+- `src/storyLessons.ts` story lessons as data (every coach line has an `id`, so a recording can be added; no notation or
+  figures in a line, 118 letters at most); `src/storyAnswers.ts` Stockfish's score for every legal move at each "Your move";
+  `src/app/storyLesson.ts` their screen (its own board in the menu)
 - `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
 - `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`
 - `tools/` batch reviewer and lesson-plan stress tests (Node, run with the

@@ -6126,3 +6126,139 @@ html body.sidebar.today-walk #coach-strip {
   .hp-card { margin-bottom: 5px; padding-block: 5px; }
   .home-tile { min-height: 50px; }
 }
+
+/* Story lessons (3.65): the coach's bubble has a fixed size, so the board never moves */
+.story-rows { display: flex; flex-direction: column; gap: 8px; }
+.story-row .tr-label { display: flex; flex-direction: column; }
+.story-row .tr-label small { margin-left: 0; }
+.screen[data-screen="story"]:not([hidden]) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  gap: 8px;
+}
+.story-record {
+  margin: -8px 0 0;
+  min-height: 1.4em;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.story-coach { display: flex; align-items: flex-start; gap: 10px; }
+.story-coach .home-face { flex: none; }
+.story-bubble {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: calc(4 * 1.4em + 20px);
+  overflow-y: auto;
+  padding: 10px 13px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--soft-shadow);
+  font-size: 1.02rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.story-bubble.ask { outline: 2px solid var(--accent); }
+.story-bubble p { margin: 0; }
+.story-board {
+  /* (whole pixels for each square; smaller on a short screen, so the buttons stay in view) */
+  width: round(down, min(100%, 100dvh - 350px), 8px);
+  min-width: 240px;
+  aspect-ratio: 1;
+  align-self: center;
+}
+.story-look { background: color-mix(in srgb, var(--accent) 50%, transparent); }
+.story-bad { background: color-mix(in srgb, var(--danger) 55%, transparent); }
+.story-prompt {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.asking .story-prompt { color: var(--accent); font-weight: 700; }
+:root[data-ui="stone"] .asking .story-prompt { color: #a94a1a; }
+.done .story-prompt { visibility: hidden; }
+.story-dots { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 16px; }
+.story-dots i,
+.story-grade i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.story-dots i.on { box-shadow: inset 0 0 0 2px var(--accent); animation: story-pulse 1.1s ease-in-out infinite; }
+@keyframes story-pulse { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .story-dots i.on { animation: none; } }
+.story-dots.small { gap: 4px; min-height: 0; }
+.story-dots.small i { width: 9px; height: 9px; }
+:is(.story-dots, .story-grade) i.best { background: #2f9e55; box-shadow: none; }
+:is(.story-dots, .story-grade) i.good { background: #8fd19e; box-shadow: none; }
+:is(.story-dots, .story-grade) i.inaccuracy { background: #e8c547; box-shadow: none; }
+:is(.story-dots, .story-grade) i.mistake { background: #ef8f3a; box-shadow: none; }
+:is(.story-dots, .story-grade) i.blunder { background: #d9402a; box-shadow: none; }
+.story-buttons { display: flex; gap: 8px; }
+.story-buttons button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+#story-play { display: none; }
+.done #story-play { display: block; }
+.done #story-pause { display: none; }
+.story-panel {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  max-width: 500px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--card);
+  transform: translateY(110%);
+  visibility: hidden;
+  transition: transform 0.25s ease-out, visibility 0.25s;
+}
+.story-panel.open { transform: none; visibility: visible; box-shadow: 0 -8px 30px rgb(0 0 0 / 0.2); }
+.story-panel p { margin: 0; line-height: 1.4; }
+.story-grade { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+:root[data-ui="violet"] .story-panel { background: #3f4277; }
+/* On a computer: the board on the left, the coach and your moves beside it */
+@media (min-width: 900px) {
+  .screen[data-screen="story"]:not([hidden]) {
+    display: grid;
+    max-width: none;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto auto 1fr;
+    grid-template-areas: "head head" "record record" "board coach" "board prompt" "board dots" "board buttons" "board panel";
+    gap: 10px 22px;
+  }
+  .screen[data-screen="story"] .setup-head { grid-area: head; }
+  .story-record { grid-area: record; }
+  .story-coach { grid-area: coach; }
+  .story-board { grid-area: board; width: round(down, clamp(280px, 100dvh - 320px, 560px), 8px); }
+  .story-prompt { grid-area: prompt; }
+  .screen[data-screen="story"] > .story-dots { grid-area: dots; }
+  .screen[data-screen="story"] > .story-buttons { grid-area: buttons; }
+  .story-panel {
+    grid-area: panel;
+    position: static;
+    align-self: start;
+    width: 100%;
+    max-width: none;
+    padding: 16px;
+    border-radius: 18px;
+    transform: none;
+    transition: none;
+  }
+  .story-panel.open { box-shadow: var(--soft-shadow); }
+}

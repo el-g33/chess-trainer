@@ -207,6 +207,29 @@
         </section>
 
         <!-- One phase of your games (from Home) -->
+        <!-- A story lesson: the coach tells an opening's position on a moving board, you play the key moves -->
+        <section class="screen" data-screen="story" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round home-link" id="story-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2 id="story-title"></h2>
+            <span></span>
+          </div>
+          <p id="story-record" class="story-record"></p>
+          <div class="story-coach">
+            <div id="story-face" class="home-face" aria-hidden="true"></div>
+            <div id="story-bubble" class="story-bubble" title="Tap to go on"><p id="story-text" aria-live="polite"></p></div>
+          </div>
+          <div id="story-board" class="story-board"></div>
+          <p id="story-prompt" class="story-prompt"></p>
+          <div id="story-dots" class="story-dots" aria-label="Your moves"></div>
+          <div class="story-buttons">
+            <button type="button" id="story-again">Start again</button>
+            <button type="button" id="story-pause">Pause</button>
+            <button type="button" id="story-play" class="accent">Play it from here</button>
+          </div>
+          <div id="story-panel" class="story-panel" inert></div>
+        </section>
+
         <section class="screen" data-screen="phase" hidden>
           <div class="setup-head">
             <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
@@ -321,6 +344,8 @@
                 <span class="yo-head"><span class="tc-ico" data-ico="chart" data-ico-size="20"></span><b>Your openings</b><span class="tr-go" id="yo-all">Open</span></span>
                 <span class="yo-lines" id="yo-lines"></span>
               </button>
+              <!-- Story lessons: one position of an opening, played through with the coach -->
+              <div id="story-rows" class="story-rows"></div>
               <div class="train-row-box" id="learn-box">
                 <button type="button" class="train-row" id="learn-open" aria-expanded="false">
                   <span class="tc-ico" data-ico="school" data-ico-size="20"></span>

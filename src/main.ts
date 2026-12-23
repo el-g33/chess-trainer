@@ -110,6 +110,7 @@ export interface Spar {
   line: string[]; // the moves down to the problem move ("e4 d6 Nf3")
   cue: string; // what the coach says when it plays the problem move
   replies: Record<string, Record<string, number>>; // position (FEN, no clocks) -> their move (SAN) -> games
+  fromLine?: boolean; // the line is already on the board: you play on from its end (after a lesson)
 }
 
 /** "What if" moves from a position of the game: the game itself never changes. */

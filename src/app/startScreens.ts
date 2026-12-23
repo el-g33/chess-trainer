@@ -33,8 +33,9 @@ import { closeLessonList, drawTrainScreen, levelCheckDone, setupTrain } from "./
 import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
 import { loadPlan, setupPlan } from "./lessonPlan";
 import { setupMyOpenings } from "./myOpenings";
+import { drawStoryRows, setupStories } from "./storyLesson";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing" | "phase";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing" | "phase" | "story";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -201,6 +202,7 @@ export function drawHome() {
 
   // Train
   drawTrainScreen();
+  drawStoryRows();
 }
 
 export function setupHome() {
@@ -217,6 +219,7 @@ export function setupHome() {
   setupTrain();
   setupPlan();
   setupMyOpenings();
+  setupStories();
   for (const button of menu.querySelectorAll<HTMLButtonElement>(".train-home")) {
     button.addEventListener("click", () => {
       closeLessonList();

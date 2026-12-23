@@ -1163,7 +1163,8 @@ cg-board {
   background-size: cover;
 }
 
-#board.grey {
+#board.grey,
+.story-board.grey {
   --last-move: rgba(246, 226, 122, 0.6);
   --selected: rgba(246, 226, 122, 0.8);
   --coord-on-light: #686c6f;

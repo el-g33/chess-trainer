@@ -115,8 +115,12 @@ export function startSpar(spar: Spar, fromMenu = true) {
   set.match({
     id: set.matchCounter(matchCounter + 1), user: spar.user, level,
     sfOpening: null, sfActive: false, sfMisses: 0,
-    myOpening: spar.opening, myActive: spar.opening !== null, spar,
+    myOpening: spar.opening, myActive: spar.opening !== null && !spar.fromLine, spar,
   });
+  if (spar.fromLine) {
+    for (const san of spar.line) game.play(parseSan(game.position, san) as NormalMove);
+    plyNotes.set(game.length, [spar.cue]);
+  }
   const coach = `Coach (${shortName(LEVELS[level])})`;
   const you = playerName();
   set.gameHeaders({ White: spar.user === "white" ? you : coach, Black: spar.user === "white" ? coach : you, Date: today(),

@@ -298,7 +298,8 @@
 
 /* -- The matching boards (flat squares, light a8 at the top-left) ----------- */
 
-#board.slate {
+#board.slate,
+.story-board.slate {
   --last-move: rgba(255, 90, 54, 0.45);
   --selected: rgba(255, 90, 54, 0.6);
   --coord-on-light: #333842;
@@ -309,7 +310,8 @@
   background: repeating-conic-gradient(#5f687b 0 25%, #9aa3b5 0 50%) 0 0 / 25% 25%;
 }
 
-#board.walnut {
+#board.walnut,
+.story-board.walnut {
   --last-move: rgba(232, 205, 80, 0.5);
   --selected: rgba(47, 158, 85, 0.5);
   --coord-on-light: #7a5236;
@@ -320,7 +322,8 @@
   background: repeating-conic-gradient(#b58863 0 25%, #f0d9b5 0 50%) 0 0 / 25% 25%;
 }
 
-#board.lavender {
+#board.lavender,
+.story-board.lavender {
   --last-move: rgba(93, 224, 230, 0.5);
   --selected: rgba(93, 224, 230, 0.65);
   --coord-on-light: #56527c;
@@ -331,7 +334,8 @@
   background: repeating-conic-gradient(#8f89cf 0 25%, #cfcbf0 0 50%) 0 0 / 25% 25%;
 }
 
-#board.green {
+#board.green,
+.story-board.green {
   --last-move: rgba(212, 168, 58, 0.5);
   --selected: rgba(212, 168, 58, 0.65);
   --coord-on-light: #416a5e;
@@ -342,7 +346,8 @@
   background: repeating-conic-gradient(#4c7d6e 0 25%, #d6e4dc 0 50%) 0 0 / 25% 25%;
 }
 
-#board.rose {
+#board.rose,
+.story-board.rose {
   --last-move: rgba(98, 160, 110, 0.55); /* sage green: stands out on pink squares */
   --selected: rgba(98, 160, 110, 0.7);
   --coord-on-light: #855e61;
