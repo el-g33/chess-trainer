@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.64",
+    items: [
+      { icon: "bullet", title: "A tile for each time control", text: "Home and Your stats now have a row of tiles in place of the drop-down list: bullet, blitz (lightning), rapid (stopwatch), daily (sunrise) and no clock (infinity). Tap one to see your games at it; the ones you haven't played are faded." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: on a phone, Home now fits on one screen, with smaller figures, Play, Practice, Analyse and Training in one row, and a badge on Training for how many are due." },
+    ],
+  },
+  {
     version: "3.63",
     items: [
       { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: Warm stone is now one light stone page everywhere, behind the board too, with cream cards and round buttons on soft shadows, and clean white and black pieces (Ivory and ebony). For its new flat board, pick Cream & walnut in Settings, Appearance, Board." },
