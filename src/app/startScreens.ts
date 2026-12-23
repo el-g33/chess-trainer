@@ -126,7 +126,7 @@ export function drawHome() {
   drawHomeCoach();
   // Training: what's waiting today, when something is
   const due = dueMistakes().length;
-  $("train-sub").textContent = due ? `${due} due` : "";
+  $("train-sub").innerHTML = due ? `${due}<span class="ts-due"> due</span>` : ""; // (phones: just the number, as a badge)
   $<HTMLButtonElement>("home-next").disabled = !homeChoice;
   syncDropdowns();
 

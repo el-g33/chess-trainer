@@ -25,6 +25,8 @@ const PATHS: Record<string, string> = {
   bullet: '<path d="M9 20.5h6V11c0-3.6-1.3-6.4-3-8.5-1.7 2.1-3 4.9-3 8.5z"/><path d="M8 20.5h8M9 11h6"/>',
   blitz: '<path d="M13.5 2.5L5.5 13.5h5.5l-1 8 8-11h-5.5z"/>',
   rapid: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5v3.5M18.5 6.5l1.5-1.5"/>',
+  sunrise: '<path d="M3 18.5h18M6.5 18.5a5.5 5.5 0 0 1 11 0M12 9V4M9.5 6.2L12 3.7l2.5 2.5M4.5 11.5l1.7 1.5M19.5 11.5L17.8 13"/>',
+  hourglass: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 4 1.5 6 4 8.5 2.5-2.5 4-4.5 4-8.5M8 20.5c0-4 1.5-6 4-8.5 2.5 2.5 4 4.5 4 8.5"/>',
   infinity: '<path d="M12 12c-2-2.6-3.6-4-5.4-4a4 4 0 0 0 0 8c1.8 0 3.4-1.4 5.4-4zm0 0c2 2.6 3.6 4 5.4 4a4 4 0 0 0 0-8c-1.8 0-3.4 1.4-5.4 4z"/>',
   shuffle: '<path d="M4 7h3.5c3.5 0 5.5 10 9 10H20M4 17h3.5c1.5 0 2.7-1.8 3.7-3.8M20 7h-3.5c-1.5 0-2.7 1.8-3.7 3.8M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
   menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>', // three stripes: the phone's menu (the dots are the coach's Tell me more)

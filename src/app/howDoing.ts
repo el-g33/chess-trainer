@@ -11,7 +11,7 @@ import { $, menu } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
 import { openImport } from "./onlineGames";
 import { showScreen } from "./startScreens";
-import { enhanceSelects, syncDropdowns } from "../dropdown";
+import { icon } from "../icons";
 import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
 import { type Stats, drawStats, openRow, statsFor, statsLine } from "./statsScreen";
 import { PHASE_WORDS, phaseReport } from "../phaseStats";
@@ -49,43 +49,59 @@ function shortSays(on: SpeedReport | undefined, checking: boolean): string {
   return "Bring in your latest games.";
 }
 
-/** How you're doing, on Home: three numbers; tap for the details.
- *  (Its heading, with the time-control dropdown, is made once and kept: the card is
- *  drawn again as games are checked, and a new dropdown would close one that's open.) */
-let doingHead: { head: HTMLElement; pick: HTMLSelectElement; one: HTMLElement; speeds: string } | null = null;
+// The time controls, as pictures; Classical only shows when you've games at it
+const MODES: { speed: Speed; ico: string }[] = [
+  { speed: "Bullet", ico: "bullet" }, { speed: "Blitz", ico: "blitz" }, { speed: "Rapid", ico: "rapid" },
+  { speed: "Classical", ico: "hourglass" }, { speed: "Daily", ico: "sunrise" }, { speed: "Untimed", ico: "infinity" },
+];
 
-function headFor(reports: SpeedReport[], on: SpeedReport): HTMLElement {
-  if (!doingHead) {
-    const head = element("div", "hd-head");
-    const pick = document.createElement("select");
-    pick.className = "hd-speed-pick";
-    pick.setAttribute("aria-label", "Time control");
-    pick.addEventListener("change", () => {
-      localStorage.setItem(SPEED_KEY, pick.value);
-      drawHomeCoach();
+/** A row of time-control tiles: tap one to see your games at it. (Made once and
+ *  updated: a tap would be lost if the row were replaced while games are checked.) */
+function modeRow(pick: (speed: Speed) => void) {
+  const row = element("div", "hd-modes");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "Time control");
+  const tiles = MODES.map(({ speed, ico }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.innerHTML = icon(ico, 22);
+    button.setAttribute("aria-label", speed);
+    button.addEventListener("click", () => {
+      localStorage.setItem(SPEED_KEY, speed);
+      pick(speed);
     });
-    const one = element("span", "hd-speed-one");
-    head.append(linkButton("Your stats ›", () => openStats(null), "hd-title"), pick, one);
-    enhanceSelects(head);
-    doingHead = { head, pick, one, speeds: "" };
+    row.append(button);
+    return { speed, button };
+  });
+  const update = (reports: SpeedReport[], on: SpeedReport) => {
+    for (const { speed, button } of tiles) {
+      const has = reports.some((r) => r.speed === speed);
+      button.hidden = speed === "Classical" && !has;
+      button.disabled = !has;
+      button.title = has ? speed : `${speed}: no games yet`;
+      button.classList.toggle("on", speed === on.speed);
+      button.setAttribute("aria-pressed", String(speed === on.speed));
+    }
+  };
+  return { row, update };
+}
+
+/** Your games at one time control, on Home: four figures; tap the title for the details. */
+let doingHead: { head: HTMLElement; title: HTMLElement; results: HTMLElement; update: ReturnType<typeof modeRow>["update"] } | null = null;
+
+function headFor(reports: SpeedReport[], on: SpeedReport): NonNullable<typeof doingHead> {
+  if (!doingHead) {
+    const head = element("div", "hd-top");
+    const modes = modeRow(() => drawHomeCoach());
+    const line = element("div", "hd-head");
+    const title = linkButton("Your stats ›", () => openStats(null), "hd-title");
+    const results = element("small", "hd-results");
+    line.append(title, results);
+    head.append(modes.row, line);
+    doingHead = { head, title, results, update: modes.update };
   }
-  const { pick, one } = doingHead;
-  const speeds = reports.map((r) => r.speed).join(",");
-  if (speeds !== doingHead.speeds) {
-    doingHead.speeds = speeds;
-    pick.replaceChildren(...reports.map((r) => {
-      const option = document.createElement("option");
-      option.value = r.speed;
-      option.textContent = r.speed;
-      return option;
-    }));
-  }
-  pick.value = on.speed;
-  pick.hidden = reports.length < 2;
-  one.hidden = reports.length >= 2;
-  one.textContent = on.speed;
-  syncDropdowns();
-  return doingHead.head;
+  doingHead.update(reports, on);
+  return doingHead;
 }
 
 function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined, known?: Stats) {
@@ -94,24 +110,26 @@ function drawDoingCard(reports: SpeedReport[], on: SpeedReport | undefined, know
     box.replaceChildren();
     return;
   }
-  const head = headFor(reports, on);
+  const { head, title, results } = headFor(reports, on);
+  results.textContent = "";
   const stats = known ?? statsFor(on.speed);
   const body: HTMLElement[] = [];
   if (!stats.rows.length) body.push(element("p", "hd-note", statsLine(stats)));
   else {
     const report = phaseReport(stats.games);
     const { win, loss, draw } = report.results;
-    body.push(element("p", "hd-note hp-line", `Last ${report.games} · won ${win}, lost ${loss}, drew ${draw}`));
+    results.textContent = `won ${win}, lost ${loss}, drew ${draw}`;
     const tiles = element("div", "hp-tiles");
     tiles.append(
       tile(report.accuracy !== undefined ? `${report.accuracy}%` : "–", "accuracy"),
-      tile(a1(report.blunders), "blunders a game"),
+      tile(a1(report.blunders), "blunders"),
       tile(a1(report.mistakes), "mistakes"),
       tile(a1(report.misses), "misses"),
     );
+    tiles.title = "Blunders, mistakes and misses are averages for each game";
     body.push(tiles);
   }
-  head.querySelector<HTMLElement>(".hd-title")!.textContent = `Your ${words(on.speed)} games ›`;
+  title.textContent = stats.rows.length ? `Last ${stats.games.length} ${words(on.speed)} ›` : `Your ${words(on.speed)} games ›`;
   if (box.firstElementChild !== head) box.replaceChildren(head);
   while (head.nextSibling) head.nextSibling.remove();
   box.append(...body);
@@ -148,7 +166,7 @@ function drawPhases(stats: Stats | undefined) {
         [a1(f.blunders), "blunders", f.blunders >= 0.4],
         [a1(f.mistakes), "mistakes", f.mistakes >= 0.6],
         [a1(f.misses), "misses", f.misses >= 1],
-        [String(f.decided.length), f.decided.length === 1 ? "loss decided" : "losses decided", losses > 0 && f.decided.length >= Math.max(2, losses * 0.3)],
+        [String(f.decided.length), "lost here", losses > 0 && f.decided.length >= Math.max(2, losses * 0.3)],
       ] as const) {
         const fig = element("span", `hp-fig${bad ? " bad" : ""}`);
         fig.append(element("b", "", value), element("small", "", label));
@@ -243,10 +261,9 @@ export function drawDoing(check = true) {
     box.replaceChildren(element("p", "hd-note doing-wide", coachSays(undefined)), go);
     return;
   }
-  drawStatsPick(reports, on);
   const stats = element("div", "ys-list doing-wide");
   drawStats(stats, statsFor(on.speed));
-  const parts: HTMLElement[] = [];
+  const parts: HTMLElement[] = [statsPick(reports, on)];
   const fresh = freshResult;
   if (fresh && fresh.result.speed === on.speed) parts.push(resultCard(fresh.result, fresh.words));
   parts.push(stats);
@@ -259,36 +276,16 @@ export function drawDoing(check = true) {
   if (check) keepChecking(games, on.speed);
 }
 
-/** The time control, in the screen's head. */
-let statsPick: HTMLSelectElement | null = null;
-function drawStatsPick(reports: SpeedReport[], on: SpeedReport) {
-  const slot = menu.querySelector<HTMLElement>('.screen[data-screen="doing"] .setup-head > span:last-child');
-  if (!slot) return;
-  if (!statsPick) {
-    statsPick = document.createElement("select");
-    statsPick.className = "hd-speed-pick";
-    statsPick.setAttribute("aria-label", "Time control");
-    statsPick.addEventListener("change", () => {
-      localStorage.setItem(SPEED_KEY, statsPick!.value);
-      openRow(null);
-      drawDoing();
-    });
-    slot.append(statsPick);
-    enhanceSelects(slot);
-  }
-  const speeds = reports.map((r) => r.speed).join(",");
-  if (statsPick.dataset.speeds !== speeds) {
-    statsPick.dataset.speeds = speeds;
-    statsPick.replaceChildren(...reports.map((r) => {
-      const option = document.createElement("option");
-      option.value = r.speed;
-      option.textContent = r.speed;
-      return option;
-    }));
-  }
-  statsPick.value = on.speed;
-  slot.classList.toggle("ys-pick-one", reports.length < 2);
-  syncDropdowns();
+/** The time controls, at the top of Your stats. */
+let statsModes: ReturnType<typeof modeRow> | null = null;
+function statsPick(reports: SpeedReport[], on: SpeedReport): HTMLElement {
+  statsModes ??= modeRow(() => {
+    openRow(null);
+    drawDoing();
+  });
+  statsModes.row.classList.add("doing-wide");
+  statsModes.update(reports, on);
+  return statsModes.row;
 }
 
 /** Your weekly test: what's in it, and the way in. */

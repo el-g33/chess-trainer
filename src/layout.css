@@ -5474,28 +5474,6 @@ html body.sidebar .board-area.hunting .moves-area {
   font-size: 1.05rem;
   font-weight: 700;
 }
-.hd-speed-pick,
-.hd-speed-one {
-  min-height: 30px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-.hd-speed-pick {
-  flex: none;
-  width: auto;
-  min-width: 0;
-  max-width: 9rem;
-}
-.hd-speed-one {
-  display: inline-flex;
-  align-items: center;
-}
 .home-doing .hd-head {
   align-items: center;
 }
@@ -5557,23 +5535,6 @@ html body.sidebar .board-area.hunting .moves-area {
   margin: 0 -8px;
   padding: 9px 8px;
 }
-.home-doing .dd-button {
-  flex: none;
-  width: auto;
-  min-width: 7.5rem;
-  min-height: 34px;
-  padding: 4px 10px 4px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-  font-size: 0.9rem;
-}
-.home-doing .dd-arrow {
-  opacity: 1;
-}
-
 /* Today's game: one step at a time, nothing else on the screen */
 .today-head {
   flex: 1;
@@ -5941,7 +5902,6 @@ html body.sidebar.today-walk #coach-strip {
   display: flex;
   justify-content: flex-end;
 }
-.screen[data-screen="doing"] .setup-head > span.ys-pick-one { visibility: hidden; }
 .screen[data-screen="doing"] .setup-head .dd-button {
   width: auto;
   min-width: 6.5rem;
@@ -5975,7 +5935,6 @@ html body.sidebar.today-walk #coach-strip {
 .hp-tile b { font-size: 1.3rem; }
 .hp-tile.bad b { color: #f18a59; }
 .hp-tile small { color: var(--muted); font-size: 0.76rem; line-height: 1.2; }
-.hp-line { margin-top: -4px; }
 .home-phases {
   display: flex;
   flex-direction: column;
@@ -6073,3 +6032,97 @@ html body.sidebar.today-walk #coach-strip {
 .hp-fig b { font-size: 1.05rem; }
 .hp-fig.bad b { color: #f18a59; }
 .hp-fig small { color: var(--muted); font-size: 0.7rem; line-height: 1.15; }
+
+/* The time controls as a row of picture tiles (3.64) */
+.hd-modes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.hd-modes button {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft) 80%, var(--bg));
+}
+.hd-modes button[hidden] { display: none; }
+.hd-modes button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hd-modes button:disabled { opacity: 0.4; }
+.hd-top { display: flex; flex-direction: column; gap: 6px; }
+.hd-results { white-space: nowrap; }
+
+/* Phones: Home fits on one screen, so its figures are small and nothing scrolls (3.64) */
+@media (max-width: 600px) {
+  .screen[data-screen="welcome"] { gap: 8px; }
+  .home-coach .home-bubble {
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+  .home-coach .home-bubble::before { top: 14px; }
+  .home-doing { padding: 10px; gap: 6px; }
+  .home-doing .hd-title { padding: 0; font-size: 1rem; }
+  .home-doing .hp-tiles { gap: 6px; }
+  .home-doing .hp-tile { gap: 0; padding: 4px 2px; border-radius: 10px; }
+  .home-doing .hp-tile b { font-size: 1.05rem; line-height: 1.25; }
+  .home-doing .hp-tile small { font-size: 0.72rem; white-space: nowrap; }
+  .hp-phase { gap: 8px; }
+  .hp-rail { padding-top: 6px; }
+  .hp-ln { margin-bottom: -3px; }
+  .hp-card { padding: 7px 10px; margin-bottom: 7px; }
+  .hp-phase:last-child .hp-card { margin-bottom: 0; }
+  .hp-text { gap: 3px; }
+  .hp-top b { font-size: 0.98rem; }
+  .hp-figs { gap: 5px; margin-top: 0; }
+  .hp-fig { padding: 2px; border-radius: 9px; }
+  .hp-fig b { font-size: 0.95rem; line-height: 1.25; }
+  .hp-card .hp-stack { height: 7px; margin-top: 2px; }
+  .hp-card .ys-key { font-size: 0.72rem; line-height: 1.2; }
+  .home-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .home-tile {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 2px;
+    text-align: center;
+    font-size: 0.88rem;
+  }
+  .home-import { min-height: 0; padding: 4px 8px; }
+}
+@media (max-width: 600px) {
+  /* (how many are due sits in the tile's corner, so the row stays one height) */
+  .home-tile .ht-words small:not(:empty) {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.7rem;
+    font-weight: 800;
+  }
+  .ts-due { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* (short phones: a little tighter still) */
+@media (max-width: 600px) and (max-height: 720px) {
+  .card.home:has(> .screen[data-screen="welcome"]:not([hidden])) { padding-block: 4px; }
+  .screen[data-screen="welcome"] { gap: 6px; }
+  .home-top .icon-button { width: 38px; height: 38px; }
+  .hd-modes button { min-height: 34px; }
+  .hp-card { margin-bottom: 5px; padding-block: 5px; }
+  .home-tile { min-height: 50px; }
+}
