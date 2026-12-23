@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.63",
+    items: [
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: Warm stone is now one light stone page everywhere, behind the board too, with cream cards and round buttons on soft shadows, and clean white and black pieces (Ivory and ebony). For its new flat board, pick Cream & walnut in Settings, Appearance, Board." },
+    ],
+  },
+  {
     version: "3.62",
     items: [
       { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: a softer, rounder font, cards without outlines that float on soft shadows, a chess piece in each theme's colour in the background of the menus (never behind the board), and Home's phase cards now show just the figures (the coach says what they mean)." },
