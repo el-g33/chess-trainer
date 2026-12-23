@@ -174,7 +174,7 @@ export interface OwnPosition {
 /** A Train set: your own positions (kept in Your mistakes, so they come back when due: the
  *  ones due first, then new ones) and puzzles on the same idea, 10 in all, untimed. */
 export async function startTrain(speed: string, train: { key: string; name: string; themes: string[]; cue: string; puzzleCue: string; take: boolean },
-  positions: OwnPosition[], size: number, ownMost: number, back: () => void) {
+  positions: OwnPosition[], size: number, ownMost: number, back: () => void, label = "Back to your stats") {
   addMistakes(positions.map((m) => ({ ...m, kind: train.take ? "miss" as const : "mistake" as const, source: "one of your games" })));
   const ids = new Set(positions.map((m) => mistakeId(m.fen, m.best)));
   const day = today();
@@ -200,7 +200,7 @@ export async function startTrain(speed: string, train: { key: string; name: stri
   run = { practice: null, speed, kind: "weekly", seconds: null, groups: [], results: [], deadline: 0, timer: 0,
     train: { key: train.key, name: train.name, own: mine, shownAt: Date.now(), times: [] } };
   startPractice(list, `Train: ${train.name.toLowerCase()}`);
-  set.comeBack({ label: "Back to your stats", run: back });
+  set.comeBack({ label, run: back });
   run.timer = window.setInterval(tick, 200);
   drawHud();
 }

@@ -22,7 +22,7 @@ export async function settle(analyser: Analyser, stop: () => boolean = () => fal
     if (stop()) return false;
     const { done, total } = analyser.progress();
     if (done >= total) return true;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
 

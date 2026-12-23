@@ -38,10 +38,11 @@ npm run build          # production build into dist/ (+ offline copy)
   games say (practice sets, how games go, one game's story); `src/app/gameChecks.ts` checks your games in the
   background; `src/app/playOut.ts` playing a practised position on for 5 moves
 - `src/app/howDoing.ts` Home (a greeting, one button for what's next, accuracy at each time control; no ratings anywhere on
-  it); `src/app/howPlay.ts` the screens behind it (one time control, How you play); figures in `src/phaseStats.ts`
+  it); `src/nextUp.ts` what that button suggests (your most frequent slip; trained
+  lately, the next one); `src/app/howPlay.ts` the screens behind it (one time control, How you play); figures in `src/phaseStats.ts`
 - `src/fullEngine.ts` the opt-in full-strength Stockfish (~99 MB, downloaded in 8 MB checked parts into
   the browser's cache; `full.json` made by `scripts/copy-engine.mjs`; not in the offline copy) and which
-  uses it; `src/app/engineSettings.ts` its Settings › Gameplay group. Playing against you is always Lite
+  uses it (deep reviews; checking games is Lite unless chosen); `src/app/engineSettings.ts` its Settings › Gameplay group. Playing against you is always Lite
 - `src/storyLessons.ts` story lessons as data (every coach line has an `id`, so a recording can be added; no notation or
   figures in a line, 118 letters at most) and `COURSES` (an opening's chapters); `src/storyAnswers.ts` Stockfish's score for
   every legal move at each "Your move" (add new ones with `node tools/story-answers.mjs`); `src/app/storyLesson.ts` the

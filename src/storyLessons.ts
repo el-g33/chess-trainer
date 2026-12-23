@@ -455,6 +455,7 @@ export interface Course {
   id: string;
   title: string;
   user: "white" | "black";
+  opening: string; // its name in your stats
   yours: (sans: string[]) => boolean; // is this one of your games with it?
   board: { fen: string; arrows: string[] };
   chapters: Chapter[];
@@ -465,6 +466,7 @@ export const COURSES: Course[] = [
     id: "jobava",
     title: "Jobava London",
     user: "white",
+    opening: "Jobava",
     yours: (sans) => sans[0] === "d4" && sans[2] === "Nc3",
     board: { fen: "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR", arrows: ["c3b5", "f4c7"] },
     chapters: [

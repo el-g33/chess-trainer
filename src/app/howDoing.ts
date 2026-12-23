@@ -13,13 +13,14 @@ import { openImport } from "./onlineGames";
 import { showMenu } from "./startMenu";
 import { pickGreeting, showScreen } from "./startScreens";
 import { icon } from "../icons";
-import { clearFresh, freshResult, loadTests, ownCount, startTest } from "./tests";
-import { drawStats, statsFor } from "./statsScreen";
+import { clearFresh, freshResult, loadTests, loadTrains, ownCount, startTest } from "./tests";
+import { drawStats, readAhead, statsFor, trainIt } from "./statsScreen";
 import { phaseReport } from "../phaseStats";
 import { drawHow, drawSpeed, screenOpen } from "./howPlay";
 import { greeting, set } from "./state";
-import { courseWaiting } from "./storyLesson";
+import { courseFor } from "./storyLesson";
 import { dueMistakes } from "../mistakes";
+import { nextUp } from "../nextUp";
 
 const SPEED_KEY = "chess-trainer-doing-speed";
 
@@ -52,7 +53,7 @@ let tiles: { speed: Speed; button: HTMLButtonElement; figure: HTMLElement }[] | 
 let caption: HTMLElement;
 
 /** Home: your accuracy at each time control you play; tap one for your games at it. */
-function drawAccuracy(reports: SpeedReport[], checking: boolean) {
+function drawAccuracy(reports: SpeedReport[], checking: boolean, kept?: Kept) {
   const box = $("home-accuracy");
   if (!tiles) {
     caption = element("small", "ha-caption");
@@ -76,28 +77,72 @@ function drawAccuracy(reports: SpeedReport[], checking: boolean) {
   box.hidden = !reports.length;
   caption.textContent = checking ? "Your accuracy · still checking your games" : "Your accuracy";
   let shown = 0;
+  const figures: Kept["accuracy"] = {};
   for (const { speed, button, figure } of tiles) {
     const has = reports.some((r) => r.speed === speed) && shown < ROOM;
     button.hidden = !has;
     if (!has) continue;
     shown++;
-    const accuracy = phaseReport(statsFor(speed).games).accuracy;
+    const accuracy = kept ? kept.accuracy[speed] : phaseReport(statsFor(speed).games).accuracy;
+    if (!kept) figures[speed] = accuracy;
     figure.textContent = accuracy === undefined ? "–" : `${accuracy}%`;
     button.setAttribute("aria-label", accuracy === undefined ? `${speed}: not checked yet` : `${speed}: ${accuracy}% accuracy`);
   }
+  return figures;
 }
 
-/** Home's one button: your opening course, then your mistakes that are due, else a game. */
-function drawNext(any: boolean) {
+// Home as it was last drawn, shown at once when the app opens while your games are read again
+const HOME_KEY = "chess-trainer-home";
+interface Kept {
+  accuracy: Partial<Record<Speed, number | undefined>>;
+  label: string;
+  why: string;
+}
+
+function keptHome(): Kept {
+  const none = { accuracy: {}, label: "Today's training", why: "" };
+  try {
+    return { ...none, ...JSON.parse(localStorage.getItem(HOME_KEY) ?? "{}") as Partial<Kept> };
+  } catch {
+    return none;
+  }
+}
+
+function keepHome(home: Kept) {
+  try {
+    localStorage.setItem(HOME_KEY, JSON.stringify(home));
+  } catch {
+    // (not kept: Home fills in a moment after opening)
+  }
+}
+
+/** The button's words (they can change as games are checked; the button itself stays put). */
+function sayNext(label: string, why: string) {
+  const button = $("home-go");
+  if (button.dataset.words === label + why) return;
+  button.dataset.words = label + why;
+  button.replaceChildren(element("b", "", label), ...(why ? [element("small", "", why)] : []));
+}
+
+/** Home's one button: what your games say to train next; else your mistakes that are due, else a game. */
+function drawNext(reports: SpeedReport[], any: boolean) {
   const button = $<HTMLButtonElement>("home-go");
-  const course = courseWaiting();
-  const [label, run] = !any ? ["Bring in your games", openImport] as const
-    : course ? [`${course.started ? "Carry on" : "Start"}: ${course.title}`, course.open] as const
-      : dueMistakes().length ? ["Practise your mistakes", () => $("train-mistakes").click()] as const
-        : ["Play a game", () => showScreen("play")] as const;
-  button.textContent = label;
+  const stats = reports.map((r) => statsFor(r.speed));
+  const next = nextUp(stats.map((s) => ({ speed: s.speed, games: s.games.length, rows: s.rows })), loadTrains(), Date.now(), (o) => !!courseFor(o));
+  const home = () => { showMenu(); showScreen("welcome"); };
+  const due = dueMistakes().length;
+  const [label, why, run] = !any ? ["Bring in your games", "", openImport] as const
+    : next ? ["Today's training", next.why, () => {
+      const course = next.row.train ? undefined : courseFor(next.row.answer);
+      if (course) course();
+      else trainIt(next.row, stats.find((s) => s.speed === next.speed)!, home, "Back to Home");
+    }] as const
+      : due ? ["Today's training", due === 1 ? "A mistake of yours, due for another go" : `${due} of your mistakes, due for another go`, () => $("train-mistakes").click()] as const
+        : ["Play a game", "", () => showScreen("play")] as const;
   button.onclick = run;
+  sayNext(label, why);
   $("home-import").hidden = !any; // (it's the button itself until there are some)
+  return { label, why };
 }
 
 // The screens that show your figures, and drawing each again as games are checked
@@ -137,8 +182,20 @@ export function drawHomeCoach(check = true) {
   const on = chosen(reports);
   if (!greeting) set.greeting(pickGreeting());
   $("home-bubble").textContent = greeting;
-  drawAccuracy(reports, toCheck(games, loadChecks(), on?.speed).length > 0);
-  drawNext(games.length > 0);
+  const checking = toCheck(games, loadChecks(), on?.speed).length > 0;
+  const draw = () => keepHome({ accuracy: drawAccuracy(reports, checking), ...drawNext(reports, games.length > 0) });
+  const reading = readAhead(reports.map((r) => r.speed));
+  if (reading) {
+    // The app has just opened: your last figures now, today's once your games have been read
+    const kept = keptHome();
+    drawAccuracy(reports, checking, kept);
+    sayNext(kept.label, kept.why);
+    $("home-import").hidden = false;
+    $("home-go").onclick = () => { draw(); $("home-go").click(); };
+    void reading.then(() => { if (screenOpen("welcome")) drawHomeCoach(check); });
+    return;
+  }
+  draw();
   if (check) keepChecking(games, on?.speed);
 }
 

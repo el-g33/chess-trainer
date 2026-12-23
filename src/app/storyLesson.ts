@@ -101,19 +101,15 @@ function button(className: string, onClick: (() => void) | null): HTMLElement {
 
 let courseFrom: "train" | "welcome" = "train"; // where the course page goes back to
 
-/** For Home: a course you've begun, or for an opening you play, with lessons still to do. */
-export function courseWaiting(): { title: string; started: boolean; open: () => void } | undefined {
+/** For Home: the course for this opening ("Jobava (White): ..."), if it has lessons still to do. */
+export function courseFor(opening: string): (() => void) | undefined {
   const last = results();
-  const games = myGames();
-  for (const which of COURSES) {
-    const started = courseStories(which).some((s) => last[s.id]);
-    if (!nextStory(which, (id) => !!last[id]) || (!started && played(courseRecord(which, games)) < 3)) continue;
-    return { title: which.title, started, open: () => {
-      courseFrom = "welcome";
-      openCourse(which);
-    } };
-  }
-  return undefined;
+  const which = COURSES.find((c) => opening.toLowerCase().startsWith(`${c.opening} (${c.user})`.toLowerCase()));
+  if (!which || !nextStory(which, (id) => !!last[id])) return undefined;
+  return () => {
+    courseFrom = "welcome";
+    openCourse(which);
+  };
 }
 
 function openCourse(which: Course) {

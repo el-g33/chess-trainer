@@ -196,7 +196,7 @@ export class Analyser {
   /** Put idle copies of Stockfish to work, while there's work for them. */
   /** Which Stockfish this depth uses: full strength or Lite (Settings › Gameplay). */
   private use(): EngineUse {
-    return this.reviewDepth === "deep" ? "deep" : this.reviewDepth === "light" ? "checks" : "quick";
+    return this.reviewDepth === "deep" ? "deep" : this.reviewDepth === "light" ? "games" : "quick";
   }
 
   /** Is full strength chosen for this depth (Settings › Gameplay)? */

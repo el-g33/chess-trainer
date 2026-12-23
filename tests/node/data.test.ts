@@ -18,6 +18,7 @@ import { pgnOpening, ruleFor, whyItHappened } from "../../src/todayGame";
 import { buildPlan, clockRule, forkShape, linkWords } from "../../src/todayPlan";
 import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
+import { nextUp } from "../../src/nextUp";
 import { type StatGame, causeOf, slipKind, topRow, trainRow, yourStats } from "../../src/yourStats";
 import { parseUci } from "chessops/util";
 import { accuracyLine, endgameTrain, gameAccuracy, moveAccuracy, outOfOpening, phaseInput, phaseNote, phaseReport, slipRefs } from "../../src/phaseStats";
@@ -444,6 +445,22 @@ export default async function run() {
   expect("phases: every game got to the endgame here", eg.games === 21 && report.results.loss === 11);
   expect("phases: the coach says where your games turn", report.coach.includes("middlegame") && report.coach.includes("5 of your 11"), report.coach);
   expect("phases: the slips a game, in the phase they came", mg.blunders > 0 && op.blunders === 0 && eg.blunders === 0);
+  {
+  // Home's "Today's training"
+  const row = (key: string, train: string, games: number, tone = "bad") => ({ key, train: train ? { key: train } : undefined, tone, answer: "Jobava (White): you score 46%",
+    games: Array.from({ length: games }, (_, i) => ({ id: `${key}${i}` })) }) as unknown as Parameters<typeof nextUp>[0][number]["rows"][number];
+  const seen = [{ speed: "Blitz", games: 50, rows: [row("tactics", "fork", 9), row("loose", "loose:knight", 8), row("opening", "", 11, "mid"), row("lose", "", 20)] },
+    { speed: "Rapid", games: 30, rows: [row("free", "free", 9), row("tactics", "pin", 2)] }];
+  const noon = Date.parse("2026-11-05T12:00:00Z");
+  const did = (key: string, day: number) => ({ key, date: new Date(noon - day * 86_400_000).toISOString() });
+  expect("training: what costs you most often, at any time control", nextUp(seen, [], noon)?.why === "You missed something free in 9 of your last 30 rapid games", nextUp(seen, [], noon)?.why);
+  expect("training: trained lately, the next one", nextUp(seen, [did("free", 1)], noon)?.why === "Forks caught you out in 9 of your last 50 blitz games");
+  expect("training: ...and it comes round again", nextUp(seen, [did("free", 4)], noon)?.speed === "Rapid");
+  const lately = [did("free", 1), did("fork", 1), did("loose:knight", 0)];
+  expect("training: all trained: the opening that lets you down, if it has a course", nextUp(seen, lately, noon, () => true)?.why === "Jobava: you score 46% in blitz"
+    && nextUp(seen, lately, noon) === undefined, nextUp(seen, lately, noon, () => true)?.why);
+  expect("training: nothing to work on", nextUp([{ speed: "Blitz", games: 50, rows: [row("tactics", "fork", 9, "good")] }], [], noon) === undefined);
+  }
   // The accuracy screens
   const steady = { ...phased[0], colour: "white" as const, chances: Array(21).fill(50), slips: [] };
   const poor = { ...steady, chances: Array.from({ length: 21 }, (_, k) => (k % 2 ? 30 : 50)) };

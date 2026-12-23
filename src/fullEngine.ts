@@ -21,7 +21,8 @@ const KEY = "chess-trainer-full-engine";
 /** What full strength is used for. */
 export interface FullUses {
   deep: boolean; // deep game reviews
-  checks: boolean; // checking your games (My openings, the lesson plan)
+  games: boolean; // checking your games (your stats, My openings): off unless chosen, as Lite finds the
+  // same big mistakes and is quicker (an older "checks" choice, on by default then, is left behind)
   quick: boolean; // quick reviews and the coach while you practise
 }
 
@@ -69,7 +70,7 @@ function save(changes: Partial<Saved>) {
 }
 
 export function fullUses(): FullUses {
-  return { deep: saved.uses?.deep ?? true, checks: saved.uses?.checks ?? true, quick: saved.uses?.quick ?? false };
+  return { deep: saved.uses?.deep ?? true, games: saved.uses?.games ?? false, quick: saved.uses?.quick ?? false };
 }
 
 export function setFullUse(use: keyof FullUses, on: boolean) {

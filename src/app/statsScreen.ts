@@ -72,13 +72,33 @@ export interface Stats {
 
 export const ENOUGH = 10; // checked games before the questions are answered
 
+/** The checked games behind the figures at one time control, newest first. */
+function checkedAt(mine: SavedGame[]): SavedGame[] {
+  const checks = loadChecks();
+  return mine.filter((g) => checkedFully(checks[g.id]) && checks[g.id].len > 0).slice(0, STATS_GAMES);
+}
+
+/** Read the games behind these time controls' figures, a few at a time so the screen never
+ *  waits (reading them all takes a phone a second or two). Null: they're all read already. */
+export function readAhead(speeds: Speed[]): Promise<void> | null {
+  const all = loadHistory().filter((g) => g.source || g.mode === "play").sort((a, b) => b.date.localeCompare(a.date));
+  const left = speeds.flatMap((speed) => checkedAt(all.filter((g) => speedOf(g) === speed))).filter((g) => !read.has(g.id));
+  if (left.length < 5) return null;
+  return (async () => {
+    while (left.length) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const start = performance.now();
+      while (left.length && performance.now() - start < 12) statGame(left.shift()!);
+    }
+  })();
+}
+
 /** Your stats at one time control. */
 export function statsFor(speed: Speed): Stats {
   const mine = loadHistory().filter((g) => (g.source || g.mode === "play") && speedOf(g) === speed)
     .sort((a, b) => b.date.localeCompare(a.date));
   const checks = loadChecks();
-  const checked = mine.filter((g) => checkedFully(checks[g.id]) && checks[g.id].len > 0).slice(0, STATS_GAMES);
-  const games = checked.flatMap((g) => statGame(g) ?? []);
+  const games = checkedAt(mine).flatMap((g) => statGame(g) ?? []);
   const clock = clockFigures(mine, checks, STATS_GAMES);
   const input: StatsInput = {
     speed: speed.toLowerCase(), games, all: mine.map((g) => ({ date: g.date, result: g.result })),
@@ -125,10 +145,10 @@ export function trainWords(train: Train): string {
 export function trainIt(row: Pick<StatRow, "key" | "train">, stats: Stats, back: () => void = () => {
   showMenu();
   showScreen("doing");
-}) {
+}, label?: string) {
   if (!row.train) return;
   openKey = row.key;
-  void startTrain(stats.speed, row.train, ownPositions(row.train, stats), TRAIN_SIZE, TRAIN_OWN, back);
+  void startTrain(stats.speed, row.train, ownPositions(row.train, stats), TRAIN_SIZE, TRAIN_OWN, back, label);
 }
 
 /** "Last 50 bullet games · won 22, lost 26, drew 2" */

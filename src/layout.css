@@ -6147,7 +6147,19 @@ html body.sidebar.today-walk #coach-strip {
   line-height: 1.35;
 }
 .home-coach .home-bubble::before { display: none; }
-.home-go { min-height: 52px; margin-bottom: 14px; border-radius: 999px; font-size: 1.05rem; font-weight: 800; }
+.home-go {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 60px;
+  margin-bottom: 14px;
+  padding: 8px 18px;
+  border-radius: 30px;
+}
+.home-go b { font-size: 1.05rem; font-weight: 800; }
+.home-go small { font-size: .82rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .home-accuracy {
   margin-bottom: 14px;
   padding: 12px 6px 10px;
@@ -6183,7 +6195,7 @@ html body.sidebar.today-walk #coach-strip {
 .home-import { min-height: 44px; }
 @media (max-width: 600px) and (max-height: 720px) {
   .screen[data-screen="welcome"]:not([hidden]) { gap: 10px; }
-  .home-go { min-height: 48px; margin-bottom: 4px; }
+  .home-go { min-height: 54px; margin-bottom: 4px; padding: 6px 14px; }
   .home-accuracy { margin-bottom: 4px; }
   .home-tile { min-height: 58px; }
 }
