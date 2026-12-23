@@ -11,6 +11,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.65",
+    items: [
+      { icon: "puzzle", title: "Today's training", text: "Home now has one main button, chosen from your own games: whatever costs you most often, at any time control, with the reason under it. Tap it for 10 positions on that idea, up to 4 from your own games and the rest puzzles. Once you've trained something it rests for three days, and the next one takes its turn." },
+      { icon: "knight", title: "The Jobava London, as a course", text: "Training, Openings now has a course on the Jobava London: the idea behind the setup, then a lesson on each of Black's main replies (the knight to f6 or c6, or a pawn to e6 or c6). The coach plays the opening with you and asks for your move at the moments that matter; take a move back or carry on. The course page also shows your own score against each reply. More chapters are on the way." },
+      { icon: "chart", title: "Your accuracy, and what's behind it", text: "Home shows your accuracy at each time control you play. Tap one to see how it's changed over your last 50 games, and your latest games (tap one to review it). From there, How you play has your results, your accuracy in each phase, and your blunders, mistakes and missed chances a game: tap a figure for the games behind it. The question-by-question stats, your weekly test and your progress are under Go deeper." },
+      { icon: "gear", title: "Your stats, sooner", text: "Your games are now checked with the built-in Stockfish, which finds the same big mistakes and is quicker, even if you've downloaded the full-strength one. To use full strength for this too, go to Settings, Gameplay and tick Checking your games. Home also opens straight away with your last figures while it brings them up to date." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: a calmer Home with a greeting, one main button, your accuracy, and bigger buttons for Play, Practice, Analyse and Training." },
+    ],
+  },
+  {
     version: "3.64",
     items: [
       { icon: "bullet", title: "A tile for each time control", text: "Home and Your stats now have a row of tiles in place of the drop-down list: bullet, blitz (lightning), rapid (stopwatch), daily (sunrise) and no clock (infinity). Tap one to see your games at it; the ones you haven't played are faded." },
