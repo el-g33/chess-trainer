@@ -207,6 +207,21 @@
         </section>
 
         <!-- One phase of your games (from Home) -->
+        <!-- An opening's course: your score with it, its chapters, and what's next -->
+        <section class="screen" data-screen="course" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round home-link" id="course-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2 id="course-title"></h2>
+            <span></span>
+          </div>
+          <div class="course-hero">
+            <div id="course-board" class="story-board course-board" aria-hidden="true"></div>
+            <div id="course-score" class="course-score"></div>
+          </div>
+          <ol id="course-chapters" class="course-chapters"></ol>
+          <button type="button" id="course-next" class="accent"></button>
+        </section>
+
         <!-- A story lesson: the coach tells an opening's position on a moving board, you play the key moves -->
         <section class="screen" data-screen="story" hidden>
           <div class="setup-head">
@@ -344,7 +359,7 @@
                 <span class="yo-head"><span class="tc-ico" data-ico="chart" data-ico-size="20"></span><b>Your openings</b><span class="tr-go" id="yo-all">Open</span></span>
                 <span class="yo-lines" id="yo-lines"></span>
               </button>
-              <!-- Story lessons: one position of an opening, played through with the coach -->
+              <!-- Opening courses: story lessons played through with the coach -->
               <div id="story-rows" class="story-rows"></div>
               <div class="train-row-box" id="learn-box">
                 <button type="button" class="train-row" id="learn-open" aria-expanded="false">

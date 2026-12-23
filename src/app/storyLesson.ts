@@ -14,13 +14,13 @@ import { makeSan } from "chessops/san";
 import { icon } from "../icons";
 import { play, soundForMove } from "../sounds";
 import {
-  type Ask, type Beat, GRADE_WORDS, STORIES, type Story, type StoryGrade, answerWords, askCount, gradeAnswer, storyMove, storyRecord,
+  type Ask, type Beat, COURSES, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseStories,
+  firstMoves, gradeAnswer, nextStory, played, replyOf, scoreOf, storyById, storyMove, storyRecord,
 } from "../storyLessons";
 import { REPERTOIRE } from "../openings";
-import { element, setFace } from "./coach";
+import { element, loadHistory, setFace } from "./coach";
 import { $, menu, movingPiecesBox, themeBox } from "./dom";
 import { startSpar } from "./matches";
-import { yourGames } from "./myOpenings";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
 import { set } from "./state";
@@ -30,6 +30,8 @@ const STOPPED = Symbol("stopped");
 
 let ground: Api | null = null;
 let story: Story | null = null;
+let course: Course | null = null; // the page a lesson goes back to
+let courseGround: Api | null = null;
 let position = Chess.default();
 let kept: Chess | null = null;
 let run = 0; // a new lesson (or leaving) stops the one before
@@ -49,36 +51,133 @@ function results(): Record<string, StoryGrade[]> {
   }
 }
 
-// -- The way in: a row for each story on Training's Openings tab ------------------------
+/** Your finished games' first moves (not sparring: those lines were chosen for you). */
+function myGames(): Parameters<typeof storyRecord>[1] {
+  return loadHistory().filter((g) => g.result && !g.pgn.includes('[Event "Sparring:'))
+    .map((g) => ({ colour: g.user, result: String(g.result), sans: firstMoves(g.pgn) }));
+}
+
+// -- The way in: a row for each course on Training's Openings tab ------------------------
 
 export function drawStoryRows() {
   const last = results();
-  $("story-rows").replaceChildren(...STORIES.map((s) => {
+  $("story-rows").replaceChildren(...COURSES.map((course) => {
     const row = element("button", "train-row story-row");
     (row as HTMLButtonElement).type = "button";
     const ico = element("span", "tc-ico");
     ico.innerHTML = icon("knight", 20);
-    row.append(ico);
+    const all = courseStories(course);
+    const done = all.filter((s) => last[s.id]).length;
     const label = element("span", "tr-label");
-    label.append(element("b", "", s.title), element("small", "", s.about));
-    row.append(label);
-    if (last[s.id]) {
-      const dots = element("span", "story-dots small");
-      dots.append(...last[s.id].map((g) => element("i", g)));
-      dots.setAttribute("aria-label", `Last time: ${last[s.id].map((g) => GRADE_WORDS[g].toLowerCase()).join(", ")}`);
-      row.append(dots);
-    }
-    row.append(element("span", "tr-go", last[s.id] ? "Again" : "Start"));
-    row.addEventListener("click", () => openStory(s));
+    label.append(element("b", "", course.title), element("small", "", done ? `${done} of ${all.length} lessons done` : "Your opening, from the first move on"));
+    row.append(ico, label, element("span", "tr-go", !done ? "Start" : done < all.length ? "Carry on" : "Open"));
+    row.addEventListener("click", () => openCourse(course));
     return row;
   }));
+}
+
+// -- The course page: your score, its chapters in order, and one button for what's next ---
+
+function dotsFor(story: Story, last: Record<string, StoryGrade[]>): HTMLElement | null {
+  if (!last[story.id]) return null;
+  const dots = element("span", "story-dots small");
+  dots.append(...last[story.id].map((g) => element("i", g)));
+  dots.setAttribute("role", "img");
+  dots.setAttribute("aria-label", `Last time: ${last[story.id].map((g) => GRADE_WORDS[g].toLowerCase()).join(", ")}`);
+  return dots;
+}
+
+function button(className: string, onClick: (() => void) | null): HTMLElement {
+  const made = element(onClick ? "button" : "div", className);
+  if (onClick) {
+    (made as HTMLButtonElement).type = "button";
+    made.addEventListener("click", onClick);
+  }
+  return made;
+}
+
+function openCourse(which: Course) {
+  course = which;
+  $("course-title").textContent = which.title;
+  drawCourse();
+  showScreen("course");
+  const board = $("course-board");
+  board.className = `story-board course-board ${themeBox.value}`;
+  courseGround ??= Chessground(board, { viewOnly: true, coordinates: false });
+  courseGround.set({ fen: which.board.fen, orientation: which.user });
+  courseGround.setAutoShapes(which.board.arrows.map((uci) => ({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush: "green" })));
+  requestAnimationFrame(() => courseGround?.redrawAll());
+}
+
+function drawCourse() {
+  const games = myGames();
+  const told = course!;
+  const last = results();
+  const next = nextStory(told, (id) => !!last[id]);
+  const all = courseRecord(told, games);
+  const score = $("course-score");
+  if (played(all)) {
+    const bar = element("span", "course-bar");
+    for (const kind of ["win", "draw", "loss"] as const) {
+      if (!all[kind]) continue;
+      const part = element("i", kind);
+      part.style.flexGrow = String(all[kind]);
+      bar.append(part);
+    }
+    score.replaceChildren(element("b", "", `${scoreOf(all)}%`), element("small", "", `your score in ${played(all)} game${played(all) === 1 ? "" : "s"}`), bar,
+      element("small", "", `won ${all.win}, ${all.draw ? `drew ${all.draw}, ` : ""}lost ${all.loss}`));
+  } else score.replaceChildren(element("small", "", "Your score with it shows here once you've played it."));
+
+  $("course-chapters").replaceChildren(...told.chapters.map((chapter, i) => {
+    const lessons = chapter.stories.map(storyById);
+    const done = lessons.filter((s) => last[s.id]).length;
+    const finished = lessons.length > 0 && done === lessons.length;
+    const now = !!next && lessons.includes(next);
+    const item = element("li", `${finished ? "done" : ""} ${now ? "now" : ""} ${lessons.length ? "" : "soon"}`);
+    const mark = element("span", "course-mark", finished ? "✓" : String(i + 1));
+    const single = lessons.length === 1 ? lessons[0] : null;
+    const card = button("course-card", single ? () => openStory(single) : null);
+    const head = element("span", "course-head");
+    const words = element("span", "tr-label");
+    words.append(element("b", "", chapter.title), element("small", "", chapter.sub));
+    head.append(words);
+    if (!lessons.length) head.append(element("small", "course-soon", "Coming soon"));
+    else if (single) head.append(dotsFor(single, last) ?? element("span", "course-go", "Start"));
+    else if (done) head.append(element("span", "course-go", `${done} of ${lessons.length}`));
+    card.append(head);
+    if (lessons.length > 1) {
+      const tiles = element("span", "course-replies");
+      tiles.append(...lessons.map((s) => {
+        const mine = storyRecord(s, games);
+        const n = played(mine);
+        const tile = button("course-reply", () => openStory(s));
+        tile.append(element("b", "", replyOf(s)), element("span", `course-pc ${n && scoreOf(mine) < 50 ? "low" : ""}`, n ? `${scoreOf(mine)}%` : "–"),
+          element("small", "", n ? `${n} game${n === 1 ? "" : "s"}` : "no games"), dotsFor(s, last) ?? element("em", "", "Start"));
+        return tile;
+      }));
+      card.append(tiles);
+    }
+    item.append(mark, card);
+    return item;
+  }));
+
+  // What's next: the first lesson not done; then the reply you score lowest against
+  const known = courseStories(told).filter((s) => played(storyRecord(s, games)));
+  const weakest = known.sort((a, b) => scoreOf(storyRecord(a, games)) - scoreOf(storyRecord(b, games)))[0];
+  const go = next ?? weakest ?? courseStories(told)[0];
+  const started = courseStories(told).some((s) => last[s.id]);
+  const about = go.line ? `Black plays 2${replyOf(go)}` : go.title.toLowerCase();
+  $("course-next").textContent = next ? `${started ? "Carry on" : "Start"}${go.line ? ": " : " with "}${about}` : `Go over it again: ${about}`;
+  $("course-next").onclick = () => openStory(go);
 }
 
 export function setupStories() {
   $("story-back").addEventListener("click", () => {
     stop();
-    showScreen("train");
+    if (course) openCourse(course);
+    else showScreen("train");
   });
+  $("course-back").addEventListener("click", () => showScreen("train"));
   $("story-bubble").addEventListener("click", () => skip?.());
   $("story-again").addEventListener("click", () => begin());
   $("story-pause").addEventListener("click", () => {
@@ -111,12 +210,9 @@ export function openStory(which: Story) {
   board.onpointerdown = () => ground?.state.dom.bounds.clear();
   requestAnimationFrame(() => ground?.redrawAll());
   begin();
-  void yourGames().then((games) => {
-    if (story !== which) return;
-    const { win, loss, draw } = storyRecord(which, games);
-    const total = win + loss + draw;
-    if (total) $("story-record").textContent = `You've had this ${total === 1 ? "once" : `${total} times`}: won ${win}, lost ${loss}${draw ? `, drew ${draw}` : ""}`;
-  });
+  const { win, loss, draw } = storyRecord(which, myGames());
+  const total = win + loss + draw;
+  if (total) $("story-record").textContent = `You've had this ${total === 1 ? "once" : `${total} times`}: won ${win}, lost ${loss}${draw ? `, drew ${draw}` : ""}`;
 }
 
 // -- Telling it ---------------------------------------------------------------------------
@@ -174,7 +270,7 @@ async function move(me: number, uci: string, marks: Marks = {}) {
 const readingTime = (words: string) => 1300 + words.length * 48;
 
 async function tell(me: number, beats: Beat[]) {
-  for (const beat of beats) {
+  for (const [i, beat] of beats.entries()) {
     await gate(me);
     if ("move" in beat) await move(me, beat.move, beat);
     else if ("say" in beat) {
@@ -187,12 +283,15 @@ async function tell(me: number, beats: Beat[]) {
       lastMove = undefined;
       show();
       await wait(me, 500);
-    } else await ask(me, beat.ask);
+    } else {
+      const after = beats[i + 1];
+      await ask(me, beat.ask, after && "move" in after ? after.move : undefined);
+    }
   }
 }
 
 /** Your move: until it's the best (or as good as), with each wrong one explained. */
-async function ask(me: number, question: Ask) {
+async function ask(me: number, question: Ask, main?: string) {
   const n = grades.length;
   bubble(question.say, true);
   for (;;) {
@@ -208,12 +307,12 @@ async function ask(me: number, question: Ask) {
     if (!graded) continue;
     if (grades.length === n) grades.push(graded.grade); // (the dot keeps your first try)
     drawDots();
-    if (graded.grade === "best") return;
+    if (graded.grade === "best" && (!main || storyMove(position, main)?.to === storyMove(position, uci)?.to && main.slice(0, 2) === uci.slice(0, 2))) return;
     const before = position.clone();
     const lastBefore = lastMove;
     await move(me, uci, { look: question.look });
-    const why = answerWords(question, uci, graded.grade);
-    const good = graded.grade === "good";
+    const why = answerWords(question, uci, graded.grade, graded.missed);
+    const good = graded.grade === "good" || graded.grade === "best";
     const pick = await panel(me, graded.grade, why, good ? [["on", "Carry on"]] : [["back", "Take it back"], ["see", "Play on and see"]]);
     if (pick === "see") {
       const see = question.wrong[uci]?.see;

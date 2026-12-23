@@ -92,7 +92,7 @@ export function setupMyOpenings() {
 }
 
 /** Your games, as the summary needs them (read a few at a time, so the screen stays responsive). */
-export async function yourGames(): Promise<SummaryGame[]> {
+async function yourGames(): Promise<SummaryGame[]> {
   const plans = loadGamePlans();
   // (not sparring games: their lines were chosen for you)
   const history = loadHistory().filter((g) => g.result && !g.pgn.includes('[Event "Sparring:'));

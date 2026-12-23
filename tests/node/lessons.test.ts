@@ -8,7 +8,7 @@ import { makeSquare, parseSquare } from "chessops/util";
 
 import { DEMOS, demoSteps, introMoves } from "../../src/demos";
 import { REPERTOIRE } from "../../src/openings";
-import { STORIES, type Beat, answerWords, gradeAnswer, storyMove, storyRecord } from "../../src/storyLessons";
+import { COURSES, STORIES, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, scoreOf, gradeAnswer, storyMove, storyRecord } from "../../src/storyLessons";
 import { STORY_ANSWERS } from "../../src/storyAnswers";
 
 export default async function run() {
@@ -109,7 +109,7 @@ export default async function run() {
     };
     walk(Chess.default(), story.beats);
   }
-  const jobava = STORIES[0];
+  const jobava = STORIES.find((s) => s.id === "jobava-nc6")!;
   const question = jobava.beats.flatMap((b) => ("ask" in b ? [b.ask] : []));
   const same = (what: string, got: unknown, want: unknown) => {
     checks++;
@@ -122,5 +122,18 @@ export default async function run() {
   same("your record", storyRecord(jobava, [
     { colour: "white", result: "win", sans: [...sans, "Bf4"] }, { colour: "black", result: "win", sans }, { colour: "white", result: "loss", sans }, { colour: "white", result: "loss", sans: ["d4", "d5", "Nf3"] },
   ]), { win: 1, loss: 1, draw: 0 });
+  // The course: every story is in it once, and "what's next" follows its order
+  const course = COURSES[0];
+  same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nc6", "jobava-e6", "jobava-c6"]);
+  same("stories without a course", STORIES.filter((s) => !COURSES.some((c) => courseStories(c).includes(s))).length, 0);
+  same("next", ["jobava-idea", "jobava-nf6"].map((_, i, all) => nextStory(course, (id) => all.slice(0, i + 1).includes(id))?.id), ["jobava-nf6", "jobava-nc6"]);
+  same("all done", nextStory(course, () => true), undefined);
+  const record = courseRecord(course, [
+    { colour: "white", result: "win", sans }, { colour: "white", result: "draw", sans: ["d4", "Nf6", "Nc3"] },
+    { colour: "white", result: "loss", sans: ["d4", "d5", "c4"] }, { colour: "black", result: "loss", sans },
+  ]);
+  same("first moves", firstMoves('[Event "x"]\n[Site "y"]\n\n1. d4 {[%clk 0:02:01]} 1... d5 $1 (1... Nf6 2. c4 (2. Nf3)) 2. Nc3! Nc6?! 3. Bf4 1-0'), ["d4", "d5", "Nc3", "Nc6"]);
+  same("first moves from another position", firstMoves('[FEN "8/8/8/8/8/8/8/K1k5 w - - 0 1"]\n\n1. Ka2 *'), []);
+  same("the course's score", [record, scoreOf(record)], [{ win: 1, loss: 0, draw: 1 }, 75]);
   return { name: "Opening lessons", checks, failures };
 }

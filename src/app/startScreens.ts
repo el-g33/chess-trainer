@@ -35,7 +35,7 @@ import { loadPlan, setupPlan } from "./lessonPlan";
 import { setupMyOpenings } from "./myOpenings";
 import { drawStoryRows, setupStories } from "./storyLesson";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing" | "phase" | "story";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing" | "phase" | "story" | "course";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
