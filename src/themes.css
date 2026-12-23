@@ -87,7 +87,7 @@
   --r-mistake: #a54b08;
   --r-miss: #93305f;
   --r-blunder: #c0231b;
-  --bg: #9a908a;
+  --bg: #d3ccc6;
   --card: #f2eeea;
   --text: #2f2b29;
   --muted: #6f655e;
@@ -310,14 +310,14 @@
 }
 
 #board.walnut {
-  --last-move: rgba(232, 116, 59, 0.4);
-  --selected: rgba(232, 116, 59, 0.55);
-  --coord-on-light: #7d5f46;
-  --coord-on-dark: #ede3d3;
+  --last-move: rgba(232, 205, 80, 0.5);
+  --selected: rgba(47, 158, 85, 0.5);
+  --coord-on-light: #7a5236;
+  --coord-on-dark: #f0d9b5;
 }
 
 .walnut cg-board {
-  background: repeating-conic-gradient(#a9805e 0 25%, #ede3d3 0 50%) 0 0 / 25% 25%;
+  background: repeating-conic-gradient(#b58863 0 25%, #f0d9b5 0 50%) 0 0 / 25% 25%;
 }
 
 #board.lavender {

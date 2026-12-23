@@ -87,7 +87,7 @@ export function buildMenu() {
   applySound();
   $("app-version").textContent = `Version ${__BUILD__}`;
   if (themeBox.selectedIndex < 0) themeBox.selectedIndex = 0;
-  // Warm stone, with its walnut board and ivory-and-espresso pieces, for anyone
+  // Warm stone, with its walnut board and ivory-and-ebony pieces, for anyone
   // who hasn't chosen a theme yet
   uiThemeBox.value = saved.uiTheme ?? DEFAULT_THEME;
   if (uiThemeBox.selectedIndex < 0) uiThemeBox.value = DEFAULT_THEME;
@@ -130,7 +130,7 @@ export const THEME_BOARDS: Record<string, string> = {
   classic: "wood", classicdark: "wood", ember: "slate", stone: "walnut", violet: "lavender", forest: "green", rose: "rose",
 };
 export const THEME_BARS: Record<string, string> = {
-  classic: "#fafafa", classicdark: "#1c1d20", ember: "#16181e", stone: "#9a908a", violet: "#33365e", forest: "#1d2b24", rose: "#e8d5d2",
+  classic: "#fafafa", classicdark: "#1c1d20", ember: "#16181e", stone: "#d3ccc6", violet: "#33365e", forest: "#1d2b24", rose: "#e8d5d2",
 };
 
 /** The colours of the whole page: Classic, Midnight ember, Warm stone or Violet glass. */

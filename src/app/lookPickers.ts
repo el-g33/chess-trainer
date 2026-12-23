@@ -10,7 +10,7 @@ import { THEME_BOARDS } from "./startMenu";
 
 // The colours behind each theme and board (as in themes.css), for the tiles
 const THEME_LOOKS: Record<string, { bg: string; card: string; accent: string }> = {
-  stone: { bg: "#9a908a", card: "#f2eeea", accent: "#e8743b" },
+  stone: { bg: "#d3ccc6", card: "#f2eeea", accent: "#e8743b" },
   classic: { bg: "#fafafa", card: "#ffffff", accent: "#005fb8" },
   ember: { bg: "#16181e", card: "#1f2229", accent: "#ff5a36" },
   classicdark: { bg: "#1c1d20", card: "#25272b", accent: "#4d9ef0" },
@@ -22,7 +22,7 @@ const BOARD_LOOKS: Record<string, [string, string]> = {
   wood: ["#b58863", "#f0d9b5"],
   grey: ["#9ea3a8", "#eeeeee"],
   slate: ["#5f687b", "#9aa3b5"],
-  walnut: ["#a9805e", "#ede3d3"],
+  walnut: ["#b58863", "#f0d9b5"],
   lavender: ["#8f89cf", "#cfcbf0"],
   green: ["#4c7d6e", "#d6e4dc"],
   rose: ["#c98f93", "#f7e6e2"],

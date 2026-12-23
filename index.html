@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#9a908a" />
+    <meta name="theme-color" content="#d3ccc6" />
     <meta name="description" content="Play and practise chess against the coach." />
     <!-- Unlisted: search engines are asked not to list the site. Remove this
          line (and register the site with Google Search Console) to make it findable. -->
@@ -21,10 +21,10 @@
         } catch (e) {}
         document.documentElement.dataset.ui = theme;
         document.documentElement.dataset.pieces = pieces || (theme === "classicdark" ? "classic" : theme);
-        var bars = { classic: "#fafafa", classicdark: "#1c1d20", ember: "#16181e", stone: "#9a908a", violet: "#33365e", forest: "#1d2b24", rose: "#e8d5d2" };
-        document.querySelector('meta[name="theme-color"]').setAttribute("content", bars[theme] || "#9a908a");
+        var bars = { classic: "#fafafa", classicdark: "#1c1d20", ember: "#16181e", stone: "#d3ccc6", violet: "#33365e", forest: "#1d2b24", rose: "#e8d5d2" };
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", bars[theme] || "#d3ccc6");
         // the theme's background straight away, while the page waits for its styles
-        document.documentElement.style.background = bars[theme] || "#9a908a";
+        document.documentElement.style.background = bars[theme] || "#d3ccc6";
       })();
     </script>
     <!-- Show nothing (just the theme's background) until the app's styles are

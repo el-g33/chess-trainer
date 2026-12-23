@@ -16,7 +16,7 @@ interface Palette {
 export const PALETTES: Record<string, Palette> = {
   classic: { label: "Cream and ink", white: ["#F3E6C8", "#C9B48E", "#2A221B"], black: ["#1A1714", "#8C8378", 0.55] },
   ember: { label: "Steel and ember", white: ["#E6E9F0", "#AEB4C2", "#15171C"], black: ["#1A1C22", "#8C93A6", 0.5], rim: "#FF5A36" },
-  stone: { label: "Ivory and espresso", white: ["#FFF8EE", "#E3D2BA", "#3A2A20"], black: ["#3A2A20", "#B08968", 0.6] },
+  stone: { label: "Ivory and ebony", white: ["#FFFFFF", "#DAD6D1", "#1F1A17"], black: ["#1F1A17", "#FFFFFF", 0.6] },
   violet: { label: "Pearl and indigo", white: ["#FFFFFF", "#D9D6F5", "#26215C"], black: ["#26215C", "#9D97E8", 0.6], rim: "#5DE0E6" },
   forest: { label: "Ivory and pine", white: ["#F6F1DF", "#D9CFAE", "#1D2B24"], black: ["#232A24", "#7E8F7C", 0.5] },
   rose: { label: "Blush and plum", white: ["#FFFAF8", "#EBD3D1", "#4A2533"], black: ["#4A2533", "#C98F93", 0.6] },
