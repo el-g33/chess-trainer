@@ -273,7 +273,7 @@ let quietFor: string | null = null;
 let quietHooked = false;
 
 /** Open one of your games in a review, on the board at the move that mattered. */
-function openGameAt(saved: SavedGame, ref: GameRef) {
+export function openGameAt(saved: SavedGame, ref: GameRef) {
   if (!quietHooked) {
     quietHooked = true;
     const others = slipsHooks.quiet;

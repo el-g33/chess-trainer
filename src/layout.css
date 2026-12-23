@@ -3241,20 +3241,19 @@ dialog[open]::backdrop {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "top top"
-      "coach phases"
-      "doing phases"
-      "tiles phases"
-      "import phases"
-      "level phases";
-    grid-template-rows: auto auto auto auto auto 1fr;
+      "coach accuracy"
+      "go accuracy"
+      "import tiles"
+      "level tiles";
+    grid-template-rows: auto auto auto auto 1fr;
     column-gap: 24px;
     row-gap: 12px;
     align-items: start;
   }
   .screen[data-screen="welcome"] .home-top { grid-area: top; }
   .screen[data-screen="welcome"] .home-coach { grid-area: coach; }
-  .screen[data-screen="welcome"] .home-phases { grid-area: phases; }
-  .screen[data-screen="welcome"] .home-doing { grid-area: doing; }
+  .screen[data-screen="welcome"] .home-go { grid-area: go; margin: 0; }
+  .screen[data-screen="welcome"] .home-accuracy { grid-area: accuracy; margin: 0; }
   .screen[data-screen="welcome"] .home-tiles { grid-area: tiles; margin: 0; }
   .screen[data-screen="welcome"] .home-import { grid-area: import; }
   .screen[data-screen="welcome"] .level-check { grid-area: level; }
@@ -5466,20 +5465,6 @@ html body.sidebar .board-area.hunting .moves-area {
   justify-content: space-between;
   gap: 10px;
 }
-.hd-title {
-  flex: 1;
-  white-space: nowrap;
-  text-align: left;
-  color: inherit;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-.home-doing .hd-head {
-  align-items: center;
-}
-.home-doing .hd-phases {
-  cursor: pointer;
-}
 .home-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5935,65 +5920,7 @@ html body.sidebar.today-walk #coach-strip {
 .hp-tile b { font-size: 1.3rem; }
 .hp-tile.bad b { color: #f18a59; }
 .hp-tile small { color: var(--muted); font-size: 0.76rem; line-height: 1.2; }
-.home-phases {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.home-phases:empty { display: none; }
-.hp-phase {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 10px;
-}
-.hp-rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 10px;
-}
-.hp-n {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--line);
-  color: #1b1b1b;
-  font-size: 0.78rem;
-  font-weight: 800;
-  flex: none;
-}
-.hp-n.bad { background: #f18a59; }
-.hp-n.mid { background: #d8ab3e; }
-.hp-n.good { background: #5fd07a; }
-.hp-ln {
-  flex: 1;
-  width: 3px;
-  margin: 3px 0 -7px;
-  border-radius: 2px;
-  background: var(--line);
-}
-.hp-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--card-radius, 14px);
-  background: var(--card);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.hp-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.hp-top { display: flex; align-items: baseline; gap: 8px; }
-.hp-top b { flex: 1; font-size: 1.05rem; }
 .hp-top small, .hp-counts { color: var(--muted); font-size: 0.8rem; }
-.hp-say { line-height: 1.35; }
 .hp-stack { margin-top: 4px; }
 .phase { display: flex; flex-direction: column; gap: 10px; }
 .hp-sub { text-align: center; margin: 0; }
@@ -6014,118 +5941,8 @@ html body.sidebar.today-walk #coach-strip {
 @media (min-width: 900px) {
   .phase { width: 100%; max-width: 680px; margin: 0 auto; }
 }
-.hp-figs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 2px;
-}
-.hp-fig {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 6px 2px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--soft) 80%, var(--bg));
-  text-align: center;
-}
-.hp-fig b { font-size: 1.05rem; }
-.hp-fig.bad b { color: #f18a59; }
-.hp-fig small { color: var(--muted); font-size: 0.7rem; line-height: 1.15; }
 
 /* The time controls as a row of picture tiles (3.64) */
-.hd-modes {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-.hd-modes button {
-  display: grid;
-  place-items: center;
-  min-height: 40px;
-  padding: 0;
-  border-color: transparent;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--soft) 80%, var(--bg));
-}
-.hd-modes button[hidden] { display: none; }
-.hd-modes button.on {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.hd-modes button:disabled { opacity: 0.4; }
-.hd-top { display: flex; flex-direction: column; gap: 6px; }
-.hd-results { white-space: nowrap; }
-
-/* Phones: Home fits on one screen, so its figures are small and nothing scrolls (3.64) */
-@media (max-width: 600px) {
-  .screen[data-screen="welcome"] { gap: 8px; }
-  .home-coach .home-bubble {
-    padding: 8px 12px;
-    font-size: 0.95rem;
-    line-height: 1.35;
-  }
-  .home-coach .home-bubble::before { top: 14px; }
-  .home-doing { padding: 10px; gap: 6px; }
-  .home-doing .hd-title { padding: 0; font-size: 1rem; }
-  .home-doing .hp-tiles { gap: 6px; }
-  .home-doing .hp-tile { gap: 0; padding: 4px 2px; border-radius: 10px; }
-  .home-doing .hp-tile b { font-size: 1.05rem; line-height: 1.25; }
-  .home-doing .hp-tile small { font-size: 0.72rem; white-space: nowrap; }
-  .hp-phase { gap: 8px; }
-  .hp-rail { padding-top: 6px; }
-  .hp-ln { margin-bottom: -3px; }
-  .hp-card { padding: 7px 10px; margin-bottom: 7px; }
-  .hp-phase:last-child .hp-card { margin-bottom: 0; }
-  .hp-text { gap: 3px; }
-  .hp-top b { font-size: 0.98rem; }
-  .hp-figs { gap: 5px; margin-top: 0; }
-  .hp-fig { padding: 2px; border-radius: 9px; }
-  .hp-fig b { font-size: 0.95rem; line-height: 1.25; }
-  .hp-card .hp-stack { height: 7px; margin-top: 2px; }
-  .hp-card .ys-key { font-size: 0.72rem; line-height: 1.2; }
-  .home-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .home-tile {
-    position: relative;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    min-height: 56px;
-    padding: 6px 2px;
-    text-align: center;
-    font-size: 0.88rem;
-  }
-  .home-import { min-height: 0; padding: 4px 8px; }
-}
-@media (max-width: 600px) {
-  /* (how many are due sits in the tile's corner, so the row stays one height) */
-  .home-tile .ht-words small:not(:empty) {
-    position: absolute;
-    top: 5px;
-    right: 7px;
-    display: grid;
-    place-items: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 0.7rem;
-    font-weight: 800;
-  }
-  .ts-due { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-/* (short phones: a little tighter still) */
-@media (max-width: 600px) and (max-height: 720px) {
-  .card.home:has(> .screen[data-screen="welcome"]:not([hidden])) { padding-block: 4px; }
-  .screen[data-screen="welcome"] { gap: 6px; }
-  .home-top .icon-button { width: 38px; height: 38px; }
-  .hd-modes button { min-height: 34px; }
-  .hp-card { margin-bottom: 5px; padding-block: 5px; }
-  .home-tile { min-height: 50px; }
-}
 
 /* Story lessons (3.65): the coach's bubble has a fixed size, so the board never moves */
 .story-rows { display: flex; flex-direction: column; gap: 8px; }
@@ -6312,4 +6129,123 @@ html body.sidebar.today-walk #coach-strip {
   .story-board.course-board { width: 264px; align-self: center; }
   .course-chapters { grid-area: chapters; }
   #course-next { grid-area: next; position: static; }
+}
+
+/* Home, calm (3.65): a hello, one thing to do, your accuracy, four doors, and air between them */
+.screen[data-screen="welcome"]:not([hidden]) { gap: 14px; }
+.home-top { justify-content: flex-end; gap: 2px; }
+.screen[data-screen="welcome"] .home-top .icon-button { border-color: transparent; background: none; box-shadow: none; }
+.home-coach { align-items: center; gap: 14px; }
+.home-coach .home-bubble,
+.cover .home-coach .home-bubble {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.home-coach .home-bubble::before { display: none; }
+.home-go { min-height: 52px; margin-bottom: 14px; border-radius: 999px; font-size: 1.05rem; font-weight: 800; }
+.home-accuracy {
+  margin-bottom: 14px;
+  padding: 12px 6px 10px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow: var(--soft-shadow);
+  text-align: center;
+}
+.home-accuracy[hidden] { display: none; }
+.home-accuracy small { color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+.ha-tiles { display: flex; margin-top: 4px; }
+.ha-tiles button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  line-height: 1.25;
+}
+.ha-tiles button[hidden] { display: none; }
+.ha-tiles button:hover { background: color-mix(in srgb, var(--muted) 12%, transparent); }
+.ha-tiles b { font-size: 1.35rem; font-weight: 700; }
+.ha-ico { height: 24px; color: var(--muted); }
+.home-tiles { gap: 12px; }
+.home-tile { min-height: 72px; padding: 10px 18px; border-radius: 20px; }
+.home-import { min-height: 44px; }
+@media (max-width: 600px) and (max-height: 720px) {
+  .screen[data-screen="welcome"]:not([hidden]) { gap: 10px; }
+  .home-go { min-height: 48px; margin-bottom: 4px; }
+  .home-accuracy { margin-bottom: 4px; }
+  .home-tile { min-height: 58px; }
+}
+
+/* Your games at one time control, and How you play */
+.speed { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.sp-card {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow: var(--soft-shadow);
+}
+.sp-card h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 700; }
+.sp-card small, .how-sub { color: var(--muted); font-size: 0.82rem; font-weight: 400; }
+.how-sub { margin: -8px 0 0; text-align: center; }
+.sp-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; }
+.sp-big b { font-size: 2.3rem; line-height: 1.1; }
+.sp-chart { display: block; width: 100%; max-width: 560px; }
+.sp-chart text { fill: var(--muted); font-size: 12px; }
+.sp-grid { stroke: color-mix(in srgb, var(--muted) 35%, transparent); }
+.sp-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sp-end { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+:root[data-ui="stone"] .sp-line { stroke: #c4501b; }
+:root[data-ui="stone"] .sp-end { fill: #c4501b; }
+.sp-hit { fill: transparent; }
+.sp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.sp-row:not(:first-child) { border-top: 1px solid color-mix(in srgb, var(--muted) 25%, transparent); }
+.sp-row:only-child { min-height: 44px; padding: 0; }
+button.sp-row:hover:not(:disabled) { background: none; }
+@media (hover: hover) { button.sp-row:hover:not(:disabled) .sp-words b { color: var(--accent); } }
+.sp-words { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.sp-words b { font-weight: 600; }
+.sp-value { font-size: 1.08rem; font-weight: 700; }
+.sp-result { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: #e6dcc0; color: #2f2b29; font-size: 0.82rem; font-weight: 800; }
+.sp-result.win { background: #bfe6c8; }
+.sp-result.loss { background: #f6c3ac; }
+.sp-all { min-height: 44px; margin-top: 4px; border: 0; background: none; box-shadow: none; color: var(--accent); font-weight: 700; }
+:root[data-ui="stone"] .sp-all { color: #a94a1a; }
+.sp-results { flex-direction: row; text-align: center; }
+.sp-results div { flex: 1; display: flex; flex-direction: column; }
+.sp-results b { font-size: 1.6rem; line-height: 1.2; }
+@media (min-width: 900px) {
+  .speed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  #speed { grid-template-rows: auto 1fr; }
+  #speed .sp-card:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+  #how .sp-card:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  #how .sp-card:nth-child(3) { grid-column: 1; grid-row: 2 / span 2; }
+  #how .sp-card:nth-child(4) { grid-column: 2; grid-row: 3; }
 }

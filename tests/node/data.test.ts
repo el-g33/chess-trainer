@@ -20,7 +20,7 @@ import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 import { type StatGame, causeOf, slipKind, topRow, trainRow, yourStats } from "../../src/yourStats";
 import { parseUci } from "chessops/util";
-import { endgameTrain, moveAccuracy, outOfOpening, phaseInput, phaseReport } from "../../src/phaseStats";
+import { accuracyLine, endgameTrain, gameAccuracy, moveAccuracy, outOfOpening, phaseInput, phaseNote, phaseReport, slipRefs } from "../../src/phaseStats";
 
 export default async function run() {
   const failures: string[] = [];
@@ -444,6 +444,17 @@ export default async function run() {
   expect("phases: every game got to the endgame here", eg.games === 21 && report.results.loss === 11);
   expect("phases: the coach says where your games turn", report.coach.includes("middlegame") && report.coach.includes("5 of your 11"), report.coach);
   expect("phases: the slips a game, in the phase they came", mg.blunders > 0 && op.blunders === 0 && eg.blunders === 0);
+  // The accuracy screens
+  const steady = { ...phased[0], colour: "white" as const, chances: Array(21).fill(50), slips: [] };
+  const poor = { ...steady, chances: Array.from({ length: 21 }, (_, k) => (k % 2 ? 30 : 50)) };
+  expect("accuracy: one game's own", gameAccuracy(steady) === 100 && gameAccuracy(poor)! < 50 && gameAccuracy({ ...steady, chances: [-1, -1] }) === undefined);
+  const few = accuracyLine([poor, steady, steady]);
+  expect("accuracy: a few games, a point each, oldest first", few.each === 1 && few.points.length === 3 && few.points[0] === 100 && few.points[2] < 50 && few.lately === undefined);
+  const plenty = accuracyLine([...Array(10).fill(steady), ...Array(13).fill(poor)]);
+  expect("accuracy: many games, five to a point, and the last ten", plenty.each === 5 && plenty.points.length === 4 && plenty.points[3] === 100 && plenty.points[0] < 50 && plenty.lately === 100, JSON.stringify(plenty));
+  expect("how you play: a note for each phase", phaseNote(report, mg) === "Where most of your slips happen" && !!phaseNote(report, eg), report.phases.map((f) => phaseNote(report, f)).join(" | "));
+  expect("how you play: the games behind a figure, each once", slipRefs(phased, "blunders").length > 0 &&
+    new Set(slipRefs(phased, "blunders").map((r) => r.id)).size === slipRefs(phased, "blunders").length && slipRefs([steady], "misses").length === 0);
   const mgInput = phaseInput({ speed: "bullet", games: phased, all: [] }, "middlegame");
   const opInput = phaseInput({ speed: "bullet", games: phased, all: [] }, "opening");
   expect("phases: a phase's own questions see only its slips", mgInput.games[0].slips.length === 1 && opInput.games[0].slips.length === 0 && opInput.games[0].missed.length === 0);

@@ -71,7 +71,10 @@ export function drawStoryRows() {
     const label = element("span", "tr-label");
     label.append(element("b", "", course.title), element("small", "", done ? `${done} of ${all.length} lessons done` : "Your opening, from the first move on"));
     row.append(ico, label, element("span", "tr-go", !done ? "Start" : done < all.length ? "Carry on" : "Open"));
-    row.addEventListener("click", () => openCourse(course));
+    row.addEventListener("click", () => {
+      courseFrom = "train";
+      openCourse(course);
+    });
     return row;
   }));
 }
@@ -94,6 +97,23 @@ function button(className: string, onClick: (() => void) | null): HTMLElement {
     made.addEventListener("click", onClick);
   }
   return made;
+}
+
+let courseFrom: "train" | "welcome" = "train"; // where the course page goes back to
+
+/** For Home: a course you've begun, or for an opening you play, with lessons still to do. */
+export function courseWaiting(): { title: string; started: boolean; open: () => void } | undefined {
+  const last = results();
+  const games = myGames();
+  for (const which of COURSES) {
+    const started = courseStories(which).some((s) => last[s.id]);
+    if (!nextStory(which, (id) => !!last[id]) || (!started && played(courseRecord(which, games)) < 3)) continue;
+    return { title: which.title, started, open: () => {
+      courseFrom = "welcome";
+      openCourse(which);
+    } };
+  }
+  return undefined;
 }
 
 function openCourse(which: Course) {
@@ -177,7 +197,7 @@ export function setupStories() {
     if (course) openCourse(course);
     else showScreen("train");
   });
-  $("course-back").addEventListener("click", () => showScreen("train"));
+  $("course-back").addEventListener("click", () => showScreen(courseFrom));
   $("story-bubble").addEventListener("click", () => skip?.());
   $("story-again").addEventListener("click", () => begin());
   $("story-pause").addEventListener("click", () => {

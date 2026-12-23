@@ -37,7 +37,7 @@ import { setupEngineSettings } from "./engineSettings";
 import { saveSettings, setupSettingsTabs } from "./settings";
 import { THEME_BOARDS, applyLook, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
 import { drawHome } from "./startScreens";
-import { orientation, currentView, demo, menuOpen, preview, set, showReply, stepper } from "./state";
+import { comeBack, orientation, currentView, demo, menuOpen, preview, set, showReply, stepper } from "./state";
 import { exitPreview, onQuizButton, startTask, stepPreview } from "./strategyCoach";
 import { noteLevelCheck, startLevelCheck } from "./train";
 
@@ -168,7 +168,12 @@ export function wireButtons() {
   $("data-file").addEventListener("change", () => void restoreFromFile());
   $("update-restart").addEventListener("click", () => void restartIntoUpdate());
   $("update-later").addEventListener("click", () => { $("update-toast").hidden = true; });
-  $("prep-back").addEventListener("click", () => { if (cancelPracticeSetup()) return; stopPreparing(); showMenu(); });
+  $("prep-back").addEventListener("click", () => {
+    if (cancelPracticeSetup()) return;
+    stopPreparing();
+    if (comeBack) comeBack.run(); // (opened from a list: back to it)
+    else showMenu();
+  });
   $("review-switch").addEventListener("click", switchReview);
   $("moment-prev").addEventListener("click", () => momentJump("back"));
   $("moment-next").addEventListener("click", () => momentJump("forward"));

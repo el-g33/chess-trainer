@@ -89,10 +89,10 @@ function figuresFor(games: StatGame[], phase: Phase): Omit<PhaseFigures, "tone" 
     }
     for (const slip of game.slips) {
       if ((slip.phase ?? phaseAt(game, slip.ply - 1)) !== phase) continue;
-      if (OWN.has(slip.theme)) {
-        if (slip.drop > BLUNDER) blunders++;
-        else mistakes++;
-      } else if (MISSES.has(slip.theme)) misses++;
+      const kind = kindOf(slip);
+      if (kind === "blunders") blunders++;
+      else if (kind === "mistakes") mistakes++;
+      else if (kind === "misses") misses++;
     }
   }
   const n = Math.max(1, there.length);
@@ -164,6 +164,53 @@ export function phaseReport(games: StatGame[]): PhaseReport {
     games: games.length, results, ...(count ? { accuracy: Math.round(sum / count) } : {}),
     blunders: total("blunders"), mistakes: total("mistakes"), misses: total("misses"), phases, coach,
   };
+}
+
+/** One game's accuracy: your moves in it (0-100); undefined when none could be measured. */
+export function gameAccuracy(game: StatGame): number | undefined {
+  let sum = 0;
+  let moves = 0;
+  for (let i = game.colour === "white" ? 0 : 1; i < len(game); i += 2) {
+    const [before, after] = [game.chances[i], game.chances[i + 1]];
+    if (before === undefined || after === undefined || before < 0 || after < 0) continue;
+    sum += moveAccuracy(before, after);
+    moves++;
+  }
+  return moves ? Math.round(sum / moves) : undefined;
+}
+
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+
+/** Your accuracy over your games (newest first), as a line from the oldest: single games jump
+ *  about, so with plenty of them each point is five. `lately`: your last ten, when there are more. */
+export function accuracyLine(games: StatGame[]): { points: number[]; each: number; lately?: number } {
+  const all = games.map(gameAccuracy).filter((a): a is number => a !== undefined);
+  const each = all.length >= 20 ? 5 : 1;
+  const points: number[] = [];
+  for (let i = 0; i + each <= all.length; i += each) points.unshift(mean(all.slice(i, i + each)));
+  return { points, each, ...(all.length >= 20 ? { lately: Math.round(mean(all.slice(0, 10))) } : {}) };
+}
+
+export type SlipKind = "blunders" | "mistakes" | "misses";
+const kindOf = (slip: StatGame["slips"][number]): SlipKind | undefined =>
+  OWN.has(slip.theme) ? (slip.drop > BLUNDER ? "blunders" : "mistakes") : MISSES.has(slip.theme) ? "misses" : undefined;
+
+/** The games with a slip of this kind, each at its first one. */
+export const slipRefs = (games: StatGame[], kind: SlipKind): GameRef[] => games.flatMap((g) => {
+  const first = g.slips.filter((s) => kindOf(s) === kind).sort((a, b) => a.ply - b.ply)[0];
+  return first ? [{ id: g.id, ply: first.ply }] : [];
+});
+
+/** What to know about a phase, in a few words. */
+export function phaseNote(report: PhaseReport, f: PhaseFigures): string {
+  if (!f.games) return "None of these games got there";
+  const slips = (p: PhaseFigures) => (p.blunders + p.mistakes + p.misses) * p.games;
+  const behind = f.out?.behind.length ?? 0;
+  if (behind >= 2 && behind >= report.games * 0.2) return `Behind after it in ${behind} of ${report.games}`;
+  if (slips(f) > 0 && report.phases.every((p) => p === f || slips(p) < slips(f))) return "Where most of your slips happen";
+  const rivals = report.phases.filter((p) => p.games >= 5 && p.accuracy !== undefined);
+  if (rivals.length > 1 && f.games >= 5 && f.accuracy !== undefined && rivals.every((p) => p === f || p.accuracy! < f.accuracy!)) return "Your strongest phase";
+  return f.phase === "opening" ? "" : `${plural(f.games, "game")} got there`;
 }
 
 /** Your stats' input for one phase: the games that got there, with only that phase's slips and free pieces. */

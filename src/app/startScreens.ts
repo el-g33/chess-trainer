@@ -31,11 +31,12 @@ import {
 } from "./state";
 import { closeLessonList, drawTrainScreen, levelCheckDone, setupTrain } from "./train";
 import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
+import { drawHow, drawSpeed, setupHowPlay } from "./howPlay";
 import { loadPlan, setupPlan } from "./lessonPlan";
 import { setupMyOpenings } from "./myOpenings";
 import { drawStoryRows, setupStories } from "./storyLesson";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing" | "phase" | "story" | "course";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing" | "phase" | "story" | "course" | "speed" | "how";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -64,13 +65,14 @@ export function markOpeningSeen(name: string) {
 /** Five ways to say hello, so it doesn't feel the same every time. */
 export function pickGreeting(): string {
   const name = playerNameBox.value.trim();
-  const hi = name ? `Hi ${name}!` : "Hi!";
+  const hour = new Date().getHours();
+  const time = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const hi = name ? `${time}, ${name}!` : `${time}!`;
   const options = [
-    `${hi} What are we doing today?`,
-    name ? `Good to see you, ${name}. Fancy a game?` : "Good to see you. Fancy a game?",
-    "Hey! Ready for some chess?",
-    name ? `Welcome back, ${name}! What shall we work on?` : "Welcome back! What shall we work on?",
-    `${hi} Shall we play, practise or look at a game?`,
+    `${hi} Let's get started, shall we?`,
+    `${hi} What shall we work on?`,
+    `${hi} Ready for some chess?`,
+    name ? `Good to see you, ${name}. Shall we begin?` : "Good to see you. Shall we begin?",
   ];
   return options[Math.floor(Math.random() * options.length)];
 }
@@ -96,6 +98,8 @@ export const tcKindOf = (value: string) =>
 export function showScreen(screen: HomeScreen) {
   for (const section of menu.querySelectorAll<HTMLElement>(".screen")) section.hidden = section.dataset.screen !== screen;
   if (screen === "doing") drawDoing();
+  if (screen === "speed") drawSpeed();
+  if (screen === "how") drawHow();
   if (screen === "progress") drawProgress();
   if (screen === "analysis") {
     drawYourGames();
@@ -220,6 +224,7 @@ export function setupHome() {
   setupPlan();
   setupMyOpenings();
   setupStories();
+  setupHowPlay();
   for (const button of menu.querySelectorAll<HTMLButtonElement>(".train-home")) {
     button.addEventListener("click", () => {
       closeLessonList();
