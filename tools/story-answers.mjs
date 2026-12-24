@@ -1,8 +1,9 @@
 // Grades every legal move at each "Your move" of the story lessons with Stockfish,
-// into src/storyAnswers.ts (kept for the ones already there: --all does them again).
+// into src/stories/answers/, a file for each course (kept for the ones already there:
+// --all does them again).
 //   node tools/story-answers.mjs
 import { spawn } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
@@ -11,6 +12,10 @@ import { createServer, createServerModuleRunner } from "vite";
 
 const DEPTH = 16;
 const REPLIES = 3;
+const HEAD = `// Story lessons: every legal move at each "Your move", as Stockfish 19 rates it
+// (depth 16; hundredths of a pawn for the side to move), with how play goes on
+// after it. Made by a script: one string a move, "uci score reply reply ...".
+`;
 
 if (process.argv[2] === "--one") {
   // one position: "fen" -> its answers, best first
@@ -34,10 +39,11 @@ if (process.argv[2] === "--one") {
 } else {
   const server = await createServer({ appType: "custom", logLevel: "error", server: { middlewareMode: true, hmr: false, ws: false } });
   const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
-  const { STORIES } = await runner.import("/src/storyLessons.ts");
-  const { STORY_ANSWERS } = await runner.import("/src/storyAnswers.ts");
+  const { COURSES, courseStories } = await runner.import("/src/storyLessons.ts");
+  const { STORY_ANSWERS, loadAnswers } = await runner.import("/src/storyAnswers.ts");
+  for (const course of COURSES) await loadAnswers(course.id);
   const jobs = [];
-  for (const story of STORIES) {
+  for (const course of COURSES) for (const story of courseStories(course)) {
     let position = Chess.default();
     let kept = position;
     for (const beat of story.beats) {
@@ -49,7 +55,7 @@ if (process.argv[2] === "--one") {
       else if ("back" in beat) position = kept.clone();
       else if ("ask" in beat) {
         const count = [...position.allDests()].reduce((n, [, d]) => n + d.size(), 0);
-        jobs.push({ id: beat.ask.id, fen: makeFen(position.toSetup()), count });
+        jobs.push({ course: course.id, id: beat.ask.id, fen: makeFen(position.toSetup()), count });
       }
     }
   }
@@ -74,8 +80,10 @@ if (process.argv[2] === "--one") {
     }
   };
   await Promise.all([1, 2, 3, 4].map(work));
-  const old = await readFile("src/storyAnswers.ts", "utf-8");
-  const head = old.slice(0, old.indexOf("export const"));
-  await writeFile("src/storyAnswers.ts", `${head}export const STORY_ANSWERS: Record<string, string[]> = {\n${jobs.map(({ id }) => `  ${JSON.stringify(id)}: [\n${answers[id].map((l) => `    ${JSON.stringify(l)},\n`).join("")}  ],\n`).join("")}};\n`);
+  for (const { id: course } of COURSES) {
+    const file = `src/stories/answers/${course}.ts`;
+    const mine = jobs.filter((j) => j.course === course);
+    await writeFile(file, `${HEAD}export const ANSWERS: Record<string, string[]> = {\n${mine.map(({ id }) => `  ${JSON.stringify(id)}: [\n${answers[id].map((l) => `    ${JSON.stringify(l)},\n`).join("")}  ],\n`).join("")}};\n`);
+  }
   process.exit(0);
 }

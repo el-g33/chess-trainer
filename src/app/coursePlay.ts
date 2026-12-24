@@ -10,6 +10,7 @@ import {
 import { REPERTOIRE } from "../openings";
 import { type Evaluation, fenOf } from "../review";
 import { COURSES, type Course, type Story, played, replyOf, storyById, storyRecord } from "../storyLessons";
+import { loadAnswers } from "../storyAnswers";
 import { type CoachSay, element, setFace } from "./coach";
 import { courseHooks } from "./courseHooks";
 import { $ } from "./dom";
@@ -39,6 +40,7 @@ const nudgesOn = () => {
 // -- Choosing a start --------------------------------------------------------------
 
 export function openPlay(which: Course) {
+  if (course !== which) picked = "any";
   course = which;
   drawPlay();
   showScreen("course-play");
@@ -53,6 +55,10 @@ function drawPlay() {
     button.addEventListener("click", () => pick(story.id));
     return button;
   };
+  const [me, them] = course.user === "white" ? ["White", "Black"] : ["Black", "White"];
+  $("cp-any-note").textContent = `${them} picks any ${course.user === "white" ? "reply" : "setup"}, like a real game`;
+  $("cp-one").textContent = `Practise one ${course.user === "white" ? "reply" : "setup"}`;
+  $("cp-title").textContent = `Play the ${course.title}, as ${me}`;
   const any = $("cp-any");
   any.classList.toggle("on", picked === "any");
   any.setAttribute("aria-pressed", String(picked === "any"));
@@ -75,7 +81,10 @@ function anyReply(): Story {
   return replies[0].story;
 }
 
-function start(line: string[]) {
+async function start(line: string[]) {
+  const wanted = course;
+  await loadAnswers(course.id).catch(() => {}); // (without them, only Stockfish judges your moves)
+  if (course !== wanted) return;
   set.gameOrigin("learn");
   startSpar({
     title: `playing the ${course.title}`, about: "", cue: "", opening: REPERTOIRE.find((o) => o.name === course.opening) ?? null,
@@ -102,6 +111,8 @@ let playing: Playing | null = null;
 
 function current(): Playing | null {
   if (!match?.spar?.course) return null;
+  course = COURSES.find((c) => c.id === match!.spar!.course) ?? course;
+  void loadAnswers(course.id).catch(() => {}); // (a game picked up again after the page was closed)
   if (playing?.id !== match.id) {
     playing = { id: match.id, moments: [], looks: new Map(), done: new Set(), checking: null, nudge: null, nudged: new Map(), told: new Set() };
   }
@@ -125,9 +136,9 @@ async function judge(now: Playing, before: Chess, move: NormalMove, after: Chess
   const seen = await look(now, before);
   if (!seen) return null;
   // (the second look only when there was an idea, and you played something else)
-  const quick = judgeMove(before, move, seen, undefined);
-  if (quick || after.isEnd() || !ideaHere(before, seen)) return quick;
-  return judgeMove(before, move, seen, (await look(now, after))?.score);
+  const quick = judgeMove(course, before, move, seen, undefined);
+  if (quick || after.isEnd() || !ideaHere(course, before, seen)) return quick;
+  return judgeMove(course, before, move, seen, (await look(now, after))?.score);
 }
 
 courseHooks.yourTurn = () => {
@@ -245,7 +256,7 @@ courseHooks.ended = (text) => {
   again.classList.toggle("accent", !missed);
   if (missed) {
     retry.textContent = `Try move ${Math.floor(missed.missedAt! / 2) + 1} again`;
-    retry.onclick = () => start(sans.slice(0, missed.missedAt));
+    retry.onclick = () => void start(sans.slice(0, missed.missedAt));
   }
   showMenu();
   showScreen("look-back");
@@ -261,7 +272,7 @@ export function setupCoursePlay() {
       // storage blocked: on for next time
     }
   });
-  $("cp-start").addEventListener("click", () => start(startOf(picked === "any" ? anyReply() : storyById(picked))));
+  $("cp-start").addEventListener("click", () => void start(startOf(picked === "any" ? anyReply() : storyById(picked))));
   $("lb-back").addEventListener("click", () => openPlay(course));
   $("lb-again").addEventListener("click", () => openPlay(course));
   $("lb-review").addEventListener("click", () => {

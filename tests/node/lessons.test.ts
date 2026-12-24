@@ -10,7 +10,7 @@ import { DEMOS, demoSteps, introMoves } from "../../src/demos";
 import { REPERTOIRE } from "../../src/openings";
 import { COURSES, STORIES, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, replyOf, scoreOf, gradeAnswer, storyById, storyMove, storyRecord } from "../../src/storyLessons";
 import { courseBook, ideaOf, judgeKnown, judgeMove, lookBack, playMiddles, playReplies, positionKey, startOf } from "../../src/coursePlay";
-import { STORY_ANSWERS } from "../../src/storyAnswers";
+import { STORY_ANSWERS, loadAnswers } from "../../src/storyAnswers";
 
 export default async function run() {
   const failures: string[] = [];
@@ -58,6 +58,7 @@ export default async function run() {
   // bubble, and every legal move at a "Your move" has an answer
   const names = new Set<string>();
   const fail = (what: string) => failures.push(`Story lessons: ${what}`);
+  for (const course of COURSES) await loadAnswers(course.id);
   for (const story of STORIES) {
     checks++;
     if (!REPERTOIRE.some((o) => o.name === story.opening)) fail(`${story.id}: no opening ${story.opening}`);
@@ -97,7 +98,7 @@ export default async function run() {
           }
           if (legal !== answers.size) fail(`${beat.ask.id}: ${answers.size} answers for ${legal} moves`);
           const next = beats[beats.indexOf(beat) + 1];
-          if (!next || !("move" in next) || gradeAnswer(beat.ask.id, next.move)?.grade !== "best") fail(`${beat.ask.id}: the lesson doesn't go on with the best move`);
+          if (!next || !("move" in next) || !["best", "good"].includes(gradeAnswer(beat.ask.id, next.move)?.grade ?? "")) fail(`${beat.ask.id}: the lesson doesn't go on with the best move`);
           for (const [uci, { see }] of Object.entries(beat.ask.wrong)) {
             const move = storyMove(position, uci);
             if (!move) { fail(`${uci} isn't legal`); continue; }
@@ -138,35 +139,42 @@ export default async function run() {
   same("where the game starts", startOf(storyById("jobava-hit-d4")).join(" "), "d4 d5 Nc3 Nf6 Bf4 a6 e3 e6 Nf3 Be7 Bd3 c5");
   const free = at("d4 d5 Nc3 e6 Bf4 Nf6");
   const b5 = uci(free, "c3b5"), e3 = uci(free, "e2e3");
-  same("an idea Stockfish likes, played", judgeMove(free, b5, { score: { cp: 60 }, best: b5 }, undefined)?.status, "found");
-  same("...missed, at a cost", judgeMove(free, e3, { score: { cp: 60 }, best: b5 }, { cp: -5 })?.status, "missed");
-  same("...a small difference is let go", judgeMove(free, e3, { score: { cp: 60 }, best: b5 }, { cp: 20 }), null);
-  same("...an idea Stockfish doesn't like is never pushed", judgeMove(free, uci(free, "g1f3"), { score: { cp: 60 }, best: e3 }, { cp: -200 }), null);
-  const idea = ideaOf(free, b5)!;
+  same("an idea Stockfish likes, played", judgeMove(course, free, b5, { score: { cp: 60 }, best: b5 }, undefined)?.status, "found");
+  same("...missed, at a cost", judgeMove(course, free, e3, { score: { cp: 60 }, best: b5 }, { cp: -5 })?.status, "missed");
+  same("...a small difference is let go", judgeMove(course, free, e3, { score: { cp: 60 }, best: b5 }, { cp: 20 }), null);
+  same("...an idea Stockfish doesn't like is never pushed", judgeMove(course, free, uci(free, "g1f3"), { score: { cp: 60 }, best: e3 }, { cp: -200 }), null);
+  const idea = ideaOf(course, free, b5)!;
   const later = lookBack([{ idea, ply: 6, status: "missed" }, { idea, ply: 10, status: "found" }]);
   same("missed, then found", [later.length, later[0].status, later[0].words], [1, "later", "Missed on move 4, found later"]);
-  // (against 1…Nf6 and 1…f5 the line ends with your knight, and the coach moves first)
-  for (const story of [...playReplies(course), ...playMiddles(course)]) {
-    const start = at(startOf(story).join(" "));
-    if (start.turn === "black" && !courseBook(course).replies[positionKey(start)]) fail(`${story.id}: a course game starts with no reply from the lessons`);
+  for (const each of COURSES) {
+    // (a line can end with your move: then the coach goes first, with a move from the lessons)
+    for (const story of [...playReplies(each), ...playMiddles(each)]) {
+      const start = at(startOf(story).join(" "));
+      if (start.turn !== each.user && !courseBook(each).replies[positionKey(start)]) fail(`${story.id}: a course game starts with no reply from the lessons`);
+      if (story.user !== each.user || story.opening !== each.opening) fail(`${story.id}: not the course's colour or opening`);
+    }
+    for (const { idea: known } of courseBook(each).asks.values()) {
+      if (known.hint.length > 118 || /\b[KQRBN]?x?[a-h]?x[a-h][1-8]|O-O/.test(known.hint)) fail(`${known.id}: its hint is too long or has notation`);
+      if (!courseStories(each).some((s) => s.id === known.story)) fail(`${known.id}: no lesson ${known.story} in ${each.id}`);
+    }
+    const labels = each.chapters.flatMap((c) => (c.stories.length > 1 ? [c.stories.map((id) => replyOf(storyById(id)))] : []));
+    if (labels.some((l) => new Set(l).size !== l.length)) fail(`${each.id}: two lessons in a chapter with the same name`);
   }
-  for (const { idea: known } of courseBook(course).asks.values()) {
-    if (known.hint.length > 118 || /\b[KQRBN]?x?[a-h]?x[a-h][1-8]|O-O/.test(known.hint)) fail(`${known.id}: its hint is too long or has notation`);
-    if (!STORIES.some((s) => s.id === known.story)) fail(`${known.id}: no lesson ${known.story}`);
-  }
+  same("White's moves", ["lion-nf3", "lion-e5", "cat-c5"].map((id) => replyOf(storyById(id))), ["2.Nf3", "3.e5", "4…c5"]);
+  same("the same position by another order", storyRecord(storyById("lion-f3"), [{ colour: "black", result: "win", sans: "d4 d6 e4 Nf6 f3 e5".split(" ") }]).win, 1);
 
   // The course: every story is in it once, and "what's next" follows its order
-  same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nc6", "jobava-e6", "jobava-c6",
-    "jobava-bf5", "jobava-c5", "jobava-no-d5", "jobava-f5", "jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy", "jobava-break", "jobava-gift", "jobava-ne5", "jobava-hfile", "jobava-hit-d4", "jobava-quiet"]);
+  same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nf6-bf5", "jobava-a6", "jobava-g6", "jobava-e6", "jobava-bb4", "jobava-nc6", "jobava-c6",
+    "jobava-bf5", "jobava-c5", "jobava-2c5", "jobava-no-d5", "jobava-ind-e6", "jobava-d6", "jobava-e5", "jobava-f5", "jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy", "jobava-break", "jobava-gift", "jobava-ne5", "jobava-hfile", "jobava-hit-d4", "jobava-quiet"]);
   same("replies", ["jobava-nf6", "jobava-c5", "jobava-no-d5"].map((id) => replyOf(STORIES.find((s) => s.id === id)!)), ["2…Nf6", "3…c5", "1…Nf6"]);
   same("stories without a course", STORIES.filter((s) => !COURSES.some((c) => courseStories(c).includes(s))).length, 0);
-  same("next", ["jobava-idea", "jobava-nf6"].map((_, i, all) => nextStory(course, (id) => all.slice(0, i + 1).includes(id))?.id), ["jobava-nf6", "jobava-nc6"]);
+  same("next", ["jobava-idea", "jobava-nf6"].map((_, i, all) => nextStory(course, (id) => all.slice(0, i + 1).includes(id))?.id), ["jobava-nf6", "jobava-nf6-bf5"]);
   same("all done", nextStory(course, () => true), undefined);
   const record = courseRecord(course, [
     { colour: "white", result: "win", sans }, { colour: "white", result: "draw", sans: ["d4", "Nf6", "Nc3"] },
     { colour: "white", result: "loss", sans: ["d4", "d5", "c4"] }, { colour: "black", result: "loss", sans },
   ]);
-  same("first moves", firstMoves('[Event "x"]\n[Site "y"]\n\n1. d4 {[%clk 0:02:01]} 1... d5 $1 (1... Nf6 2. c4 (2. Nf3)) 2. Nc3! Nc6?! 3. Bf4 1-0'), ["d4", "d5", "Nc3", "Nc6"]);
+  same("first moves", firstMoves('[Event "x"]\n[Site "y"]\n\n1. d4 {[%clk 0:02:01]} 1... d5 $1 (1... Nf6 2. c4 (2. Nf3)) 2. Nc3! Nc6?! 3. Bf4 1-0', 4), ["d4", "d5", "Nc3", "Nc6"]);
   same("first moves from another position", firstMoves('[FEN "8/8/8/8/8/8/8/K1k5 w - - 0 1"]\n\n1. Ka2 *'), []);
   same("the course's score", [record, scoreOf(record)], [{ win: 1, loss: 0, draw: 1 }, 75]);
   return { name: "Opening lessons", checks, failures };

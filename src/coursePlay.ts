@@ -1,5 +1,5 @@
 // Playing a course (its last chapter): games against the coach that start from one
-// of its positions. Black answers with the moves the lessons know, then plays on at
+// of its positions. The coach answers with the moves the lessons know, then plays on at
 // your level. When a course idea is there and you miss it, the coach can nudge you;
 // afterwards you see which ideas you used. An idea only counts when Stockfish says it
 // works in the position on the board, never just because it's in the course.
@@ -33,44 +33,118 @@ const at = (p: Chess, square: string, color: "white" | "black", role: string) =>
   return piece?.color === color && piece.role === role;
 };
 
-/** The ideas to look for anywhere in a game (as White). */
-const IDEAS: (Idea & { is: (p: Chess, from: string, to: string, role: string) => boolean })[] = [
-  { id: "b5", name: "Knight to b5", hint: "Look at c7 once more.", story: "jobava-nf6",
-    is: (_p, from, to, role) => role === "knight" && from === "c3" && to === "b5" },
-  { id: "c7", name: "Landing on c7", hint: "Look at c7. What could land there?", story: "jobava-fork",
-    is: (_p, _from, to, role) => (role === "knight" || role === "bishop") && to === "c7" },
-  { id: "h5", name: "The free knight on h5", hint: "Look at the knight on h5. Is anything guarding it?", story: "jobava-h5",
-    is: (p, _from, to, role) => role === "queen" && to === "h5" && at(p, "h5", "black", "knight") },
-  { id: "hfile", name: "Bishop takes h7, with the h-file open", hint: "Look at h7. Who's guarding it?", story: "jobava-hfile",
-    is: (p, _from, to, role) => role === "bishop" && to === "h7" && at(p, "h7", "black", "pawn") && at(p, "h1", "white", "rook") && !at(p, "h2", "white", "pawn") && !at(p, "h4", "white", "pawn") },
-  { id: "h7", name: "The bishop sacrifice on h7", hint: "Look at h7. Who's guarding it?", story: "jobava-gift",
-    is: (p, _from, to, role) => role === "bishop" && to === "h7" && at(p, "h7", "black", "pawn") },
-  { id: "g3", name: "Taking back with the h-pawn", hint: "Which pawn is standing in front of a rook?", story: "jobava-hfile",
-    is: (p, from, to, role) => role === "pawn" && from === "h2" && to === "g3" && at(p, "h1", "white", "rook") },
-  { id: "c5", name: "Taking on c5 before it reaches c4", hint: "Look at the pawn on c5. Where does it want to go next?", story: "jobava-hit-d4",
-    is: (p, from, to, role) => role === "pawn" && from === "d4" && to === "c5" && at(p, "c5", "black", "pawn") && at(p, "d3", "white", "bishop") },
-  { id: "ne5", name: "Knight to e5", hint: "Your knight has a favourite square. Can it get there?", story: "jobava-ne5",
-    is: (p, _from, to, role) => role === "knight" && to === "e5" && !p.board.occupied.has(sq("e5")) },
-  { id: "e4", name: "The pawn break to e4", hint: "Is the middle ready to open?", story: "jobava-break",
-    is: (_p, from, to, role) => role === "pawn" && (from === "e2" || from === "e3") && to === "e4" },
-  { id: "e5", name: "Pushing on to e5", hint: "One of your pawns can hit something.", story: "jobava-break",
-    is: (p, from, to, role) => role === "pawn" && from === "e4" && to === "e5" && ["d6", "f6"].some((s) => at(p, s, "black", "knight") || at(p, s, "black", "bishop")) },
-  { id: "g", name: "Chasing the knight with the g-pawn", hint: "The knight on f6 guards Black's king. Can you chase it?", story: "jobava-ne5",
-    is: (p, from, to, role) => role === "pawn" && ((to === "g4" && (from === "g2" || from === "g3")) || (from === "g4" && to === "g5"))
-      && at(p, "f6", "black", "knight") && at(p, "g8", "black", "king") },
-];
+type Pattern = Idea & { is: (p: Chess, from: string, to: string, role: string) => boolean };
+/** A pawn or a piece going to a square: what most ideas are. */
+const goes = (what: string, to: string, from?: string) => (_p: Chess, f: string, t: string, role: string) => role === what && t === to && (!from || f === from);
+const takesOn = (what: string, to: string, color: "white" | "black", role = "pawn") => (p: Chess, _f: string, t: string, r: string) => r === what && t === to && at(p, to, color, role);
+
+/** The ideas to look for anywhere in a game with a course's opening. */
+const IDEAS: Record<string, Pattern[]> = {
+  jobava: [
+    { id: "b5", name: "Knight to b5", hint: "Look at c7 once more.", story: "jobava-nf6",
+      is: (_p, from, to, role) => role === "knight" && from === "c3" && to === "b5" },
+    { id: "c7", name: "Landing on c7", hint: "Look at c7. What could land there?", story: "jobava-fork",
+      is: (_p, _from, to, role) => (role === "knight" || role === "bishop") && to === "c7" },
+    { id: "h5", name: "The free knight on h5", hint: "Look at the knight on h5. Is anything guarding it?", story: "jobava-h5",
+      is: (p, _from, to, role) => role === "queen" && to === "h5" && at(p, "h5", "black", "knight") },
+    { id: "hfile", name: "Bishop takes h7, with the h-file open", hint: "Look at h7. Who's guarding it?", story: "jobava-hfile",
+      is: (p, _from, to, role) => role === "bishop" && to === "h7" && at(p, "h7", "black", "pawn") && at(p, "h1", "white", "rook") && !at(p, "h2", "white", "pawn") && !at(p, "h4", "white", "pawn") },
+    { id: "h7", name: "The bishop sacrifice on h7", hint: "Look at h7. Who's guarding it?", story: "jobava-gift",
+      is: (p, _from, to, role) => role === "bishop" && to === "h7" && at(p, "h7", "black", "pawn") },
+    { id: "g3", name: "Taking back with the h-pawn", hint: "Which pawn is standing in front of a rook?", story: "jobava-hfile",
+      is: (p, from, to, role) => role === "pawn" && from === "h2" && to === "g3" && at(p, "h1", "white", "rook") },
+    { id: "c5", name: "Taking on c5 before it reaches c4", hint: "Look at the pawn on c5. Where does it want to go next?", story: "jobava-hit-d4",
+      is: (p, from, to, role) => role === "pawn" && from === "d4" && to === "c5" && at(p, "c5", "black", "pawn") && at(p, "d3", "white", "bishop") },
+    { id: "ne5", name: "Knight to e5", hint: "Your knight has a favourite square. Can it get there?", story: "jobava-ne5",
+      is: (p, _from, to, role) => role === "knight" && to === "e5" && !p.board.occupied.has(sq("e5")) },
+    { id: "e4", name: "The pawn break to e4", hint: "Is the middle ready to open?", story: "jobava-break",
+      is: (_p, from, to, role) => role === "pawn" && (from === "e2" || from === "e3") && to === "e4" },
+    { id: "e5", name: "Pushing on to e5", hint: "One of your pawns can hit something.", story: "jobava-break",
+      is: (p, from, to, role) => role === "pawn" && from === "e4" && to === "e5" && ["d6", "f6"].some((s) => at(p, s, "black", "knight") || at(p, s, "black", "bishop")) },
+    { id: "g", name: "Chasing the knight with the g-pawn", hint: "The knight on f6 guards Black's king. Can you chase it?", story: "jobava-ne5",
+      is: (p, from, to, role) => role === "pawn" && ((to === "g4" && (from === "g2" || from === "g3")) || (from === "g4" && to === "g5"))
+        && at(p, "f6", "black", "knight") && at(p, "g8", "black", "king") },
+  ],
+  catalan: [
+    { id: "cat-a4", name: "Breaking the pawn chain with a4", hint: "Black is holding on to c4. Hit the chain from the side.", story: "cat-dxc4-early",
+      is: (p, _from, to, role) => role === "pawn" && to === "a4" && at(p, "c4", "black", "pawn") },
+    { id: "cat-ne5", name: "Uncovering the bishop with knight to e5", hint: "What does your bishop on g2 see if a piece steps aside?", story: "cat-ne5-trick",
+      is: (p, from, to, role) => role === "knight" && from === "f3" && to === "e5" && at(p, "g2", "white", "bishop") },
+    { id: "cat-ng5", name: "Knight to g5, with two threats", hint: "Look at h7 and a8 at the same time.", story: "cat-ng5-trick",
+      is: (p, from, to, role) => role === "knight" && from === "f3" && to === "g5" && at(p, "g2", "white", "bishop") && at(p, "c2", "white", "queen") },
+    { id: "cat-qc2", name: "Queen to c2", hint: "Which piece can look at c4 and e4 at once?", story: "cat-dxc4-late", is: goes("queen", "c2", "d1") },
+    { id: "cat-qa4", name: "Queen to a4", hint: "A queen move can hit two things here.", story: "cat-nc6",
+      is: (p, _from, to, role) => role === "queen" && to === "a4" && at(p, "c4", "black", "pawn") },
+    { id: "cat-e4", name: "The pawn break to e4", hint: "Is the middle ready to open?", story: "cat-e4-plan",
+      is: (_p, from, to, role) => role === "pawn" && (from === "e2" || from === "e3") && to === "e4" },
+    { id: "cat-e5", name: "Pushing on to e5", hint: "One of your pawns can gain time.", story: "cat-e4-plan",
+      is: (p, from, to, role) => role === "pawn" && from === "e4" && to === "e5" && (at(p, "f6", "black", "knight") || at(p, "d6", "black", "bishop")) },
+    { id: "cat-cxd5", name: "Swapping on d5", hint: "Look at d5. What happens to your bishop's diagonal if the pawns come off?", story: "cat-c5", is: takesOn("pawn", "d5", "black") },
+    { id: "cat-dxc5", name: "Leaving Black a lonely pawn", hint: "Which swap leaves the pawn on d5 without neighbours?", story: "cat-iqp",
+      is: (p, _from, to, role) => role === "pawn" && to === "c5" && at(p, "c5", "black", "pawn") && at(p, "d5", "black", "pawn") && !at(p, "e6", "black", "pawn") },
+  ],
+  lion: [
+    { id: "lion-e5", name: "The push to e5", hint: "Your setup is built for one push. Is it ready?", story: "lion-idea", is: goes("pawn", "e5", "e7") },
+    { id: "lion-ne4", name: "Taking the pawn on e4", hint: "Count who guards e4.", story: "lion-trick", is: takesOn("knight", "e4", "white") },
+    { id: "lion-fork", name: "The pawn fork", hint: "One of your pawns can hit two pieces.", story: "lion-fork",
+      is: (p, _from, to, role) => role === "pawn" && ((to === "d5" && at(p, "e4", "white", "knight") && at(p, "c4", "white", "bishop")) || (to === "e4" && at(p, "d3", "white", "bishop") && at(p, "f3", "white", "knight"))) },
+    { id: "lion-b5", name: "Gaining time with b5", hint: "Can a pawn on the queenside chase something?", story: "lion-queenside", is: goes("pawn", "b5") },
+    { id: "lion-b4", name: "Chasing the knight with b4", hint: "The knight on c3 has a job. Can you chase it away?", story: "lion-queenside",
+      is: (p, _from, to, role) => role === "pawn" && to === "b4" && at(p, "c3", "white", "knight") },
+    { id: "lion-c6", name: "Hitting the chain with c6", hint: "White's front pawn is on d5. What can hit it?", story: "lion-d5",
+      is: (p, _from, to, role) => role === "pawn" && to === "c6" && at(p, "d5", "white", "pawn") },
+    { id: "lion-f5", name: "The push to f5", hint: "The middle is shut. Where can you open the game?", story: "lion-d5",
+      is: (p, _from, to, role) => role === "pawn" && to === "f5" && at(p, "e4", "white", "pawn") },
+    { id: "lion-exd4", name: "Opening the file to e4", hint: "What stands between your rook and e4?", story: "lion-e4",
+      is: (p, from, to, role) => role === "pawn" && from === "e5" && to === "d4" && at(p, "d4", "white", "pawn") && at(p, "e8", "black", "rook") },
+    { id: "lion-nc5", name: "Knight to c5", hint: "One of your knights can join in against e4.", story: "lion-e4", is: goes("knight", "c5") },
+    { id: "lion-d5", name: "Striking with d5", hint: "Is the middle ready to open?", story: "lion-e4", is: goes("pawn", "d5") },
+    { id: "lion-g5", name: "The claw", hint: "White's h-pawn has moved. What could grab it?", story: "lion-claw",
+      is: (p, _from, to, role) => role === "pawn" && (to === "g5" || to === "g4") && at(p, "h3", "white", "pawn") && at(p, "h8", "black", "rook") },
+  ],
+  pirc: [
+    { id: "pirc-ne4", name: "Taking the pawn on e4", hint: "Look at e4. Is it really guarded?", story: "pirc-b4", is: takesOn("knight", "e4", "white") },
+    { id: "pirc-fork", name: "The pawn fork on d5", hint: "One of your pawns can hit two pieces.", story: "pirc-bc4",
+      is: (p, _from, to, role) => role === "pawn" && to === "d5" && at(p, "e4", "white", "knight") },
+    { id: "pirc-e5", name: "The push to e5", hint: "Is it time to hit the middle?", story: "pirc-be2", is: goes("pawn", "e5") },
+    { id: "pirc-c5", name: "The push to c5", hint: "Can you hit White's middle from the side?", story: "pirc-f4", is: goes("pawn", "c5") },
+    { id: "pirc-b4", name: "Chasing the knight with b4", hint: "The knight on c3 has a job. Can you chase it away?", story: "pirc-b4",
+      is: (p, _from, to, role) => role === "pawn" && to === "b4" && at(p, "c3", "white", "knight") },
+    { id: "pirc-b5", name: "Space with b5", hint: "Your queenside pawns can start moving.", story: "pirc-be3", is: goes("pawn", "b5") },
+    { id: "pirc-ng4", name: "Knight to g4", hint: "Look at e5 and f2.", story: "pirc-e5", is: goes("knight", "g4", "f6") },
+    { id: "pirc-nh5", name: "Going after the bishop on g3", hint: "Your knight can win a bishop for itself.", story: "pirc-bg5",
+      is: (p, _from, to, role) => role === "knight" && to === "h5" && (at(p, "g3", "white", "bishop") || at(p, "f4", "white", "bishop")) },
+    { id: "pirc-f5", name: "The push to f5", hint: "The middle is shut. Where can you open the game?", story: "pirc-locked",
+      is: (p, _from, to, role) => role === "pawn" && to === "f5" && at(p, "e4", "white", "pawn") },
+    { id: "pirc-nc5", name: "A knight on c5", hint: "Which square can White's pawns no longer guard?", story: "pirc-locked", is: goes("knight", "c5") },
+  ],
+  "kings-indian": [
+    { id: "kid-ne4", name: "Taking the pawn on e4", hint: "Count who guards e4.", story: "kid-be3-trick", is: takesOn("knight", "e4", "white") },
+    { id: "kid-e5", name: "The push to e5", hint: "Is it time to hit the middle?", story: "kid-idea", is: goes("pawn", "e5") },
+    { id: "kid-c5", name: "The push to c5", hint: "Can you hit d4 from the side?", story: "kid-f4", is: goes("pawn", "c5") },
+    { id: "kid-f5", name: "The push to f5", hint: "The middle is shut. Where do your pawns point?", story: "kid-oo",
+      is: (p, _from, to, role) => role === "pawn" && to === "f5" && at(p, "e4", "white", "pawn") },
+    { id: "kid-f4", name: "Locking it with f4", hint: "One of your pawns can gain time and space.", story: "kid-storm", is: goes("pawn", "f4", "f5") },
+    { id: "kid-g", name: "The storm", hint: "Your pawns point at White's king. Which one goes next?", story: "kid-storm",
+      is: (p, _from, to, role) => role === "pawn" && ["g5", "g4", "g3"].includes(to) && at(p, "g1", "white", "king") },
+    { id: "kid-nh5", name: "Knight to h5", hint: "One of your knights can clear the way and look at f4.", story: "kid-oo", is: goes("knight", "h5") },
+    { id: "kid-a5", name: "Holding c5 with a5", hint: "How do you stop White's b-pawn?", story: "kid-d5", is: goes("pawn", "a5", "a7") },
+    { id: "kid-nc5", name: "A knight on c5", hint: "Which square can White's pawns no longer guard?", story: "kid-knight-c5", is: goes("knight", "c5") },
+    { id: "kid-nd4", name: "A knight on d4", hint: "White's middle has a hole in it.", story: "kid-nge2", is: goes("knight", "d4") },
+  ],
+};
 
 export const positionKey = (position: Chess) => makeFen(position.toSetup()).split(" ").slice(0, 4).join(" ");
 
 /** The course idea a move carries out, if it does. */
-export function ideaOf(position: Chess, move: NormalMove): Idea | undefined {
+export function ideaOf(course: Course, position: Chess, move: NormalMove): Idea | undefined {
   const uci = makeUci(move);
   const role = position.board.get(move.from)?.role;
-  return role && position.turn === "white" ? IDEAS.find((i) => i.is(position, uci.slice(0, 2), uci.slice(2, 4), role)) : undefined;
+  return role && position.turn === course.user ? IDEAS[course.id].find((i) => i.is(position, uci.slice(0, 2), uci.slice(2, 4), role)) : undefined;
 }
 
 interface Known {
-  replies: Record<string, Record<string, number>>; // position -> Black's moves in the lessons (SAN)
+  replies: Record<string, Record<string, number>>; // position -> the other side's moves in the lessons (SAN)
   asks: Map<string, { ask: string; best: string; idea: Idea }>; // position -> its "Your move"
 }
 const known = new Map<string, Known>();
@@ -91,7 +165,7 @@ export function courseBook(course: Course): Known {
         const best = next && "move" in next ? storyMove(position, next.move) : undefined;
         if (!best) return;
         const words = beat.ask.best;
-        const idea = ideaOf(position, best) ?? { id: beat.ask.id, name: words[0].toUpperCase() + words.slice(1), hint: beat.ask.hint, story: story.id };
+        const idea = ideaOf(course, position, best) ?? { id: beat.ask.id, name: words[0].toUpperCase() + words.slice(1), hint: beat.ask.hint, story: story.id };
         book.asks.set(positionKey(position), { ask: beat.ask.id, best: makeUci(best), idea });
       } else if ("move" in beat) {
         const move = storyMove(position, beat.move)!;
@@ -129,24 +203,24 @@ const COSTS = 60; // missing it has to cost this much to be worth a word
 const DECIDED = 800; // so far ahead or behind, ideas don't matter any more
 
 /** The idea Stockfish likes here: its first choice, or a second one just as good. */
-export function ideaHere(before: Chess, look: Evaluation): { idea: Idea; move: NormalMove } | undefined {
+export function ideaHere(course: Course, before: Chess, look: Evaluation): { idea: Idea; move: NormalMove } | undefined {
   const white = before.turn === "white";
   const top = cp(look.score, white);
   if (Math.abs(top) >= DECIDED && Math.abs(top) < 10000) return undefined;
   if (look.best) {
-    const idea = ideaOf(before, look.best);
+    const idea = ideaOf(course, before, look.best);
     if (idea) return { idea, move: look.best };
   }
   if (look.second && look.secondScore && top - cp(look.secondScore, white) <= CLOSE) {
-    const idea = ideaOf(before, look.second);
+    const idea = ideaOf(course, before, look.second);
     if (idea) return { idea, move: look.second };
   }
   return undefined;
 }
 
 /** Your move against the idea that was there. `after`: Stockfish's score once you'd played it. */
-export function judgeMove(before: Chess, played: NormalMove, look: Evaluation, after: Score | undefined): Judged | null {
-  const here = ideaHere(before, look);
+export function judgeMove(course: Course, before: Chess, played: NormalMove, look: Evaluation, after: Score | undefined): Judged | null {
+  const here = ideaHere(course, before, look);
   if (!here) return null;
   if (makeUci(here.move) === makeUci(played)) return { idea: here.idea, status: "found" };
   if (!after) return null;

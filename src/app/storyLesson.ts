@@ -14,10 +14,11 @@ import { makeSan } from "chessops/san";
 import { icon } from "../icons";
 import { play, soundForMove } from "../sounds";
 import {
-  type Ask, type Beat, COURSES, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseStories,
+  type Ask, type Beat, COURSES, aboutOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseStories,
   firstMoves, gradeAnswer, nextStory, played, replyOf, scoreOf, storyById, storyMove, storyRecord,
 } from "../storyLessons";
 import { REPERTOIRE } from "../openings";
+import { loadAnswers } from "../storyAnswers";
 import { element, loadHistory, setFace } from "./coach";
 import { $, menu, movingPiecesBox, themeBox } from "./dom";
 import { startSpar } from "./matches";
@@ -78,7 +79,7 @@ export function drawStoryRows() {
     const all = courseStories(course);
     const done = all.filter((s) => last[s.id]).length;
     const label = element("span", "tr-label");
-    label.append(element("b", "", course.title), element("small", "", done ? `${done} of ${all.length} lessons done` : "Your opening, from the first move on"));
+    label.append(element("b", "", course.title), element("small", "", done ? `${done} of ${all.length} lessons done` : `Play ${course.user === "white" ? "White" : "Black"}, from the first move on`));
     row.append(ico, label, element("span", "tr-go", !done ? "Start" : done < all.length ? "Carry on" : "Open"));
     row.addEventListener("click", () => {
       courseFrom = "train";
@@ -197,8 +198,7 @@ function drawCourse() {
   const weakest = known.sort((a, b) => scoreOf(storyRecord(a, games)) - scoreOf(storyRecord(b, games)))[0];
   const go = next ?? weakest ?? courseStories(told)[0];
   const started = courseStories(told).some((s) => last[s.id]);
-  const about = go.line ? `Black plays ${replyOf(go)}` : go.title.toLowerCase();
-  $("course-next").textContent = !next && told.chapters.some((c) => c.play) ? "Play it against the coach" : next ? `${started ? "Carry on" : "Start"}${go.line ? ": " : " with "}${about}` : `Go over it again: ${about}`;
+  $("course-next").textContent = !next && told.chapters.some((c) => c.play) ? "Play it against the coach" : next ? `${started ? "Carry on" : "Start"}${go.line ? ": " : " with "}${aboutOf(go)}` : `Go over it again: ${aboutOf(go)}`;
   $("course-next").onclick = () => (!next && told.chapters.some((c) => c.play) ? openPlay(told) : openStory(go));
 }
 
@@ -394,7 +394,7 @@ async function ask(me: number, question: Ask, n: number, main?: string) {
     root().classList.remove("asking");
     drawNav();
     await gate(me);
-    const graded = gradeAnswer(question.id, uci);
+    const graded = gradeAnswer(question.id, uci, main);
     if (!graded) continue;
     grades[n] ??= graded.grade; // (the dot keeps your first try)
     drawDots();
@@ -485,7 +485,7 @@ function begin() {
 function tellFrom(beat: number) {
   const me = run;
   const told = story!;
-  void tell(me, told.beats, beat, true).then(() => {
+  void loadAnswers(COURSES.find((c) => courseStories(c).includes(told))!.id).then(() => tell(me, told.beats, beat, true)).then(() => {
     root().classList.add("done");
     aside = stepping = false;
     drawNav();
@@ -496,7 +496,9 @@ function tellFrom(beat: number) {
       // storage blocked: the row just doesn't remember
     }
   }).catch((error) => {
-    if (error !== STOPPED) throw error;
+    if (error === STOPPED) return;
+    if (me === run && open()) bubble("This lesson couldn't be fetched. Check your connection, then tap Start again.");
+    console.error(error);
   });
 }
 
