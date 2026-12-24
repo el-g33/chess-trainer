@@ -689,11 +689,10 @@
         </div>
         <div class="settings-grid inactive" data-settings-panel="gameplay" aria-hidden="true">
           <h4 class="settings-group wide">The coach</h4>
-          <label class="check wide"><input type="checkbox" id="eval-check" checked /> Eval bar</label>
           <label for="coach-focus">Coach me on</label>
           <select id="coach-focus">
             <option value="fundamentals">Fundamentals</option>
-            <option value="auto">Auto (from your games)</option>
+            <option value="auto">Auto</option>
             <option value="everything">Top move</option>
           </select>
           <label for="coach-speed">Coach speed</label>
@@ -708,20 +707,20 @@
             <option value="positional">Positional</option>
             <option value="attacking">Attacking</option>
           </select>
+          <label class="check wide"><input type="checkbox" id="eval-check" checked /> Eval bar</label>
+          <h4 class="settings-group wide">Game reviews</h4>
           <label for="review-depth">Review depth</label>
           <select id="review-depth">
             <option value="quick">Quick</option>
             <option value="deep">Deep (slower)</option>
           </select>
-          <h4 class="settings-group wide">Playing against the coach</h4>
-          <label class="check wide"><input type="checkbox" id="clock-tick" checked /> Tick in your last 10 seconds</label>
+          <div id="sf-full" class="sf-full wide"></div>
           <h4 class="settings-group wide">Sound</h4>
           <label class="check"><input type="checkbox" id="sound-on" checked /> Sounds</label>
           <input type="range" id="sound-volume" min="0" max="100" value="70" aria-label="Sound volume" />
           <label for="sound-style">Sound style</label>
           <select id="sound-style"></select>
-          <h4 class="settings-group wide">Stockfish</h4>
-          <div id="sf-full" class="sf-full wide"></div>
+          <label class="check wide"><input type="checkbox" id="clock-tick" checked /> Tick in your last 10 seconds</label>
         </div>
         </div>
         <div class="settings-foot">
@@ -991,7 +990,7 @@
       </form>
     </dialog>
 
-    <!-- Settings > Gameplay > Stockfish: downloading full strength on mobile data (or not knowing) -->
+    <!-- Settings > Gameplay > Game reviews: downloading full strength on mobile data (or not knowing) -->
     <dialog id="sf-ask" class="sf-ask">
       <form method="dialog">
         <h3 id="sf-ask-title"></h3>

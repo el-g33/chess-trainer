@@ -11,6 +11,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.66",
+    items: [
+      { icon: "knight", title: "Jobava London: when they won't let you", text: "Four new lessons in the course (Training, Openings, Jobava London): Black's bishop comes out early to f5, a pawn hits your centre from c5, Black plays knight to f6 on move one and keeps the d-pawn back, and the Dutch (pawn to f5). The coach plays the opening with you, asks for your move at the moments that matter, and ends with a rule to remember. The course page shows your own score against each one." },
+      { icon: "history", title: "Game history by time control", text: "Game history has a new row to show only your bullet, blitz, rapid, daily or untimed games. From a time control's screen (tap its accuracy on Home), See all your games now opens on that time control." },
+      { icon: "back", title: "Back goes where you came from", text: "Back from Game history now returns to the screen you opened it from, not to an empty board. Back while a review is loading returns to the list you opened the game from." },
+      { icon: "gear", title: "Simpler Gameplay settings", text: "There's now one choice for game reviews in Settings, Gameplay: Quick or Deep. If you've downloaded full-strength Stockfish, Deep reviews use it, and everything else uses the quick built-in one, so the three tick boxes are gone. You can download or remove it under Review depth. The ticking clock is now under Sound." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: the heading and close button of Settings, Your profile and other pop-ups stay in view while you scroll." },
+    ],
+  },
+  {
     version: "3.65",
     items: [
       { icon: "puzzle", title: "Today's training", text: "Home now has one main button, chosen from your own games: whatever costs you most often, at any time control, with the reason under it. Tap it for 10 positions on that idea, up to 4 from your own games and the rest puzzles. Once you've trained something it rests for three days, and the next one takes its turn." },

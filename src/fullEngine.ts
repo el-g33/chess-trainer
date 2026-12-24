@@ -18,21 +18,12 @@ export const LITE_ENGINE_JS = `${BASE}stockfish/stockfish-19-lite-single.js`;
 const CACHE = "stockfish-full-19";
 const KEY = "chess-trainer-full-engine";
 
-/** What full strength is used for. */
-export interface FullUses {
-  deep: boolean; // deep game reviews
-  games: boolean; // checking your games (your stats, My openings): off unless chosen, as Lite finds the
-  // same big mistakes and is quicker (an older "checks" choice, on by default then, is left behind)
-  quick: boolean; // quick reviews and the coach while you practise
-}
-
 interface Saved {
   wanted?: boolean; // a download was started (and not cancelled)
   paused?: boolean; // ...and paused by you
   ready?: boolean; // every part is here and checked
   size?: number;
   mobileOk?: boolean; // download on mobile data without asking
-  uses?: Partial<FullUses>;
   failed?: boolean; // the phone ran short of memory: Lite until you try again
   told?: boolean; // ...and you were told
 }
@@ -67,14 +58,6 @@ function save(changes: Partial<Saved>) {
   } catch {
     // storage blocked: it's forgotten when the app closes
   }
-}
-
-export function fullUses(): FullUses {
-  return { deep: saved.uses?.deep ?? true, games: saved.uses?.games ?? false, quick: saved.uses?.quick ?? false };
-}
-
-export function setFullUse(use: keyof FullUses, on: boolean) {
-  save({ uses: { ...fullUses(), [use]: on } });
 }
 
 export function mobileDataAllowed(): boolean {
@@ -324,12 +307,15 @@ async function countKept() {
   }
 }
 
-export type EngineUse = keyof FullUses | "play";
+/** What Stockfish is wanted for: deep reviews, checking your games in the background, quick
+ *  reviews and the coach, or playing against you. Only deep reviews use full strength: the
+ *  rest is meant to be quick, and Lite finds the same big mistakes. */
+export type EngineUse = "deep" | "games" | "quick" | "play";
 
 /** The address to start Stockfish from for this use: full strength when it's
- *  here, ready and chosen for this use; otherwise Lite. */
+ *  here and ready and it's a deep review; otherwise Lite. */
 export function engineAddress(use: EngineUse): { url: string; full: boolean } {
-  if (use !== "play" && url && state.kind === "ready" && fullUses()[use]) {
+  if (use === "deep" && url && state.kind === "ready") {
     // (the .js finds its .wasm from the address after #)
     return { url: `${FULL_ENGINE_JS}#${encodeURIComponent(url)}`, full: true };
   }

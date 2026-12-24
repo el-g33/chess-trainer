@@ -4426,7 +4426,7 @@ dialog[open]::backdrop {
   font-weight: 600;
 }
 
-/* Settings › Gameplay › Stockfish: the full-strength download */
+/* Settings › Gameplay › Game reviews: the full-strength download */
 .sf-full {
   display: grid;
   gap: 8px;
@@ -4441,9 +4441,6 @@ dialog[open]::backdrop {
 .sf-row strong {
   text-align: right;
 }
-.sf-ready strong {
-  color: var(--accent);
-}
 .sf-note {
   margin: 0;
   color: var(--muted);
@@ -4455,11 +4452,6 @@ dialog[open]::backdrop {
 }
 .sf-check .check {
   white-space: normal;
-}
-.sf-sub {
-  margin: 4px 0 0;
-  font-size: 0.85rem;
-  font-weight: 600;
 }
 .sf-bar {
   height: 8px;
@@ -4476,8 +4468,7 @@ dialog[open]::backdrop {
   display: flex;
   gap: 8px;
 }
-.sf-buttons button,
-.sf-full .sf-go {
+.sf-buttons button {
   flex: 1;
 }
 .sf-ask {

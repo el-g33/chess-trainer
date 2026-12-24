@@ -1,9 +1,9 @@
-// Settings › Gameplay › Stockfish: the opt-in download of full-strength
-// Stockfish (about 100 MB), its progress, and what it's used for once it's here.
+// Settings › Gameplay › Game reviews: the opt-in download of full-strength
+// Stockfish (about 100 MB) for deep reviews, its progress, and removing it.
 
 import {
-  allowMobileData, connectionKind, fullState, fullUses, mobileDataAllowed, onFullChange, pauseDownload, removeFull, retryFull,
-  setFullUse, setupFullEngine, startDownload, waitForWifi, whenFullFails, type FullUses,
+  allowMobileData, connectionKind, fullState, mobileDataAllowed, onFullChange, pauseDownload, removeFull, retryFull,
+  setupFullEngine, startDownload, waitForWifi, whenFullFails,
 } from "../fullEngine";
 import { element } from "./coach";
 import { $ } from "./dom";
@@ -53,12 +53,6 @@ async function download() {
   void startDownload();
 }
 
-function row(label: string, value: string, className = ""): HTMLElement {
-  const line = element("div", `sf-row ${className}`);
-  line.append(element("span", "sf-label", label), element("strong", "", value));
-  return line;
-}
-
 function checkbox(text: string, on: boolean, change: (on: boolean) => void, note?: string): HTMLElement {
   const wrap = element("div", "sf-check");
   const label = element("label", "check");
@@ -77,6 +71,18 @@ function button(text: string, act: () => void, accent = false): HTMLButtonElemen
   b.type = "button";
   b.addEventListener("click", act);
   return b;
+}
+
+function link(text: string, act: () => void): HTMLButtonElement {
+  const made = button(text, act);
+  made.className = "link-button";
+  return made;
+}
+
+/** Remove full strength, once you've said so: getting it back is another download. */
+async function remove(size: number) {
+  if (await message("Remove full strength?",
+    `This frees ${mb(size)} MB. Deep reviews will use the built-in Stockfish. To get it back, you'd download it again.`, true)) void removeFull();
 }
 
 function mobileBox(): HTMLElement {
@@ -114,17 +120,10 @@ export function draw() {
   if (!host) return;
   const state = fullState();
   const parts: HTMLElement[] = [];
-  const full = state.kind === "ready";
-  parts.push(row("In use", full ? "Full strength" : "Lite (built in)"));
   if (state.kind === "none") {
-    parts.push(element("p", "sf-note",
-      "The built-in Stockfish is quick and light. The full-strength one sees deeper, so deep game reviews are more exact. Your stats don't need it. " +
-      `It's a one-off download of ${ABOUT}, kept on this device.`));
-    parts.push(mobileBox());
-    const go = button(`Download full strength · ${ABOUT}`, () => void download(), true);
-    go.classList.add("sf-go");
-    parts.push(go);
-    parts.push(element("p", "sf-note", "Nothing downloads until you tap this. Lite stays as the fallback."));
+    const note = element("p", "sf-note", "Deep reviews can use full-strength Stockfish, which sees further. ");
+    note.append(link(`Download it (${ABOUT})`, () => void download()));
+    parts.push(note);
   } else if (state.kind === "downloading" || state.kind === "paused") {
     const head = element("div", "sf-row");
     head.append(
@@ -141,7 +140,7 @@ export function draw() {
     } else {
       parts.push(element("p", "sf-note", PAUSED[state.why]));
     }
-    parts.push(mobileBox());
+    if (state.kind === "paused" && state.why === "mobile") parts.push(mobileBox());
     const buttons = element("div", "sf-buttons");
     buttons.append(
       state.kind === "downloading" ? button("Pause", () => pauseDownload()) : button("Carry on", () => void download(), true),
@@ -149,17 +148,9 @@ export function draw() {
     );
     parts.push(buttons);
   } else if (state.kind === "ready") {
-    parts.push(row("Full strength", `Ready · ${mb(state.size)} MB on this device`, "sf-ready"));
-    parts.push(element("p", "sf-sub", "Use full strength for"));
-    const use = (key: keyof FullUses) => (on: boolean) => setFullUse(key, on);
-    const uses = fullUses();
-    parts.push(
-      checkbox("Deep game reviews", uses.deep, use("deep")),
-      checkbox("Checking your games", uses.games, use("games"), "Off: Lite finds the same big mistakes, and your stats are ready sooner."),
-      checkbox("Quick reviews and the coach while you practise", uses.quick, use("quick"), "Off: Lite keeps these quick."),
-    );
-    parts.push(element("p", "sf-note", "Practice games against the coach always use Lite's levels. Games already reviewed keep their review until you look at them again."));
-    parts.push(button(`Remove full strength (frees ${mb(state.size)} MB)`, () => void removeFull()));
+    const note = element("p", "sf-note", `Deep reviews use full-strength Stockfish (${mb(state.size)} MB on this device). `);
+    note.append(link("Remove it", () => void remove(state.size)));
+    parts.push(note);
   } else {
     parts.push(element("p", "sf-note",
       "This phone ran short of memory with full-strength Stockfish, so I'm using the built-in one for now."));
