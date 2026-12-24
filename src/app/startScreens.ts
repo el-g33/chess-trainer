@@ -32,11 +32,10 @@ import {
 import { closeLessonList, drawTrainScreen, levelCheckDone, setupTrain } from "./train";
 import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
 import { drawHow, drawSpeed, setupHowPlay } from "./howPlay";
-import { loadPlan, setupPlan } from "./lessonPlan";
 import { setupMyOpenings } from "./myOpenings";
 import { drawStoryRows, setupStories } from "./storyLesson";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "plan" | "my-openings" | "doing" | "phase" | "story" | "course" | "speed" | "how";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "doing" | "phase" | "story" | "course" | "speed" | "how";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -127,7 +126,7 @@ export function stickinessNote(): string {
 export function drawHome() {
   // Welcome
   setFace($("home-face"), "talk", 56);
-  $("level-check").hidden = levelCheckDone() || homeChoice !== null || !!loadPlan();
+  $("level-check").hidden = levelCheckDone() || homeChoice !== null;
   drawHomeCoach();
   // Training: what's waiting today, when something is
   const due = dueMistakes().length;
@@ -221,7 +220,8 @@ export function setupHome() {
   $("home-next").addEventListener("click", () => homeChoice && showScreen(homeChoice));
   setupDoing();
   setupTrain();
-  setupPlan();
+  // (the lesson plan is gone: what it kept makes room)
+  for (const key of ["chess-trainer-plan", "chess-trainer-plan-games", "chess-trainer-plan-seen"]) localStorage.removeItem(key);
   setupMyOpenings();
   setupStories();
   setupHowPlay();

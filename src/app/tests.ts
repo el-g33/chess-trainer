@@ -11,8 +11,9 @@ import {
 
 import { $ } from "./dom";
 import { refresh } from "./draw";
-import { bandFor, puzzleMistake, themed } from "./lessonPlan";
-import { type Practice, practiceHooks, practiceShow, startPractice } from "./openingDemos";
+import { bandFor, puzzleMistake, themed } from "./themePuzzles";
+import { type Practice, practiceShow, startPractice } from "./openingDemos";
+import { practiceHooks } from "./practiceHooks";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
 import { practice, set } from "./state";

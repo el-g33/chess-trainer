@@ -101,13 +101,13 @@ function button(className: string, onClick: (() => void) | null): HTMLElement {
 
 let courseFrom: "train" | "welcome" = "train"; // where the course page goes back to
 
-/** For Home: the course for this opening ("Jobava (White): ..."), if it has lessons still to do. */
-export function courseFor(opening: string): (() => void) | undefined {
+/** For Today's training: the course for this opening ("Jobava (White): ..."), if it has lessons still to do. */
+export function courseFor(opening: string, from: typeof courseFrom = "welcome"): (() => void) | undefined {
   const last = results();
   const which = COURSES.find((c) => opening.toLowerCase().startsWith(`${c.opening} (${c.user})`.toLowerCase()));
   if (!which || !nextStory(which, (id) => !!last[id])) return undefined;
   return () => {
-    courseFrom = "welcome";
+    courseFrom = from;
     openCourse(which);
   };
 }

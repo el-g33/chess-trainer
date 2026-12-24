@@ -1,4 +1,4 @@
-// Probes for the lesson plan stress test: what the unexplained misses are.
+// For plan-probe.mjs: what the unexplained misses are.
 import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 import { makeSan } from "chessops/san";

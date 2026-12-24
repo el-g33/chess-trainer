@@ -1,7 +1,7 @@
-// Lesson plan stress test: each reviewed game of a player (batch/<name>-review*.json,
+// For plan-test.mjs: each reviewed game of a player (batch/<name>-review*.json,
 // with Stockfish's evaluations kept in batch/evals/) turned into what the
-// plan sees (src/plan.ts planGameOf, as the app does it), so the diagnosis
-// can be checked on real games.
+// app keeps of it (src/plan.ts planGameOf), so the themes can be checked on
+// real games.
 
 import { parsePgn, startingPosition } from "chessops/pgn";
 import { parseSan } from "chessops/san";

@@ -120,25 +120,56 @@ function sayNext(label: string, why: string) {
   button.replaceChildren(element("b", "", label), ...(why ? [element("small", "", why)] : []));
 }
 
-/** Home's one button: what your games say to train next; else your mistakes that are due, else a game. */
-function drawNext(reports: SpeedReport[], any: boolean) {
-  const button = $<HTMLButtonElement>("home-go");
-  const stats = reports.map((r) => statsFor(r.speed));
+interface Todays { label: string; why: string; run: () => void; from: "games" | "mistakes" | "none" }
+
+/** What your games say to train next; else your mistakes that are due, else a game. `screen`: where you come back to. */
+function todays(speeds: Speed[], any: boolean, screen: "welcome" | "train"): Todays {
+  if (!any) return { label: "Bring in your games", why: "", run: openImport, from: "none" };
+  const stats = speeds.map(statsFor);
   const next = nextUp(stats.map((s) => ({ speed: s.speed, games: s.games.length, rows: s.rows })), loadTrains(), Date.now(), (o) => !!courseFor(o));
-  const home = () => { showMenu(); showScreen("welcome"); };
-  const due = dueMistakes().length;
-  const [label, why, run] = !any ? ["Bring in your games", "", openImport] as const
-    : next ? ["Today's training", next.why, () => {
-      const course = next.row.train ? undefined : courseFor(next.row.answer);
+  if (next) {
+    return { label: "Today's training", why: next.why, from: "games", run: () => {
+      const course = next.row.train ? undefined : courseFor(next.row.answer, screen);
       if (course) course();
-      else trainIt(next.row, stats.find((s) => s.speed === next.speed)!, home, "Back to Home");
-    }] as const
-      : due ? ["Today's training", due === 1 ? "A mistake of yours, due for another go" : `${due} of your mistakes, due for another go`, () => $("train-mistakes").click()] as const
-        : ["Play a game", "", () => showScreen("play")] as const;
-  button.onclick = run;
+      else trainIt(next.row, stats.find((s) => s.speed === next.speed)!, () => { showMenu(); showScreen(screen); }, screen === "train" ? "Back to Training" : "Back to Home");
+    } };
+  }
+  const due = dueMistakes().length;
+  if (due) {
+    return { label: "Today's training", why: due === 1 ? "A mistake of yours, due for another go" : `${due} of your mistakes, due for another go`,
+      run: () => $("train-mistakes").click(), from: "mistakes" };
+  }
+  return { label: "Play a game", why: "", run: () => showScreen("play"), from: "none" };
+}
+
+/** Home's one button. */
+function drawNext(reports: SpeedReport[], any: boolean) {
+  const { label, why, run } = todays(reports.map((r) => r.speed), any, "welcome");
+  $<HTMLButtonElement>("home-go").onclick = run;
   sayNext(label, why);
   $("home-import").hidden = !any; // (it's the button itself until there are some)
   return { label, why };
+}
+
+/** The same suggestion on the Training screen, beside your mistakes due (which stand alone when nothing else is waiting). */
+export function drawTodayTile() {
+  const tile = $<HTMLButtonElement>("train-now");
+  const say = (why: string, shown: boolean) => {
+    $("train-now-why").textContent = why;
+    tile.hidden = !shown;
+    $("train-today").hidden = !shown && $("train-mistakes").hidden;
+  };
+  const kept = keptHome();
+  if (!tile.onclick) say(kept.label === "Today's training" ? kept.why : "", kept.label === "Today's training");
+  // (your games are read after the screen has drawn)
+  setTimeout(async () => {
+    const games = doingGames();
+    const speeds = howYouDo(games, loadChecks()).map((r) => r.speed);
+    await readAhead(speeds);
+    const now = todays(speeds, games.length > 0, "train");
+    tile.onclick = now.run;
+    say(now.why, now.from === "games");
+  });
 }
 
 // The screens that show your figures, and drawing each again as games are checked

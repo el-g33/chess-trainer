@@ -35,6 +35,7 @@ import {
   type CoachButton, type CoachSay, type StepFrame, closeOverlay, closeStepper, element, listener, loadHistory, para,
   reviewComeBack, reviews, showLessonIntro, showOverlay,
 } from "./coach";
+import { practiceHooks } from "./practiceHooks";
 import { $, colourBox, demoPick, menuCard, myOpeningBox, opponentBox } from "./dom";
 import { arrowEnd, refresh } from "./draw";
 import { gameKey, jumpToGrade, jumpToMove, keepAnalysis, restoreAnalysis, savedAnalyses, useDepth, watching, withBook } from "./matches";
@@ -53,7 +54,6 @@ import {
   type PlayOut, type PlayOutSetup, type Spar, afterLineButtons, finish, gameMoveStory, playOutMove, startPlayOut,
 } from "./playOut";
 import { PUZZLE_LEVELS, drawTrainScreen, showLessonList, startPuzzles } from "./train";
-import { planReturn } from "./planHooks";
 
 export const DEMO_MOVE_DELAY = 1100; // ms between moves while it plays on
 
@@ -946,14 +946,6 @@ export function practiseGameSlips() {
 }
 
 /** Practise these positions, one after another. */
-/** A test (src/app/tests.ts) follows a practice set: each position as it comes up,
- *  each answer (right first time or not), and the words at the end. */
-export const practiceHooks: {
-  shown?: (p: Practice) => void;
-  result?: (p: Practice, right: boolean) => void;
-  done?: (p: Practice) => string | undefined;
-} = {};
-
 export function startPractice(list: Mistake[], title = "Your mistakes", playOut?: PlayOutSetup) {
   if (!list.length) return;
   findLines(list);
@@ -1314,11 +1306,8 @@ export function practiceSays(): CoachSay {
   const p = practice!;
   const key = `practice:${p.index}:${p.state}:${p.tries}:${p.hints}:${p.note.length}:${p.out?.moves.length ?? ""}:${p.note}`;
   if (p.state === "done") {
-    const back = planReturn;
     const to = comeBack;
-    return { mood: p.mood, text: p.note, key, buttons: [back
-      ? { ico: "flag", label: "Back to your plan", kind: "accent", run: () => { set.practice(null); back(); } }
-      : to ? { ico: "undo", label: to.label, kind: "accent", run: () => { set.practice(null); resetBoard(new Game()); to.run(); } }
+    return { mood: p.mood, text: p.note, key, buttons: [to ? { ico: "undo", label: to.label, kind: "accent", run: () => { set.practice(null); resetBoard(new Game()); to.run(); } }
       : { ico: "school", label: "Back to Training", kind: "accent", run: leavePractice }] };
   }
   if (p.state === "why") {

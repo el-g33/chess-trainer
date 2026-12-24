@@ -46,7 +46,7 @@ const DEEP_REVIEW_TIME = 4;
 // ...and a light check this much shallower (a quarter of the work, or less)
 const LIGHT_REVIEW_LESS = -3;
 
-// "light": shallower, for checking many games in the background (the lesson plan)
+// "light": shallower, for checking many games in the background
 export type ReviewDepth = "quick" | "deep" | "light";
 
 // How many copies of Stockfish work at once: the spare cores, at most three

@@ -333,29 +333,20 @@
           <div id="mo-body" class="mo-body"></div>
         </section>
 
-        <section class="screen" data-screen="plan" hidden>
-          <div class="setup-head">
-            <button type="button" class="back-round home-link plan-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
-            <h2>Your lesson plan</h2>
-            <span></span>
-          </div>
-          <div id="plan-body" class="plan-body"></div>
-        </section>
-
         <section class="screen" data-screen="train" hidden>
           <div class="setup-head">
             <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
             <h2>Training</h2>
             <button type="button" class="back-round train-home" aria-label="Home" title="Home"><span data-ico="home"></span></button>
           </div>
-          <!-- Today: your plan, and your mistakes while some are waiting (the plan fills the row without them) -->
+          <!-- Today: what your games say to train (as on Home), and your mistakes while some are waiting -->
           <div class="train-today" id="train-today">
             <h3 class="train-group">Today</h3>
             <div class="today-tiles">
-              <button type="button" class="today-tile" id="train-plan">
+              <button type="button" class="today-tile now" id="train-now">
                 <span class="tc-ico" data-ico="flag" data-ico-size="20"></span>
-                <b>Your lesson plan</b>
-                <small id="plan-row-note"></small>
+                <b>Today's training</b>
+                <small id="train-now-why"></small>
               </button>
               <button type="button" class="today-tile" id="train-mistakes" hidden>
                 <span class="tc-ico" data-ico="target" data-ico-size="20"></span>

@@ -1,6 +1,6 @@
 // Rating a whole game without showing it: the way a review rates it (a quick
 // look everywhere, then a second, longer look behind each harsh rating and
-// each Miss), for checking many games in the background (the lesson plan's
+// each Miss), for checking many games in the background (once the lesson plan's
 // "Check my games") and for the batch tools.
 
 import type { Chess } from "chessops/chess";

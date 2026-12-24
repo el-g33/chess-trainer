@@ -3,14 +3,14 @@
 A chess training app that runs entirely in the browser: play and practise
 against Stockfish, game reviews with a plain-English coach, training
 (lessons, puzzles, opening drills), your mistakes as spaced-repetition
-puzzles, and a lesson plan built from your own games.
+puzzles, and a suggestion each day for what to train, from your own games.
 
 - **Live:** https://el-g33.github.io/chess-trainer/ (unlisted: `noindex`, keep it that way)
 - **Stack:** Vite + TypeScript, [chessops](https://github.com/niklasf/chessops),
   [chessground](https://github.com/lichess-org/chessground), Stockfish 19 (lite, WASM) in a web worker.
 - **Licence:** GPL-3.0-or-later. The owner has chosen to stay open source
   (Stockfish, chessground and chessops are GPL-3.0 too).
-- Nothing leaves the user's device: games, reviews, mistakes, the plan and
+- Nothing leaves the user's device: games, reviews, mistakes and
   settings live in the browser's localStorage.
 
 ## Commands
@@ -28,11 +28,11 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/review.ts` move ratings; `src/analyser.ts` Stockfish pool (depths: quick, deep, light)
 - `src/narrate.ts`, `src/tactics.ts`, `src/reasons.ts`, `src/better.ts` the coach's words
   (concrete facts only: loose pieces, forks, pins, threats, look-ahead lines)
-- `src/plan.ts` lesson plan: slip themes, diagnosis, the 4-week plan; `src/rateGame.ts`
+- `src/plan.ts` what each slip in your games was about (its theme), and positions to practise; `src/rateGame.ts`
   rates a whole game without the screen (shared by the app and `tools/`)
 - `src/app/` the screens: `coach.ts` (views, history), `matches.ts` (games, result card),
   `openingDemos.ts` (practice / Your mistakes), `train.ts` (lessons, puzzles),
-  `lessonPlan.ts` (the plan's screens and sessions), `keyMoments.ts` (turning points),
+  `themePuzzles.ts` (puzzles by theme for training sets), `keyMoments.ts` (turning points),
   `backNav.ts` (Back), `sidebar.ts` (desktop layout), `onlineGames.ts` (imports)
 - `src/openingSummary.ts` My openings (scores, move tables, sparring lines); `src/openingStory.ts` what checked
   games say (practice sets, how games go, one game's story); `src/app/gameChecks.ts` checks your games in the
@@ -49,7 +49,7 @@ npm run build          # production build into dist/ (+ offline copy)
   course page and the lesson screen (its own board in the menu)
 - `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
 - `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`
-- `tools/` batch reviewer and lesson-plan stress tests (Node, run with the
+- `tools/` batch reviewer and slip-theme checks (Node, run with the
   owner's games in `batch/`, which is not committed: see "Data" below)
 
 ## Publishing (a push to main publishes the site)
