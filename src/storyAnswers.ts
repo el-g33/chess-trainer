@@ -10,6 +10,7 @@ const FILES: Record<string, () => File> = {
   pirc: () => import("./stories/answers/pirc"),
   "kings-indian": () => import("./stories/answers/kings-indian"),
   "open-game": () => import("./stories/answers/open-game"),
+  slav: () => import("./stories/answers/slav"),
   qgd: () => import("./stories/answers/qgd"),
   scandinavian: () => import("./stories/answers/scandinavian"),
   catalan: () => import("./stories/answers/catalan"),

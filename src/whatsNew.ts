@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.77",
+    items: [
+      { icon: "school", title: "New course: the Slav", text: "Answering 1.d4 with 1…d5 and backing it up with the c-pawn, so your bishop on c8 stays free: 27 lessons on White's main tries, the London, the Colle, the Jobava London and other setups, two tactics to play and one trap to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+    ],
+  },
+  {
     version: "3.76",
     items: [
       { icon: "school", title: "New course: the Queen's Gambit Declined", text: "Answering 1.d4 with 1…d5 and keeping your pawn in the middle: 24 lessons on every main reply to 2.c4 e6, the London, the Colle, the Jobava London and other setups, two traps to set and one to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },

@@ -18,6 +18,7 @@ import { KID } from "./stories/kings-indian";
 import { LION } from "./stories/lion";
 import { OPEN_GAME } from "./stories/open-game";
 import { PIRC } from "./stories/pirc";
+import { SLAV } from "./stories/slav";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -30,7 +31,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -242,6 +243,22 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["qd-free", "qd-lonely", "qd-exchplan"],
+  },
+  {
+    id: "slav",
+    title: "Slav",
+    user: "black",
+    opening: "Slav",
+    board: { fen: "rn1qkb1r/pp3ppp/2p1pn2/3p1b2/2PP4/2N1PN2/PP3PPP/R1BQKB1R", arrows: ["c6d5", "c8f5"] },
+    chapters: [
+      { title: "The idea", sub: "Guard d5, keep the bishop's door open", stories: ["sl-idea"] },
+      { title: "The main lines", sub: "Your score against each move", stories: ["sl-a4", "sl-e4", "sl-e3b5", "sl-ne5", "sl-4e3", "sl-qb3", "sl-3nc3", "sl-bg5", "sl-bf4", "sl-exch", "sl-c5", "sl-g3"] },
+      { title: "When White plays something else", sub: "The London and other setups", stories: ["sl-london", "sl-colle", "sl-2e3", "sl-jobava", "sl-veresov", "sl-bdg", "sl-2bg5", "sl-3g3"] },
+      { title: "Tactics", sub: "Two to play, and one to avoid", stories: ["sl-guard", "sl-fork", "sl-pin"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["sl-main", "sl-hfile", "sl-exchplan"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["sl-main", "sl-hfile", "sl-exchplan"],
   },
 ];
 
