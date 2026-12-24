@@ -23,7 +23,7 @@ interface Marks {
   bad?: string[];
 }
 export type Beat =
-  | ({ move: string } & Marks) // a move that plays itself ("d2d4")
+  | ({ move: string; quick?: true } & Marks) // a move that plays itself ("d2d4"); `quick`: on the way to the point
   | ({ id: string; say: string } & Marks) // **bold** words stand out
   | { keep: true } // remember this position...
   | { back: true } // ...and return to it
@@ -45,9 +45,12 @@ export interface Story {
   about: string;
   user: "white" | "black";
   line: string; // the moves that lead to it (SAN), for your own games with it ("" when it's about them all)
-  reply?: string; // the move it's about, when that isn't the last of the line ("1…Nf6")
+  reply?: string; // the move it's about, when that isn't the last of the line ("1…Nf6"); a tactic's short name
   beats: Beat[];
 }
+
+/** Moves you already know, played quickly on the way to the point. */
+const quick = (moves: string): Beat[] => moves.split(" ").map((move) => ({ move, quick: true }));
 
 export const STORIES: Story[] = [
   {
@@ -622,6 +625,288 @@ export const STORIES: Story[] = [
       { id: "f5-rule", say: "The rule: against the Dutch, fight for e4. The bishop goes to g5 when the knight is on f6.", plan: ["g1e2", "e2f4"] },
     ],
   },
+  // -- Chapter 4: the tactics that keep coming up (chosen from the owner's games and Lichess's puzzles) --
+  {
+    id: "jobava-fork",
+    opening: "Jobava",
+    title: "The fork on c7",
+    about: "One jump, two targets",
+    user: "white",
+    line: "",
+    reply: "Fork on c7",
+    beats: [
+      { id: "fork-intro", say: "The most common tactic in your opening: one piece lands on c7 and hits two things." },
+      ...quick("d2d4 d7d5 b1c3 b8c6 c1f4 g8f6 c3b5"),
+      { id: "fork-aim", say: "Bishop and knight both hit c7. Black needs an answer right now.", arrows: ["b5c7", "f4c7"], look: ["c7"] },
+      { keep: true },
+      { move: "c8f5" },
+      { id: "fork-bf5", say: "Say Black just brings the bishop out. A natural move, and a big mistake.", look: ["f5"] },
+      { ask: {
+        id: "jobava-fork-nc7", say: "Your move. Bishop or knight: which one takes on **c7**?", best: "knight takes c7", look: ["c7"],
+        hint: "From c7, which piece hits the king and the rook at the same time?",
+        wrong: { f4c7: { why: "This hits the queen, and she steps away. The knight hits the king and the rook at once." } },
+      } },
+      { move: "b5c7" },
+      { id: "fork-check", say: "Check, and the rook on a8 is hit too. The bishop on f4 guards your knight.", arrows: ["c7e8", "c7a8", "f4c7"] },
+      { move: "e8d7" },
+      { ask: {
+        id: "jobava-fork-na8", say: "The king steps up and hits your knight. What now?", best: "knight takes a8", look: ["c7", "a8"],
+        hint: "The king had to move. What else was your knight hitting?",
+        wrong: {},
+      } },
+      { move: "c7a8" },
+      { id: "fork-rook", say: "A whole rook. And Black's king is stuck in the middle, with no castling left.", look: ["d7"] },
+      { back: true },
+      { move: "a8b8" },
+      { id: "fork-rb8", say: "Now say the rook steps off a8 first. There's nothing for the knight to fork.", look: ["b8"] },
+      { ask: {
+        id: "jobava-fork-bc7", say: "Your move. Which piece takes on **c7** this time?", best: "bishop takes c7", look: ["c7"],
+        hint: "Queen on d8, rook on b8. Which piece on c7 hits both?",
+        wrong: { b5c7: { why: "Still good, but the rook has gone from a8. The bishop hits the queen and the rook together." } },
+      } },
+      { move: "f4c7" },
+      { id: "fork-both", say: "The bishop hits queen and rook, both on its diagonals. The queen can't save them both.", arrows: ["c7d8", "c7b8"] },
+      { move: "d8d7" }, { move: "c7b8" },
+      { id: "fork-rule", say: "The rule: before you take on c7, look at what each piece would hit from there. Then pick." },
+    ],
+  },
+  {
+    id: "jobava-h5",
+    opening: "Jobava",
+    title: "The free knight",
+    about: "When a knight chases your bishop to h5",
+    user: "white",
+    line: "",
+    reply: "Free knight",
+    beats: [
+      { id: "h5-intro", say: "Black's knight often jumps to h5 to chase your bishop. Out there, it has no friends." },
+      ...quick("d2d4 d7d5 b1c3 g8f6 c1f4"),
+      { move: "f6h5" }, { move: "f4e5" },
+      { id: "h5-be5", say: "Slide the bishop to e5. Now look along the line from your queen to **h5**.", look: ["h5"], plan: ["d1h5"] },
+      { id: "h5-pawn", say: "Only one thing is in the way: your own pawn on e2.", look: ["e2"], plan: ["d1h5"] },
+      { keep: true },
+      { move: "b8d7" },
+      { id: "h5-nd7", say: "Knight to d7 hits your bishop, and Black thinks all is well.", arrows: ["d7e5"] },
+      { ask: {
+        id: "jobava-h5-e4", say: "Your move. How do you open the queen's road, and hit the middle too?", best: "pawn to e4", look: ["e2", "h5"],
+        hint: "Move the e-pawn. Two steps does more than one.",
+        wrong: { e2e3: { why: "This opens the road too, but it's quiet, and the knight goes home. Two steps hits d5 as well." } },
+      } },
+      { move: "e2e4" },
+      { id: "h5-e4", say: "Two threats with one pawn move: the knight on h5, and the pawn on d5.", arrows: ["d1h5", "e4d5"] },
+      { move: "d5e4" },
+      { ask: {
+        id: "jobava-h5-take", say: "Black took your pawn. What did they forget?", best: "queen takes h5", look: ["h5"],
+        hint: "Look along the open line from your queen.",
+        wrong: { c3e4: { why: "You win the pawn back, but there was a whole knight for free on h5." } },
+      } },
+      { move: "d1h5" },
+      { id: "h5-free", say: "A free knight. Nothing was guarding it.", look: ["h5"] },
+      { back: true },
+      { move: "f7f6" },
+      { id: "h5-f6", say: "The tougher answer: pawn to f6 hits your bishop. But look what else it did.", arrows: ["f6e5"], look: ["e8"] },
+      { ask: {
+        id: "jobava-h5-leave", say: "Your bishop is attacked. Does it have to move?", best: "pawn to e4", look: ["e5"],
+        hint: "The f-pawn has moved. If your queen gets to h5, what does she say to the king?",
+        wrong: { e5g3: { why: "Just as safe. But you can also leave the bishop there, and set a trap." } },
+      } },
+      { move: "e2e4" }, { move: "f6e5" },
+      { id: "h5-greedy", say: "Black takes the bishop. Now count what's waiting for you.", look: ["h5", "e5"] },
+      { ask: {
+        id: "jobava-h5-check", say: "Your move.", best: "queen takes h5", look: ["h5", "e8"],
+        hint: "Take the knight, with check.",
+        wrong: { d4e5: { why: "That wins a pawn back, but the knight on h5 is free, and it comes with check." } },
+      } },
+      { move: "d1h5" }, { move: "g7g6" },
+      { ask: {
+        id: "jobava-h5-e5", say: "The pawn hits your queen. Where can she go and win more?", best: "queen takes e5", look: ["h5"],
+        hint: "There's a pawn she can take, and from there she looks all the way to h8.",
+        wrong: { f1b5: { why: "A clever check, but the simple move wins more: take on e5 and hit the rook on h8." } },
+      } },
+      { move: "h5e5" },
+      { id: "h5-rook", say: "The piece is back, with a pawn on top, and now the rook on h8 is hit.", arrows: ["e5h8"] },
+      { id: "h5-rule", say: "The rule: a knight on h5? Look for the e-pawn move that lets your queen see it." },
+    ],
+  },
+  {
+    id: "jobava-mate",
+    opening: "Jobava",
+    title: "The mate on c7",
+    about: "A trap that ends the game early",
+    user: "white",
+    line: "",
+    reply: "Mate on c7",
+    beats: [
+      { id: "mate-intro", say: "This time c7 isn't about winning a rook. It's checkmate." },
+      ...quick("d2d4 d7d5 b1c3 g8f6 c1f4 c7c5"),
+      { id: "mate-c5", say: "Against pawn to c5 you know pawn to e3. Here's a sharper try, full of traps.", look: ["c5"] },
+      { move: "e2e4" }, { move: "c5d4" }, { move: "d1d4" }, { move: "b8c6" }, { move: "f1b5" },
+      { id: "mate-bb5", say: "The bishop pins the knight on c6, so your queen is safe in the middle.", arrows: ["b5e8"], look: ["c6"] },
+      { move: "f6e4" },
+      { id: "mate-nxe4", say: "Black takes a pawn. It looks free. It isn't.", look: ["e4"] },
+      { ask: {
+        id: "jobava-mate-d5", say: "Your move. Where does your knight want to be, with **c7** in mind?", best: "knight takes d5", look: ["d5", "c7"],
+        hint: "Take the pawn that puts your knight one jump from c7.",
+        wrong: { c3e4: { why: "This trades knights and lets Black off. Taking on d5 puts your knight one jump from c7." } },
+      } },
+      { move: "c3d5" },
+      { id: "mate-nd5", say: "Now the knight and the bishop both look at c7, like always.", arrows: ["d5c7", "f4c7"], look: ["c7"] },
+      { move: "d8a5" },
+      { id: "mate-qa5", say: "Queen to a5, check. She guards c7, and she wants your bishop on b5.", arrows: ["a5e1", "a5b5"] },
+      { ask: {
+        id: "jobava-mate-b4", say: "You're in check. Can you block it and hit the queen?", best: "pawn to b4", look: ["a5", "b5"],
+        hint: "A pawn can stand between the queen and your king.",
+        wrong: { c2c3: { why: "This blocks the check, but pawn to b4 blocks it and hits the queen." } },
+      } },
+      { move: "b2b4" },
+      { id: "mate-b4", say: "The queen is attacked. If she takes the bishop on b5, she leaves c7 alone.", arrows: ["b4a5"], look: ["c7"] },
+      { move: "a5b5" },
+      { ask: {
+        id: "jobava-mate-c7", say: "She took it. Finish the game.", best: "knight to c7", look: ["c7", "e8"],
+        hint: "The square you always look at.",
+        wrong: {},
+      } },
+      { move: "d5c7" },
+      { id: "mate-end", say: "**Checkmate.** Your queen covers the whole d-file, and Black's own pieces do the rest.", arrows: ["d4d8", "c7e8", "f4c7"] },
+      { id: "mate-rule", say: "The rule: when the queen stops guarding c7, look for the check there first. It may be mate.", look: ["c7"] },
+    ],
+  },
+  {
+    id: "jobava-d4",
+    opening: "Jobava",
+    title: "The poisoned pawn",
+    about: "Let them take on d4",
+    user: "white",
+    line: "",
+    reply: "Poisoned pawn",
+    beats: [
+      { id: "d4-intro", say: "Sometimes your pawn on d4 looks free. Your bishop on d3 has a surprise ready." },
+      ...quick("d2d4 d7d5 b1c3 g8f6 c1f4 e7e6 e2e3 c7c5 g1f3 c5d4 e3d4 b8c6 f1d3 f8e7 e1g1"),
+      { id: "d4-setup", say: "Your normal setup. Look at the d-file: queen, then bishop, then the pawn on **d4**.", look: ["d1", "d3", "d4"] },
+      { keep: true },
+      { move: "e8g8" }, { move: "h2h3" }, { move: "d8b6" }, { move: "a2a3" },
+      { id: "d4-count", say: "Two black pieces hit d4: queen and knight. Only your knight guards it.", arrows: ["b6d4", "c6d4", "f3d4"], look: ["d4"] },
+      { move: "c6d4" }, { move: "f3d4" }, { move: "b6d4" },
+      { id: "d4-took", say: "So Black takes, you take, and the queen takes again. But where is she standing?", look: ["d4"] },
+      { ask: {
+        id: "jobava-d4-h7", say: "Your move. The bishop is in your queen's way. Move it with **check**.", best: "bishop takes h7", look: ["d1", "d3", "d4"],
+        hint: "Which square can the bishop reach that attacks the king on g8?",
+        wrong: { d3b5: { why: "The bishop is out of the way, but there's no check, so Black's queen simply takes yours." } },
+      } },
+      { move: "d3h7" },
+      { id: "d4-check", say: "Check! Black has to deal with that first. And your queen can see all the way to d4.", arrows: ["h7g8", "d1d4"] },
+      { move: "g8h7" }, { move: "d1d4" },
+      { id: "d4-won", say: "You gave a bishop and got the queen. It's called a discovered attack.", look: ["d4"] },
+      { back: true },
+      { move: "a7a6" }, { move: "f1e1" }, { move: "d8b6" }, { move: "a2a3" }, { move: "c6d4" }, { move: "f3d4" }, { move: "b6d4" },
+      { id: "d4-early", say: "The same idea, but this time Black hasn't castled. The king is still on **e8**.", look: ["e8"] },
+      { ask: {
+        id: "jobava-d4-b5", say: "Your move. Where is the check now?", best: "bishop to b5", look: ["d3", "d4", "e8"],
+        hint: "The king is on e8. Which diagonal from there reaches your bishop?",
+        wrong: { d3h7: { why: "No check this time: the king is on e8. So Black's queen simply takes yours." } },
+      } },
+      { move: "d3b5" },
+      { id: "d4-b5", say: "Check again. A pawn can take your bishop, but then you take the queen.", arrows: ["b5e8", "d1d4"] },
+      { move: "a6b5" }, { move: "d1d4" },
+      { id: "d4-rule", say: "The rule: king castled, check on h7. King on e8, check on b5. Either way you win the queen." },
+    ],
+  },
+  {
+    id: "jobava-cross",
+    opening: "Jobava",
+    title: "The crossing bishops",
+    about: "Give your queen, get checkmate",
+    user: "white",
+    line: "",
+    reply: "Crossing bishops",
+    beats: [
+      { id: "cross-intro", say: "A famous mate, and your bishop on f4 is already half of it." },
+      ...quick("d2d4 d7d5 b1c3 g8f6 c1f4 c7c6 e2e3 c8g4 g1f3 b8d7 h2h3 g4f3 d1f3 e7e6 e1c1 f8b4"),
+      { id: "cross-long", say: "Black gave up a bishop for your knight, so you have both bishops. Remember that.", look: ["f4", "f1"] },
+      ...quick("e3e4 d5e4 c3e4 f6e4 f3e4"),
+      { id: "cross-open", say: "The middle is open now, and your queen looks at c6.", arrows: ["e4c6"], look: ["c6"] },
+      { keep: true },
+      { move: "d8e7" }, { move: "f1d3" },
+      { id: "cross-ready", say: "Bishop to d3. Your two bishops point at the squares around c8.", arrows: ["f4b8", "d3a6"] },
+      { move: "e8c8" },
+      { id: "cross-castle", say: "Black castles long. It looks safe. But where could that king run to?", look: ["c8"], arrows: ["f4b8"] },
+      { ask: {
+        id: "jobava-cross-c6", say: "Your move. It's mate in two. Be brave!", best: "queen takes c6", look: ["c6", "c8"],
+        hint: "The pawn on b7 guards a6. Make it move, whatever it costs.",
+        wrong: { d3a6: { why: "The right square, but too soon. First the pawn on b7 has to go." } },
+      } },
+      { move: "e4c6" },
+      { id: "cross-qc6", say: "Check! The pawn on b7 has to take your queen. It's Black's only legal move.", arrows: ["c6c8", "b7c6"] },
+      { move: "b7c6" },
+      { ask: {
+        id: "jobava-cross-a6", say: "One move to go.", best: "bishop to a6", look: ["c8"],
+        hint: "The pawn has left b7. Which bishop can check from the side?",
+        wrong: {},
+      } },
+      { move: "d3a6" },
+      { id: "cross-mate", say: "**Checkmate.** One bishop checks, the other covers b8 and c7. They cross like scissors.", arrows: ["a6c8", "f4b8"] },
+      { back: true },
+      { move: "d8a5" },
+      { id: "cross-qa5", say: "One warning. If Black's queen is on a5, she guards **a6**, and the trick is off.", arrows: ["a5a6"], look: ["a6"] },
+      { id: "cross-rule", say: "The rule: when Black castles long, check the two diagonals to b8 and a6. If both are yours, look for it." },
+    ],
+  },
+  {
+    id: "jobava-greedy",
+    opening: "Jobava",
+    title: "Traps to avoid",
+    about: "Look before you take",
+    user: "white",
+    line: "",
+    reply: "Traps",
+    beats: [
+      { id: "greedy-intro", say: "Now the other side: two moments when the natural move costs you." },
+      ...quick("d2d4 d7d5 b1c3"),
+      { keep: true },
+      ...quick("b8c6 c1f4 c8f5 c3b5 a8c8"),
+      { id: "greedy-rc8", say: "Rook to c8. Two of your pieces hit c7. Now count Black's guards.", arrows: ["b5c7", "f4c7", "d8c7", "c8c7"], look: ["c7"] },
+      { ask: {
+        id: "jobava-greedy-wait", say: "Your move. Do you take on **c7**?", best: "pawn to e3", look: ["c7"],
+        hint: "Two attackers, two guards: taking doesn't win. Make a building move.",
+        wrong: {
+          b5c7: { why: "Check, but the rook takes. Two of your pieces go, for a rook and a pawn.", see: [
+            { move: "c8c7" }, { move: "f4c7" }, { move: "d8c7" },
+            { id: "greedy-count", say: "Knight and bishop gone, for a rook and a pawn. And your attack is over.", look: ["c7"] },
+          ] },
+          f4c7: { why: "The rook takes back. You end up giving two pieces for a rook and a pawn." },
+          b5a7: { why: "It wins a pawn, but the other knight takes yours." },
+        },
+      } },
+      { move: "e2e3" }, { move: "a7a6" },
+      { ask: {
+        id: "jobava-greedy-home", say: "The pawn hits your knight. Take, or go home?", best: "knight to c3", look: ["b5"],
+        hint: "Taking on c7 still doesn't work. Go back to the middle.",
+        wrong: {
+          b5c7: { why: "Still two guards on c7, so it still loses two pieces for a rook." },
+          b5a3: { why: "Safe for a moment, but Black's bishop takes it there and breaks up your pawns." },
+        },
+      } },
+      { move: "b5c3" },
+      { id: "greedy-fine", say: "Nothing lost. You made Black put a rook on c8, and you carry on building.", look: ["c3"] },
+      { back: true },
+      ...quick("g8f6 c1f4 e7e6 e2e3 f8d6 f4d6 d8d6 g1f3 e8g8 f1d3 b8c6 e1g1 e6e5"),
+      { id: "greedy-e5", say: "The second one. Black pushes pawn to e5. Always ask: what does it want next?", arrows: ["e5e4"] },
+      { ask: {
+        id: "jobava-greedy-e5", say: "Your move. Stop the threat.", best: "pawn takes e5", look: ["d3", "f3", "e4"],
+        hint: "If that pawn reaches e4, it hits your bishop and your knight at once. Don't let it.",
+        wrong: {
+          h2h3: { why: "A quiet move, but now the pawn steps to e4.", see: [
+            { move: "e5e4" },
+            { id: "greedy-fork", say: "One pawn hits your bishop and your knight. That's a fork, and one of them is lost.", arrows: ["e4d3", "e4f3"], bad: ["d3", "f3"] },
+          ] },
+          f3e5: { why: "Just as good: the pawn is gone, so there's no fork. We'll carry on with the pawn taking." },
+        },
+      } },
+      { move: "d4e5" }, { move: "c6e5" }, { move: "f3e5" }, { move: "d6e5" }, { move: "d1f3" },
+      { id: "greedy-safe", say: "The fork is gone, and your queen has a good square. The game is level.", look: ["f3"] },
+      { id: "greedy-rule", say: "The rule: count the guards before you take. And with pieces on d3 and f3, watch for a pawn to e4." },
+    ],
+  },
 ];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
@@ -710,7 +995,7 @@ export const COURSES: Course[] = [
       { title: "The idea", sub: "The setup, and why c7", stories: ["jobava-idea"] },
       { title: "The main lines", sub: "Your score against each reply", stories: ["jobava-nf6", "jobava-nc6", "jobava-e6", "jobava-c6"] },
       { title: "When they won't let you", sub: "Early moves that stop the setup", stories: ["jobava-bf5", "jobava-c5", "jobava-no-d5", "jobava-f5"] },
-      { title: "Tactics", sub: "The patterns that keep coming up", stories: [] },
+      { title: "Tactics", sub: "The patterns that keep coming up", stories: ["jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy"] },
       { title: "The middlegame", sub: "Your structure, and where pieces belong", stories: [] },
       { title: "Play it", sub: "Games against the coach from here", stories: [] },
     ],

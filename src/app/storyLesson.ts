@@ -162,11 +162,17 @@ function drawCourse() {
     else if (done) head.append(element("span", "course-go", `${done} of ${lessons.length}`));
     card.append(head);
     if (lessons.length > 1) {
-      const tiles = element("span", "course-replies");
+      // replies show your score against each; tactics just their names
+      const tactics = lessons.every((s) => !s.line);
+      const tiles = element("span", `course-replies ${tactics ? "tactics" : ""}`);
       tiles.append(...lessons.map((s) => {
+        const tile = button("course-reply", () => openStory(s));
+        if (tactics) {
+          tile.append(element("b", "", replyOf(s)), dotsFor(s, last) ?? element("em", "", "Start"));
+          return tile;
+        }
         const mine = storyRecord(s, games);
         const n = played(mine);
-        const tile = button("course-reply", () => openStory(s));
         tile.append(element("b", "", replyOf(s)), element("span", `course-pc ${n && scoreOf(mine) < 50 ? "low" : ""}`, n ? `${scoreOf(mine)}%` : "–"),
           element("small", "", n ? `${n} game${n === 1 ? "" : "s"}` : "no games"), dotsFor(s, last) ?? element("em", "", "Start"));
         return tile;
@@ -271,7 +277,7 @@ function show(marks: Marks = {}, last?: [string, string]) {
 }
 
 let lastMove: [string, string] | undefined;
-async function move(me: number, uci: string, marks: Marks = {}) {
+async function move(me: number, uci: string, marks: Marks = {}, quick = false) {
   const found = storyMove(position, uci);
   if (!found) return;
   const san = makeSan(position, found);
@@ -280,7 +286,7 @@ async function move(me: number, uci: string, marks: Marks = {}) {
   lastMove = [uci.slice(0, 2), uci.slice(2, 4)];
   show(marks, lastMove);
   void play(soundForMove(san), theirs);
-  await wait(me, 750);
+  await wait(me, quick ? 420 : 750);
 }
 
 const readingTime = (words: string) => 1300 + words.length * 48;
@@ -288,7 +294,7 @@ const readingTime = (words: string) => 1300 + words.length * 48;
 async function tell(me: number, beats: Beat[]) {
   for (const [i, beat] of beats.entries()) {
     await gate(me);
-    if ("move" in beat) await move(me, beat.move, beat);
+    if ("move" in beat) await move(me, beat.move, beat, beat.quick);
     else if ("say" in beat) {
       bubble(beat.say);
       show(beat, lastMove);
@@ -403,6 +409,7 @@ function begin() {
   show();
   void tell(me, told.beats).then(() => {
     root().classList.add("done");
+    $("story-play").hidden = position.isEnd(); // (a lesson can end in checkmate)
     try {
       localStorage.setItem(SEEN, JSON.stringify({ ...results(), [told.id]: grades }));
     } catch {
