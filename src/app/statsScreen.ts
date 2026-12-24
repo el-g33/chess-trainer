@@ -61,6 +61,12 @@ function statGame(saved: SavedGame): StatGame | null {
   return found;
 }
 
+/** One checked game's figures (null: not checked, or it can't be read). */
+export const checkedGame = (saved: SavedGame): StatGame | null => {
+  const check = loadChecks()[saved.id];
+  return checkedFully(check) && check.len > 0 ? statGame(saved) : null;
+};
+
 export interface Stats {
   speed: Speed;
   games: StatGame[];

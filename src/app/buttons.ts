@@ -17,7 +17,7 @@ import {
 import { drawLookRows } from "./lookPickers";
 import { addPgnToHistory, openProfile, setupOnlineGames } from "./onlineGames";
 import {
-  $, arrowStyleBox, artBox, coachFocusBox, movingPiecesBox, coachSpeedBox, demoPick, demoPlay, evalCheck, exitAnalysisButton, fenInput, lineBack, lineExit,
+  $, arrowStyleBox, artBox, autoReviewBox, coachFocusBox, movingPiecesBox, coachSpeedBox, demoPick, demoPlay, evalCheck, exitAnalysisButton, fenInput, lineBack, lineExit,
   lineForward, navButtons, newButton, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox,
   replyButton, resignButton,
   profileDialog, reviewButton, reviewDepthBox, settingsDialog, showDemoButton, soundOn, soundStyleBox, soundVolume, themeBox,
@@ -27,6 +27,7 @@ import { refresh } from "./draw";
 import { toggleHelp } from "./featureTour";
 import { stepBack } from "./backNav";
 import { momentJump, switchReview } from "./keyMoments";
+import { setupNewGames } from "./newGames";
 import { onResign, onReviewGame, stopPreparing } from "./matches";
 import { exitAnalysis, goTo, navigate, onUndo, readFen, tryFromStepper } from "./moves";
 import { cancelPracticeSetup, loadDemoLine, onDemoExit, onDemoPlay, onDemoTry, onNavPlay, onShowDemo } from "./openingDemos";
@@ -44,6 +45,8 @@ import { noteLevelCheck, startLevelCheck } from "./train";
 
 export function wireButtons() {
   setupOnlineGames();
+  autoReviewBox.addEventListener("change", saveSettings);
+  setupNewGames();
   setupSettingsTabs();
   setupRepertoireSettings();
   setupEngineSettings();
@@ -259,6 +262,10 @@ export function wireButtons() {
       event.preventDefault();
       if (event.key === "Escape") closeStepper();
       else stepTo(stepper.step + (event.key === "ArrowRight" ? 1 : -1));
+      return;
+    }
+    if (!$("new-games").hidden) {
+      if (event.key === "Escape") $("ng-close").click();
       return;
     }
     if (overlayOpen() && event.key === "Escape") {

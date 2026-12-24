@@ -6086,3 +6086,18 @@ button.sp-row:hover:not(:disabled) { background: none; }
   #how .sp-card:nth-child(3) { grid-column: 1; grid-row: 2 / span 2; }
   #how .sp-card:nth-child(4) { grid-column: 2; grid-row: 3; }
 }
+
+/* New games brought in: the quick check, then what it found */
+.ng-card { outline: none; }
+.ng-card h3 { margin: 0; font-size: 1.25rem; }
+.ng-part { width: 100%; }
+.ng-bar { height: 6px; margin: 10px 0 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.ng-bar span { display: block; width: 0; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.3s; }
+.ng-accuracy { display: flex; flex-direction: column; margin: 4px 0 14px; }
+.ng-accuracy b { font-size: 2.4rem; line-height: 1.15; }
+.ng-accuracy small, .ng-note { color: var(--muted); font-size: 0.85rem; }
+.ng-part h4 { margin: 0 0 6px; font-size: 0.95rem; text-align: left; }
+.ng-openings { margin: 0; padding: 0; list-style: none; text-align: left; }
+.ng-openings li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+#ng-close { min-width: 160px; min-height: 44px; margin-top: 8px; }
+.auto-review-note { margin-top: -4px; }

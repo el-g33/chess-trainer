@@ -6,6 +6,7 @@ import { type PgnGame, readPgn } from "../pgn";
 
 import { type SavedGame, drawDataCounts, historyRow, loadHistory, saveHistory, setHistoryFrom, filterHistory } from "./coach";
 import { syncDropdowns } from "../dropdown";
+import { checkNewGames } from "./newGames";
 import { $, chesscomUserBox, lichessUserBox, menu, profileDialog } from "./dom";
 import { refresh } from "./draw";
 import { startPreparing } from "./matches";
@@ -51,6 +52,7 @@ export async function importGames(older = false) {
   const history = loadHistory();
   const counts: string[] = [];
   const problems: string[] = [];
+  const fresh: SavedGame[] = [];
   for (const [source, name] of Object.entries(names) as [Source, string][]) {
     const dates = history.filter((g) => g.source === source).map((g) => Date.parse(g.date));
     const wanted: Wanted = !dates.length ? { max: FIRST_IMPORT }
@@ -59,7 +61,8 @@ export async function importGames(older = false) {
     try {
       const games = source === "lichess" ? await fetchLichess(name, wanted) : await fetchChesscom(name, wanted);
       const added = addToHistory(games);
-      counts.push(`${added} from ${SOURCE_NAMES[source]}`);
+      fresh.push(...added);
+      counts.push(`${added.length} from ${SOURCE_NAMES[source]}`);
     } catch (error) {
       problems.push(error instanceof OnlineError ? error.message : `Something went wrong with ${SOURCE_NAMES[source]}.`);
     }
@@ -72,10 +75,11 @@ export async function importGames(older = false) {
   ].filter(Boolean).join(" ");
   drawYourGames();
   refresh();
+  await checkNewGames(fresh);
 }
 
-/** Into the history, leaving out games already there. Returns how many are new. */
-function addToHistory(games: OnlineGame[]): number {
+/** Into the history, leaving out games already there. Returns the new ones. */
+function addToHistory(games: OnlineGame[]): SavedGame[] {
   const history = loadHistory();
   const have = new Set(history.map((g) => g.id));
   const fresh: SavedGame[] = games.filter((g) => !have.has(g.id)).map((g) => ({
@@ -83,14 +87,14 @@ function addToHistory(games: OnlineGame[]): number {
     result: g.result, mode: "practice", source: g.source, opponent: g.opponent, opponentRating: g.opponentRating, speed: g.speed,
   }));
   if (fresh.length) saveHistory([...fresh, ...history]);
-  return fresh.length;
+  return fresh;
 }
 
 /** Games from Lichess or chess.com in a PGN (an opened .pgn file, or pasted),
  *  into Game history. You're found by name (your usernames, or the one player
  *  in every game); otherwise you say which side you are in the first game.
  *  Returns what happened, in a line (nothing when you cancelled). */
-async function addGamesFromPgn(found: PgnGame[]): Promise<{ text: string; problem: boolean } | null> {
+async function addGamesFromPgn(found: PgnGame[]): Promise<{ text: string; problem: boolean; fresh?: SavedGame[] } | null> {
   if (!found.length) return { text: "No games found in that file.", problem: true };
   let you = youIn(found.map((g) => g.headers), [playerName(), lichessUserBox.value, chesscomUserBox.value]);
   if (!you) {
@@ -100,7 +104,8 @@ async function addGamesFromPgn(found: PgnGame[]): Promise<{ text: string; proble
     if (!you || you === "?") return null;
   }
   const { games, skipped } = fromPgnFile(found, you);
-  const added = addToHistory(games);
+  const fresh = addToHistory(games);
+  const added = fresh.length;
   const already = games.length - added;
   if (!games.length) {
     return { text: "None of these games could be added: only finished, standard games of yours from Lichess or chess.com can go into Game history.", problem: true };
@@ -112,6 +117,7 @@ async function addGamesFromPgn(found: PgnGame[]): Promise<{ text: string; proble
       skipped ? `${skipped} left out (not finished, not standard chess, or not yours).` : "",
     ].filter(Boolean).join(" "),
     problem: false,
+    fresh,
   };
 }
 
@@ -124,6 +130,7 @@ export async function addPgnToHistory() {
   pgnStatus.textContent = done.text;
   drawYourGames();
   refresh();
+  void checkNewGames(done.fresh ?? []);
 }
 
 /** Game history's Import PGN: a .pgn file from this
@@ -182,6 +189,7 @@ async function importHistoryFile(file: File) {
   importNote = done.text;
   if (profileDialog.open) profileDialog.close();
   showHistory();
+  void checkNewGames(done.fresh ?? []);
 }
 
 /** Game history, from Your profile (the way back is the menu, as usual). */

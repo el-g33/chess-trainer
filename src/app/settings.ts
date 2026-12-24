@@ -3,7 +3,7 @@
 import type { Mode } from "../main";
 
 import {
-  arrowStyleBox, artBox, chesscomUserBox, clockTickBox, movingPiecesBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, lichessUserBox, myOpeningBox,
+  arrowStyleBox, artBox, autoReviewBox, chesscomUserBox, clockTickBox, movingPiecesBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, lichessUserBox, myOpeningBox,
   opponentBox, piecesBox,
   planModeBox, playerNameBox, reviewDepthBox, sfOpeningBox, soundOn, soundStyleBox, soundVolume,
   tcIncrement, tcMinutes, themeBox, timeControlBox, uiThemeBox,
@@ -43,6 +43,7 @@ export interface Settings {
   clockTick?: boolean;
   movingPieces?: boolean;
   art?: boolean;
+  autoReview?: boolean; // review new games in the background
 }
 
 export function loadSettings(): Settings {
@@ -83,6 +84,7 @@ export function saveSettings() {
     clockTick: clockTickBox.checked,
     movingPieces: movingPiecesBox.checked,
     art: artBox.checked,
+    autoReview: autoReviewBox.checked,
   };
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));

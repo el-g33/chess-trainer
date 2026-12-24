@@ -742,6 +742,8 @@
             <option value="quick">Quick</option>
             <option value="deep">Deep (slower)</option>
           </select>
+          <label class="check wide"><input type="checkbox" id="auto-review" /> Review new games automatically</label>
+          <p class="setup-note wide auto-review-note">Your 5 latest new games are reviewed while you're on the menu or in Game history, so they open straight away. Only while the app is open; it uses some battery.</p>
           <div id="sf-full" class="sf-full wide"></div>
           <h4 class="settings-group wide">Sound</h4>
           <label class="check"><input type="checkbox" id="sound-on" checked /> Sounds</label>
@@ -899,6 +901,21 @@
         <p id="prep-note" class="prep-note">The review opens once every move has been checked.</p>
         <p id="prep-progress" class="prep-progress"></p>
         <button type="button" id="prep-back" class="soft">Back</button>
+      </div>
+    </div>
+
+    <!-- New games brought in: a quick check of each, then what they say -->
+    <div id="new-games" class="prep-screen" role="dialog" aria-modal="true" aria-labelledby="ng-title" hidden>
+      <div id="ng-card" class="prep-card ng-card" tabindex="-1">
+        <h3 id="ng-title"></h3>
+        <div id="ng-checking" class="ng-part">
+          <div id="ng-stage" class="prep-stage"></div>
+          <p id="ng-caption" class="prep-caption"></p>
+          <div class="ng-bar"><span id="ng-fill"></span></div>
+          <p id="ng-progress" class="prep-progress" role="status"></p>
+        </div>
+        <div id="ng-found" class="ng-part" hidden></div>
+        <button type="button" id="ng-close" class="soft"></button>
       </div>
     </div>
 

@@ -14,6 +14,7 @@ export const tcMinutes = $<HTMLInputElement>("tc-minutes");
 export const tcIncrement = $<HTMLInputElement>("tc-increment");
 export const clockTickBox = $<HTMLInputElement>("clock-tick");
 export const movingPiecesBox = $<HTMLInputElement>("moving-pieces");
+export const autoReviewBox = $<HTMLInputElement>("auto-review");
 export const artBox = $<HTMLInputElement>("art-check");
 export const sfOpeningBox = $<HTMLSelectElement>("sf-opening");
 export const myOpeningBox = $<HTMLSelectElement>("my-opening");

@@ -18,6 +18,11 @@ export function stepBack(): boolean {
     if (top.dispatchEvent(new Event("cancel", { cancelable: true }))) top.close();
     return true;
   }
+  // new games being checked, or what they said: as its own button
+  if (!$("new-games").hidden) {
+    $("ng-close").click();
+    return true;
+  }
   if (overlayOpen()) {
     closeOverlay();
     return true;

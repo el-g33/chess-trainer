@@ -52,7 +52,22 @@ function keepCheck(id: string, check: GameCheck) {
 }
 
 let checker: Analyser | null = null;
+let latest: object | null = null; // the newest check waiting its turn (one at a time)
 let running: { stop: boolean } | null = null;
+// Games just brought in, and full reviews ahead of time, go first: the slow
+// check of everything else waits for them, then carries on where it was
+let first = 0;
+
+/** Do this before the checks running for the screen that's open. */
+export async function goFirst<T>(work: () => Promise<T>): Promise<T> {
+  first++;
+  try {
+    while (running) await new Promise((resolve) => setTimeout(resolve, 50));
+    return await work();
+  } finally {
+    first--;
+  }
+}
 
 /** Check one game (null if it can't be read or is too short). */
 async function checkGame(saved: SavedGame, stop: () => boolean): Promise<GameCheck | null | undefined> {
@@ -93,16 +108,32 @@ async function checkGame(saved: SavedGame, stop: () => boolean): Promise<GameChe
 
 /** Check these games (the ones not checked yet), one after another, until
  *  done or `keepGoing` says stop. `onEach` after each game. */
-export async function checkGames(games: SavedGame[], keepGoing: () => boolean, onEach: () => void) {
-  if (running) running.stop = true;
+export async function checkGames(games: SavedGame[], keepGoing: () => boolean, onEach: () => void, urgent = false) {
+  if (running && !(first && !urgent)) running.stop = true;
   const state = { stop: false };
-  running = state;
+  const waits = () => first > 0 && !urgent;
+  latest = state;
+  if (!waits()) running = state;
   const stop = () => state.stop || !keepGoing();
-  for (const saved of games) {
-    if (checkedFully(loadChecks()[saved.id])) continue;
+  for (let i = 0; i < games.length; ) {
+    const saved = games[i];
+    if (checkedFully(loadChecks()[saved.id])) {
+      i++;
+      continue;
+    }
     if (stop()) break;
-    const found = await checkGame(saved, stop);
-    if (found === undefined) break; // stopped
+    if (waits()) {
+      if (running === state) running = null;
+      while (waits() && !stop() && latest === state) await new Promise((resolve) => setTimeout(resolve, 300));
+      if (stop() || latest !== state) break;
+      running = state;
+    }
+    const found = await checkGame(saved, () => stop() || waits());
+    if (found === undefined) {
+      if (stop()) break;
+      continue; // (it was only waiting: this game again)
+    }
+    i++;
     keepCheck(saved.id, found ?? { len: 0, chances: [], best: {}, slips: [] }); // (one that can't be read isn't tried again)
     onEach();
   }
