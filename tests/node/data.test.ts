@@ -207,6 +207,10 @@ export default async function run() {
   const page = readFileSync("index.html", "utf8");
   expect("looks: the page opens in the theme's own colour", Object.entries(THEMES).every(([id, l]) => page.includes(`${id}: "${l.bg}"`)));
   expect("naming: 1...d5 against 1.e4 is the Scandinavian, whatever comes next", nameOf("e4 d5 e5 Nc6 d4 f6") === "Scandinavian" && nameOf("e4 d5 d3 dxe4", {}) === "Scandinavian");
+  expect("naming: against 1.d4, the pawn that backs up d5 first names it", nameOf("d4 d5 c4 c6 Nf3 Nf6 Nc3 e6") === "Slav" &&
+    nameOf("d4 d5 Nf3 Nf6 Bg5 e6 e3 c6") === "Queen's Gambit Declined" && nameOf("d4 Nf6 c4 e6 Nc3 d5 Bg5 Be7 e3 O-O") === "Queen's Gambit Declined");
+  expect("naming: a pawn on d5 with nothing behind it is neither", nameOf("d4 d5 e3 Nf6 Bd3 g6 Nf3 Bg7 O-O O-O") === undefined &&
+    nameOf("d4 d5 c4 dxc4 Nc3 Nc6 e3 e6") === undefined && nameOf("d4 d5 e3 Nf6 Bd3 g6", { d4: [{ opening: "Slav" }] }) === undefined);
   expect("naming: an older Pirc", nameOf("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6") === "Pirc");
   expect("naming: an older Lion", nameOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 Be7 O-O O-O") === "Black Lion");
   expect("naming: 1...Nf6 without the d-pawn isn't a Pirc", nameOf("e4 Nf6 e5 Nd5 c4 Nb6 d4 Nc6 Nf3 e6 Nc3 Bb4") === undefined);

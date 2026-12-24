@@ -14,6 +14,7 @@ export const RELEASES: Release[] = [
     version: "3.77",
     items: [
       { icon: "school", title: "New course: the Slav", text: "Answering 1.d4 with 1…d5 and backing it up with the c-pawn, so your bishop on c8 stays free: 27 lessons on White's main tries, the London, the Colle, the Jobava London and other setups, two tactics to play and one trap to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+      { icon: "chart", title: "Truer scores against 1.d4", text: "A game now counts as a Slav only if your c-pawn was first to back up the pawn on d5, and as a Queen's Gambit Declined only if your e-pawn was. Your other games with 1…d5 show as Pawn to d5 in How yours are going." },
     ],
   },
   {

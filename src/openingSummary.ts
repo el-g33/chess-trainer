@@ -151,6 +151,23 @@ function repertoireFor(game: SummaryGame, repertoire: MyRepertoire): Opening[] {
   return found;
 }
 
+/** Against 1.d4: the pawn that first backed up the one on d5 makes it a Slav (the c-pawn) or a
+ *  Queen's Gambit Declined (the e-pawn). With neither, it's no more than a pawn on d5. */
+function d5Opening(game: SummaryGame): string | undefined {
+  const pawn = (p: Chess, square: string) => goalMet(p, "black", ["P", [square]]);
+  const i = game.positions.findIndex((p) => pawn(p, "d5") && (pawn(p, "c6") || pawn(p, "e6")));
+  if (i < 0) return undefined;
+  // When the d-pawn came later, it may be another opening by then: a Nimzo-Indian, a King's Indian, a Dutch
+  const other = goalMet(game.positions[i], "black", ["B", ["b4"]]) || pawn(game.positions[i], "g6") || pawn(game.positions[i], "f5");
+  if (game.sans[1] !== "d5" && other) return undefined;
+  const [c, e] = ["c6", "e6"].map((square) => pawn(game.positions[i], square));
+  if (c && e) { // both before the d-pawn: the one that came first
+    const first = game.positions.find((p) => pawn(p, "c6") || pawn(p, "e6"))!;
+    return pawn(first, "c6") ? "Slav" : "Queen's Gambit Declined";
+  }
+  return c ? "Slav" : "Queen's Gambit Declined";
+}
+
 /** The opening a game was, if any: the one you said, else your repertoire's when
  *  the game starts like it, else the one whose setup it shows best. */
 export function openingOfGame(game: SummaryGame, repertoire: MyRepertoire): Opening | undefined {
@@ -163,17 +180,21 @@ export function openingOfGame(game: SummaryGame, repertoire: MyRepertoire): Open
   if (game.colour === "white") return whiteOpeningOf(game.positions, first);
   // 1...d5 against 1.e4 is the Scandinavian, whatever comes next
   if (game.sans[0] === "e4" && game.sans[1] === "d5") return openingNamed("Scandinavian");
+  const d5 = game.sans[0] === "d4" ? d5Opening(game) : undefined;
+  const isD5 = (o: Opening) => o.name === "Slav" || o.name === "Queen's Gambit Declined";
+  const fits = (o: Opening) => game.sans[0] !== "d4" || !isD5(o) || o.name === d5;
   // Yours (from before you took it up too, if the game clearly shows it)
   const all = (repertoire[slotOf("black", first)] ?? []).map((c) => openingNamed(c.opening)).filter((o): o is Opening => o?.colour === "black");
-  const mine = all.filter((o) => startsLike(game, o, 2) && bothFirst(game, o));
+  const mine = all.filter((o) => fits(o) && startsLike(game, o, 2) && bothFirst(game, o));
   if (mine.length) {
     const shown = closest(game.positions, "black", mine, first);
     if (repertoireFor(game, repertoire).includes(shown) || setupFit(game.positions, "black", shown, first) >= 0.3) return shown;
   }
+  if (game.sans[0] === "d4" && (d5 || game.sans[1] === "d5")) return d5 ? openingNamed(d5) : undefined;
   const bestOf = (starts: (o: Opening) => boolean, least: number) => {
     let best: { opening: Opening; fit: number } | undefined;
     for (const opening of REPERTOIRE) {
-      if (opening.gambit || !answers(opening, game.sans[0]) || !starts(opening)) continue;
+      if (opening.gambit || !answers(opening, game.sans[0]) || !fits(opening) || !starts(opening)) continue;
       const fit = setupFit(game.positions, "black", opening, first);
       if (fit >= least && (!best || fit > best.fit)) best = { opening, fit };
     }
