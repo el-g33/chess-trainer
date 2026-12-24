@@ -7,7 +7,8 @@ import { enhanceSelects } from "../dropdown";
 import { DEFAULT_LEVEL, LEVELS } from "../levels";
 import { type Mode, NO_OPENING, STOCKFISH_DECIDES, SUGGESTED, applyArrowStyle, ground } from "../main";
 import { REPERTOIRE, currentName, menuName, menuOrder } from "../openings";
-import { PIECE_CHOICES, setPalette } from "../pieces";
+import { BOARDS, THEMES, lookFrom } from "../looks";
+import { PIECE_CHOICES, PIECE_SETS, setPalette } from "../pieces";
 import { SOUND_STYLES, type SoundStyle, play, setSound, soundForMove } from "../sounds";
 import { setTypeSpeed } from "../talk";
 
@@ -57,7 +58,6 @@ export function buildMenu() {
   for (const box of [colourBox, sfOpeningBox, myOpeningBox]) if (box.selectedIndex < 0) box.selectedIndex = 0;
   set.matchColour(REPERTOIRE.find((o) => menuName(o) === myOpeningBox.value)?.colour ?? (saved.colour === "Black" ? "black" : "white"));
   if (saved.evalBar !== undefined) evalCheck.checked = saved.evalBar;
-  if (saved.boardTheme) themeBox.value = saved.boardTheme;
   if (saved.planMode) planModeBox.value = saved.planMode;
   reviewDepthBox.value = saved.reviewDepth === "deep" ? "deep" : "quick";
   arrowStyleBox.value = saved.arrowStyle === "colourblind" ? "colourblind" : "standard";
@@ -85,14 +85,13 @@ export function buildMenu() {
   applyLook();
   applySound();
   $("app-version").textContent = `Version ${__BUILD__}`;
-  if (themeBox.selectedIndex < 0) themeBox.selectedIndex = 0;
-  // Warm stone, with its walnut board and ivory-and-ebony pieces, for anyone
-  // who hasn't chosen a theme yet
-  uiThemeBox.value = saved.uiTheme ?? DEFAULT_THEME;
-  if (uiThemeBox.selectedIndex < 0) uiThemeBox.value = DEFAULT_THEME;
-  if (!saved.uiTheme) themeBox.value = THEME_BOARDS[DEFAULT_THEME];
+  for (const [value, { label }] of Object.entries(THEMES)) uiThemeBox.add(new Option(label, value));
+  for (const [value, { label }] of Object.entries(BOARDS)) themeBox.add(new Option(label, value));
   for (const [value, label] of Object.entries(PIECE_CHOICES)) piecesBox.add(new Option(label, value));
-  piecesBox.value = saved.pieces && PIECE_CHOICES[saved.pieces] ? saved.pieces : uiThemeBox.value === "classicdark" ? "classic" : uiThemeBox.value;
+  const look = lookFrom(saved, Object.keys(PIECE_SETS));
+  uiThemeBox.value = look.theme;
+  themeBox.value = look.board;
+  piecesBox.value = look.pieces;
   if (piecesBox.selectedIndex < 0) piecesBox.selectedIndex = 0;
   setPalette(piecesBox.value);
   applyUiTheme();
@@ -122,23 +121,14 @@ export function moveSound(san: string, mover: Color) {
   void play(soundForMove(san), mover !== orientation);
 }
 
-/** The board theme: "wood" or "grey" (a class on the board). */
-// Each look comes with a board that suits it (the Board box can still change it)
-export const DEFAULT_THEME = "stone";
-export const THEME_BOARDS: Record<string, string> = {
-  classic: "wood", classicdark: "wood", ember: "slate", stone: "walnut", violet: "lavender", forest: "green", rose: "rose",
-};
-export const THEME_BARS: Record<string, string> = {
-  classic: "#fafafa", classicdark: "#1c1d20", ember: "#16181e", stone: "#d3ccc6", violet: "#33365e", forest: "#1d2b24", rose: "#e8d5d2",
-};
-
-/** The colours of the whole page: Classic, Midnight ember, Warm stone or Violet glass. */
+/** The colours of the whole page (src/looks.ts). */
 export function applyUiTheme() {
   const theme = uiThemeBox.value;
   document.documentElement.dataset.ui = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_BARS[theme] ?? "#fafafa");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEMES[theme].bg);
 }
 
+/** The board's colours (a class on the board). */
 export function applyTheme() {
   const board = $("board");
   for (const option of themeBox.options) board.classList.toggle(option.value, option.value === themeBox.value);

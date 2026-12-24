@@ -4,6 +4,7 @@ import { opposite } from "chessops/util";
 
 import { drawIcons } from "../icons";
 import { applyArrowStyle, currentPly, ground } from "../main";
+import { THEMES } from "../looks";
 import { setPalette } from "../pieces";
 import { play, unlockSounds } from "../sounds";
 import { setTypeSpeed } from "../talk";
@@ -35,7 +36,7 @@ import { closeDialog, dialog } from "./popups";
 import { setupRepertoireSettings } from "./repertoireSettings";
 import { setupEngineSettings } from "./engineSettings";
 import { saveSettings, setupSettingsTabs } from "./settings";
-import { THEME_BOARDS, applyLook, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
+import { applyLook, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
 import { drawHome } from "./startScreens";
 import { comeBack, orientation, currentView, demo, menuOpen, preview, set, showReply, stepper, viewTrail } from "./state";
 import { exitPreview, onQuizButton, startTask, stepPreview } from "./strategyCoach";
@@ -68,9 +69,9 @@ export function wireButtons() {
   });
   uiThemeBox.addEventListener("change", () => {
     applyUiTheme();
-    themeBox.value = THEME_BOARDS[uiThemeBox.value] ?? themeBox.value;
+    themeBox.value = THEMES[uiThemeBox.value].board;
     applyTheme();
-    piecesBox.value = uiThemeBox.value === "classicdark" ? "classic" : uiThemeBox.value; // each theme has its own piece colours (Classic dark: Classic's)
+    piecesBox.value = THEMES[uiThemeBox.value].pieces; // (each theme has its own board and piece colours)
     setPalette(piecesBox.value);
     saveSettings();
     refresh();

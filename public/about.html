@@ -10,37 +10,34 @@
       // The theme you chose in the app (Settings), so this page matches it
       try {
         const saved = JSON.parse(localStorage.getItem("chess-trainer-settings") || "{}");
-        document.documentElement.dataset.ui = saved.uiTheme || "stone";
+        const was = { classic: "lilac", rose: "lilac", ember: "midnight", classicdark: "midnight", forest: "lagoon", stone: "violet" };
+        document.documentElement.dataset.ui = was[saved.uiTheme] || saved.uiTheme || "violet";
       } catch {
-        document.documentElement.dataset.ui = "stone";
+        document.documentElement.dataset.ui = "violet";
       }
     </script>
     <style>
-      /* Classic, then each theme's colours (as in the app's themes.css) */
+      /* Violet, then the other themes' colours (as in the app's themes.css) */
       :root {
-        color-scheme: light;
-        --bg: #fafafa;
-        --card: #ffffff;
-        --text: #1c1c1c;
-        --muted: #666666;
-        --line: #e0e0e0;
-        --accent: #005fb8;
+        color-scheme: dark;
+        --bg: #33365e;
+        --card: rgba(255, 255, 255, 0.08);
+        --text: #eeedfe;
+        --muted: #b3b1e0;
+        --line: rgba(255, 255, 255, 0.14);
+        --accent: #5de0e6;
+        --page: linear-gradient(160deg, #2c2f55 0%, #3b3e6b 55%, #474a85 100%);
         font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
         color: var(--text);
         background: var(--bg);
       }
-      :root[data-ui="ember"] { color-scheme: dark; --bg: #16181e; --card: #1f2229; --text: #e8e9ed; --muted: #9097a6; --line: #30343f; --accent: #ff5a36; }
-      :root[data-ui="classicdark"] { color-scheme: dark; --bg: #1c1d20; --card: #25272b; --text: #e8e8e8; --muted: #9a9ea6; --line: #34373d; --accent: #4d9ef0; }
-      :root[data-ui="stone"] { --bg: #d3ccc6; --card: #f2eeea; --text: #2f2b29; --muted: #6f655e; --line: #ddd4cb; --accent: #c45a24; }
-      :root[data-ui="forest"] { color-scheme: dark; --bg: #1d2b24; --card: #26372e; --text: #eef0e6; --muted: #a9b8a8; --line: #36493e; --accent: #d4a83a; }
-      :root[data-ui="rose"] { --bg: #e8d5d2; --card: #fff8f6; --text: #3a2a2e; --muted: #8a6f74; --line: #efdcd8; --accent: #b0285f; }
-      :root[data-ui="violet"] { color-scheme: dark; --bg: #33365e; --card: rgba(255, 255, 255, 0.08); --text: #eeedfe; --muted: #b3b1e0; --line: rgba(255, 255, 255, 0.14); --accent: #5de0e6; }
-      :root[data-ui="violet"] body {
-        background: linear-gradient(160deg, #2c2f55 0%, #3b3e6b 55%, #474a85 100%) fixed;
-      }
+      :root[data-ui="midnight"] { --bg: #191a2e; --muted: #a5a6cf; --page: linear-gradient(160deg, #141525 0%, #1c1e36 55%, #262849 100%); }
+      :root[data-ui="slate"] { --bg: #2b2c38; --text: #eeeef6; --muted: #adaec2; --page: linear-gradient(160deg, #262731 0%, #2f303d 55%, #393a4a 100%); }
+      :root[data-ui="lagoon"] { --bg: #1d4350; --text: #eafafc; --muted: #a9ced6; --page: linear-gradient(160deg, #193b48 0%, #21495a 55%, #2b5a6c 100%); }
+      :root[data-ui="lilac"] { color-scheme: light; --bg: #e4e4f5; --card: #f8f8ff; --text: #2a2c52; --muted: #5e608a; --line: #d8d9ee; --accent: #0e7480; --page: linear-gradient(160deg, #eaeaf8 0%, #e0e0f4 55%, #d3d4ee 100%); }
       body {
         margin: 0;
-        background: var(--bg);
+        background: var(--page) fixed;
       }
       main {
         box-sizing: border-box;

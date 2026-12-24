@@ -8,6 +8,7 @@
 // themes a pale badge with a white halo and a soft shadow; on the dark ones
 // a dark badge with a glowing symbol. Drawn in a 100 x 100 square (one board
 // square). (The names shown for the ratings are in ratingNames.ts.)
+import { DEFAULT_THEME, THEMES } from "./looks";
 
 // (symbol, badge colour, move-list text colour)
 export const RATING_STYLE: Record<string, [string, string, string]> = {
@@ -26,19 +27,8 @@ export const RATING_STYLE: Record<string, [string, string, string]> = {
   Checkmate: ["text:#", "#3A3330", "#3A3330"],
 };
 
-type Look = { dark: boolean; card: string };
-
-// How the badges are drawn on each theme (Classic, Warm stone and Rose quartz
-// are light; the rest dark, with their own card colour behind the badge)
-const LOOKS: Record<string, Look> = {
-  classic: { dark: false, card: "#ffffff" },
-  stone: { dark: false, card: "#f2eeea" },
-  rose: { dark: false, card: "#fff8f6" },
-  ember: { dark: true, card: "#1f2229" },
-  classicdark: { dark: true, card: "#25272b" },
-  violet: { dark: true, card: "#2c2f55" },
-  forest: { dark: true, card: "#1d2b24" },
-};
+// How the badges are drawn on each theme: Lilac is light, the rest dark
+type Look = { dark: boolean; bg: string };
 
 /** A colour mixed towards another (amount 0 = the first, 1 = the second). */
 function mix(colour: string, toward: string, amount: number): string {
@@ -52,10 +42,9 @@ function mix(colour: string, toward: string, amount: number): string {
  *  it would melt into that theme's board. */
 function colourOn(rating: string, theme: string, look: Look): string {
   const base = RATING_STYLE[rating][1];
-  if (theme === "rose" && (rating === "Miss" || rating === "Blunder")) return mix(base, "#000000", 0.18); // off the rose squares
   if (!look.dark) return base;
-  if (theme === "forest" && ["Best", "Excellent", "Good"].includes(rating)) return mix(base, "#d8fff0", 0.6); // off the green squares
-  if (theme === "violet" && rating === "Brilliant") return "#c9b6ff"; // off the lavender squares
+  if (theme === "lagoon" && ["Best", "Excellent", "Good"].includes(rating)) return mix(base, "#d8fff0", 0.6); // off the teal squares
+  if (rating === "Brilliant") return "#c9b6ff"; // off the lavender squares
   return mix(base, "#ffffff", 0.38);
 }
 
@@ -161,15 +150,11 @@ function stickerSvg(rating: string, colour: string): string {
  *  theme now showing. */
 export function badgeSvg(rating: string): string {
   if (BADGE_STYLE === "sticker") {
-    const theme = document.documentElement.dataset.ui ?? "stone";
-    // the rating's own bright colour (deeper where it would melt into Rose quartz's board)
-    const base = RATING_STYLE[rating][1];
-    const colour = theme === "rose" && (rating === "Miss" || rating === "Blunder") ? mix(base, "#000000", 0.18) : base;
-    return stickerSvg(rating, colour);
+    return stickerSvg(rating, RATING_STYLE[rating][1]);
   }
   const [symbol] = RATING_STYLE[rating];
-  const theme = document.documentElement.dataset.ui ?? "stone";
-  const look = LOOKS[theme] ?? LOOKS.stone;
+  const theme = document.documentElement.dataset.ui ?? DEFAULT_THEME;
+  const look = THEMES[theme] ?? THEMES[DEFAULT_THEME];
   const colour = colourOn(rating, theme, look);
   // a badge 40% of the square, in its top-right corner
   const r = 19;
@@ -192,7 +177,7 @@ export function badgeSvg(rating: string): string {
     `<defs><filter id="spark-glow" x="-50%" y="-50%" width="200%" height="200%">` +
     `<feGaussianBlur stdDeviation="1.3" result="soft"/><feMerge><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
     `<circle cx="${cx}" cy="${cy + 1.6}" r="${r + 0.5}" fill="#000" fill-opacity="0.35"/>` +
-    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${look.card}" stroke="${colour}" stroke-width="2.4"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${look.bg}" stroke="${colour}" stroke-width="2.4"/>` +
     `<g filter="url(#spark-glow)">${symbolAt(colour)}</g>`
   );
 }

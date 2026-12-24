@@ -1165,15 +1165,15 @@ cg-board {
 
 #board.grey,
 .story-board.grey {
-  --last-move: rgba(246, 226, 122, 0.6);
-  --selected: rgba(246, 226, 122, 0.8);
-  --coord-on-light: #686c6f;
-  --coord-on-dark: #eeeeee;
+  --last-move: rgba(93, 224, 230, 0.5);
+  --selected: rgba(93, 224, 230, 0.65);
+  --coord-on-light: #5a5e7a;
+  --coord-on-dark: #f0f1f8;
 }
 
 /* Flat squares: light a8 at the top-left, dark a1 at the bottom-left */
 .grey cg-board {
-  background: repeating-conic-gradient(#9ea3a8 0 25%, #eeeeee 0 50%) 0 0 / 25% 25%;
+  background: repeating-conic-gradient(#8d91ab 0 25%, #e6e7f1 0 50%) 0 0 / 25% 25%;
 }
 
 cg-board square.last-move {

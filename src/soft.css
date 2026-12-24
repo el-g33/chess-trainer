@@ -21,19 +21,21 @@
   --art-colour: var(--accent);
   --art-opacity: 0.12;
 }
-:root[data-ui="ember"],
-:root[data-ui="classicdark"],
-:root[data-ui="forest"],
-:root[data-ui="violet"] {
+/* (Violet, then the others: always the queen, always a tint of the page) */
+:root[data-ui] {
   --soft-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 22px rgb(0 0 0 / 0.22);
-  --art-opacity: 0.16;
+  --art: url("./art/wQ.svg");
+  --art-colour: #8fa8ff;
+  --art-opacity: 0.2;
 }
-:root[data-ui="ember"] { --art: url("./art/wR.svg"); --art-opacity: 0.14; }
-:root[data-ui="classicdark"] { --art: url("./art/wK.svg"); }
-:root[data-ui="violet"] { --art: url("./art/wQ.svg"); --art-colour: #8fa8ff; --art-opacity: 0.2; }
-:root[data-ui="stone"] { --art: url("./art/wB.svg"); --art-colour: #f2eeea; --art-opacity: 0.4; }
-:root[data-ui="rose"] { --art: url("./art/wQ.svg"); --art-opacity: 0.1; }
-:root[data-ui="forest"] { --art-opacity: 0.18; }
+:root[data-ui="midnight"] { --art-opacity: 0.15; }
+:root[data-ui="slate"] { --art-colour: #a9afd6; --art-opacity: 0.14; }
+:root[data-ui="lagoon"] { --art-colour: #7fe3ea; --art-opacity: 0.17; }
+:root[data-ui="lilac"] {
+  --soft-shadow: 0 1px 2px rgb(51 54 94 / 0.07), 0 6px 18px rgb(51 54 94 / 0.1);
+  --art-colour: #8f89cf;
+  --art-opacity: 0.22;
+}
 
 /* The menu: the screens sit on the page colour, the art behind them */
 #menu {
@@ -87,8 +89,8 @@
     padding-inline: 4px;
   }
 }
-:root[data-ui="violet"] .card.home {
-  background: color-mix(in srgb, #33365e 70%, transparent);
+:root[data-ui] .card.home {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
 }
 
 /* Cards: no outlines, a soft shadow, slightly see-through */
@@ -145,39 +147,8 @@ h2 {
   filter: saturate(0.85) brightness(1.05);
 }
 
-/* Warm stone (3.63): one light stone page everywhere, the board's screen too,
-   with cream cards and buttons that float on shadows instead of outlines */
-:root[data-ui="stone"] .cover:has(#menu-card) {
-  background: var(--bg);
-  --art-opacity: 0.65;
-}
-:root[data-ui="stone"] :is(.moves-area, .panel, .player-bar, .whatif-bar) {
-  border-color: transparent;
-  box-shadow: var(--soft-shadow);
-}
-:root[data-ui="stone"] #game .coach-bubble {
-  background: var(--card);
-  border-color: transparent;
-  box-shadow: var(--soft-shadow);
-}
-:root[data-ui="stone"] #game .coach-bubble::before { border-right-color: transparent; }
-:root[data-ui="stone"] #game .coach-bubble::after { border-right-color: var(--card); }
 @media (max-width: 600px) {
-  /* (practising: the strip holds only buttons, so no card behind them) */
-  :root[data-ui="stone"] body.coach-down .coach-strip .coach-bubble.fixed { background: none; box-shadow: none; }
-}
-:root[data-ui="stone"] #game .board-nav button {
-  border-color: transparent;
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: var(--soft-shadow);
-}
-:root[data-ui="stone"] cg-board {
-  border-radius: 14px;
-}
-@media (max-width: 600px) {
-  :root[data-ui="stone"] .card.home,
-  :root[data-ui="violet"] .card.home { background: transparent; }
+  :root[data-ui] .card.home { background: transparent; }
 }
 
 /* The arrows above the move list sit in the middle of their buttons */

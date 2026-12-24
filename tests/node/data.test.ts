@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // What the app keeps on the device: your mistakes and their schedule, the
 // Your progress summary, and backups (made, read back, added and replaced).
 import { addMistakes, dueMistakes, loadMistakes, MASTERED, recordAttempt, saveLines, today } from "../../src/mistakes";
@@ -13,6 +14,8 @@ import {
   removeFromRepertoire, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
 } from "../../src/repertoire";
 import { REPERTOIRE, firstMoveOf, openingNamed } from "../../src/openings";
+import { BOARDS, DEFAULT_THEME, THEMES, lookFrom } from "../../src/looks";
+import { PALETTES } from "../../src/pieces";
 import { openingDetail, openingOfGame, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
 import { groupsFor, testPlan, testWords, weakest, weeklyDue } from "../../src/weakTests";
@@ -193,6 +196,16 @@ export default async function run() {
   // One rule for naming a game: the Lion or the Pirc by what was played, whatever month you took them up
   const both = { e4: [{ opening: "Black Lion", since: "2026-10" }, { opening: "Pirc", since: "2026-12" }], d4: [{ opening: "King's Indian" }] };
   const nameOf = (sans: string, rep: Parameters<typeof openingOfGame>[1] = both) => openingOfGame({ ...played(sans, "black", "win"), date: "2026.09.01" }, rep)?.name;
+  // The looks: violet by default, everything in place, and older choices move to the nearest one
+  const look = (saved: Parameters<typeof lookFrom>[0]) => Object.values(lookFrom(saved, ["staunty"])).join();
+  expect("looks: violet for anyone new", DEFAULT_THEME === "violet" && look({}) === "violet,lavender,violet", look({}));
+  expect("looks: every theme has a board and pieces", Object.values(THEMES).every((l) => BOARDS[l.board] && PALETTES[l.pieces]));
+  expect("looks: a theme that's gone brings the new one's board and pieces", look({ uiTheme: "forest", boardTheme: "green", pieces: "forest" }) === "lagoon,teal,teal" &&
+    look({ uiTheme: "stone", boardTheme: "walnut", pieces: "stone" }) === "violet,lavender,violet");
+  expect("looks: a piece set you picked stays", look({ uiTheme: "ember", boardTheme: "slate", pieces: "staunty" }) === "midnight,indigo,staunty");
+  expect("looks: your own board stays", look({ uiTheme: "violet", boardTheme: "wood", pieces: "classic" }) === "violet,wood,classic");
+  const page = readFileSync("index.html", "utf8");
+  expect("looks: the page opens in the theme's own colour", Object.entries(THEMES).every(([id, l]) => page.includes(`${id}: "${l.bg}"`)));
   expect("naming: 1...d5 against 1.e4 is the Scandinavian, whatever comes next", nameOf("e4 d5 e5 Nc6 d4 f6") === "Scandinavian" && nameOf("e4 d5 d3 dxe4", {}) === "Scandinavian");
   expect("naming: an older Pirc", nameOf("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6") === "Pirc");
   expect("naming: an older Lion", nameOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 Be7 O-O O-O") === "Black Lion");

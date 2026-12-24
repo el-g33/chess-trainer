@@ -10,49 +10,11 @@
   --hazard-fg: #3a2a00;
 }
 
-:root[data-ui="stone"] {
-  --round-bg: #2f2b29;
-  --round-fg: #f2eeea;
-}
-
-:root[data-ui="rose"] {
-  --round-bg: #3a2a2e;
-  --round-fg: #fff8f6;
-}
-
-:root[data-ui="ember"],
-:root[data-ui="classicdark"],
-:root[data-ui="forest"],
-:root[data-ui="violet"] {
-  --round-bg: rgba(255, 255, 255, 0.14);
-  --round-fg: var(--text);
-}
-
 /* What's selected (a mode, a tab, a tile, the current move...): a strong,
    theme-coloured fill, so it's always clear */
 :root {
   --sel-bg: var(--round-bg);
   --sel-fg: var(--round-fg);
-}
-
-:root[data-ui="ember"] {
-  --sel-bg: #ff5a36;
-  --sel-fg: #16181e;
-}
-
-:root[data-ui="classicdark"] {
-  --sel-bg: #4d9ef0;
-  --sel-fg: #0d1a2a;
-}
-
-:root[data-ui="violet"] {
-  --sel-bg: #5de0e6;
-  --sel-fg: #1e1b45;
-}
-
-:root[data-ui="forest"] {
-  --sel-bg: #d4a83a;
-  --sel-fg: #1d2b24;
 }
 
 /* -- Round icon buttons -------------------------------------------------------- */
@@ -292,7 +254,6 @@ button.round:disabled {
   pointer-events: none;
   transition: opacity 0.15s;
 }
-:root[data-ui="violet"] { --head-bar: #33365e; }
 .menu-scrolled .setup-head::before { opacity: 1; }
 @media (max-width: 600px) {
   .setup-head::before { inset-inline: calc(-4px - var(--gutter)); }
@@ -826,8 +787,8 @@ html body .board-area .board-controls {
   line-height: 1.5;
 }
 
-:root[data-ui="violet"] .overlay-bubble {
-  background: #3f4277;
+:root[data-ui] .overlay-bubble {
+  background: var(--solid);
 }
 
 .overlay-bubble p {
@@ -1090,12 +1051,6 @@ html body .board-area .board-controls {
 }
 
 :root { --chip: #1c1c1c; }
-:root[data-ui="stone"] { --chip: #2f2b29; }
-:root[data-ui="ember"] { --chip: #0e0f13; }
-:root[data-ui="classicdark"] { --chip: #121315; }
-:root[data-ui="violet"] { --chip: #1e1b45; }
-:root[data-ui="forest"] { --chip: #121a16; }
-:root[data-ui="rose"] { --chip: #3a2a2e; }
 
 .count-chip.r-brilliant, .grade-dot.r-brilliant { color: #b39dff; }
 .count-chip.r-great, .grade-dot.r-great { color: #9aa8ff; }
@@ -1732,8 +1687,8 @@ select.dd-native {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
-:root[data-ui="violet"] .dd-list {
-  background: #3f4277;
+:root[data-ui] .dd-list {
+  background: var(--solid);
 }
 
 .dd-option {
@@ -1779,8 +1734,8 @@ select.dd-native {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
-:root[data-ui="violet"] .help-menu {
-  background: #3f4277;
+:root[data-ui] .help-menu {
+  background: var(--solid);
 }
 
 .help-menu[hidden] {
@@ -3653,8 +3608,8 @@ dialog[open]::backdrop {
   padding-bottom: 10px;
   background: var(--card);
 }
-:root[data-ui="violet"] .settings-dialog .rep-coach {
-  background: #3f4277;
+:root[data-ui] .settings-dialog .rep-coach {
+  background: var(--solid);
 }
 /* As White: what your games show, with a quick way to use it */
 .rep-detected {
@@ -5816,7 +5771,6 @@ html body.sidebar.today-walk #coach-strip {
   font-size: 0.88rem;
 }
 .asking .story-prompt { color: var(--accent); font-weight: 700; }
-:root[data-ui="stone"] .asking .story-prompt { color: #a94a1a; }
 .done .story-prompt { visibility: hidden; }
 .story-dots { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 16px; }
 .story-dots i,
@@ -5871,7 +5825,7 @@ html body.sidebar.today-walk #coach-strip {
 .story-panel.open { transform: none; visibility: visible; box-shadow: 0 -8px 30px rgb(0 0 0 / 0.2); }
 .story-panel p { margin: 0; line-height: 1.4; }
 .story-grade { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
-:root[data-ui="violet"] .story-panel { background: #3f4277; }
+:root[data-ui] .story-panel { background: var(--solid); }
 /* On a computer: the board on the left, the coach and your moves beside it */
 @media (min-width: 900px) {
   .screen[data-screen="story"]:not([hidden]) {
@@ -5927,7 +5881,6 @@ html body.sidebar.today-walk #coach-strip {
 .course-head .tr-label { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
 .course-head .tr-label small { margin: 0; }
 .course-go, .course-reply em { color: var(--accent); font-size: 0.85rem; font-style: normal; font-weight: 700; }
-:root[data-ui="stone"] :is(.course-go, .course-reply em) { color: #a94a1a; }
 .course-replies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 3px; }
 .course-reply { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 0; padding: 6px 2px 7px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--muted) 16%, transparent); color: inherit; font: inherit; line-height: 1.25; }
 .course-reply small { font-size: 0.72rem; }
@@ -5937,8 +5890,8 @@ html body.sidebar.today-walk #coach-strip {
 .tactics .course-reply { flex-direction: row; justify-content: space-between; min-height: 44px; padding: 6px 10px; text-align: left; }
 .course-pc { font-size: 1.05rem; font-weight: 700; color: #5fc27c; }
 .course-pc.low { color: #f0834f; }
-:root[data-ui="stone"] .course-pc { color: #2f7d4b; }
-:root[data-ui="stone"] .course-pc.low { color: #c4501b; }
+:root[data-ui="lilac"] .course-pc { color: #2f7d4b; }
+:root[data-ui="lilac"] .course-pc.low { color: #c4501b; }
 .course-reply :is(.story-dots, em) { height: 14px; line-height: 14px; }
 #course-next { min-height: 50px; border-radius: 999px; font-weight: 800; }
 #course-next { position: sticky; z-index: 2; bottom: 10px; }
@@ -6095,8 +6048,6 @@ html body.sidebar.course-game #coach-strip { height: auto; min-height: 0; flex: 
 .sp-grid { stroke: color-mix(in srgb, var(--muted) 35%, transparent); }
 .sp-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .sp-end { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
-:root[data-ui="stone"] .sp-line { stroke: #c4501b; }
-:root[data-ui="stone"] .sp-end { fill: #c4501b; }
 .sp-hit { fill: transparent; }
 .sp-row {
   display: flex;
@@ -6124,7 +6075,6 @@ button.sp-row:hover:not(:disabled) { background: none; }
 .sp-result.win { background: #bfe6c8; }
 .sp-result.loss { background: #f6c3ac; }
 .sp-all { min-height: 44px; margin-top: 4px; border: 0; background: none; box-shadow: none; color: var(--accent); font-weight: 700; }
-:root[data-ui="stone"] .sp-all { color: #a94a1a; }
 .sp-results { flex-direction: row; text-align: center; }
 .sp-results div { flex: 1; display: flex; flex-direction: column; }
 .sp-results b { font-size: 1.6rem; line-height: 1.2; }

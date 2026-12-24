@@ -3,30 +3,10 @@
 // preview every option. A tile applies at once (through the hidden <select>,
 // so saving and the theme's matching board and pieces work as before).
 
+import { BOARDS, THEMES } from "../looks";
 import { pieceSample } from "../pieces";
 
 import { $, piecesBox, themeBox, uiThemeBox } from "./dom";
-import { THEME_BOARDS } from "./startMenu";
-
-// The colours behind each theme and board (as in themes.css), for the tiles
-const THEME_LOOKS: Record<string, { bg: string; card: string; accent: string }> = {
-  stone: { bg: "#d3ccc6", card: "#f2eeea", accent: "#e8743b" },
-  classic: { bg: "#fafafa", card: "#ffffff", accent: "#005fb8" },
-  ember: { bg: "#16181e", card: "#1f2229", accent: "#ff5a36" },
-  classicdark: { bg: "#1c1d20", card: "#25272b", accent: "#4d9ef0" },
-  violet: { bg: "#33365e", card: "#3f4277", accent: "#5de0e6" },
-  forest: { bg: "#1d2b24", card: "#26372e", accent: "#d4a83a" },
-  rose: { bg: "#e8d5d2", card: "#fff8f6", accent: "#b0285f" },
-};
-const BOARD_LOOKS: Record<string, [string, string]> = {
-  wood: ["#b58863", "#f0d9b5"],
-  grey: ["#9ea3a8", "#eeeeee"],
-  slate: ["#5f687b", "#9aa3b5"],
-  walnut: ["#b58863", "#f0d9b5"],
-  lavender: ["#8f89cf", "#cfcbf0"],
-  green: ["#4c7d6e", "#d6e4dc"],
-  rose: ["#c98f93", "#f7e6e2"],
-};
 
 type Kind = "theme" | "board" | "pieces";
 const PICKERS: Record<Kind, { select: HTMLSelectElement; title: string }> = {
@@ -47,7 +27,7 @@ function miniBoard(board: string, n: number, className: string): HTMLElement {
     box.style.backgroundImage = `url("${import.meta.env.BASE_URL}boards/wood.jpg")`;
     return box;
   }
-  const [dark, light] = BOARD_LOOKS[board] ?? BOARD_LOOKS.walnut;
+  const { dark, light } = BOARDS[board];
   box.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
   for (let i = 0; i < n * n; i++) {
     const square = document.createElement("i");
@@ -73,12 +53,12 @@ function preview(kind: Kind, value: string, small = false): HTMLElement {
   if (kind === "pieces") {
     const box = document.createElement("span");
     box.className = small ? "lp-swatch lp-kings" : "lp-pieces";
-    const [dark, light] = BOARD_LOOKS[themeBox.value] ?? BOARD_LOOKS.walnut;
+    const { dark, light } = BOARDS[themeBox.value];
     box.style.background = `linear-gradient(90deg, ${light} 50%, ${dark} 50%)`;
     box.append(...kings(value));
     return box;
   }
-  const look = THEME_LOOKS[value] ?? THEME_LOOKS.classic;
+  const look = THEMES[value];
   const app = document.createElement("span");
   app.className = small ? "lp-swatch lp-dot" : "lp-app";
   app.style.background = look.bg;
@@ -92,7 +72,7 @@ function preview(kind: Kind, value: string, small = false): HTMLElement {
   const button = document.createElement("span");
   button.className = "lp-accent";
   button.style.background = look.accent;
-  card.append(miniBoard(THEME_BOARDS[value] ?? "wood", 4, "lp-mini"), button);
+  card.append(miniBoard(look.board, 4, "lp-mini"), button);
   app.append(card);
   return app;
 }
