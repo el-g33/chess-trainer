@@ -1259,7 +1259,8 @@ export const scoreOf = (r: Record3) => (played(r) ? Math.round((100 * (r.win + r
 export interface Chapter {
   title: string;
   sub: string;
-  stories: string[]; // none yet: "Coming soon"
+  stories: string[];
+  play?: boolean; // the last one: games against the coach (src/coursePlay.ts)
 }
 export interface Course {
   id: string;
@@ -1269,6 +1270,7 @@ export interface Course {
   yours: (sans: string[]) => boolean; // is this one of your games with it?
   board: { fen: string; arrows: string[] };
   chapters: Chapter[];
+  middles?: string[]; // the lessons whose middlegames you can play from
 }
 
 export const COURSES: Course[] = [
@@ -1285,8 +1287,9 @@ export const COURSES: Course[] = [
       { title: "When they won't let you", sub: "Early moves that stop the setup", stories: ["jobava-bf5", "jobava-c5", "jobava-no-d5", "jobava-f5"] },
       { title: "Tactics", sub: "The patterns that keep coming up", stories: ["jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy"] },
       { title: "The middlegame", sub: "Your structure, and where pieces belong", stories: ["jobava-break", "jobava-gift", "jobava-ne5", "jobava-hfile", "jobava-hit-d4", "jobava-quiet"] },
-      { title: "Play it", sub: "Games against the coach from here", stories: [] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
+    middles: ["jobava-break", "jobava-ne5", "jobava-hfile", "jobava-hit-d4"],
   },
 ];
 

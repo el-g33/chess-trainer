@@ -44,6 +44,7 @@ import { passMove, planAhead } from "../strategy";
 import { type Style, styleAlternative } from "../style";
 import { Typer, fitsIn, readingTime, splitToFit } from "../talk";
 
+import { courseHooks } from "./courseHooks";
 import {
   $, coachText, exitAnalysisButton, gameInfo, lineBack, lineExit, lineForward, newButton, planModeBox,
   quizScoreLabel, resignButton, reviewButton, toolButtons, turnLabel, undoButton,
@@ -230,6 +231,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     if (canReview) return { mood: "happy", text: "Good game! Shall we go through it together?", buttons: [{ ico: "search", label: "Review the game", run: onReviewGame, kind: "accent" }] };
     return { mood: "talk", text: game.length ? "That's the end of the game." : "Press New game to start.", buttons: [] };
   }
+  if (match?.spar?.course && !analysis && !quiz && courseHooks.says) return courseHooks.says();
   const today = todaySays();
   if (today) return today;
   const guessing = guessSays();
@@ -318,13 +320,14 @@ export function iconButton(button: CoachButton, size = 18): HTMLButtonElement {
 /** Practising on a phone (or finding where a game went wrong): the coach's face and words under the board, where
  *  there's room for all of them; the strip above keeps only the buttons.
  *  (A short phone has no room to spare under the board: the strip as it was.) */
-export const coachBelow = () => (practice !== null || guessSays() !== null || todayOn()) && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
+const courseOn = () => !!match?.spar?.course; // a course game: room for the nudge
+export const coachBelow = () => (practice !== null || guessSays() !== null || todayOn() || courseOn()) && window.matchMedia("(max-width: 900px) and (orientation: portrait) and (min-height: 800px)").matches;
 
 let placedAs = "";
 function placeCoach(below: boolean) {
   const panel = $("coach-below");
   // (Today's game: the coach's buttons go under its words too, so you read, then tap)
-  const today = below && todayFocus();
+  const today = below && (!!todayFocus() || courseOn());
   const as = `${below}:${today}`;
   if (as === placedAs) return;
   placedAs = as;
@@ -2387,7 +2390,7 @@ export const inProgress = () => match !== null && game.length > 0 && !game.outco
 /** The New button's words for the mode you're in: in full, and shorter for a
  *  phone's narrow top bar (the arrow's menu spells it out). */
 export function newLabel(): { full: string; phone: string } {
-  if (sparring) return { full: "Spar again", phone: "Spar again" };
+  if (sparring) return sparring.course ? { full: "Start over", phone: "Start over" } : { full: "Spar again", phone: "Spar again" };
   if (comeBack) return { full: "Done", phone: "Done" };
   switch (newWhat()) {
     case "match": return { full: "New match", phone: "New match" };
@@ -2462,7 +2465,7 @@ export function newWhat(): string {
 export async function onNewGame(ask = `New ${newWhat()}?`, back = false) {
   // Sparring: New plays the line again; Back (and Done) go where it was started from
   if (sparring && !back) {
-    if (inProgress() && !(await message("Spar again?", "Are you sure? This game will end.", true))) return;
+    if (inProgress() && !(await message(sparring.course ? "Start over?" : "Spar again?", "Are you sure? This game will end.", true))) return;
     const again = sparring;
     if (preparing) stopPreparing();
     startSpar(again, false);

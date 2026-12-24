@@ -33,9 +33,10 @@ import { closeLessonList, drawTrainScreen, levelCheckDone, setupTrain } from "./
 import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
 import { drawHow, drawSpeed, setupHowPlay } from "./howPlay";
 import { setupMyOpenings } from "./myOpenings";
+import { setupCoursePlay } from "./coursePlay";
 import { drawStoryRows, setupStories } from "./storyLesson";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "doing" | "phase" | "story" | "course" | "speed" | "how";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -224,6 +225,7 @@ export function setupHome() {
   for (const key of ["chess-trainer-plan", "chess-trainer-plan-games", "chess-trainer-plan-seen"]) localStorage.removeItem(key);
   setupMyOpenings();
   setupStories();
+  setupCoursePlay();
   setupHowPlay();
   for (const button of menu.querySelectorAll<HTMLButtonElement>(".train-home")) {
     button.addEventListener("click", () => {

@@ -21,10 +21,12 @@ import { REPERTOIRE } from "../openings";
 import { element, loadHistory, setFace } from "./coach";
 import { $, menu, movingPiecesBox, themeBox } from "./dom";
 import { startSpar } from "./matches";
+import { openPlay } from "./coursePlay";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
 import { set } from "./state";
 
+let storyFrom: (() => void) | null = null; // a lesson opened from somewhere else than its course goes back there
 const SEEN = "chess-trainer-stories"; // story id -> how your moves went, last time through
 const STOPPED = Symbol("stopped");
 
@@ -52,6 +54,7 @@ function results(): Record<string, StoryGrade[]> {
 }
 
 /** Your finished games' first moves (not sparring: those lines were chosen for you). */
+export const courseGames = () => myGames();
 function myGames(): Parameters<typeof storyRecord>[1] {
   return loadHistory().filter((g) => g.result && !g.pgn.includes('[Event "Sparring:'))
     .map((g) => ({ colour: g.user, result: String(g.result), sans: firstMoves(g.pgn) }));
@@ -112,7 +115,7 @@ export function courseFor(opening: string, from: typeof courseFrom = "welcome"):
   };
 }
 
-function openCourse(which: Course) {
+export function openCourse(which: Course) {
   course = which;
   $("course-title").textContent = which.title;
   drawCourse();
@@ -149,15 +152,15 @@ function drawCourse() {
     const done = lessons.filter((s) => last[s.id]).length;
     const finished = lessons.length > 0 && done === lessons.length;
     const now = !!next && lessons.includes(next);
-    const item = element("li", `${finished ? "done" : ""} ${now ? "now" : ""} ${lessons.length ? "" : "soon"}`);
+    const item = element("li", `${finished ? "done" : ""} ${now ? "now" : ""} ${!next && chapter.play ? "now" : ""}`);
     const mark = element("span", "course-mark", finished ? "✓" : String(i + 1));
     const single = lessons.length === 1 ? lessons[0] : null;
-    const card = button("course-card", single ? () => openStory(single) : null);
+    const card = button("course-card", chapter.play ? () => openPlay(told) : single ? () => openStory(single) : null);
     const head = element("span", "course-head");
     const words = element("span", "tr-label");
     words.append(element("b", "", chapter.title), element("small", "", chapter.sub));
     head.append(words);
-    if (!lessons.length) head.append(element("small", "course-soon", "Coming soon"));
+    if (chapter.play) head.append(element("span", "course-go", "Play ›"));
     else if (single) head.append(dotsFor(single, last) ?? element("span", "course-go", "Start"));
     else if (done) head.append(element("span", "course-go", `${done} of ${lessons.length}`));
     card.append(head);
@@ -189,14 +192,15 @@ function drawCourse() {
   const go = next ?? weakest ?? courseStories(told)[0];
   const started = courseStories(told).some((s) => last[s.id]);
   const about = go.line ? `Black plays ${replyOf(go)}` : go.title.toLowerCase();
-  $("course-next").textContent = next ? `${started ? "Carry on" : "Start"}${go.line ? ": " : " with "}${about}` : `Go over it again: ${about}`;
-  $("course-next").onclick = () => openStory(go);
+  $("course-next").textContent = !next && told.chapters.some((c) => c.play) ? "Play it against the coach" : next ? `${started ? "Carry on" : "Start"}${go.line ? ": " : " with "}${about}` : `Go over it again: ${about}`;
+  $("course-next").onclick = () => (!next && told.chapters.some((c) => c.play) ? openPlay(told) : openStory(go));
 }
 
 export function setupStories() {
   $("story-back").addEventListener("click", () => {
     stop();
-    if (course) openCourse(course);
+    if (storyFrom) storyFrom();
+    else if (course) openCourse(course);
     else showScreen("train");
   });
   $("course-back").addEventListener("click", () => showScreen(courseFrom));
@@ -217,7 +221,8 @@ function stop() {
   closePanel();
 }
 
-export function openStory(which: Story) {
+export function openStory(which: Story, from: (() => void) | null = null) {
+  storyFrom = from;
   story = which;
   $("story-title").textContent = which.title;
   $("story-record").textContent = which.about;

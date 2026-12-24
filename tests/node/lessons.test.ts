@@ -8,7 +8,8 @@ import { makeSquare, parseSquare } from "chessops/util";
 
 import { DEMOS, demoSteps, introMoves } from "../../src/demos";
 import { REPERTOIRE } from "../../src/openings";
-import { COURSES, STORIES, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, replyOf, scoreOf, gradeAnswer, storyMove, storyRecord } from "../../src/storyLessons";
+import { COURSES, STORIES, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, replyOf, scoreOf, gradeAnswer, storyById, storyMove, storyRecord } from "../../src/storyLessons";
+import { courseBook, ideaOf, judgeKnown, judgeMove, lookBack, playMiddles, playReplies, positionKey, startOf } from "../../src/coursePlay";
 import { STORY_ANSWERS } from "../../src/storyAnswers";
 
 export default async function run() {
@@ -122,8 +123,39 @@ export default async function run() {
   same("your record", storyRecord(jobava, [
     { colour: "white", result: "win", sans: [...sans, "Bf4"] }, { colour: "black", result: "win", sans }, { colour: "white", result: "loss", sans }, { colour: "white", result: "loss", sans: ["d4", "d5", "Nf3"] },
   ]), { win: 1, loss: 1, draw: 0 });
-  // The course: every story is in it once, and "what's next" follows its order
+  // Playing the course (its last chapter): ideas, nudges and the look back
+  const at = (sans: string) => {
+    const p = Chess.default();
+    for (const san of sans.split(" ")) p.play(parseSan(p, san)!);
+    return p;
+  };
+  const uci = (p: Chess, move: string) => storyMove(p, move)!;
   const course = COURSES[0];
+  const hit = at("d4 d5 Nc3 Nf6 Bf4 a6 e3 e6 Nf3 Be7 Bd3 c5");
+  same("a course idea found", judgeKnown(course, hit, uci(hit, "d4c5"))?.status, "found");
+  same("a course idea missed", [judgeKnown(course, hit, uci(hit, "e1g1"))?.status, judgeKnown(course, hit, uci(hit, "e1g1"))?.idea.id], ["missed", "c5"]);
+  same("not one of the course's positions", judgeKnown(course, at("d4 d5 Nc3 Nf6 Bf4 a6 e3 e6 Nf3 Be7 Bd3 c5 O-O c4"), uci(hit, "e1g1")), undefined);
+  same("where the game starts", startOf(storyById("jobava-hit-d4")).join(" "), "d4 d5 Nc3 Nf6 Bf4 a6 e3 e6 Nf3 Be7 Bd3 c5");
+  const free = at("d4 d5 Nc3 e6 Bf4 Nf6");
+  const b5 = uci(free, "c3b5"), e3 = uci(free, "e2e3");
+  same("an idea Stockfish likes, played", judgeMove(free, b5, { score: { cp: 60 }, best: b5 }, undefined)?.status, "found");
+  same("...missed, at a cost", judgeMove(free, e3, { score: { cp: 60 }, best: b5 }, { cp: -5 })?.status, "missed");
+  same("...a small difference is let go", judgeMove(free, e3, { score: { cp: 60 }, best: b5 }, { cp: 20 }), null);
+  same("...an idea Stockfish doesn't like is never pushed", judgeMove(free, uci(free, "g1f3"), { score: { cp: 60 }, best: e3 }, { cp: -200 }), null);
+  const idea = ideaOf(free, b5)!;
+  const later = lookBack([{ idea, ply: 6, status: "missed" }, { idea, ply: 10, status: "found" }]);
+  same("missed, then found", [later.length, later[0].status, later[0].words], [1, "later", "Missed on move 4, found later"]);
+  // (against 1…Nf6 and 1…f5 the line ends with your knight, and the coach moves first)
+  for (const story of [...playReplies(course), ...playMiddles(course)]) {
+    const start = at(startOf(story).join(" "));
+    if (start.turn === "black" && !courseBook(course).replies[positionKey(start)]) fail(`${story.id}: a course game starts with no reply from the lessons`);
+  }
+  for (const { idea: known } of courseBook(course).asks.values()) {
+    if (known.hint.length > 118 || /\b[KQRBN]?x?[a-h]?x[a-h][1-8]|O-O/.test(known.hint)) fail(`${known.id}: its hint is too long or has notation`);
+    if (!STORIES.some((s) => s.id === known.story)) fail(`${known.id}: no lesson ${known.story}`);
+  }
+
+  // The course: every story is in it once, and "what's next" follows its order
   same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nc6", "jobava-e6", "jobava-c6",
     "jobava-bf5", "jobava-c5", "jobava-no-d5", "jobava-f5", "jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy", "jobava-break", "jobava-gift", "jobava-ne5", "jobava-hfile", "jobava-hit-d4", "jobava-quiet"]);
   same("replies", ["jobava-nf6", "jobava-c5", "jobava-no-d5"].map((id) => replyOf(STORIES.find((s) => s.id === id)!)), ["2…Nf6", "3…c5", "1…Nf6"]);

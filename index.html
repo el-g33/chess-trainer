@@ -241,6 +241,56 @@
           <button type="button" id="course-next" class="accent"></button>
         </section>
 
+        <!-- A course's last chapter: where to start a game against the coach -->
+        <section class="screen" data-screen="course-play" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round home-link" id="cp-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2>Play it</h2>
+            <span></span>
+          </div>
+          <button type="button" id="cp-any" class="course-card">
+            <b>Surprise me</b><small>Black picks any reply, like a real game</small>
+          </button>
+          <div class="course-card">
+            <b>Practise one reply</b>
+            <div id="cp-replies" class="course-replies"></div>
+          </div>
+          <div class="course-card">
+            <b>Start in the middlegame</b>
+            <div id="cp-middles" class="course-replies cp-two"></div>
+          </div>
+          <div class="course-card cp-level">
+            <b>The coach's level</b>
+            <div class="slot-level"></div>
+          </div>
+          <label class="course-card cp-switch">
+            <span><b>Nudges</b><small>A word when a course idea slips by</small></span>
+            <input type="checkbox" role="switch" id="cp-nudges" checked />
+          </label>
+          <button type="button" id="cp-start" class="accent">Start the game</button>
+        </section>
+
+        <!-- After a course game: the ideas you used, and the ones that got away -->
+        <section class="screen" data-screen="look-back" hidden>
+          <div class="setup-head">
+            <button type="button" class="back-round home-link" id="lb-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
+            <h2>Looking back</h2>
+            <span></span>
+          </div>
+          <div class="story-coach">
+            <div id="lb-face" class="home-face" aria-hidden="true"></div>
+            <div class="story-bubble"><p id="lb-words"></p></div>
+          </div>
+          <ul id="lb-ideas" class="course-card lb-ideas"></ul>
+          <button type="button" id="lb-review" class="course-card">
+            <span class="course-head"><span class="tr-label"><b id="lb-result"></b><small id="lb-about"></small></span><span class="course-go">Full review ›</span></span>
+          </button>
+          <div class="lb-buttons">
+            <button type="button" id="lb-again">Play again</button>
+            <button type="button" id="lb-retry" class="accent"></button>
+          </div>
+        </section>
+
         <!-- A story lesson: the coach tells an opening's position on a moving board, you play the key moves -->
         <section class="screen" data-screen="story" hidden>
           <div class="setup-head">

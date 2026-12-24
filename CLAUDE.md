@@ -46,7 +46,8 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/storyLessons.ts` story lessons as data (every coach line has an `id`, so a recording can be added; no notation or
   figures in a line, 118 letters at most) and `COURSES` (an opening's chapters); `src/storyAnswers.ts` Stockfish's score for
   every legal move at each "Your move" (add new ones with `node tools/story-answers.mjs`); `src/app/storyLesson.ts` the
-  course page and the lesson screen (its own board in the menu)
+  course page and the lesson screen (its own board in the menu); `src/coursePlay.ts` + `src/app/coursePlay.ts` its last
+  chapter: games against the coach, nudges when a course idea slips by, and the look back
 - `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
 - `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`
 - `tools/` batch reviewer and slip-theme checks (Node, run with the

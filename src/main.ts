@@ -111,6 +111,7 @@ export interface Spar {
   cue: string; // what the coach says when it plays the problem move
   replies: Record<string, Record<string, number>>; // position (FEN, no clocks) -> their move (SAN) -> games
   fromLine?: boolean; // the line is already on the board: you play on from its end (after a lesson)
+  course?: string; // a course game (src/app/coursePlay.ts): the coach stays quiet, but for a nudge
 }
 
 /** "What if" moves from a position of the game: the game itself never changes. */
@@ -379,9 +380,11 @@ Object.assign(ground.state.drawable.brushes, {
 // What's on screen
 // ---------------------------------------------------------------------------
 
-// (always, the reviews being the coaching; hidden only while you look for where a game went wrong)
-export const ratingsOn = () => mode === "practice" && !guessHidesRatings();
-export const evalOn = () => mode === "practice" && evalCheck.checked && !editor && !guessHidesRatings();
+// (always, the reviews being the coaching; hidden only while you look for where a game went wrong,
+// and during a course game: a real game, looked back at afterwards)
+const quietGame = () => !!match?.spar?.course;
+export const ratingsOn = () => mode === "practice" && !guessHidesRatings() && !quietGame();
+export const evalOn = () => mode === "practice" && evalCheck.checked && !editor && !guessHidesRatings() && !quietGame();
 export const currentPly = () => viewPly ?? game.length;
 export const gameMoves = () => game.moves.map((m) => m.move);
 

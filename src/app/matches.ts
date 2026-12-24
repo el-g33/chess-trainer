@@ -27,6 +27,7 @@ import {
   $, colourBox, levelBox, myOpeningBox, reviewDepthBox, sfOpeningBox, tcIncrement, tcMinutes,
   timeControlBox,
 } from "./dom";
+import { courseHooks } from "./courseHooks";
 import { refresh } from "./draw";
 import { goTo, playPremove } from "./moves";
 import { saveGameMistakes, saveGameSummary } from "./openingDemos";
@@ -177,12 +178,17 @@ export function afterMove() {
     const id = match.id;
     setTimeout(() => match?.id === id && finishMatch(), 900);
   } else {
+    if (match.spar?.course) courseHooks.yourTurn?.();
     void maybeOpponentMove();
   }
 }
 
 export async function maybeOpponentMove() {
   if (!match || thinking || game.position.turn === match.user || game.outcome()) return;
+  if (match.spar?.course && courseHooks.hold?.()) {
+    refresh();
+    return;
+  }
   const { id, level: levelIndex } = match;
   const level = LEVELS[levelIndex];
   set.thinking(true);
@@ -308,6 +314,7 @@ export function onFlag(colour: Color) {
 /** The match is over: Play games can then be reviewed in Practice mode. */
 export function endMatch(text: string) {
   const user = match?.user;
+  const inCourse = !!match?.spar?.course;
   recordGame();
   clock?.stop();
   if (!game.moves[game.length - 1]?.san.includes("#")) void play("gameover"); // (checkmate has its own sound)
@@ -315,7 +322,8 @@ export function endMatch(text: string) {
   set.thinking(false);
   set.canReview(mode === "play" && game.length > 0);
   refresh();
-  showResult(text, user);
+  if (inCourse && courseHooks.ended) courseHooks.ended(text);
+  else showResult(text, user);
 }
 
 /** The end of a game: the result, then what next - review it (or look

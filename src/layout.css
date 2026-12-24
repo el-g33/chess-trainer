@@ -5964,7 +5964,6 @@ html body.sidebar.today-walk #coach-strip {
 .course-head { display: flex; align-items: center; gap: 8px; }
 .course-head .tr-label { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
 .course-head .tr-label small { margin: 0; }
-.soon .course-head .tr-label b { font-weight: 600; }
 .course-go, .course-reply em { color: var(--accent); font-size: 0.85rem; font-style: normal; font-weight: 700; }
 :root[data-ui="stone"] :is(.course-go, .course-reply em) { color: #a94a1a; }
 .course-replies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 3px; }
@@ -5994,6 +5993,55 @@ html body.sidebar.today-walk #coach-strip {
   .course-chapters { grid-area: chapters; }
   #course-next { grid-area: next; position: static; }
 }
+
+/* A course's last chapter: choosing a start, and the look back */
+.screen:is([data-screen="course-play"], [data-screen="look-back"]):not([hidden]) { box-sizing: border-box; width: 100%; max-width: 560px; margin-inline: auto; gap: 10px; text-align: left; }
+:is([data-screen="course-play"], [data-screen="look-back"]) .course-card { padding: 10px 14px; }
+#cp-any { display: flex; flex-direction: column; gap: 2px; }
+:is(#cp-any, .cp-two .course-reply, #cp-replies .course-reply).on { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+[data-screen="course-play"] .course-reply { justify-content: center; min-height: 44px; }
+.course-replies.cp-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cp-level { display: flex; align-items: center; gap: 12px; }
+.cp-level b { flex: none; }
+.cp-level .slot-level { flex: 1; min-width: 0; }
+.cp-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.cp-switch span { flex: 1; display: flex; flex-direction: column; }
+.cp-switch input { appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--muted) 55%, transparent); cursor: pointer; transition: background 0.15s; }
+.cp-switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.cp-switch input:checked { background: var(--accent); }
+.cp-switch input:checked::after { transform: translateX(18px); }
+.cp-switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#cp-start, .lb-buttons button { min-height: 50px; border-radius: 999px; font-weight: 800; }
+#cp-start { position: sticky; z-index: 2; bottom: 10px; }
+[data-screen="look-back"] .story-bubble { height: auto; min-height: 56px; cursor: default; }
+.lb-ideas { margin: 0; list-style: none; }
+.lb-ideas li { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.lb-ideas li + li { border-top: 1px solid color-mix(in srgb, var(--muted) 25%, transparent); }
+.lb-ideas i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #2f9e55; }
+.lb-ideas .nudged i { background: #8fd19e; }
+.lb-ideas .later i { background: #e8c547; }
+.lb-ideas .missed i { background: #ef8f3a; }
+.lb-ideas .tr-label { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.lb-ideas .tr-label small { margin: 0; }
+.lb-ideas .course-go { flex: none; min-height: 40px; padding: 0 2px; border: 0; background: none; box-shadow: none; }
+.lb-buttons { display: flex; gap: 8px; }
+.lb-buttons button { flex: 1; }
+
+/* A course game: the nudge's words with the buttons under them */
+body.course-game #coach-below { flex-wrap: wrap; align-content: flex-start; }
+body.course-game #coach-below .coach-bubble { flex: 1; min-width: 0; }
+body.course-game #coach-below .strip-actions { flex: 1 0 100%; margin: 4px 0 0; }
+body.course-game #coach-below .strip-actions button { min-height: 48px; border-radius: 999px; font-weight: 700; }
+html body.practice.course-game #game { --evalw: 0px; }
+@media (max-width: 900px) and (orientation: portrait) {
+  html body.practice.course-game #game { --board: min(calc(100vw - 2 * var(--gutter)), 64dvh); }
+}
+body.sidebar.course-game .coach-bubble.fixed { height: auto; flex-wrap: wrap; padding: 10px 12px; }
+body.sidebar.course-game #strip-text { display: block; -webkit-line-clamp: unset; height: 5.6em; flex-basis: 100%; font-size: 1rem; line-height: 1.4; }
+body.sidebar.course-game .strip-actions { flex-basis: 100%; min-height: 44px; gap: 8px; }
+body.sidebar.course-game .strip-actions .piece-nav { display: none; }
+body.sidebar.course-game .strip-actions button { flex: 1; min-height: 44px; border-radius: 999px; font-weight: 700; }
+html body.sidebar.course-game #coach-strip { height: auto; min-height: 0; flex: none; align-items: flex-start; }
 
 /* Home, calm (3.65): a hello, one thing to do, your accuracy, four doors, and air between them */
 .screen[data-screen="welcome"]:not([hidden]) { gap: 14px; }

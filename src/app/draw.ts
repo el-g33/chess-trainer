@@ -90,6 +90,7 @@ export function applyMode() {
   planModeRow.hidden = !(practice && match?.myOpening);
   $("eval-check-label").hidden = !practice;
   evalBar.hidden = !evalOn();
+  document.body.classList.toggle("course-game", !!match?.spar?.course); // (no eval bar, room for the nudge)
 }
 
 /** Where an arrow for a move ends: for castling, on the king's square. */
