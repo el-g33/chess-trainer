@@ -18,6 +18,7 @@ import { KID } from "./stories/kings-indian";
 import { LION } from "./stories/lion";
 import { OPEN_GAME } from "./stories/open-game";
 import { PIRC } from "./stories/pirc";
+import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
 
@@ -29,7 +30,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -225,6 +226,22 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["sc-wall", "sc-chain", "sc-queenless"],
+  },
+  {
+    id: "qgd",
+    title: "Queen's Gambit Declined",
+    user: "black",
+    opening: "Queen's Gambit Declined",
+    board: { fen: "rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R", arrows: ["e6d5", "c7c5"] },
+    chapters: [
+      { title: "The idea", sub: "Keep your pawn in the middle", stories: ["qd-idea"] },
+      { title: "The Queen's Gambit", sub: "Your score against each move", stories: ["qd-bg5", "qd-nf3", "qd-exch", "qd-e3", "qd-bf4", "qd-exch3", "qd-c5", "qd-g3"] },
+      { title: "When White plays something else", sub: "The London and other setups", stories: ["qd-london", "qd-3bf4", "qd-colle", "qd-stone", "qd-2nc3", "qd-veresov", "qd-bdg", "qd-2bg5", "qd-3g3"] },
+      { title: "Tactics", sub: "Traps to set, and one to avoid", stories: ["qd-elephant", "qd-pinback", "qd-b2"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["qd-free", "qd-lonely", "qd-exchplan"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["qd-free", "qd-lonely", "qd-exchplan"],
   },
 ];
 

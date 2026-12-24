@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.76",
+    items: [
+      { icon: "school", title: "New course: the Queen's Gambit Declined", text: "Answering 1.d4 with 1…d5 and keeping your pawn in the middle: 24 lessons on every main reply to 2.c4 e6, the London, the Colle, the Jobava London and other setups, two traps to set and one to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+      { icon: "home", title: "A streamlined look", text: "Violet is now the standard look, and every theme and board belongs to the same family as the app's logo, for a better experience. If you had picked one that's gone, you'll see the closest match. Change it under Settings › Appearance." },
+    ],
+  },
+  {
     version: "3.75",
     items: [
       { icon: "home", title: "A streamlined look", text: "A new logo, the queen from the background art, on the app's own violet, for a better experience. On an installed app your phone changes it by itself, often within a few days." },
