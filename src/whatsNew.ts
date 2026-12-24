@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.79",
+    items: [
+      { icon: "school", title: "New course: the French", text: "Answering 1.e4 with the e-pawn, letting White build a chain of pawns, then knocking it down with the c-pawn: 37 lessons on White's main tries (the push, the swap on d5, 3.Nc3 and the Tarrasch), the Wing Gambit and other early moves, two tactics to play and one trap to avoid, and your plans in the middlegame, with the ways out for your bishop on c8. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+    ],
+  },
+  {
     version: "3.78",
     items: [
       { icon: "school", title: "New course: the Caro-Kann", text: "Answering 1.e4 with the c-pawn, then hitting the middle with the d-pawn and bringing your bishop out: 30 lessons on White's main tries (the push, the swap on d5, the Panov, 3.Nc3 and the Fantasy), the Two Knights and other second moves, one trap to set and two to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },

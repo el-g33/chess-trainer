@@ -20,6 +20,7 @@ import { OPEN_GAME } from "./stories/open-game";
 import { PIRC } from "./stories/pirc";
 import { SLAV } from "./stories/slav";
 import { CARO } from "./stories/caro-kann";
+import { FRENCH } from "./stories/french";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -32,7 +33,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -278,6 +279,25 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ck-c5plan", "ck-minority", "ck-lonely"],
+  },
+  {
+    id: "french",
+    title: "French",
+    user: "black",
+    opening: "French",
+    board: { fen: "r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R", arrows: ["c5d4", "b6b2"] },
+    chapters: [
+      { title: "The idea", sub: "Let White build a chain, then knock it down", stories: ["fr-idea"] },
+      { title: "When White pushes", sub: "After 3.e5: your score against each move", stories: ["fr-advbd3", "fr-advbe2", "fr-adva3", "fr-advbe3", "fr-advbb5", "fr-advf4", "fr-advnf3", "fr-advdxc5"] },
+      { title: "When White takes on d5", sub: "After 3.exd5", stories: ["fr-exnf3", "fr-exnc3", "fr-exbd3", "fr-exc4"] },
+      { title: "When White plays 3.Nc3", sub: "The sharpest lines", stories: ["fr-ncf4", "fr-ncnf3", "fr-ncnce2", "fr-ncbg5"] },
+      { title: "When White plays 3.Nd2", sub: "The Tarrasch", stories: ["fr-tarc3", "fr-tarexd5", "fr-tarnf3"] },
+      { title: "When White plays something else", sub: "From move two on", stories: ["fr-bd3", "fr-f3", "fr-wing", "fr-2nc3", "fr-bc4", "fr-2f4", "fr-2e5", "fr-kia", "fr-c4", "fr-b3", "fr-qe2"] },
+      { title: "Tactics", sub: "Two to play, and one to avoid", stories: ["fr-qh4", "fr-qg4", "fr-greek"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["fr-f6plan", "fr-badbishop", "fr-storm"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["fr-f6plan", "fr-badbishop", "fr-storm"],
   },
 ];
 
