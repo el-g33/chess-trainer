@@ -49,19 +49,6 @@
   --page: linear-gradient(160deg, #2c2f55 0%, #3b3e6b 55%, #474a85 100%);
 }
 
-/* -- Midnight: the same, late at night ---------------------------------------- */
-
-:root[data-ui="midnight"] {
-  --bg: #191a2e;
-  --muted: #a5a6cf;
-  --disabled: #6b6c93;
-  --on-accent: #14152a;
-  --solid: #25274a;
-  --solid-hover: #30335e;
-  --chip: #0d0e1a;
-  --page: linear-gradient(160deg, #141525 0%, #1c1e36 55%, #262849 100%);
-}
-
 /* -- Slate: greys with a touch of the violet ---------------------------------- */
 
 :root[data-ui="slate"] {
@@ -77,24 +64,9 @@
   --page: linear-gradient(160deg, #262731 0%, #2f303d 55%, #393a4a 100%);
 }
 
-/* -- Lagoon: the logo's teal, deep, as the page ------------------------------- */
+/* -- The light themes: shared colours, then what each one changes -------------- */
 
-:root[data-ui="lagoon"] {
-  --bg: #1d4350;
-  --text: #eafafc;
-  --muted: #a9ced6;
-  --disabled: #6f98a2;
-  --note: #c4e0e5;
-  --on-accent: #0f2f38;
-  --solid: #2a5766;
-  --solid-hover: #336777;
-  --chip: #0e2830;
-  --page: linear-gradient(160deg, #193b48 0%, #21495a 55%, #2b5a6c 100%);
-}
-
-/* -- The light themes: Lilac's colours, then what each one changes -------------- */
-
-:root:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) {
+:root:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) {
   --r-brilliant: #6236d9;
   --r-great: #3a4bb8;
   --r-best: #246f46;
@@ -312,10 +284,10 @@
 }
 
 /* Move ratings, brighter so they read on the dark themes */
-:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-excellent { color: #8fcf9f; }
-:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-good { color: #b3c7b8; }
-:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-book { color: #d4b48f; }
-:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-forced { color: #b4b8bf; }
+:root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-excellent { color: #8fcf9f; }
+:root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-good { color: #b3c7b8; }
+:root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-book { color: #d4b48f; }
+:root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-forced { color: #b4b8bf; }
 
 /* -- The matching boards (flat squares, light a8 at the top-left) ----------- */
 

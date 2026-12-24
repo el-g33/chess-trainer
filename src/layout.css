@@ -5890,8 +5890,8 @@ html body.sidebar.today-walk #coach-strip {
 .tactics .course-reply { flex-direction: row; justify-content: space-between; min-height: 44px; padding: 6px 10px; text-align: left; }
 .course-pc { font-size: 1.05rem; font-weight: 700; color: #5fc27c; }
 .course-pc.low { color: #f0834f; }
-:root:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) .course-pc { color: #2f7d4b; }
-:root:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) .course-pc.low { color: #c4501b; }
+:root:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) .course-pc { color: #2f7d4b; }
+:root:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) .course-pc.low { color: #c4501b; }
 .course-reply :is(.story-dots, em) { height: 14px; line-height: 14px; }
 #course-next { min-height: 50px; border-radius: 999px; font-weight: 800; }
 #course-next { position: sticky; z-index: 2; bottom: 10px; }

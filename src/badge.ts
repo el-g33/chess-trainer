@@ -44,7 +44,7 @@ function colourOn(rating: string, theme: string, look: Look): string {
   const base = RATING_STYLE[rating][1];
   if (theme === "rose" && (rating === "Miss" || rating === "Blunder")) return mix(base, "#000000", 0.18); // off the rose squares
   if (!look.dark) return base;
-  if ((theme === "lagoon" || theme === "forest") && ["Best", "Excellent", "Good"].includes(rating)) return mix(base, "#d8fff0", 0.6); // off the teal and green squares
+  if (theme === "forest" && ["Best", "Excellent", "Good"].includes(rating)) return mix(base, "#d8fff0", 0.6); // off the green squares
   if (rating === "Brilliant") return "#c9b6ff"; // off the lavender squares
   return mix(base, "#ffffff", 0.38);
 }

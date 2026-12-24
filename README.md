@@ -166,8 +166,8 @@ any difference. The tests folder isn't part of the built site.
   variation, Try it yourself. Transpositions are found automatically. Every
   opening in the app has one (67 lines in all); every line was checked with
   full-strength Stockfish, and Black openings are shown from Black's side.
-- **Themes** (`src/themes.css`): Violet (default), Midnight, Slate, Lagoon
-  and Lilac in the logo's violet and teal; Warm stone, Rose quartz, Classic,
+- **Themes** (`src/themes.css`): Violet (default) and Slate
+  with the logo's teal; Warm stone, Rose quartz, Classic,
   Classic dark, Forest club and Midnight ember in colours of their own. Each has a
   matching board and piece colours (the lists are in `src/looks.ts`); the
   Pieces box adds four lichess sets (Chessnut, MPChess, Staunty, Spatial - see About).

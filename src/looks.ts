@@ -1,7 +1,7 @@
-// The themes and boards (Settings › Appearance). The first five are the logo's own
-// colours, violet and teal, in another light; the rest have colours of their own,
-// on the same soft pages and cards, each with a piece of its own as the background
-// art (soft.css). Colours for the page itself are in themes.css.
+// The themes and boards (Settings › Appearance). Violet is the logo's own colours
+// and Slate its quiet grey; the rest have colours of their own, on the same soft
+// pages and cards, each with a chess piece as the background art (soft.css).
+// Colours for the page itself are in themes.css.
 export interface Theme {
   label: string;
   dark: boolean;
@@ -15,10 +15,7 @@ export interface Theme {
 export const DEFAULT_THEME = "violet";
 export const THEMES: Record<string, Theme> = {
   violet: { label: "Violet", dark: true, bg: "#33365e", card: "#3f4277", accent: "#5de0e6", board: "lavender", pieces: "violet" },
-  midnight: { label: "Midnight", dark: true, bg: "#191a2e", card: "#25274a", accent: "#5de0e6", board: "indigo", pieces: "violet" },
   slate: { label: "Slate", dark: true, bg: "#2b2c38", card: "#393a4a", accent: "#5de0e6", board: "grey", pieces: "stone" },
-  lagoon: { label: "Lagoon", dark: true, bg: "#1d4350", card: "#2a5766", accent: "#5de0e6", board: "teal", pieces: "teal" },
-  lilac: { label: "Lilac", dark: false, bg: "#e4e4f5", card: "#f8f8ff", accent: "#0e7480", board: "lavender", pieces: "violet" },
   stone: { label: "Warm stone", dark: false, bg: "#e6ded6", card: "#faf6f2", accent: "#a4481a", board: "walnut", pieces: "stone" },
   rose: { label: "Rose quartz", dark: false, bg: "#f1dfe5", card: "#fff8fa", accent: "#a3265c", board: "rose", pieces: "rose" },
   classic: { label: "Classic", dark: false, bg: "#e9edf4", card: "#fcfdff", accent: "#0a5cab", board: "wood", pieces: "classic" },

@@ -14,6 +14,7 @@ export const RELEASES: Release[] = [
     version: "3.79",
     items: [
       { icon: "school", title: "New course: the French", text: "Answering 1.e4 with the e-pawn, letting White build a chain of pawns, then knocking it down with the c-pawn: 37 lessons on White's main tries (the push, the swap on d5, 3.Nc3 and the Tarrasch), the Wing Gambit and other early moves, two tactics to play and one trap to avoid, and your plans in the middlegame, with the ways out for your bishop on c8. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+      { icon: "home", title: "A streamlined look", text: "Fewer themes to choose from, for a better experience: Midnight, Lagoon and Lilac are gone, and if you were using one of them, the app is now in Violet. Pick another under Settings › Appearance." },
     ],
   },
   {

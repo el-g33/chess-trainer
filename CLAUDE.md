@@ -43,7 +43,7 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/fullEngine.ts` the opt-in full-strength Stockfish (~99 MB, downloaded in 8 MB checked parts into
   the browser's cache; `full.json` made by `scripts/copy-engine.mjs`; not in the offline copy) used
   for deep reviews only (everything else is Lite); `src/app/engineSettings.ts` its lines under Settings › Gameplay › Game reviews
-- `src/looks.ts` the themes and boards you can pick (the logo's violet and teal, and six with colours of their own); colours in `src/themes.css`
+- `src/looks.ts` the themes and boards you can pick (Violet, Slate, and six with colours of their own); colours in `src/themes.css`
 - `src/stories/` story lessons as data, a file for each opening course (every coach line has an `id`, so a recording can be
   added; no notation or figures in a line, 118 letters at most); `src/storyLessons.ts` how they work and `COURSES` (an
   opening's chapters). Which replies get a lesson comes from Lichess's opening statistics, not only the owner's games
