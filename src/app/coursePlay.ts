@@ -21,7 +21,7 @@ import { evaluate } from "./playOut";
 import { showMenu } from "./startMenu";
 import { hideMenu, showScreen } from "./startScreens";
 import { game, gameHeaders, match, set, thinking, viewPly } from "./state";
-import { courseGames, openCourse, openStory } from "./storyLesson";
+import { courseGames, openCourse, openStory, remember } from "./storyLesson";
 
 const NUDGES = "chess-trainer-course-nudges"; // "off": no nudges during a course game
 const LOOK = 0.8; // seconds Stockfish looks at a position
@@ -85,6 +85,7 @@ async function start(line: string[]) {
   const wanted = course;
   await loadAnswers(course.id).catch(() => {}); // (without them, only Stockfish judges your moves)
   if (course !== wanted) return;
+  remember(course);
   set.gameOrigin("learn");
   startSpar({
     title: `playing the ${course.title}`, about: "", cue: "", opening: REPERTOIRE.find((o) => o.name === course.opening) ?? null,

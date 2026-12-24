@@ -209,58 +209,6 @@ function overview(found: Summary): HTMLElement[] {
   return parts;
 }
 
-const WEAK_GAMES = 5; // games before an opening can be called one that needs work
-
-/** Training's Your openings card: your main opening with White and with Black,
- *  and the one that needs work (the scores fill in once your games are read). */
-export async function drawYourOpenings() {
-  const lines = $("yo-lines");
-  const saved = loadRepertoire();
-  const wanted: [Section, string, string][] = [];
-  for (const slot of ["white", "white2", "white3"] as const) {
-    const choice = saved[slot];
-    if (choice) wanted.push(["white", "White", choice.opening]);
-  }
-  if (saved.e4) wanted.push(["e4", "Against 1.e4", saved.e4.opening]);
-  if (saved.d4) wanted.push(["d4", "Against 1.d4", saved.d4.opening]);
-  if (saved.other) wanted.push(["other", "Against others", saved.other.opening]);
-  const show = (found: Summary | null) => {
-    $("yo-all").textContent = wanted.length > 2 ? `All ${wanted.length}` : "Open";
-    if (!wanted.length) {
-      lines.replaceChildren(element("span", "yo-line unset", "Choose your openings to see how each one scores"));
-      return;
-    }
-    const rows = wanted.map(([section, label, opening]) => {
-      const name = currentName(opening);
-      const card = found?.cards.find((c) => c.section === section && (c.opening?.name === name || c.name === name));
-      return { section, label, name: card?.name ?? name, card };
-    });
-    type Row = (typeof rows)[number];
-    const line = (slot: string, row: Row, className = "yo-line") => {
-      const element_ = element("span", className);
-      element_.append(element("span", "yo-slot", slot), element("b", "", row.name),
-        element("span", "yo-score", row.card ? `${row.card.score}%` : found ? "No games yet" : ""));
-      return element_;
-    };
-    // Your main opening with each colour (the one you've played most), and the one
-    // that's scoring worst, when it's losing more than it wins
-    const most = (list: Row[]) => list.reduce<Row | undefined>((best, row) => (!best || (row.card?.games ?? 0) > (best.card?.games ?? 0) ? row : best), undefined);
-    const white = most(rows.filter((r) => r.section === "white"));
-    const black = most(rows.filter((r) => r.section !== "white"));
-    // (one of the others: the two above already show their scores)
-    const weak = rows.filter((r) => r !== white && r !== black && r.card && r.card.games >= WEAK_GAMES && r.card.score < 50)
-      .sort((a, b) => a.card!.score - b.card!.score)[0];
-    const shown = [white && line("White", white), black && line("Black", black)].filter((e): e is HTMLElement => !!e);
-    if (weak) shown.push(line("Needs work", weak, "yo-line weak"));
-    lines.replaceChildren(...shown);
-  };
-  show(summary);
-  if (!wanted.length) return;
-  const found = await currentSummary();
-  if (!lines.isConnected) return;
-  show(found);
-}
-
 /** Your repertoire, with the way in to change it. */
 function repertoireBox(): HTMLElement {
   const box = element("div", "mo-box mo-rep");

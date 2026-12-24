@@ -53,6 +53,7 @@ import { setBusy } from "./strategyCoach";
 import {
   type PlayOut, type PlayOutSetup, type Spar, afterLineButtons, finish, gameMoveStory, playOutMove, startPlayOut,
 } from "./playOut";
+import { hasCourse } from "../storyLessons";
 import { PUZZLE_LEVELS, drawTrainScreen, showLessonList, startPuzzles } from "./train";
 
 export const DEMO_MOVE_DELAY = 1100; // ms between moves while it plays on
@@ -819,7 +820,7 @@ export function backToTraining(name: string) {
   set.learnOpening(name);
   set.learnColour(REPERTOIRE.find((o) => o.name === name)?.colour ?? "white");
   $("lesson-list").hidden = true;
-  showScreen("train");
+  showScreen(hasCourse(name) ? "train" : "all-openings");
   drawTrainScreen();
 }
 

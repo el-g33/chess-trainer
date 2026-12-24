@@ -79,6 +79,7 @@ import {
   menuOpen, statsMore, statusMessage, stepper, stripButtons, thinking, viewPly, viewTrail,
 } from "./state";
 import { drawStatus, setBusy, startTask } from "./strategyCoach";
+import { hasCourse } from "../storyLessons";
 import { drawTrainScreen, exploreSays, puzzleSays, showLessonList } from "./train";
 
 declare const __BUILD__: string; // see vite.config.ts
@@ -2494,7 +2495,8 @@ export async function onNewGame(ask = `New ${newWhat()}?`, back = false) {
       set.learnColour(REPERTOIRE.find((o) => o.name === learning)?.colour ?? "white");
     }
   }
-  showScreen(screen);
+  // (a quick guide: back to the list it was picked from)
+  showScreen(gameOrigin === "learn" && learning && !hasCourse(learning) ? "all-openings" : screen);
   drawTrainScreen();
   if (inLesson) showLessonList(); // back to the lessons you picked it from
 }

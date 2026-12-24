@@ -39,7 +39,6 @@ import {
 } from "./state";
 import { setBusy } from "./strategyCoach";
 import { drawTodayTile } from "./howDoing";
-import { drawYourOpenings } from "./myOpenings";
 
 export type PuzzleLevel = "beginner" | "club" | "advanced" | "expert" | "master";
 export const PUZZLE_LEVELS: [PuzzleLevel, string][] = [["beginner", "Beginner"], ["club", "Club"], ["advanced", "Advanced"], ["expert", "Expert"], ["master", "Master"]];
@@ -99,7 +98,6 @@ export function drawTrainScreen() {
   $("train-cards").classList.toggle("openings", openings);
   $("puzzles-title").textContent = openings ? "Opening traps" : "Puzzles";
   $("puzzles-note").textContent = "";
-  if (openings) void drawYourOpenings();
   if (!openings) showPuzzleLevels(true);
   const lessons = LESSONS[lessonPhase()];
   $("principles-note").textContent = lessons.length ? `${lessons.length} lessons` : "Being written";
@@ -118,13 +116,6 @@ export function drawTrainScreen() {
     });
     return chip;
   }));
-}
-
-/** Show or hide the openings to learn under their row. */
-export function showLearnPick(open: boolean) {
-  $("learn-pick").hidden = !open;
-  $("learn-open").setAttribute("aria-expanded", String(open));
-  $("learn-box").classList.toggle("open", open);
 }
 
 /** Show or hide the level choice under the puzzles row. */
@@ -147,7 +138,6 @@ export function setupTrain() {
     });
   }
   $("puzzles-open").addEventListener("click", () => showPuzzleLevels($("puzzle-pick").hidden === true));
-  $("learn-open").addEventListener("click", () => showLearnPick($("learn-pick").hidden === true));
   $("train-mistakes").addEventListener("click", practiseMistakes);
   $("train-position").addEventListener("click", () => startEditor());
   $("train-principles").addEventListener("click", showLessonList);

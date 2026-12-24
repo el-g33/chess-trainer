@@ -11,7 +11,6 @@ import { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
 import { makeSan } from "chessops/san";
 
-import { icon } from "../icons";
 import { play, soundForMove } from "../sounds";
 import {
   type Ask, type Beat, COURSES, aboutOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseStories,
@@ -25,7 +24,7 @@ import { startSpar } from "./matches";
 import { openPlay } from "./coursePlay";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
-import { set } from "./state";
+import { learnColour, set } from "./state";
 
 let storyFrom: (() => void) | null = null; // a lesson opened from somewhere else than its course goes back there
 const SEEN = "chess-trainer-stories"; // story id -> how your moves went, last time through
@@ -67,25 +66,115 @@ function myGames(): Parameters<typeof storyRecord>[1] {
     .map((g) => ({ colour: g.user, result: String(g.result), sans: firstMoves(g.pgn) }));
 }
 
-// -- The way in: a row for each course on Training's Openings tab ------------------------
+// -- The ways in: Training's Openings tab (the course you're on, then the others), and All openings ---
 
-export function drawStoryRows() {
+const LAST = "chess-trainer-course"; // the course you last did something in
+
+export function remember(which: Course) {
+  try {
+    localStorage.setItem(LAST, which.id);
+  } catch {
+    // storage blocked: your most played one stays on top
+  }
+}
+
+/** The course on top: the last one you did a lesson in, else the one you've played most. */
+function currentCourse(): Course {
+  let last: string | null = null;
+  try {
+    last = localStorage.getItem(LAST);
+  } catch {
+    // storage blocked
+  }
+  const found = COURSES.find((c) => c.id === last);
+  if (found) return found;
+  const games = myGames();
+  return [...COURSES].sort((a, b) => played(courseRecord(b, games)) - played(courseRecord(a, games)))[0];
+}
+
+const thumbs = new Map<string, { board: HTMLElement; ground: Api }>();
+/** A small picture of a course's setup (made once for each place it's shown in). */
+function thumb(which: Course, place: string): HTMLElement {
+  const key = `${place}:${which.id}`;
+  let made = thumbs.get(key);
+  if (!made) {
+    const board = element("span", "");
+    made = { board, ground: Chessground(board, { viewOnly: true, coordinates: false, fen: which.board.fen, orientation: which.user }) };
+    if (place === "now") made.ground.setAutoShapes(which.board.arrows.map((uci) => ({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush: "green" })));
+    thumbs.set(key, made);
+  }
+  const { board, ground } = made;
+  board.className = `course-thumb ${themeBox.value}`;
+  board.setAttribute("aria-hidden", "true");
+  requestAnimationFrame(() => board.offsetWidth && ground.redrawAll());
+  const frame = element("span", "thumb-frame");
+  frame.append(board);
+  return frame;
+}
+
+function progress(done: number, all: number): HTMLElement {
+  const bar = element("span", "course-progress");
+  const part = element("i", "");
+  part.style.width = `${(100 * done) / all}%`;
+  bar.append(part);
+  return bar;
+}
+
+export function drawCourses() {
+  const screen = (["train", "all-openings"] as const).find((name) => !menu.querySelector<HTMLElement>(`.screen[data-screen="${name}"]`)!.hidden);
+  if (!screen) return;
   const last = results();
-  $("story-rows").replaceChildren(...COURSES.map((course) => {
-    const row = element("button", "train-row story-row");
-    (row as HTMLButtonElement).type = "button";
-    const ico = element("span", "tc-ico");
-    ico.innerHTML = icon("knight", 20);
-    const all = courseStories(course);
-    const done = all.filter((s) => last[s.id]).length;
-    const label = element("span", "tr-label");
-    label.append(element("b", "", course.title), element("small", "", done ? `${done} of ${all.length} lessons done` : `Play ${course.user === "white" ? "White" : "Black"}, from the first move on`));
-    row.append(ico, label, element("span", "tr-go", !done ? "Start" : done < all.length ? "Carry on" : "Open"));
-    row.addEventListener("click", () => {
-      courseFrom = "train";
-      openCourse(course);
-    });
-    return row;
+  const games = myGames();
+  const about = (which: Course) => {
+    const all = courseStories(which);
+    const record = courseRecord(which, games);
+    return { all: all.length, done: all.filter((s) => last[s.id]).length, score: played(record) ? `${scoreOf(record)}% so far` : "" };
+  };
+  const enter = (which: Course) => () => {
+    courseFrom = screen;
+    openCourse(which);
+  };
+  const colour = (which: Course) => (which.user === "white" ? "White" : "Black");
+
+  if (screen === "all-openings") {
+    $("ao-courses").replaceChildren(...COURSES.filter((c) => c.user === learnColour).map((which) => {
+      const { all, done, score } = about(which);
+      const row = button("train-row story-row course-row", enter(which));
+      const label = element("span", "tr-label");
+      label.append(element("b", "", which.title), element("small", "", [done ? `${done} of ${all} lessons` : `${all} lessons`, score].filter(Boolean).join(", ")));
+      row.append(thumb(which, "row"), label, element("span", "tr-go", !done ? "Start" : done < all ? "Carry on" : "Open"));
+      return row;
+    }));
+    return;
+  }
+
+  const now = currentCourse();
+  const { all, done, score } = about(now);
+  const next = nextStory(now, (id) => !!last[id]);
+  const card = element("div", "course-now");
+  const open = button("course-now-open", enter(now));
+  const words = element("span", "course-now-words");
+  words.append(element("b", "", now.title), element("small", "", `You play ${colour(now)}${score ? `, ${score}` : ""}`), progress(done, all), element("small", "", `${done} of ${all} lessons`));
+  open.append(thumb(now, "now"), words);
+  const go = button("accent course-now-go", () => {
+    courseFrom = screen;
+    course = now;
+    if (next) openStory(next);
+    else openPlay(now);
+  });
+  go.textContent = !next ? "Play it" : done ? "Carry on" : "Start";
+  go.setAttribute("aria-label", `${go.textContent}: ${now.title}${next ? `, ${next.title}` : ""}`);
+  card.append(open, go);
+  $("course-now").replaceChildren(card);
+
+  $("course-tiles").replaceChildren(...COURSES.filter((c) => c !== now).map((which) => {
+    const { all, done } = about(which);
+    const tile = button("course-tile", enter(which));
+    const label = element("span", "course-now-words");
+    label.append(element("b", "", which.title), element("small", "", colour(which)), progress(done, all));
+    tile.setAttribute("aria-label", `${which.title}, ${colour(which)}, ${done} of ${all} lessons done`);
+    tile.append(thumb(which, "tile"), label);
+    return tile;
   }));
 }
 
@@ -109,7 +198,7 @@ function button(className: string, onClick: (() => void) | null): HTMLElement {
   return made;
 }
 
-let courseFrom: "train" | "welcome" = "train"; // where the course page goes back to
+let courseFrom: "train" | "welcome" | "all-openings" = "train"; // where the course page goes back to
 
 /** For Today's training: the course for this opening ("Jobava (White): ..."), if it has lessons still to do. */
 export function courseFor(opening: string, from: typeof courseFrom = "welcome"): (() => void) | undefined {
@@ -270,6 +359,7 @@ function drawNav() {
 export function openStory(which: Story, from: (() => void) | null = null) {
   storyFrom = from;
   story = which;
+  remember(COURSES.find((c) => courseStories(c).includes(which))!);
   $("story-title").textContent = which.title;
   $("story-record").textContent = which.about;
   showScreen("story");

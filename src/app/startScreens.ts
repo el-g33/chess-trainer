@@ -34,9 +34,10 @@ import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
 import { drawHow, drawSpeed, setupHowPlay } from "./howPlay";
 import { setupMyOpenings } from "./myOpenings";
 import { setupCoursePlay } from "./coursePlay";
-import { drawStoryRows, setupStories } from "./storyLesson";
+import { hasCourse } from "../storyLessons";
+import { drawCourses, setupStories } from "./storyLesson";
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "all-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -163,9 +164,9 @@ export function drawHome() {
   for (const button of menu.querySelectorAll<HTMLButtonElement>("#learn-colour button")) {
     button.classList.toggle("on", button.dataset.colour === learnColour);
   }
-  $("learn-note").textContent = `${DEMOS.length} openings`;
+  $("learn-note").textContent = `Courses and quick guides, ${DEMOS.length} in all`;
   const tiles = $("opening-tiles");
-  tiles.replaceChildren(...DEMOS.filter((d) => REPERTOIRE.find((o) => o.name === d.opening)?.colour === learnColour).map((d) => {
+  tiles.replaceChildren(...DEMOS.filter((d) => !hasCourse(d.opening) && REPERTOIRE.find((o) => o.name === d.opening)?.colour === learnColour).map((d) => {
     // The opening's popular name ("Italian", "Black Lion"); the lesson's intro says the rest
     const tile = document.createElement("button");
     tile.type = "button";
@@ -206,7 +207,7 @@ export function drawHome() {
 
   // Train
   drawTrainScreen();
-  drawStoryRows();
+  drawCourses();
 }
 
 export function setupHome() {
@@ -225,6 +226,8 @@ export function setupHome() {
   for (const key of ["chess-trainer-plan", "chess-trainer-plan-games", "chess-trainer-plan-seen"]) localStorage.removeItem(key);
   setupMyOpenings();
   setupStories();
+  $("learn-open").addEventListener("click", () => showScreen("all-openings"));
+  $("ao-back").addEventListener("click", () => showScreen("train"));
   setupCoursePlay();
   setupHowPlay();
   for (const button of menu.querySelectorAll<HTMLButtonElement>(".train-home")) {

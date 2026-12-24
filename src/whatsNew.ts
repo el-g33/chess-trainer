@@ -11,6 +11,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.71",
+    items: [
+      { icon: "♞", title: "Four new opening courses", text: "The Black Lion, Pirc, King's Indian and Catalan, each with six chapters like the Jobava: the idea, the main lines, the other replies, tactics, the middlegame, and games against the coach. The lines are the ones people really play on Lichess, with your own score beside each. Open Training, then Openings." },
+      { icon: "book", title: "Eight more Jobava lessons", text: "For common replies the course didn't cover: 3…Bf5, 3…a6, 3…g6, 3…Bb4, 2…c5, 1…d6, 1…e5, and 1…Nf6 followed by 2…e6. Find them in chapters 2 and 3." },
+      { icon: "♚", title: "Course games as Black", text: "In a Black opening's last chapter, Play it, the coach plays White: any setup, one you pick, or straight from the middlegame. Nudges and the look back work there too." },
+      { icon: "school", title: "Pick up where you left off", text: "Training's Openings tab puts the course you're on at the top: Carry on goes straight to your next lesson. Tap the board to see the whole course. Learn an opening is now All openings: choose White or Black for the full courses, then the quick guides." },
+      { icon: "✨", title: "A streamlined look", text: "A calmer Openings tab, with a small board and your progress for each course, for a better experience." },
+    ],
+  },
+  {
     version: "3.70",
     items: [
       { icon: "♞", title: "Jobava London, chapter 6: Play it", text: "Use the whole course in a game against the coach. In Training, open the Jobava course and tap Play it. Let Black surprise you, practise one reply, or start from a middlegame, and pick the coach's level." },

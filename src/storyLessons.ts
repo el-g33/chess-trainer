@@ -201,6 +201,8 @@ export const COURSES: Course[] = [
   },
 ];
 
+/** Does an opening (its name in your stats) have a full course? */
+export const hasCourse = (opening: string) => COURSES.some((c) => c.opening === opening);
 export const storyById = (id: string) => STORIES.find((s) => s.id === id)!;
 /** The course's lessons, in order. */
 export const courseStories = (course: Course) => course.chapters.flatMap((c) => c.stories.map(storyById));

@@ -47,8 +47,8 @@ npm run build          # production build into dist/ (+ offline copy)
   added; no notation or figures in a line, 118 letters at most); `src/storyLessons.ts` how they work and `COURSES` (an
   opening's chapters). Which replies get a lesson comes from Lichess's opening statistics, not only the owner's games
 - `src/stories/answers/` Stockfish's score for every legal move at each "Your move", fetched when a course's lesson is opened
-  (add new ones with `node tools/story-answers.mjs`); `src/app/storyLesson.ts` the course page and the lesson screen (its
-  own board in the menu); `src/coursePlay.ts` + `src/app/coursePlay.ts` its last chapter: games against the coach, nudges
+  (add new ones with `node tools/story-answers.mjs`); `src/app/storyLesson.ts` the course page, the lesson screen (its
+  own board in the menu), Training's Openings tab and All openings (full courses, then `src/demos.ts` as quick guides); `src/coursePlay.ts` + `src/app/coursePlay.ts` its last chapter: games against the coach, nudges
   when a course idea slips by (`IDEAS`, a list for each course), and the look back
 - `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
 - `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`
