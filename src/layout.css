@@ -5843,7 +5843,7 @@ html body.sidebar.today-walk #coach-strip {
 .story-bubble p { margin: 0; }
 .story-board {
   /* (whole pixels for each square; smaller on a short screen, so the buttons stay in view) */
-  width: round(down, min(100%, 100dvh - 350px), 8px);
+  width: round(down, min(100%, 100dvh - 374px), 8px);
   min-width: 240px;
   aspect-ratio: 1;
   align-self: center;
@@ -5870,6 +5870,9 @@ html body.sidebar.today-walk #coach-strip {
 .story-dots i.on { box-shadow: inset 0 0 0 2px var(--accent); animation: story-pulse 1.1s ease-in-out infinite; }
 @keyframes story-pulse { 50% { transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .story-dots i.on { animation: none; } }
+.story-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.story-nav button { flex: none; display: grid; place-items: center; width: 44px; height: 40px; min-height: 0; padding: 0; border-radius: 999px; }
+.story-nav button:disabled { opacity: 0.35; }
 .story-dots.small { gap: 4px; min-height: 0; }
 .story-dots.small i { width: 9px; height: 9px; }
 :is(.story-dots, .story-grade) i.best { background: #2f9e55; box-shadow: none; }
@@ -5925,7 +5928,7 @@ html body.sidebar.today-walk #coach-strip {
   .story-coach { grid-area: coach; }
   .story-board { grid-area: board; width: round(down, clamp(280px, 100dvh - 320px, 560px), 8px); }
   .story-prompt { grid-area: prompt; }
-  .screen[data-screen="story"] > .story-dots { grid-area: dots; }
+  .screen[data-screen="story"] > .story-nav { grid-area: dots; }
   .screen[data-screen="story"] > .story-buttons { grid-area: buttons; }
   .story-panel {
     grid-area: panel;

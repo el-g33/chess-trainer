@@ -326,34 +326,37 @@ export function endMatch(text: string) {
   else showResult(text, user);
 }
 
-/** The end of a game: the result, then what next - review it (or look
- *  through it, in Practice), play again with the same settings, or Home. */
+/** The end of a game: the result, then what next. Started from somewhere (a lesson, an
+ *  opening): play again, or back there; otherwise review it (or look through it, in
+ *  Practice), play again with the same settings, or Home. */
 function showResult(text: string, user: Color | undefined) {
   const dialog = $<HTMLDialogElement>("result-dialog");
   const result = gameHeaders.Result;
   const won = user && ((result === "1-0" && user === "white") || (result === "0-1" && user === "black"));
   $("result-title").textContent = result === "1/2-1/2" ? "A draw" : won ? "You won" : user ? "The coach won" : "Game over";
   const moves = Math.ceil(game.length / 2);
+  text = text.replace(/^You won! /, ""); // (the title says so)
   $("result-text").textContent = moves ? `${text} ${moves} move${moves === 1 ? "" : "s"}.` : text;
-  const review = $<HTMLButtonElement>("result-review");
-  review.textContent = canReview ? "Review this game" : "Look through the game";
-  review.onclick = () => {
-    dialog.close();
-    if (canReview) onReviewGame();
-  };
-  $("result-again").onclick = () => {
-    dialog.close();
+  const look = { label: canReview ? "Review this game" : "Look through the game", run: () => { if (canReview) onReviewGame(); } };
+  const again = { label: "Play again", run: () => {
     if (lastSpar) startSpar(lastSpar, false);
     else startMatch();
     refresh();
     void maybeOpponentMove(); // if you're Black, the coach moves first
-  };
-  $("result-home").onclick = () => {
-    dialog.close();
-    void onHome();
-  };
+  } };
+  const from = comeBack;
+  const choices = from && lastSpar ? [again, { label: from.label, run: () => from.run() }, look]
+    : [look, again, { label: "Choose another mode", run: () => void onHome() }];
+  ["result-first", "result-second", "result-third"].forEach((id, i) => {
+    const button = $<HTMLButtonElement>(id);
+    button.textContent = choices[i].label;
+    button.onclick = () => {
+      dialog.close();
+      choices[i].run();
+    };
+  });
   if (!dialog.open) dialog.showModal();
-  review.focus();
+  $("result-first").focus();
 }
 
 /** After a Play game: switch to Practice to see the ratings and the coach. */

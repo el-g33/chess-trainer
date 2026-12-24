@@ -11,6 +11,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.70",
+    items: [
+      { icon: "♞", title: "Jobava London, chapter 6: Play it", text: "Use the whole course in a game against the coach. In Training, open the Jobava course and tap Play it. Let Black surprise you, practise one reply, or start from a middlegame, and pick the coach's level." },
+      { icon: "💡", title: "A nudge when a course idea slips by", text: "If you miss an idea from the lessons, the coach says where to look, never the move. Take it back, or play on. Turn Nudges off before the game if you'd rather play without them." },
+      { icon: "🔎", title: "Looking back after a course game", text: "See each course idea that came up: found yourself, found after a nudge, or missed. Open its lesson, or try again from the move you missed." },
+      { icon: "‹", title: "Go back a line in a lesson", text: "Tap ‹ under the board to hear the last line again, as far back as you like. The lesson then waits for you: tap › to go on a line at a time, or Carry on to let it run. Your answers are kept." },
+      { icon: "↩", title: "Better choices after a practice game", text: "When a game you started from a lesson ends, play it again or go straight back to the course to pick another line. You can still look through the game." },
+    ],
+  },
+  {
     version: "3.69",
     items: [
       { icon: "book", title: "Jobava London, chapter 5: The middlegame", text: "Six new lessons for when the opening is over: the pawn break, the bishop sacrifice on h7 (and when it fails), the knight on e5, the open h-file, what to do when Black hits d4, and how to improve when there's no tactic. Open Training, then Openings, then Jobava London." },

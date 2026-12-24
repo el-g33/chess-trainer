@@ -305,7 +305,11 @@
           </div>
           <div id="story-board" class="story-board"></div>
           <p id="story-prompt" class="story-prompt"></p>
-          <div id="story-dots" class="story-dots" aria-label="Your moves"></div>
+          <div class="story-nav">
+            <button type="button" id="story-prev" aria-label="Back a line" title="Back a line"><span data-ico="back"></span></button>
+            <div id="story-dots" class="story-dots" aria-label="Your moves"></div>
+            <button type="button" id="story-next" aria-label="On to the next line" title="On to the next line"><span data-ico="next"></span></button>
+          </div>
           <div class="story-buttons">
             <button type="button" id="story-again">Start again</button>
             <button type="button" id="story-pause">Pause</button>
@@ -1000,9 +1004,9 @@
         <h3 id="result-title"></h3>
         <p id="result-text" class="setup-note"></p>
         <div class="result-actions">
-          <button type="button" id="result-review" class="accent"></button>
-          <button type="button" id="result-again">Play again</button>
-          <button type="button" id="result-home" class="link-button">Choose another mode</button>
+          <button type="button" id="result-first" class="accent"></button>
+          <button type="button" id="result-second"></button>
+          <button type="button" id="result-third" class="link-button"></button>
         </div>
       </form>
     </dialog>
