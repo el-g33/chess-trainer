@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.75",
+    items: [
+      { icon: "home", title: "A streamlined look", text: "A new logo, the queen from the background art, on the app's own violet, for a better experience. On an installed app your phone changes it by itself, often within a few days." },
+    ],
+  },
+  {
     version: "3.74",
     items: [
       { icon: "school", title: "New course: the Scandinavian", text: "Answering 1.e4 with 1…d5 and taking back with the queen: 24 lessons on where the queen goes, the setup you can play against almost anything, what to do when White pushes past, waits or gives a pawn, how to keep your queen safe, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black." },

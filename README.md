@@ -66,8 +66,8 @@ from stage 7.
 How it works: `vite.config.ts` writes `dist/sw.js` (a service worker) after
 each build, listing every file of the site with a version made from their
 contents. `public/manifest.webmanifest` describes the app (name, icon, colours).
-The icons in `public/icons/` are made by `scripts/make_icons.py` (needs the
-desktop app's Python: Tk 9 draws SVG).
+The icons in `public/icons/` are made by `scripts/make-icons.mjs` (needs
+Playwright, for its browser).
 
 ## Trying it
 
@@ -222,4 +222,4 @@ too (stage 7: a public GitHub repository).
 - lichess opening names: CC0
 - Permanent Marker font: Apache-2.0 (`node_modules/@fontsource/permanent-marker/LICENSE`)
 - Sound effects: Kenney (kenney.nl), CC0 - `public/sounds/CREDITS.txt`
-- App icon: the Merida knight (GPL-2.0-or-later), drawn by `scripts/make_icons.py`
+- App icon: the Merida queen (GPL-2.0-or-later), drawn by `scripts/make-icons.mjs`
