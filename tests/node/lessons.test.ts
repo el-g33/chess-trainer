@@ -125,7 +125,7 @@ export default async function run() {
   // The course: every story is in it once, and "what's next" follows its order
   const course = COURSES[0];
   same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nc6", "jobava-e6", "jobava-c6",
-    "jobava-bf5", "jobava-c5", "jobava-no-d5", "jobava-f5", "jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy"]);
+    "jobava-bf5", "jobava-c5", "jobava-no-d5", "jobava-f5", "jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy", "jobava-break", "jobava-gift", "jobava-ne5", "jobava-hfile", "jobava-hit-d4", "jobava-quiet"]);
   same("replies", ["jobava-nf6", "jobava-c5", "jobava-no-d5"].map((id) => replyOf(STORIES.find((s) => s.id === id)!)), ["2…Nf6", "3…c5", "1…Nf6"]);
   same("stories without a course", STORIES.filter((s) => !COURSES.some((c) => courseStories(c).includes(s))).length, 0);
   same("next", ["jobava-idea", "jobava-nf6"].map((_, i, all) => nextStory(course, (id) => all.slice(0, i + 1).includes(id))?.id), ["jobava-nf6", "jobava-nc6"]);
