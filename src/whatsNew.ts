@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.67",
+    items: [
+      { icon: "knight", title: "Jobava London: Tactics", text: "Chapter 4 of the course (Training, Openings, Jobava London) has six short lessons on the shots that keep coming up: the fork on c7, the free knight on h5, the mate on c7, the poisoned pawn on d4, the crossing bishops, and traps to avoid. The moves you already know play quickly, then the coach asks for yours. Play a wrong one and you can take it back, or play on and see what it allows." },
+    ],
+  },
+  {
     version: "3.66",
     items: [
       { icon: "knight", title: "Jobava London: when they won't let you", text: "Four new lessons in the course (Training, Openings, Jobava London): Black's bishop comes out early to f5, a pawn hits your centre from c5, Black plays knight to f6 on move one and keeps the d-pawn back, and the Dutch (pawn to f5). The coach plays the opening with you, asks for your move at the moments that matter, and ends with a rule to remember. The course page shows your own score against each one." },
