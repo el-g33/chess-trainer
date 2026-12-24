@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.68",
+    items: [
+      { icon: "flag", title: "Today's training, on the Training screen", text: "Today's training takes the place of the four-week lesson plan. It's the same suggestion as on Home: the habit that costs you most in your games, and how often it happens. Tap it for a set of 10 positions, then you're back on the Training screen. Your mistakes due are beside it. Your games, mistakes, stats and course progress are all still here." },
+      { icon: "home", title: "A streamlined look", text: "A streamlined look for a better experience: the Openings, Middlegame and Endgame tabs on the Training screen no longer sit in a pale box." },
+    ],
+  },
+  {
     version: "3.67",
     items: [
       { icon: "knight", title: "Jobava London: Tactics", text: "Chapter 4 of the course (Training, Openings, Jobava London) has six short lessons on the shots that keep coming up: the fork on c7, the free knight on h5, the mate on c7, the poisoned pawn on d4, the crossing bishops, and traps to avoid. The moves you already know play quickly, then the coach asks for yours. Play a wrong one and you can take it back, or play on and see what it allows." },
