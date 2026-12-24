@@ -11,12 +11,6 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: "3.71.1",
-    items: [
-      { icon: "✨", title: "Headings stay in view", text: "A streamlined look: the title and the Back button now stay at the top while you scroll, on every screen and in Game history, for a better experience." },
-    ],
-  },
-  {
     version: "3.71",
     items: [
       { icon: "♞", title: "Four new opening courses", text: "The Black Lion, Pirc, King's Indian and Catalan, each with six chapters like the Jobava: the idea, the main lines, the other replies, tactics, the middlegame, and games against the coach. The lines are the ones people really play on Lichess, with your own score beside each. Open Training, then Openings." },
@@ -24,6 +18,7 @@ export const RELEASES: Release[] = [
       { icon: "♚", title: "Course games as Black", text: "In a Black opening's last chapter, Play it, the coach plays White: any setup, one you pick, or straight from the middlegame. Nudges and the look back work there too." },
       { icon: "school", title: "Pick up where you left off", text: "Training's Openings tab puts the course you're on at the top: Carry on goes straight to your next lesson. Tap the board to see the whole course. Learn an opening is now All openings: choose White or Black for the full courses, then the quick guides." },
       { icon: "✨", title: "A streamlined look", text: "A calmer Openings tab, with a small board and your progress for each course, for a better experience." },
+      { icon: "✨", title: "Headings stay in view", text: "A streamlined look: the title and the Back button now stay at the top while you scroll, on every screen and in Game history, for a better experience." },
     ],
   },
   {
