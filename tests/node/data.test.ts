@@ -193,6 +193,7 @@ export default async function run() {
   // One rule for naming a game: the Lion or the Pirc by what was played, whatever month you took them up
   const both = { e4: [{ opening: "Black Lion", since: "2026-10" }, { opening: "Pirc", since: "2026-12" }], d4: [{ opening: "King's Indian" }] };
   const nameOf = (sans: string, rep: Parameters<typeof openingOfGame>[1] = both) => openingOfGame({ ...played(sans, "black", "win"), date: "2026.09.01" }, rep)?.name;
+  expect("naming: 1...d5 against 1.e4 is the Scandinavian, whatever comes next", nameOf("e4 d5 e5 Nc6 d4 f6") === "Scandinavian" && nameOf("e4 d5 d3 dxe4", {}) === "Scandinavian");
   expect("naming: an older Pirc", nameOf("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6") === "Pirc");
   expect("naming: an older Lion", nameOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 Be7 O-O O-O") === "Black Lion");
   expect("naming: 1...Nf6 without the d-pawn isn't a Pirc", nameOf("e4 Nf6 e5 Nd5 c4 Nb6 d4 Nc6 Nf3 e6 Nc3 Bb4") === undefined);

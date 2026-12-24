@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.74",
+    items: [
+      { icon: "school", title: "New course: the Scandinavian", text: "Answering 1.e4 with 1…d5 and taking back with the queen: 24 lessons on where the queen goes, the setup you can play against almost anything, what to do when White pushes past, waits or gives a pawn, how to keep your queen safe, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black." },
+      { icon: "home", title: "A streamlined look", text: "The app now opens on its background art and fades into Home, for a better experience." },
+      { icon: "chart", title: "Your Scandinavian games are counted", text: "Every game where you answered 1.e4 with 1…d5 now counts as a Scandinavian, so your score with it shows on its course and in How you play." },
+    ],
+  },
+  {
     version: "3.73",
     items: [
       { icon: "school", title: "New course: the Open Game", text: "Answering 1.e4 with 1…e5: 26 lessons on the Italian, the Ruy Lopez, the Scotch, the gambits and early queen raids, the traps worth knowing, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
@@ -33,8 +41,8 @@ export const RELEASES: Release[] = [
       { icon: "book", title: "Eight more Jobava lessons", text: "For common replies the course didn't cover: 3…Bf5, 3…a6, 3…g6, 3…Bb4, 2…c5, 1…d6, 1…e5, and 1…Nf6 followed by 2…e6. Find them in chapters 2 and 3." },
       { icon: "♚", title: "Course games as Black", text: "In a Black opening's last chapter, Play it, the coach plays White: any setup, one you pick, or straight from the middlegame. Nudges and the look back work there too." },
       { icon: "school", title: "Pick up where you left off", text: "Training's Openings tab puts the course you're on at the top: Carry on goes straight to your next lesson. Tap the board to see the whole course. Learn an opening is now All openings: choose White or Black for the full courses, then the quick guides." },
-      { icon: "✨", title: "A streamlined look", text: "A calmer Openings tab, with a small board and your progress for each course, for a better experience." },
-      { icon: "✨", title: "Headings stay in view", text: "A streamlined look: the title and the Back button now stay at the top while you scroll, on every screen and in Game history, for a better experience." },
+      { icon: "home", title: "A streamlined look", text: "A calmer Openings tab, with a small board and your progress for each course, for a better experience." },
+      { icon: "home", title: "Headings stay in view", text: "A streamlined look: the title and the Back button now stay at the top while you scroll, on every screen and in Game history, for a better experience." },
     ],
   },
   {

@@ -161,6 +161,8 @@ export function openingOfGame(game: SummaryGame, repertoire: MyRepertoire): Open
   const first = firstMove(game);
   // As White, the opening the game shows (its first move and signature moves)
   if (game.colour === "white") return whiteOpeningOf(game.positions, first);
+  // 1...d5 against 1.e4 is the Scandinavian, whatever comes next
+  if (game.sans[0] === "e4" && game.sans[1] === "d5") return openingNamed("Scandinavian");
   // Yours (from before you took it up too, if the game clearly shows it)
   const all = (repertoire[slotOf("black", first)] ?? []).map((c) => openingNamed(c.opening)).filter((o): o is Opening => o?.colour === "black");
   const mine = all.filter((o) => startsLike(game, o, 2) && bothFirst(game, o));

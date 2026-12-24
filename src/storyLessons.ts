@@ -18,6 +18,7 @@ import { KID } from "./stories/kings-indian";
 import { LION } from "./stories/lion";
 import { OPEN_GAME } from "./stories/open-game";
 import { PIRC } from "./stories/pirc";
+import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
 
 export type StoryGrade = "best" | "good" | "inaccuracy" | "mistake" | "blunder";
@@ -28,7 +29,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -208,6 +209,22 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["og-quietplan", "og-lonely", "og-ruyplan"],
+  },
+  {
+    id: "scandinavian",
+    title: "Scandinavian",
+    user: "black",
+    opening: "Scandinavian",
+    board: { fen: "rn2kb1r/pp3ppp/2p1pn2/q4b2/2BP4/2N2N2/PPP2PPP/R1BQ1RK1", arrows: ["a5c3", "f5c2"] },
+    chapters: [
+      { title: "The idea", sub: "Hit e4 on move one", stories: ["sc-idea"] },
+      { title: "The main lines", sub: "Your score against each move", stories: ["sc-nf3", "sc-bd2", "sc-ne5", "sc-bd3", "sc-4nf3", "sc-bc4", "sc-d3", "sc-b4"] },
+      { title: "When White plays something else", sub: "From move two on", stories: ["sc-e5", "sc-3nf3", "sc-3d4", "sc-c4", "sc-qf3", "sc-2nf3", "sc-2nc3", "sc-2d3", "sc-2d4"] },
+      { title: "Tactics", sub: "Keep your queen safe, and punish early raids", stories: ["sc-qtrap", "sc-pin", "sc-tennison"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["sc-wall", "sc-chain", "sc-queenless"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["sc-wall", "sc-chain", "sc-queenless"],
   },
 ];
 

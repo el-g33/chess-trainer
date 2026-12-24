@@ -473,6 +473,12 @@ void openStore().finally(() => {
   setupWhatsNew(); // after an update: what's new
   setupBackGesture(); // the phone's back: a step back in the app, not out of it
   void loadPieces().then(refresh);
+  // Home is filled in: from the background art (see index.html), fade it in
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const page = document.documentElement;
+    page.classList.replace("opening", "opened");
+    setTimeout(() => page.classList.remove("opened"), 700);
+  }));
 });
 // Your games, mistakes and settings live in this browser's storage: ask it to
 // keep them, so it never clears them to save space (Chrome grants this quietly)

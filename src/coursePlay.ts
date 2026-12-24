@@ -146,6 +146,20 @@ const IDEAS: Record<string, Pattern[]> = {
       is: (p, _from, to, role) => role === "bishop" && to === "e6" && (at(p, "c4", "white", "bishop") || at(p, "b3", "white", "bishop")) },
     { id: "og-h6", name: "Keeping White out of g5", hint: "White's pieces would like to use g5. Can a pawn stop them?", story: "og-d3", is: goes("pawn", "h6") },
   ],
+  scandinavian: [
+    { id: "sc-c6", name: "The queen's road home", hint: "If your queen is attacked, where can she go? Make a road.", story: "sc-bd2", is: goes("pawn", "c6") },
+    { id: "sc-bf5", name: "Bishop to f5", hint: "One of your pieces wants to get out before the e-pawn moves.", story: "sc-nf3", is: goes("bishop", "f5", "c8") },
+    { id: "sc-bg4", name: "Bishop to g4", hint: "Can you pin the knight that guards d4?", story: "sc-bd3", is: goes("bishop", "g4", "c8") },
+    { id: "sc-bb4", name: "Pressing the knight on c3", hint: "Your queen looks at a knight. Can another piece help her?", story: "sc-wall",
+      is: (p, _from, to, role) => role === "bishop" && to === "b4" && at(p, "c3", "white", "knight") },
+    { id: "sc-nd5", name: "A knight on d5", hint: "Which square can no white pawn easily guard?", story: "sc-wall", is: goes("knight", "d5") },
+    { id: "sc-d4", name: "Taking the pawn on d4", hint: "Count who guards d4.", story: "sc-3d4", is: takesOn("queen", "d4", "white") },
+    { id: "sc-e4check", name: "Queen to e4, with check", hint: "Your queen is hit. Could she move with check?", story: "sc-c4",
+      is: (p, _from, to, role) => role === "queen" && to === "e4" && at(p, "e1", "white", "king") && at(p, "c4", "white", "pawn") && !at(p, "e2", "white", "pawn") },
+    { id: "sc-e5", name: "The push to e5", hint: "Is there a white pawn stopping you in the middle?", story: "sc-4nf3", is: goes("pawn", "e5") },
+    { id: "sc-c5", name: "The push to c5", hint: "Can you hit the bottom of White's chain?", story: "sc-e5", is: goes("pawn", "c5") },
+    { id: "sc-long", name: "Castling long", hint: "Which rook would like to be on the d-file?", story: "sc-3nf3", is: goes("king", "c8", "e8") },
+  ],
 };
 
 export const positionKey = (position: Chess) => makeFen(position.toSetup()).split(" ").slice(0, 4).join(" ");

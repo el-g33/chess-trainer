@@ -20,6 +20,7 @@
           pieces = saved.pieces || "";
         } catch (e) {}
         document.documentElement.dataset.ui = theme;
+        document.documentElement.classList.add("opening"); // just the background art, until Home is ready (main.ts)
         document.documentElement.dataset.pieces = pieces || (theme === "classicdark" ? "classic" : theme);
         var bars = { classic: "#fafafa", classicdark: "#1c1d20", ember: "#16181e", stone: "#d3ccc6", violet: "#33365e", forest: "#1d2b24", rose: "#e8d5d2" };
         document.querySelector('meta[name="theme-color"]').setAttribute("content", bars[theme] || "#d3ccc6");
@@ -33,6 +34,12 @@
     <style>
       html:not(.styled) body { visibility: hidden; animation: show-anyway 0s 3s forwards; }
       @keyframes show-anyway { to { visibility: visible; } }
+      /* The app opens on its background art, then Home fades in, all of it at once */
+      html.opening #menu-card { opacity: 0; animation: fade-anyway 0s 5s forwards; }
+      html.opened #menu-card { animation: home-in 0.45s ease-out; }
+      @keyframes fade-anyway { to { opacity: 1; } }
+      @keyframes home-in { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { html.opened #menu-card { animation: none; } }
     </style>
     <!-- Installable: add to the home screen, opens full-screen, works offline -->
     <link rel="manifest" href="/manifest.webmanifest" />
