@@ -171,3 +171,8 @@ new MutationObserver((changes) => {
   menu.scrollTop = 0;
   menuCard.scrollTop = 0;
 }).observe(menu, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
+
+// Once it has scrolled, the heading that stays at the top gets a soft bar behind it.
+for (const page of [menu, menuCard]) {
+  page.addEventListener("scroll", () => menu.classList.toggle("menu-scrolled", menu.scrollTop + menuCard.scrollTop > 4), { passive: true });
+}

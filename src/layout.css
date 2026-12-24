@@ -267,10 +267,35 @@ button.round:disabled {
   color: var(--disabled) !important;
 }
 
+/* A screen's heading stays at the top while the page scrolls under it. (Its room
+   above and below is taken back by the margins, so nothing else moves.) */
 .setup-head {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin-block: -8px;
+  padding-block: 8px;
+}
+/* once the page has moved, a soft bar right across, so nothing shows through the title */
+.setup-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -20px -20px 0; /* (over the page's own edge too) */
+  background: color-mix(in srgb, var(--head-bar, var(--bg)) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+:root[data-ui="violet"] { --head-bar: #33365e; }
+.menu-scrolled .setup-head::before { opacity: 1; }
+@media (max-width: 600px) {
+  .setup-head::before { inset-inline: calc(-4px - var(--gutter)); }
 }
 
 .setup-head h2 {
@@ -472,9 +497,11 @@ html body #game:has(#moment-nav:not([hidden])) {
   height: var(--top);
 }
 
-/* On the statistics (a reviewed game's long page) the top bar stays at the top
+/* On the statistics (a reviewed game's long page) and Game history the top bar stays at the top
    while the page scrolls under it */
-body[data-view="stats"] .game-top {
+/* (the page as tall as its list, or the bar would only stay for one screen of it) */
+html body.sidebar.practice[data-view="history"] #game { height: auto; min-height: 100dvh; }
+body:is([data-view="stats"], [data-view="history"]) .game-top {
   position: sticky;
   top: 0;
   z-index: 9; /* (under Home and the other screens over the board: they're 10) */
@@ -1954,8 +1981,8 @@ body {
    blurred behind the tabs' own shape (no box around them) */
 .train-top {
   position: sticky;
-  top: 8px;
-  z-index: 2;
+  top: 56px; /* (under the heading) */
+  z-index: 3;
   border-radius: calc(var(--radius) + 3px); /* (as .tabs) */
   background: color-mix(in srgb, var(--card) 70%, transparent);
   -webkit-backdrop-filter: blur(14px);
@@ -5926,11 +5953,11 @@ html body.sidebar.today-walk #coach-strip {
   .screen[data-screen="course"]:not([hidden]) {
     display: grid;
     max-width: none;
-    grid-template: "head head" auto "hero chapters" auto "next chapters" 1fr / minmax(300px, 0.8fr) minmax(0, 1fr);
+    grid-template: "head head" 34px "hero chapters" auto "next chapters" 1fr / minmax(300px, 0.8fr) minmax(0, 1fr);
     align-items: start;
     gap: 12px 22px;
   }
-  .screen[data-screen="course"] .setup-head { grid-area: head; }
+  .screen[data-screen="course"] .setup-head { grid-area: 1 / 1 / -1 / -1; align-self: start; } /* (the whole grid, so it can stay at the top) */
   .course-hero { grid-area: hero; flex-direction: column; align-items: stretch; padding: 14px; }
   .story-board.course-board { width: 264px; align-self: center; }
   .course-chapters { grid-area: chapters; }
