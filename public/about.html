@@ -10,8 +10,7 @@
       // The theme you chose in the app (Settings), so this page matches it
       try {
         const saved = JSON.parse(localStorage.getItem("chess-trainer-settings") || "{}");
-        const was = { classic: "lilac", rose: "lilac", ember: "midnight", classicdark: "midnight", forest: "lagoon", stone: "violet" };
-        document.documentElement.dataset.ui = was[saved.uiTheme] || saved.uiTheme || "violet";
+        document.documentElement.dataset.ui = saved.uiTheme || "violet";
       } catch {
         document.documentElement.dataset.ui = "violet";
       }
@@ -35,6 +34,12 @@
       :root[data-ui="slate"] { --bg: #2b2c38; --text: #eeeef6; --muted: #adaec2; --page: linear-gradient(160deg, #262731 0%, #2f303d 55%, #393a4a 100%); }
       :root[data-ui="lagoon"] { --bg: #1d4350; --text: #eafafc; --muted: #a9ced6; --page: linear-gradient(160deg, #193b48 0%, #21495a 55%, #2b5a6c 100%); }
       :root[data-ui="lilac"] { color-scheme: light; --bg: #e4e4f5; --card: #f8f8ff; --text: #2a2c52; --muted: #5e608a; --line: #d8d9ee; --accent: #0e7480; --page: linear-gradient(160deg, #eaeaf8 0%, #e0e0f4 55%, #d3d4ee 100%); }
+      :root[data-ui="stone"] { color-scheme: light; --bg: #e6ded6; --card: #faf6f2; --text: #2f2b29; --muted: #6a5f57; --line: #e6dcd2; --accent: #a4481a; --page: linear-gradient(160deg, #ece5de 0%, #e3dad1 55%, #d6cabf 100%); }
+      :root[data-ui="rose"] { color-scheme: light; --bg: #f1dfe5; --card: #fff8fa; --text: #3d2734; --muted: #7d5a6a; --line: #f0dce3; --accent: #a3265c; --page: linear-gradient(160deg, #f5e6eb 0%, #eedae1 55%, #e3c8d3 100%); }
+      :root[data-ui="classic"] { color-scheme: light; --bg: #e9edf4; --card: #fcfdff; --text: #1f2530; --muted: #586273; --line: #dde3ec; --accent: #0a5cab; --page: linear-gradient(160deg, #f0f3f8 0%, #e6ebf3 55%, #d8e0ec 100%); }
+      :root[data-ui="classicdark"] { --bg: #20242e; --text: #eceff5; --muted: #a9b2c2; --accent: #7db9f7; --page: linear-gradient(160deg, #1b1f28 0%, #252a36 55%, #303747 100%); }
+      :root[data-ui="forest"] { --bg: #1d3a30; --text: #f0f4ea; --muted: #adc8b9; --accent: #e6bf62; --page: linear-gradient(160deg, #193329 0%, #214237 55%, #2c5445 100%); }
+      :root[data-ui="ember"] { --bg: #231b22; --text: #f6eef1; --muted: #c4adb8; --accent: #ff8a66; --page: linear-gradient(160deg, #1c161c 0%, #2a2029 55%, #3d2a33 100%); }
       body {
         margin: 0;
         background: var(--page) fixed;

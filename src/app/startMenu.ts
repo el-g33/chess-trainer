@@ -8,7 +8,7 @@ import { DEFAULT_LEVEL, LEVELS } from "../levels";
 import { type Mode, NO_OPENING, STOCKFISH_DECIDES, SUGGESTED, applyArrowStyle, ground } from "../main";
 import { REPERTOIRE, currentName, menuName, menuOrder } from "../openings";
 import { BOARDS, THEMES, lookFrom } from "../looks";
-import { PIECE_CHOICES, PIECE_SETS, setPalette } from "../pieces";
+import { PIECE_CHOICES, setPalette } from "../pieces";
 import { SOUND_STYLES, type SoundStyle, play, setSound, soundForMove } from "../sounds";
 import { setTypeSpeed } from "../talk";
 
@@ -88,7 +88,7 @@ export function buildMenu() {
   for (const [value, { label }] of Object.entries(THEMES)) uiThemeBox.add(new Option(label, value));
   for (const [value, { label }] of Object.entries(BOARDS)) themeBox.add(new Option(label, value));
   for (const [value, label] of Object.entries(PIECE_CHOICES)) piecesBox.add(new Option(label, value));
-  const look = lookFrom(saved, Object.keys(PIECE_SETS));
+  const look = lookFrom(saved);
   uiThemeBox.value = look.theme;
   themeBox.value = look.board;
   piecesBox.value = look.pieces;

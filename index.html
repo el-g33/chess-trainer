@@ -19,10 +19,9 @@
           if (saved.uiTheme) theme = saved.uiTheme;
           pieces = saved.pieces || "";
         } catch (e) {}
-        // the themes (as in src/looks.ts): each one's page colour, and the nearest to each older one
-        var bars = { violet: "#33365e", midnight: "#191a2e", slate: "#2b2c38", lagoon: "#1d4350", lilac: "#e4e4f5" };
-        var was = { classic: "lilac", rose: "lilac", ember: "midnight", classicdark: "midnight", forest: "lagoon" };
-        if (!bars[theme]) theme = was[theme] || "violet";
+        // the themes (as in src/looks.ts): each one's page colour
+        var bars = { violet: "#33365e", midnight: "#191a2e", slate: "#2b2c38", lagoon: "#1d4350", lilac: "#e4e4f5", stone: "#e6ded6", classic: "#e9edf4", classicdark: "#20242e", ember: "#231b22", forest: "#1d3a30", rose: "#f1dfe5" };
+        if (!bars[theme]) theme = "violet";
         document.documentElement.dataset.ui = theme;
         document.documentElement.classList.add("opening"); // just the background art, until Home is ready (main.ts)
         document.documentElement.dataset.pieces = pieces || "violet";

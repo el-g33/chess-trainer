@@ -1,6 +1,6 @@
 // The pieces (Pieces box): the Merida pieces recoloured like the desktop app
 // (theme.py) - cream White pieces with a soft shadow, near-black Black pieces -
-// plus two more colour sets that go with the page themes, and four other
+// plus more colour sets that go with the page themes, and four other
 // lichess piece sets used as they are (public/pieces/<set>, see CREDITS.txt).
 // The SVG files are unchanged originals; they are handed to the board as CSS
 // when they load. Also the checkmated king toppling over (theme.py falling_king).
@@ -18,6 +18,9 @@ export const PALETTES: Record<string, Palette> = {
   teal: { label: "Pearl and lagoon", white: ["#FFFFFF", "#D3E9EC", "#123640"], black: ["#123640", "#7FC4CF", 0.6] },
   classic: { label: "Cream and ink", white: ["#F3E6C8", "#C9B48E", "#2A221B"], black: ["#1A1714", "#8C8378", 0.55] },
   stone: { label: "Ivory and ebony", white: ["#FFFFFF", "#DAD6D1", "#1F1A17"], black: ["#1F1A17", "#FFFFFF", 0.6] },
+  forest: { label: "Ivory and pine", white: ["#FBF7E8", "#DDD5B5", "#1D2B24"], black: ["#1D3328", "#8DB39E", 0.5] },
+  rose: { label: "Blush and plum", white: ["#FFFFFF", "#EFD8E0", "#4A2540"], black: ["#4A2540", "#C99AB3", 0.6] },
+  ember: { label: "Steel and ember", white: ["#F7F1F4", "#C9BCC6", "#241A22"], black: ["#241A22", "#A08C9A", 0.5], rim: "#FF8A66" },
 };
 
 /** Other piece sets, drawn by their authors (folder in public/pieces). */

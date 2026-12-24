@@ -1,5 +1,4 @@
-/* The page themes (Theme box): the logo's violet and teal, in five lights
-   (src/looks.ts lists them, each with the board and pieces that go with it).
+/* The page themes (Theme box): (src/looks.ts lists them, each with the board and pieces that go with it).
    Violet is the default, and every theme starts from its colours. */
 
 /* -- Violet: dusky indigo, see-through cards, teal highlights ---------------- */
@@ -93,9 +92,9 @@
   --page: linear-gradient(160deg, #193b48 0%, #21495a 55%, #2b5a6c 100%);
 }
 
-/* -- Lilac: the violet by day: pale lavender, white cards, deep teal ----------- */
+/* -- The light themes: Lilac's colours, then what each one changes -------------- */
 
-:root[data-ui="lilac"] {
+:root:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) {
   --r-brilliant: #6236d9;
   --r-great: #3a4bb8;
   --r-best: #246f46;
@@ -135,6 +134,147 @@
   --page: linear-gradient(160deg, #eaeaf8 0%, #e0e0f4 55%, #d3d4ee 100%);
 }
 
+/* -- Warm stone: cream cards on taupe, terracotta */
+
+:root[data-ui="stone"] {
+  --bg: #e6ded6;
+  --card: #faf6f2;
+  --text: #2f2b29;
+  --muted: #6a5f57;
+  --line: #e6dcd2;
+  --line-strong: #d3c6b9;
+  --button: #fdfaf7;
+  --button-hover: #f1e9e1;
+  --accent: #a4481a;
+  --accent-hover: #b65625;
+  --current-move: #f6d9c6;
+  --disabled: #a89c92;
+  --soft: #f1e9e1;
+  --note: #5f554e;
+  --clock: #e9e0d8;
+  --clock-text: #5f554e;
+  --clock-run: #a4481a;
+  --solid: #faf6f2;
+  --solid-hover: #f1e9e1;
+  --chip: #2f2b29;
+  --round-bg: rgba(47, 43, 41, 0.09);
+  --page: linear-gradient(160deg, #ece5de 0%, #e3dad1 55%, #d6cabf 100%);
+}
+
+/* -- Rose quartz: blush, white cards, berry */
+
+:root[data-ui="rose"] {
+  --bg: #f1dfe5;
+  --card: #fff8fa;
+  --text: #3d2734;
+  --muted: #7d5a6a;
+  --line: #f0dce3;
+  --line-strong: #dfc2cd;
+  --button: #fffbfc;
+  --button-hover: #f8e9ee;
+  --accent: #a3265c;
+  --accent-hover: #b8386e;
+  --current-move: #f7d3e0;
+  --disabled: #b797a4;
+  --soft: #f8e9ee;
+  --note: #6d4d5c;
+  --clock: #f4e1e8;
+  --clock-text: #6d4d5c;
+  --clock-run: #a3265c;
+  --solid: #fff8fa;
+  --solid-hover: #f8e9ee;
+  --chip: #3d2734;
+  --round-bg: rgba(61, 39, 52, 0.09);
+  --page: linear-gradient(160deg, #f5e6eb 0%, #eedae1 55%, #e3c8d3 100%);
+}
+
+/* -- Classic: white cards, blue, the wooden board */
+
+:root[data-ui="classic"] {
+  --bg: #e9edf4;
+  --card: #fcfdff;
+  --text: #1f2530;
+  --muted: #586273;
+  --line: #dde3ec;
+  --line-strong: #c5cedb;
+  --button: #ffffff;
+  --button-hover: #eef2f8;
+  --accent: #0a5cab;
+  --accent-hover: #1c6fc0;
+  --current-move: #cfe3f8;
+  --disabled: #98a2b1;
+  --soft: #eef2f8;
+  --note: #4d5767;
+  --clock: #e0e6ef;
+  --clock-text: #4d5767;
+  --clock-run: #0a5cab;
+  --solid: #fcfdff;
+  --solid-hover: #eef2f8;
+  --chip: #252c39;
+  --round-bg: rgba(31, 37, 48, 0.08);
+  --page: linear-gradient(160deg, #f0f3f8 0%, #e6ebf3 55%, #d8e0ec 100%);
+}
+
+/* -- Classic dark: the same blue and wood by night */
+
+:root[data-ui="classicdark"] {
+  --bg: #20242e;
+  --text: #eceff5;
+  --muted: #a9b2c2;
+  --accent: #7db9f7;
+  --accent-hover: #98c8fa;
+  --on-accent: #12202f;
+  --current-move: rgba(125, 185, 247, 0.26);
+  --disabled: #6f7889;
+  --note: #c2c9d6;
+  --clock-text: #a9b2c2;
+  --clock-run: #7db9f7;
+  --solid: #303644;
+  --solid-hover: #3b4252;
+  --chip: #141820;
+  --page: linear-gradient(160deg, #1b1f28 0%, #252a36 55%, #303747 100%);
+}
+
+/* -- Forest club: deep green and brass */
+
+:root[data-ui="forest"] {
+  --bg: #1d3a30;
+  --text: #f0f4ea;
+  --muted: #adc8b9;
+  --accent: #e6bf62;
+  --accent-hover: #eecb7b;
+  --on-accent: #1b2c22;
+  --current-move: rgba(230, 191, 98, 0.26);
+  --disabled: #749283;
+  --note: #c6dacd;
+  --clock-text: #adc8b9;
+  --clock-run: #e6bf62;
+  --solid: #2c5042;
+  --solid-hover: #36604f;
+  --chip: #10231b;
+  --page: linear-gradient(160deg, #193329 0%, #214237 55%, #2c5445 100%);
+}
+
+/* -- Midnight ember: near-black plum, one ember */
+
+:root[data-ui="ember"] {
+  --bg: #231b22;
+  --text: #f6eef1;
+  --muted: #c4adb8;
+  --accent: #ff8a66;
+  --accent-hover: #ff9f81;
+  --on-accent: #2a1612;
+  --current-move: rgba(255, 138, 102, 0.26);
+  --disabled: #8a7480;
+  --note: #d8c5ce;
+  --clock-text: #c4adb8;
+  --clock-run: #ff8a66;
+  --solid: #3b2d38;
+  --solid-hover: #493845;
+  --chip: #161014;
+  --page: linear-gradient(160deg, #1c161c 0%, #2a2029 55%, #3d2a33 100%);
+}
+
 :root[data-ui] body,
 :root[data-ui] .cover {
   background: var(--page) fixed;
@@ -172,10 +312,10 @@
 }
 
 /* Move ratings, brighter so they read on the dark themes */
-:root[data-ui]:not([data-ui="lilac"]) .r-excellent { color: #8fcf9f; }
-:root[data-ui]:not([data-ui="lilac"]) .r-good { color: #b3c7b8; }
-:root[data-ui]:not([data-ui="lilac"]) .r-book { color: #d4b48f; }
-:root[data-ui]:not([data-ui="lilac"]) .r-forced { color: #b4b8bf; }
+:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-excellent { color: #8fcf9f; }
+:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-good { color: #b3c7b8; }
+:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-book { color: #d4b48f; }
+:root[data-ui]:not(:is([data-ui="lilac"], [data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-forced { color: #b4b8bf; }
 
 /* -- The matching boards (flat squares, light a8 at the top-left) ----------- */
 
@@ -213,6 +353,54 @@
 
 .teal cg-board {
   background: repeating-conic-gradient(#4d93a1 0 25%, #d3e9ec 0 50%) 0 0 / 25% 25%;
+}
+
+#board.walnut,
+.story-board.walnut {
+  --last-move: rgba(224, 178, 72, 0.55);
+  --selected: rgba(224, 160, 60, 0.7);
+  --coord-on-light: #7a5236;
+  --coord-on-dark: #f6e8d6;
+}
+
+.walnut cg-board {
+  background: repeating-conic-gradient(#b08a6c 0 25%, #f0dfc8 0 50%) 0 0 / 25% 25%;
+}
+
+#board.rose,
+.story-board.rose {
+  --last-move: rgba(110, 150, 190, 0.5); /* dusty blue: stands out on pink squares */
+  --selected: rgba(110, 150, 190, 0.7);
+  --coord-on-light: #7d4d5f;
+  --coord-on-dark: #fbf0f4;
+}
+
+.rose cg-board {
+  background: repeating-conic-gradient(#c08c9e 0 25%, #f6e7ec 0 50%) 0 0 / 25% 25%;
+}
+
+#board.green,
+.story-board.green {
+  --last-move: rgba(230, 191, 98, 0.55);
+  --selected: rgba(230, 191, 98, 0.7);
+  --coord-on-light: #3d6653;
+  --coord-on-dark: #e6f0e6;
+}
+
+.green cg-board {
+  background: repeating-conic-gradient(#578570 0 25%, #dbe8dc 0 50%) 0 0 / 25% 25%;
+}
+
+#board.slate,
+.story-board.slate {
+  --last-move: rgba(255, 138, 102, 0.5);
+  --selected: rgba(255, 138, 102, 0.65);
+  --coord-on-light: #453d50;
+  --coord-on-dark: #d6cfda;
+}
+
+.slate cg-board {
+  background: repeating-conic-gradient(#6d6478 0 25%, #bdb4c2 0 50%) 0 0 / 25% 25%;
 }
 
 :root[data-ui] cg-board {

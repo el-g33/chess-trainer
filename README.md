@@ -167,9 +167,8 @@ any difference. The tests folder isn't part of the built site.
   opening in the app has one (67 lines in all); every line was checked with
   full-strength Stockfish, and Black openings are shown from Black's side.
 - **Themes** (`src/themes.css`): Violet (default), Midnight, Slate, Lagoon
-  and Lilac (light), all in the family of the app's logo, each with a matching
-  board and piece colours (the lists are in `src/looks.ts`); the Pieces box
-  adds four lichess sets (Chessnut, MPChess, Staunty, Spatial - see About).
+  and Lilac in the logo's violet and teal; Warm stone, Rose quartz, Classic,
+  Classic dark, Forest club and Midnight ember in colours of their own.
 - **The coach** (`src/avatar.ts`, main.ts): a cartoon face that speaks the move
   review in speech bubbles - a strip above the board on phones, a feed of earlier
   moves on desktops - with buttons to see the better move, undo and retry, see

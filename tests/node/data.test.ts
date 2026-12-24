@@ -196,14 +196,17 @@ export default async function run() {
   // One rule for naming a game: the Lion or the Pirc by what was played, whatever month you took them up
   const both = { e4: [{ opening: "Black Lion", since: "2026-10" }, { opening: "Pirc", since: "2026-12" }], d4: [{ opening: "King's Indian" }] };
   const nameOf = (sans: string, rep: Parameters<typeof openingOfGame>[1] = both) => openingOfGame({ ...played(sans, "black", "win"), date: "2026.09.01" }, rep)?.name;
-  // The looks: violet by default, everything in place, and older choices move to the nearest one
-  const look = (saved: Parameters<typeof lookFrom>[0]) => Object.values(lookFrom(saved, ["staunty"])).join();
+  // The looks: violet by default, everything in place, and what you chose stays
+  const look = (saved: Parameters<typeof lookFrom>[0]) => Object.values(lookFrom(saved)).join();
   expect("looks: violet for anyone new", DEFAULT_THEME === "violet" && look({}) === "violet,lavender,violet", look({}));
   expect("looks: every theme has a board and pieces", Object.values(THEMES).every((l) => BOARDS[l.board] && PALETTES[l.pieces]));
-  expect("looks: a theme that's gone brings the new one's board and pieces", look({ uiTheme: "forest", boardTheme: "green", pieces: "forest" }) === "lagoon,teal,teal" &&
-    look({ uiTheme: "stone", boardTheme: "walnut", pieces: "stone" }) === "violet,lavender,violet");
-  expect("looks: a piece set you picked stays", look({ uiTheme: "ember", boardTheme: "slate", pieces: "staunty" }) === "midnight,indigo,staunty");
+  expect("looks: a theme that isn't there is violet", look({ uiTheme: "gone", boardTheme: "gone", pieces: "forest" }) === "violet,lavender,violet");
+  expect("looks: the older themes keep their boards and pieces", look({ uiTheme: "forest", boardTheme: "green", pieces: "forest" }) === "forest,green,forest" &&
+    look({ uiTheme: "ember", boardTheme: "slate", pieces: "staunty" }) === "ember,slate,staunty");
   expect("looks: your own board stays", look({ uiTheme: "violet", boardTheme: "wood", pieces: "classic" }) === "violet,wood,classic");
+  const styles = readFileSync("src/themes.css", "utf8");
+  expect("looks: every theme and board has its colours", Object.keys(THEMES).every((id) => id === DEFAULT_THEME || styles.includes(`[data-ui="${id}"]`)) &&
+    Object.keys(BOARDS).every((id) => ["wood", "grey"].includes(id) || styles.includes(`.${id} cg-board`)));
   const page = readFileSync("index.html", "utf8");
   expect("looks: the page opens in the theme's own colour", Object.entries(THEMES).every(([id, l]) => page.includes(`${id}: "${l.bg}"`)));
   expect("naming: 1...d5 against 1.e4 is the Scandinavian, whatever comes next", nameOf("e4 d5 e5 Nc6 d4 f6") === "Scandinavian" && nameOf("e4 d5 d3 dxe4", {}) === "Scandinavian");

@@ -21,7 +21,7 @@
   --art-colour: var(--accent);
   --art-opacity: 0.12;
 }
-/* (Violet, then the others: always the queen, always a tint of the page) */
+/* (Violet, then the others: the logo's five have its queen, the rest a piece of their own) */
 :root[data-ui] {
   --soft-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 22px rgb(0 0 0 / 0.22);
   --art: url("./art/wQ.svg");
@@ -31,6 +31,13 @@
 :root[data-ui="midnight"] { --art-opacity: 0.15; }
 :root[data-ui="slate"] { --art-colour: #a9afd6; --art-opacity: 0.14; }
 :root[data-ui="lagoon"] { --art-colour: #7fe3ea; --art-opacity: 0.17; }
+:root[data-ui="classicdark"] { --art: url("./art/wK.svg"); --art-colour: #7db9f7; --art-opacity: 0.13; }
+:root[data-ui="forest"] { --art: url("./art/wN.svg"); --art-colour: #8fd0ae; --art-opacity: 0.15; }
+:root[data-ui="ember"] { --art: url("./art/wR.svg"); --art-colour: #ff8a66; --art-opacity: 0.12; }
+:root:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"]) { --soft-shadow: 0 1px 2px rgb(40 30 30 / 0.07), 0 6px 18px rgb(40 30 30 / 0.1); }
+:root[data-ui="stone"] { --art: url("./art/wB.svg"); --art-colour: #b08a6c; --art-opacity: 0.24; }
+:root[data-ui="rose"] { --art-colour: #c08c9e; --art-opacity: 0.25; }
+:root[data-ui="classic"] { --art: url("./art/wK.svg"); --art-colour: #7f9cc4; --art-opacity: 0.2; }
 :root[data-ui="lilac"] {
   --soft-shadow: 0 1px 2px rgb(51 54 94 / 0.07), 0 6px 18px rgb(51 54 94 / 0.1);
   --art-colour: #8f89cf;

@@ -27,7 +27,7 @@ export const RATING_STYLE: Record<string, [string, string, string]> = {
   Checkmate: ["text:#", "#3A3330", "#3A3330"],
 };
 
-// How the badges are drawn on each theme: Lilac is light, the rest dark
+// How the badges are drawn on each theme: light or dark as in looks.ts
 type Look = { dark: boolean; bg: string };
 
 /** A colour mixed towards another (amount 0 = the first, 1 = the second). */
@@ -42,8 +42,9 @@ function mix(colour: string, toward: string, amount: number): string {
  *  it would melt into that theme's board. */
 function colourOn(rating: string, theme: string, look: Look): string {
   const base = RATING_STYLE[rating][1];
+  if (theme === "rose" && (rating === "Miss" || rating === "Blunder")) return mix(base, "#000000", 0.18); // off the rose squares
   if (!look.dark) return base;
-  if (theme === "lagoon" && ["Best", "Excellent", "Good"].includes(rating)) return mix(base, "#d8fff0", 0.6); // off the teal squares
+  if ((theme === "lagoon" || theme === "forest") && ["Best", "Excellent", "Good"].includes(rating)) return mix(base, "#d8fff0", 0.6); // off the teal and green squares
   if (rating === "Brilliant") return "#c9b6ff"; // off the lavender squares
   return mix(base, "#ffffff", 0.38);
 }
