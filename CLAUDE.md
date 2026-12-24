@@ -58,7 +58,9 @@ npm run build          # production build into dist/ (+ offline copy)
 
 ## Publishing (a push to main publishes the site)
 
-Always ask the owner before publishing. Then, stopping on any failure:
+Always ask the owner before publishing, except for a finished opening course that passes every
+check below: the owner has said to build and publish those without asking (24 December 2026).
+Then, stopping on any failure:
 
 1. Bump `package.json` to the next `3.N.0` (minor for features, patch for fixes).
 2. Add a `"3.N"` entry at the top of `RELEASES` in `src/whatsNew.ts` (a test fails
