@@ -3464,9 +3464,9 @@ dialog[open]::backdrop {
   font-weight: 600;
   line-height: 1.4;
 }
-.settings-grid input.rep-since {
+.rep-row input.rep-since {
   box-sizing: border-box;
-  width: 100%;
+  flex: 0 1 11rem;
   min-width: 0;
   min-height: 36px;
   padding: 4px 8px;
@@ -3476,10 +3476,6 @@ dialog[open]::backdrop {
   font-size: 0.9rem;
   color: var(--text);
   background: var(--input);
-}
-.rep-since-label {
-  color: var(--muted);
-  font-size: 0.88rem;
 }
 .rep-note {
   margin: 8px 0 0;
@@ -3932,44 +3928,6 @@ dialog[open]::backdrop {
   font-size: 0.8rem;
   line-height: 1.4;
   opacity: 0.75;
-}
-
-/* Your repertoire, its own page (from My openings) */
-.rep-grid {
-  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 13rem);
-  padding-bottom: 16px;
-}
-.mo-rep {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.mo-rep > div {
-  flex: 1;
-  min-width: 0;
-}
-.mo-rep dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 10px;
-  margin: 6px 0 0;
-  font-size: 0.9rem;
-}
-.mo-rep dt {
-  color: var(--muted);
-}
-.mo-rep dd {
-  margin: 0;
-  font-weight: 600;
-}
-.mo-rep dd.unset {
-  font-weight: 400;
-  color: var(--muted);
-}
-.mo-rep button {
-  flex: none;
 }
 
 /* Training: Today (your plan, your mistakes) above the tabs */
@@ -5762,15 +5720,37 @@ html body.sidebar.today-walk #coach-strip {
 .course-now-open b { font-size: 1.05rem; }
 .course-progress { display: block; height: 6px; margin: 7px 0 4px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 30%, transparent); overflow: hidden; }
 .course-progress i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
-.course-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.course-tile { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 10px; min-height: 0; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--button); color: inherit; font: inherit; text-align: left; }
-.course-tile b { font-size: 0.9rem; line-height: 1.15; }
+/* My repertoire (3.72): the openings you play, by group; and the library's buttons to add one */
+.rep-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px -8px; }
+.rep-head h3 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.rep-head button { min-height: 40px; padding: 4px 10px; border: 0; background: none; box-shadow: none; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 700; }
+.rep-group-name { margin: 4px 4px -2px; color: var(--muted); font-size: 0.82rem; }
+.rep-gap .tr-label { color: var(--muted); font-size: 0.9rem; }
+.course-row .course-now-words { flex: 1; }
+.course-row .course-progress { margin: 5px 0 3px; }
+.course-row-open { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
+.rep-add { flex: none; min-height: 40px; padding: 4px 14px; border: 1.5px solid var(--accent); border-radius: 99px; background: none; box-shadow: none; color: var(--accent); font-size: 0.85rem; font-weight: 700; }
+.rep-add.on { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+.tile-box { display: grid; min-width: 0; }
+.tile-box > * { grid-area: 1 / 1; }
+.tile-box .tile { padding-right: 40px; font-size: 0.88rem; line-height: 1.2; }
+.tile-box .rep-add { align-self: center; justify-self: end; width: 34px; min-height: 34px; margin-right: 4px; padding: 0; border-color: transparent; font-size: 1.05rem; }
+/* Editing it */
+.rep-panel { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 560px; margin-inline: auto; padding-bottom: 16px; }
+.rep-panel .settings-group { margin: 8px 0 0; font-size: 0.88rem; letter-spacing: 0; text-transform: none; }
+/* (solid once things scroll under them) */
+.menu-scrolled .train-top .tabs { background: color-mix(in srgb, var(--muted) 30%, var(--head-bar, var(--bg))); }
+.rep-panel [hidden] { display: none; }
+.rep-list { display: flex; flex-direction: column; gap: 8px; }
+.rep-list:empty { display: none; }
+.rep-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; padding: 6px 6px 10px 12px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--button); }
+.rep-row label { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.85rem; }
+.rep-row .rep-remove { min-height: 40px; padding: 4px 10px; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 0.85rem; }
 .thumb-frame { display: block; width: 58px; aspect-ratio: 1; border-radius: 10px; overflow: hidden; pointer-events: none; }
 .course-now .thumb-frame { width: 118px; align-self: center; }
 .course-row .thumb-frame { flex: none; width: 46px; }
 .course-thumb { display: block; width: 100%; height: 100%; margin: 0; }
 @media (min-width: 900px) {
-  .course-tiles { grid-template-columns: repeat(4, 1fr); }
   .screen[data-screen="all-openings"]:not([hidden]) { width: 100%; max-width: 680px; margin-inline: auto; }
 }
 .story-row .tr-label { display: flex; flex-direction: column; }

@@ -328,50 +328,36 @@
           <div id="phase" class="phase"></div>
         </section>
 
-        <!-- Your repertoire (from My openings): the openings you play -->
+        <!-- My repertoire, to edit (from Training): the openings you play, and since when (src/app/repertoireSettings.ts) -->
         <section class="screen" data-screen="repertoire" hidden>
           <div class="setup-head">
             <button type="button" class="back-round home-link" id="rep-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
-            <h2>Your repertoire</h2>
+            <h2>My repertoire</h2>
             <span></span>
           </div>
-          <div class="settings-grid rep-grid" id="rep-panel">
-            <div class="rep-coach wide">
+          <div class="rep-panel" id="rep-panel">
+            <div class="rep-coach">
               <div id="rep-face" class="coach-face" aria-hidden="true"></div>
               <p class="rep-bubble">What's your opening repertoire? Let's make it solid.</p>
             </div>
-            <h4 class="settings-group wide">As White</h4>
-            <div class="rep-detected wide" id="rep-detected" hidden>
+            <h4 class="settings-group">As White</h4>
+            <div class="rep-detected" id="rep-detected" hidden>
               <p id="rep-detected-text"></p>
-              <button type="button" id="rep-detected-use">Use these</button>
+              <button type="button" id="rep-detected-use">Add</button>
             </div>
-            <label for="rep-white">Your opening</label>
-            <select id="rep-white" data-rep-slot="white"></select>
-            <label for="rep-white-since" class="rep-since-label">Playing it since</label>
-            <input type="month" id="rep-white-since" data-rep-since="white" class="rep-since" />
-            <label for="rep-white2" data-rep-row="white2">Second opening</label>
-            <select id="rep-white2" data-rep-slot="white2" data-rep-row="white2"></select>
-            <label for="rep-white2-since" class="rep-since-label">Playing it since</label>
-            <input type="month" id="rep-white2-since" data-rep-since="white2" class="rep-since" />
-            <label for="rep-white3" data-rep-row="white3">Third opening</label>
-            <select id="rep-white3" data-rep-slot="white3" data-rep-row="white3"></select>
-            <label for="rep-white3-since" class="rep-since-label">Playing it since</label>
-            <input type="month" id="rep-white3-since" data-rep-since="white3" class="rep-since" />
-            <h4 class="settings-group wide">As Black</h4>
-            <label for="rep-e4">Against 1.e4</label>
-            <select id="rep-e4" data-rep-slot="e4"></select>
-            <label for="rep-e4-since" class="rep-since-label">Playing it since</label>
-            <input type="month" id="rep-e4-since" data-rep-since="e4" class="rep-since" />
-            <label for="rep-d4">Against 1.d4</label>
-            <select id="rep-d4" data-rep-slot="d4"></select>
-            <label for="rep-d4-since" class="rep-since-label">Playing it since</label>
-            <input type="month" id="rep-d4-since" data-rep-since="d4" class="rep-since" />
-            <label for="rep-other">Against other first moves</label>
-            <select id="rep-other" data-rep-slot="other"></select>
-            <label for="rep-other-since" class="rep-since-label">Playing it since</label>
-            <input type="month" id="rep-other-since" data-rep-since="other" class="rep-since" />
-            <p class="rep-note wide">Your game reviews check each game against the opening you chose here.</p>
-            <div class="rep-past wide" id="rep-past" hidden>
+            <div class="rep-list" data-rep-list="white"></div>
+            <select id="rep-add-white" data-rep-add="white" aria-label="Add an opening as White"></select>
+            <h4 class="settings-group">As Black, against 1.e4</h4>
+            <div class="rep-list" data-rep-list="e4"></div>
+            <select id="rep-add-e4" data-rep-add="e4" aria-label="Add an opening as Black, against 1.e4"></select>
+            <h4 class="settings-group">As Black, against 1.d4</h4>
+            <div class="rep-list" data-rep-list="d4"></div>
+            <select id="rep-add-d4" data-rep-add="d4" aria-label="Add an opening as Black, against 1.d4"></select>
+            <h4 class="settings-group">As Black, against other first moves</h4>
+            <div class="rep-list" data-rep-list="other"></div>
+            <select id="rep-add-other" data-rep-add="other" aria-label="Add an opening as Black, against other first moves"></select>
+            <p class="rep-note">Your game reviews check each game against these, from the month you took them up.</p>
+            <div class="rep-past" id="rep-past" hidden>
               <button type="button" id="rep-past-go" class="accent">Check my past games</button>
               <p class="rep-note">I'll sort your old games. You just confirm.</p>
             </div>
@@ -400,7 +386,7 @@
           </div>
           <h3 class="train-group">Full courses</h3>
           <div id="ao-courses" class="story-rows"></div>
-          <h3 class="train-group">Quick guides: a few key lines to try</h3>
+          <h3 class="train-group">Quick guides: full courses to come</h3>
           <div class="tiles" id="opening-tiles"></div>
         </section>
 
@@ -437,10 +423,10 @@
           <div id="train-cards" class="train-cards">
             <!-- Openings: how yours are going, learning one, traps; then (last) principles -->
             <div id="train-openings" class="train-openings" hidden>
-              <!-- Opening courses: the one you're on, then the others (src/app/storyLesson.ts) -->
+              <!-- Opening courses: the one you're on, then your repertoire (src/app/storyLesson.ts) -->
               <div id="course-now"></div>
-              <h3 class="train-group">Your other courses</h3>
-              <div id="course-tiles" class="course-tiles"></div>
+              <div class="rep-head"><h3>My repertoire</h3><button type="button" id="rep-edit">Edit</button></div>
+              <div id="my-repertoire" class="story-rows"></div>
               <h3 class="train-group">More</h3>
               <button type="button" class="train-row story-row" id="learn-open">
                 <span class="tc-ico" data-ico="school" data-ico-size="20"></span>

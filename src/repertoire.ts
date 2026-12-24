@@ -1,9 +1,9 @@
 // My repertoire: the openings you're playing (or trying out), and how a game
 // measured up to the one you meant to play.
 //
-// You choose one opening as White and, as Black, one against 1.e4, one
-// against 1.d4 and one against anything else, each optionally "since" a
-// month (older games aren't judged against it). A single game can be
+// You choose as many openings as you like as White and, as Black, against 1.e4,
+// against 1.d4 and against anything else, each optionally "since" a month
+// (older games aren't judged against it). A single game can be
 // marked as something else. A game's check: the setup goals you reached in
 // the first 12 moves, and whether you drifted into another opening (the
 // Black Lion's ...g6 is a Pirc move). Stockfish then says whether your own
@@ -16,7 +16,7 @@ import { makeUci } from "chessops/util";
 
 import {
   type Goal, type Opening, type OpeningSystem, REPERTOIRE, adaptationMoves, goalMet, openingNamed, setupMoves,
-  systemFor,
+  currentName, systemFor,
 } from "./openings";
 import { winningChance } from "./review";
 import type { CoachEngine } from "./strategy";
@@ -24,18 +24,16 @@ import type { CoachEngine } from "./strategy";
 export const REPERTOIRE_KEY = "chess-trainer-repertoire";
 export const GAME_PLANS_KEY = "chess-trainer-repertoire-games";
 
-/** Where a choice applies: as White (up to three openings), or as Black
- *  against a first move. */
-export type Slot = "white" | "white2" | "white3" | "e4" | "d4" | "other";
-export const SLOTS: Slot[] = ["white", "white2", "white3", "e4", "d4", "other"];
-export const WHITE_SLOTS: Slot[] = ["white", "white2", "white3"];
+/** Where a choice applies: as White, or as Black against a first move. */
+export type Slot = "white" | "e4" | "d4" | "other";
+export const SLOTS: Slot[] = ["white", "e4", "d4", "other"];
 
 export interface Choice {
   opening: string;
   since?: string; // "2026-10": games before this month aren't judged against it
 }
 
-export type MyRepertoire = Partial<Record<Slot, Choice>>;
+export type MyRepertoire = Partial<Record<Slot, Choice[]>>;
 
 /** How far into a game the opening is judged: 12 moves each. */
 export const OPENING_PLIES = 24;
@@ -61,16 +59,54 @@ function write(key: string, value: unknown) {
 }
 
 export function loadRepertoire(): MyRepertoire {
-  return read<MyRepertoire>(REPERTOIRE_KEY, {});
+  const saved = read<Record<string, Choice | Choice[]>>(REPERTOIRE_KEY, {});
+  const repertoire: MyRepertoire = {};
+  for (const slot of SLOTS) {
+    // (it used to be one choice for each slot, with "white2" and "white3" beside "white")
+    const list: Choice[] = [];
+    for (const choice of (slot === "white" ? ["white", "white2", "white3"] : [slot]).flatMap((key) => saved[key] ?? [])) {
+      const opening = currentName(choice.opening);
+      if (!list.some((c) => c.opening === opening)) list.push({ ...choice, opening });
+    }
+    if (list.length) repertoire[slot] = list;
+  }
+  return repertoire;
 }
 
 export function saveRepertoire(repertoire: MyRepertoire) {
   write(REPERTOIRE_KEY, repertoire);
 }
 
+export function inRepertoire(opening: string, repertoire = loadRepertoire()): boolean {
+  return SLOTS.some((slot) => repertoire[slot]?.some((c) => c.opening === opening));
+}
+
+/** Where an opening goes when you add it: White's, or the first move it's mainly an answer to. */
+export function mainSlot(opening: Opening): Slot {
+  if (opening.colour === "white") return "white";
+  const first = (opening.against ?? "e4").split(" ")[0];
+  return first === "e4" || first === "d4" ? first : "other";
+}
+
+/** Add an opening, from this month on (your older games aren't judged against it). */
+export function addToRepertoire(opening: Opening, slot = mainSlot(opening), today = new Date()) {
+  const repertoire = loadRepertoire();
+  const list = repertoire[slot] ?? [];
+  if (list.some((c) => c.opening === opening.name)) return;
+  const since = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  saveRepertoire({ ...repertoire, [slot]: [...list, { opening: opening.name, since }] });
+}
+
+/** Take an opening out: of one slot, or of everywhere it is. */
+export function removeFromRepertoire(opening: string, from: Slot[] = SLOTS) {
+  const repertoire = loadRepertoire();
+  for (const slot of from) repertoire[slot] = repertoire[slot]?.filter((c) => c.opening !== opening);
+  saveRepertoire(repertoire);
+}
+
 /** The openings that fit a slot: White's openings, or Black's for that first move. */
 export function openingsForSlot(slot: Slot): Opening[] {
-  if (WHITE_SLOTS.includes(slot)) return REPERTOIRE.filter((o) => o.colour === "white");
+  if (slot === "white") return REPERTOIRE.filter((o) => o.colour === "white");
   const black = REPERTOIRE.filter((o) => o.colour === "black");
   if (slot === "other") return black;
   return black.filter((o) => (o.against ?? "").split(" ").includes(slot));
@@ -104,19 +140,17 @@ export function monthOf(date: string | undefined): string | undefined {
 
 /** The opening you meant to play in a game: the game's own choice, else your
  *  repertoire's for its slot (if the game isn't from before you took it up).
- *  With more than one White opening, the one whose setup the game shows best
+ *  With more than one there, the one whose setup the game shows best
  *  (that needs the game's positions; without them, the first). */
 export function intendedOpening(
   colour: Color, firstMove: string | null, date?: string, gameKey?: string,
   repertoire = loadRepertoire(), plans = loadGamePlans(), positions?: Chess[],
 ): Opening | undefined {
   if (gameKey && gameKey in plans) return plans[gameKey] ? openingNamed(plans[gameKey]) : undefined;
-  const slots = colour === "white" ? WHITE_SLOTS : [slotOf(colour, firstMove)];
   const month = monthOf(date);
   const candidates: Opening[] = [];
-  for (const slot of slots) {
-    const choice = repertoire[slot];
-    if (!choice || (choice.since && month && month < choice.since)) continue;
+  for (const choice of repertoire[slotOf(colour, firstMove)] ?? []) {
+    if ((choice.since && month && month < choice.since)) continue;
     const opening = openingNamed(choice.opening);
     if (opening?.colour === colour && !candidates.includes(opening)) candidates.push(opening);
   }

@@ -14,7 +14,7 @@ import {
   type Goal, type Opening, REPERTOIRE, goalMet, goalWords, openingNamed, setupMoves, systemFor,
 } from "./openings";
 import {
-  type GroupKind, type MyRepertoire, type Slot, WHITE_SLOTS, checkOpening, groupOf, monthOf,
+  type GroupKind, type MyRepertoire, checkOpening, groupOf, monthOf,
   setupFit, slotOf, whiteOpeningOf,
 } from "./repertoire";
 
@@ -134,12 +134,10 @@ function answers(opening: Opening, whiteFirst: string | undefined): boolean {
 
 /** The repertoire's openings for this game (that it was played on or after you took them up). */
 function repertoireFor(game: SummaryGame, repertoire: MyRepertoire): Opening[] {
-  const slots: Slot[] = game.colour === "white" ? WHITE_SLOTS : [slotOf(game.colour, firstMove(game))];
   const month = monthOf(game.date);
   const found: Opening[] = [];
-  for (const slot of slots) {
-    const choice = repertoire[slot];
-    if (!choice || (choice.since && month && month < choice.since)) continue;
+  for (const choice of repertoire[slotOf(game.colour, firstMove(game))] ?? []) {
+    if ((choice.since && month && month < choice.since)) continue;
     const opening = openingNamed(choice.opening);
     if (opening && opening.colour === game.colour && !found.includes(opening)) found.push(opening);
   }
@@ -157,7 +155,9 @@ export function openingOfGame(game: SummaryGame, repertoire: MyRepertoire): Open
   // As White, the opening the game shows (its first move and signature moves)
   if (game.colour === "white") return whiteOpeningOf(game.positions, first);
   const mine = repertoireFor(game, repertoire).filter((o) => startsLike(game, o, true));
-  if (mine.length) return mine[0];
+  // (with more than one, the one whose setup it shows best)
+  const fitOf = (o: Opening) => setupFit(game.positions, "black", o, first);
+  if (mine.length) return mine.reduce((best, o) => (fitOf(o) > fitOf(best) ? o : best));
   let best: { opening: Opening; fit: number } | undefined;
   for (const opening of REPERTOIRE) {
     if (opening.gambit || !answers(opening, game.sans[0]) || !startsLike(game, opening)) continue;
@@ -186,11 +186,10 @@ export function summarise(games: SummaryGame[], repertoire: MyRepertoire): Summa
     const id = `${section}|${name}`;
     let card = groups.get(id);
     if (!card) {
-      const mine = !!opening && repertoireFor(game, repertoire).includes(opening);
+      const mine = !!repertoire[slotOf(game.colour, firstMove(game))]?.some((c) => c.opening === name);
       card = { section, name, opening, mine, list: [], ...tally([]) };
       groups.set(id, card);
     }
-    if (opening && !card.mine) card.mine = repertoireFor(game, repertoire).includes(opening);
     card.list.push(game);
   }
   const order: Section[] = ["white", "e4", "d4", "other"];

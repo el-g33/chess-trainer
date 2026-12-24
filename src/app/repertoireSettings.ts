@@ -1,5 +1,5 @@
-// Your repertoire (My openings > Edit): the openings you play, as White and as Black against
-// each first move, and the month you took each one up. "Check my past games"
+// My repertoire, to edit (Training > Openings > Edit): the openings you play, as White and as
+// Black against each first move, and the month you took each one up. "Check my past games"
 // sorts your saved games into groups (kept to it, drifted into another
 // opening, a mix, not clear) so you confirm what you were trying in one go.
 
@@ -7,47 +7,29 @@ import type { Color } from "chessops/types";
 
 import { avatarSvg } from "../avatar";
 import { syncDropdowns } from "../dropdown";
-import { currentName, firstMoveOf, isStartPosition, openingNamed } from "../openings";
+import { firstMoveOf, isStartPosition, openingNamed } from "../openings";
 import { readPgn } from "../pgn";
 import {
-  type GroupKind, type Slot, SLOTS, WHITE_SLOTS, checkOpening, groupOf, intendedOpening, loadGamePlans, loadRepertoire,
-  openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
+  type Choice, type GroupKind, type Slot, SLOTS, addToRepertoire, checkOpening, groupOf, inRepertoire, intendedOpening,
+  loadGamePlans, loadRepertoire, openingsForSlot, removeFromRepertoire, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
 } from "../repertoire";
 
-import { loadHistory } from "./coach";
+import { element, loadHistory } from "./coach";
 import { $, menu } from "./dom";
 import { keyOfGame } from "./matches";
-
-const NOT_SET = "";
 
 export function setupRepertoireSettings() {
   const face = document.getElementById("rep-face");
   if (face) face.innerHTML = avatarSvg("talk", 52);
-  const saved = loadRepertoire();
   for (const slot of SLOTS) {
-    const box = document.querySelector<HTMLSelectElement>(`[data-rep-slot="${slot}"]`);
-    const since = document.querySelector<HTMLInputElement>(`[data-rep-since="${slot}"]`);
-    if (!box || !since) continue;
-    box.replaceChildren(new Option("Not set", NOT_SET), ...openingsForSlot(slot).map((o) => new Option(o.name, o.name)));
-    const choice = saved[slot];
-    box.value = choice ? currentName(choice.opening) : NOT_SET;
-    if (box.selectedIndex < 0) box.value = NOT_SET;
-    since.value = choice?.since ?? "";
-    // "Playing it since" only once an opening is chosen
-    const showSince = () => {
-      since.hidden = !box.value;
-      const label = since.closest(".settings-grid")?.querySelector<HTMLElement>(`label[for="${since.id}"]`);
-      if (label) label.hidden = !box.value;
-    };
-    showSince();
+    const box = $<HTMLSelectElement>(`rep-add-${slot}`);
     box.addEventListener("change", () => {
-      showSince();
-      save(slot, box, since);
+      const opening = openingNamed(box.value);
+      if (opening) addToRepertoire(opening, slot);
+      drawRepertoire();
     });
-    since.addEventListener("change", () => save(slot, box, since));
   }
-  showPastButton();
-  showWhiteRows();
+  drawRepertoire();
   $("rep-past-go").addEventListener("click", openPastGames);
   $("rep-detected-use").addEventListener("click", useDetected);
   // What you play as White, worked out when the browser has a moment
@@ -55,10 +37,51 @@ export function setupRepertoireSettings() {
   later(showDetected);
 }
 
+/** Each group's openings, with the month you took each one up, and the rest to add. */
+function drawRepertoire() {
+  const repertoire = loadRepertoire();
+  for (const slot of SLOTS) {
+    const mine = repertoire[slot] ?? [];
+    menu.querySelector(`[data-rep-list="${slot}"]`)!.replaceChildren(...mine.map((choice) => choiceRow(slot, choice)));
+    const others = openingsForSlot(slot).filter((o) => !mine.some((c) => c.opening === o.name));
+    $("rep-add-" + slot).replaceChildren(new Option("+ Add an opening", ""), ...others.map((o) => new Option(o.name, o.name)));
+  }
+  $("rep-past").hidden = !SLOTS.some((slot) => repertoire[slot]?.length);
+  offerDetected();
+  syncDropdowns();
+}
+
+function choiceRow(slot: Slot, choice: Choice): HTMLElement {
+  const row = element("div", "rep-row");
+  const since = element("input", "rep-since");
+  since.type = "month";
+  since.value = choice.since ?? "";
+  since.addEventListener("change", () => {
+    const repertoire = loadRepertoire();
+    const mine = repertoire[slot]?.find((c) => c.opening === choice.opening);
+    if (!mine) return;
+    if (since.value) mine.since = since.value;
+    else delete mine.since;
+    saveRepertoire(repertoire);
+  });
+  const label = element("label", "", "Playing it since ");
+  label.append(since);
+  const remove = element("button", "rep-remove", "Remove");
+  remove.type = "button";
+  remove.setAttribute("aria-label", `Remove the ${choice.opening}`);
+  remove.addEventListener("click", () => {
+    removeFromRepertoire(choice.opening, [slot]);
+    drawRepertoire();
+  });
+  row.append(element("b", "", choice.opening), remove, label);
+  return row;
+}
+
 /** Your repertoire's page: what you play, and what your games suggest. */
 export function openRepertoire(back: () => void) {
   for (const section of menu.querySelectorAll<HTMLElement>(".screen")) section.hidden = section.dataset.screen !== "repertoire";
   $("rep-back").onclick = back;
+  drawRepertoire();
   showDetected();
   syncDropdowns();
   menu.scrollTop = 0;
@@ -67,6 +90,7 @@ export function openRepertoire(back: () => void) {
 // -- What you play as White: suggested, never chosen for you ------------------------
 
 const RECENT_WHITE = 100; // your latest games as White
+const PLAYED = 3; // this many of them, and it's one you play
 let detected: { name: string; games: number }[] = [];
 
 function showDetected() {
@@ -84,55 +108,25 @@ function showDetected() {
     const opening = whiteOpeningOf(positions, firstMoveOf(game.positionAt(0), game.moves.map((m) => m.move)));
     if (opening) counts.set(opening.name, (counts.get(opening.name) ?? 0) + 1);
   }
-  detected = [...counts].map(([name, games]) => ({ name, games })).sort((a, b) => b.games - a.games).slice(0, 3);
-  const box = $("rep-detected");
-  box.hidden = !detected.length;
-  if (!detected.length) return;
-  $("rep-detected-text").textContent =
-    `From your games: ${detected.map((d, i) => `${d.name} (${d.games}${i ? "" : d.games === 1 ? " game" : " games"})`).join(", ")}.`;
-  // Already your choices? Then nothing to offer
-  const chosen = WHITE_SLOTS.map((slot) => loadRepertoire()[slot]?.opening).filter(Boolean);
-  $<HTMLButtonElement>("rep-detected-use").hidden = detected.every((d) => chosen.includes(d.name)) && chosen.length === detected.length;
+  detected = [...counts].map(([name, games]) => ({ name, games })).filter((d) => d.games >= PLAYED).sort((a, b) => b.games - a.games).slice(0, 3);
+  offerDetected();
 }
 
-/** Fill the White choices with what you play (you can still change them). */
-function useDetected() {
-  WHITE_SLOTS.forEach((slot, i) => {
-    const box = document.querySelector<HTMLSelectElement>(`[data-rep-slot="${slot}"]`);
-    if (!box) return;
-    box.value = detected[i]?.name ?? NOT_SET;
-    box.dispatchEvent(new Event("change"));
-  });
-  showDetected();
-}
-
-/** A second White opening once the first is set, a third once the second is. */
-function showWhiteRows() {
-  const value = (slot: Slot) => document.querySelector<HTMLSelectElement>(`[data-rep-slot="${slot}"]`)?.value ?? "";
-  const show = { white2: !!value("white") || !!value("white2"), white3: (!!value("white") && !!value("white2")) || !!value("white3") };
-  for (const [slot, on] of Object.entries(show)) {
-    for (const node of document.querySelectorAll<HTMLElement>(`[data-rep-row="${slot}"]`)) node.hidden = !on;
-    const since = document.querySelector<HTMLInputElement>(`[data-rep-since="${slot}"]`);
-    if (since && !on) {
-      since.hidden = true;
-      const label = document.querySelector<HTMLElement>(`label[for="${since.id}"]`);
-      if (label) label.hidden = true;
-    }
-  }
-  syncDropdowns(); // their themed buttons too
-}
-
-function save(slot: Slot, box: HTMLSelectElement, since: HTMLInputElement) {
+/** The ones you play as White that aren't in your repertoire yet. */
+function offerDetected() {
   const repertoire = loadRepertoire();
-  if (!box.value) delete repertoire[slot];
-  else repertoire[slot] = { opening: box.value, ...(since.value ? { since: since.value } : {}) };
-  saveRepertoire(repertoire);
-  showPastButton();
-  showWhiteRows();
+  const missing = detected.filter((d) => !inRepertoire(d.name, repertoire));
+  $("rep-detected").hidden = !missing.length;
+  $("rep-detected-text").textContent =
+    `You also play: ${missing.map((d, i) => `${d.name} (${d.games}${i ? "" : " games"})`).join(", ")}.`;
 }
 
-function showPastButton() {
-  $("rep-past").hidden = !Object.keys(loadRepertoire()).length;
+function useDetected() {
+  for (const { name } of detected) {
+    const opening = openingNamed(name);
+    if (opening && !inRepertoire(name)) addToRepertoire(opening);
+  }
+  drawRepertoire();
 }
 
 // -- Check my past games ---------------------------------------------------------
@@ -147,7 +141,7 @@ interface Group {
 }
 
 const SLOT_WORDS: Record<Slot, string> = {
-  white: "as White", white2: "as White", white3: "as White", e4: "against 1.e4", d4: "against 1.d4", other: "against other first moves",
+  white: "as White", e4: "against 1.e4", d4: "against 1.d4", other: "against other first moves",
 };
 const ORDER: GroupKind[] = ["kept", "drift", "mixed", "unclear"];
 const KEEP = "mine"; // "yes, my opening"

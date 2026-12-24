@@ -20,7 +20,7 @@ import {
   type OpeningCard, type OftenPosition, type Section, type Summary, type SummaryGame, SECTION_TITLES,
   moveWords, openingDetail, sparReplies, sparTarget, summarise, summaryWords,
 } from "../openingSummary";
-import { currentName, isStartPosition } from "../openings";
+import { isStartPosition } from "../openings";
 import { readPgn } from "../pgn";
 import { OPENING_PLIES, STILL_FINE, loadGamePlans, loadRepertoire } from "../repertoire";
 import { winningChance } from "../review";
@@ -29,7 +29,6 @@ import { element, loadHistory } from "./coach";
 import { $, menu, themeBox } from "./dom";
 import { keyOfGame, startSpar } from "./matches";
 import { startPractice } from "./openingDemos";
-import { openRepertoire } from "./repertoireSettings";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
 import { type ComeBack, set } from "./state";
@@ -189,7 +188,7 @@ const monthWords = (month?: string) => {
 };
 
 function overview(found: Summary): HTMLElement[] {
-  const parts: HTMLElement[] = [coachRow(summaryWords(found)), repertoireBox()];
+  const parts: HTMLElement[] = [coachRow(summaryWords(found))];
   const sections = [...new Set(found.cards.map((c) => c.section))] as Section[];
   for (const section of sections) {
     parts.push(element("h3", "mo-section", SECTION_TITLES[section]));
@@ -207,30 +206,6 @@ function overview(found: Summary): HTMLElement[] {
     parts.push(element("p", "mo-note", notes.join(" ")));
   }
   return parts;
-}
-
-/** Your repertoire, with the way in to change it. */
-function repertoireBox(): HTMLElement {
-  const box = element("div", "mo-box mo-rep");
-  const text = element("div", "");
-  text.append(element("h3", "", "Your repertoire"));
-  const list = element("dl", "");
-  const saved = loadRepertoire();
-  const rows: [string, string[]][] = [
-    ["As White", (["white", "white2", "white3"] as const).map((slot) => saved[slot]?.opening).filter((o): o is string => !!o)],
-    ["Against 1.e4", saved.e4 ? [saved.e4.opening] : []],
-    ["Against 1.d4", saved.d4 ? [saved.d4.opening] : []],
-    ["Against others", saved.other ? [saved.other.opening] : []],
-  ];
-  for (const [label, names] of rows) {
-    list.append(element("dt", "", label), element("dd", names.length ? "" : "unset", names.length ? names.map(currentName).join(", ") : "Not set"));
-  }
-  text.append(list);
-  const edit = element("button", "", "Edit");
-  edit.type = "button";
-  edit.addEventListener("click", () => openRepertoire(() => openMyOpenings(returnTo)));
-  box.append(text, edit);
-  return box;
 }
 
 function cardButton(card: OpeningCard): HTMLElement {

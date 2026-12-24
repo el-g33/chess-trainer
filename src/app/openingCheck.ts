@@ -64,7 +64,7 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
   });
   if (!opening) {
     head.append(change);
-    card.append(head, element("p", "oc-say", "Which opening were you trying? Choose it, or set your openings in My openings (Your repertoire)."));
+    card.append(head, element("p", "oc-say", "Which opening were you trying? Choose it, or set your openings in Training, under My repertoire."));
     return card;
   }
   const check = checkOpening(positions, colour, opening, first);

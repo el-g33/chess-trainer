@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.72",
+    items: [
+      { icon: "book", title: "My repertoire", text: "Training's Openings tab now lists the openings you play: as White, against 1.e4 and against 1.d4. It starts with the ones from your games that have a course. Tap Edit to add or remove one, or to change the month you took it up." },
+      { icon: "school", title: "All openings is the library", text: "Every course and quick guide is in All openings. Tap + Add to put one in your repertoire, and tap again to take it out." },
+      { icon: "♟", title: "As many openings as you like", text: "You can now have several openings against the same first move. Your game reviews check each game against the one it looks most like." },
+    ],
+  },
+  {
     version: "3.71",
     items: [
       { icon: "♞", title: "Four new opening courses", text: "The Black Lion, Pirc, King's Indian and Catalan, each with six chapters like the Jobava: the idea, the main lines, the other replies, tactics, the middlegame, and games against the coach. The lines are the ones people really play on Lichess, with your own score beside each. Open Training, then Openings." },

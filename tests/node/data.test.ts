@@ -8,8 +8,11 @@ import pkg from "../../package.json";
 import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
 import type { NormalMove } from "chessops/types";
-import { checkOpening, groupOf, intendedOpening, openingsForSlot, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf } from "../../src/repertoire";
-import { firstMoveOf, openingNamed } from "../../src/openings";
+import {
+  addToRepertoire, checkOpening, groupOf, inRepertoire, intendedOpening, loadRepertoire, openingsForSlot,
+  removeFromRepertoire, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
+} from "../../src/repertoire";
+import { REPERTOIRE, firstMoveOf, openingNamed } from "../../src/openings";
 import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
 import { groupsFor, testPlan, testWords, weakest, weeklyDue } from "../../src/weakTests";
@@ -131,13 +134,16 @@ export default async function run() {
   const forE4 = openingsForSlot("e4").map((o) => o.name);
   expect("repertoire: Black's choices against 1.e4", forE4.includes("Black Lion") && forE4.includes("Pirc") && !forE4.includes("King's Indian"),
     forE4.join(", "));
-  saveRepertoire({ e4: { opening: "Black Lion (Philidor, Hanham)", since: "2026-10" } });
+  saveRepertoire({ e4: [{ opening: "Black Lion (Philidor, Hanham)", since: "2026-10" }] });
   expect("repertoire: a game in your opening's time is judged against it", intendedOpening("black", "e4 d6", "2026.11.05")?.name === "Black Lion");
   expect("repertoire: an older game isn't", intendedOpening("black", "e4 d6", "2026.09.30") === undefined);
   expect("repertoire: not against another first move", intendedOpening("black", "d4 d5", "2026.11.05") === undefined);
   expect("repertoire: groups", groupOf(pircCheck).kind === "drift" && groupOf(realCheck).kind === "kept" &&
     groupOf(checkOpening(positionsOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 g6 O-O Bg7 a4 O-O").list, "black", lion, "e4 d6")).kind === "mixed");
-  saveRepertoire({ white: { opening: "London" }, white2: { opening: "Jobava" } });
+  // (as it was stored before 3.72: a choice for each slot)
+  localStorage.setItem("chess-trainer-repertoire", JSON.stringify({ white: { opening: "London" }, white2: { opening: "Jobava" } }));
+  expect("repertoire: the older way of storing it still reads", JSON.stringify(loadRepertoire()) === '{"white":[{"opening":"London"},{"opening":"Jobava"}]}',
+    JSON.stringify(loadRepertoire()));
   const jobava = positionsOf("d4 d5 Nc3 Nf6 Bf4 e6 e3 Bd6 Nf3 O-O Bd3 c5");
   const london = positionsOf("d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 c3 O-O Bd3 c5");
   expect("repertoire: with two White openings, a Jobava game is judged as the Jobava",
@@ -149,8 +155,21 @@ export default async function run() {
     String(whiteOpeningOf(kia.list, kia.first)?.name));
   expect("repertoire: what you play as White is found", whiteOpeningOf(jobava.list, jobava.first)?.name === "Jobava" &&
     whiteOpeningOf(london.list, london.first)?.name === "London");
-  expect("repertoire: three White choices", openingsForSlot("white3").every((o) => o.colour === "white"));
-  saveRepertoire({ e4: { opening: "Black Lion (Philidor, Hanham)", since: "2026-10" } });
+  expect("repertoire: White's choices", openingsForSlot("white").every((o) => o.colour === "white"));
+  const named = (name: string) => REPERTOIRE.find((o) => o.name === name)!;
+  for (const name of ["Black Lion", "Pirc", "King's Indian", "Anti-English", "Pirc"]) addToRepertoire(named(name), undefined, new Date(2026, 8, 5));
+  const added = loadRepertoire();
+  expect("repertoire: an opening goes under the first move it answers, once", added.e4?.map((c) => c.opening).join() === "Black Lion,Pirc" &&
+    added.d4?.[0].opening === "King's Indian" && added.other?.[0].opening === "Anti-English" && added.e4[0].since === "2026-09", JSON.stringify(added));
+  const judged = (sans: string) => {
+    const { list, first } = positionsOf(sans);
+    return intendedOpening("black", first, "2026.11.05", undefined, undefined, undefined, list)?.name;
+  };
+  expect("repertoire: with the Lion and the Pirc, each game is judged as the one it shows",
+    judged("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 Be7 O-O O-O a4 c6") === "Black Lion" && judged("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6") === "Pirc");
+  removeFromRepertoire("Pirc");
+  expect("repertoire: taken out", !inRepertoire("Pirc") && inRepertoire("Black Lion"));
+  saveRepertoire({ e4: [{ opening: "Black Lion (Philidor, Hanham)", since: "2026-10" }] });
   setGamePlan("g1", "Pirc");
   setGamePlan("g2", "");
   expect("repertoire: a game marked as something else", intendedOpening("black", "e4 d6", "2026.11.05", "g1")?.name === "Pirc");
@@ -170,7 +189,7 @@ export default async function run() {
     ...Array.from({ length: 3 }, () => played("d4 d5 Nc3 Nf6 Bf4 e6 e3 Bd6 Nf3 O-O Bd3 c5", "white", "win")),
     played("Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7 d3 O-O Nbd2 c5", "white", "win"),
   ];
-  const summary = summarise([...lionGames, ...others], { e4: { opening: "Black Lion" } });
+  const summary = summarise([...lionGames, ...others], { e4: [{ opening: "Black Lion" }] });
   const lionCard = summary.cards.find((c) => c.name === "Black Lion");
   expect("my openings: your Black Lion games, as yours", lionCard?.section === "e4" && lionCard.mine && lionCard.games === 15 &&
     lionCard.won === 7 && lionCard.score === 47, JSON.stringify(lionCard && { ...lionCard, list: undefined }));
@@ -211,7 +230,7 @@ export default async function run() {
       slips: [],
     };
   });
-  const checkedCard = summarise([...lionGames, ...others], { e4: { opening: "Black Lion" } }).cards.find((c) => c.name === "Black Lion")!;
+  const checkedCard = summarise([...lionGames, ...others], { e4: [{ opening: "Black Lion" }] }).cards.find((c) => c.name === "Black Lion")!;
   const practice = practiceSet(checkedCard, checked);
   expect("practice practice: the position where your move cost you points", practice.length === 1 && practice[0].lost === 5 && practice[0].reached === 8 &&
     practice[0].best === "e7e5" && practice[0].playedWords === "knight to d7" && practice[0].bestWords === "pawn to e5" && practice[0].after === "knight to c3" &&
@@ -229,7 +248,7 @@ export default async function run() {
   const full = played("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Bc4 Be7 O-O c6 a4 O-O", "black", "win");
   const fullStory = gameStory(full.positions, full.sans, "black", lion, full.positions.map(() => 50), {}, []);
   expect("one game's story: the move the setup was complete", fullStory.setup?.met === 7 && fullStory.setup.move === 7 && !fullStory.kept && !fullStory.fell, JSON.stringify(fullStory));
-  const said = summarise(Array.from({ length: 3 }, () => played("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6", "black", "win", "Pirc")), { e4: { opening: "Black Lion" } });
+  const said = summarise(Array.from({ length: 3 }, () => played("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6", "black", "win", "Pirc")), { e4: [{ opening: "Black Lion" }] });
   expect("my openings: a game you marked goes under that opening", said.cards[0]?.name === "Pirc");
 
   // -- How you're doing: each time control apart, your latest games against the ones before

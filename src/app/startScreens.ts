@@ -35,7 +35,17 @@ import { drawHow, drawSpeed, setupHowPlay } from "./howPlay";
 import { setupMyOpenings } from "./myOpenings";
 import { setupCoursePlay } from "./coursePlay";
 import { hasCourse } from "../storyLessons";
-import { drawCourses, setupStories } from "./storyLesson";
+import { addButton, drawCourses, setupStories } from "./storyLesson";
+
+/** An opening's quick guide (the ones without a full course yet). */
+export function openGuide(opening: string) {
+  const guide = DEMOS.find((d) => d.opening === opening);
+  if (!guide) return;
+  markOpeningSeen(opening);
+  set.learnOpening(opening);
+  set.gameOrigin("learn");
+  startDemo(guide);
+}
 
 export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "all-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
@@ -179,13 +189,11 @@ export function drawHome() {
       tile.querySelector(".tile-name")!.append(Object.assign(document.createElement("span"), { className: "new-dot", title: "New" }));
       tile.setAttribute("aria-label", `${d.opening} (new)`);
     }
-    tile.addEventListener("click", () => {
-      markOpeningSeen(d.opening);
-      set.learnOpening(d.opening);
-      set.gameOrigin("learn");
-      startDemo(d);
-    });
-    return tile;
+    tile.addEventListener("click", () => openGuide(d.opening));
+    const box = document.createElement("div");
+    box.className = "tile-box";
+    box.append(tile, addButton(d.opening, true));
+    return box;
   }));
   // Practice match
   // Your side decides the openings on offer: yours for your side, Stockfish's for the other
