@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.80",
+    items: [
+      { icon: "school", title: "New course: the Sicilian", text: "Answering 1.e4 with the c-pawn and putting your bishop on the long line, the Accelerated Dragon: 37 lessons on White's main tries after 3.d4, the quiet third moves, the Grand Prix, the Smith-Morra, 2.c3 and other early moves, two tactics to play and one trap to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+      { icon: "chart", title: "New games are checked right away", text: "When you bring in new games, the app looks at them while you wait and shows your average accuracy and which openings you played. It shows how long is left, and you can tap Skip: it then carries on by itself while the menu is open." },
+      { icon: "gear", title: "Reviews ready ahead of time", text: "A new switch: after an import, the app fully reviews your five latest games while the menu is open, so each opens at once. It uses more battery, so it's off until you turn it on under Settings › Gameplay › Game reviews." },
+    ],
+  },
+  {
     version: "3.79",
     items: [
       { icon: "school", title: "New course: the French", text: "Answering 1.e4 with the e-pawn, letting White build a chain of pawns, then knocking it down with the c-pawn: 37 lessons on White's main tries (the push, the swap on d5, 3.Nc3 and the Tarrasch), the Wing Gambit and other early moves, two tactics to play and one trap to avoid, and your plans in the middlegame, with the ways out for your bishop on c8. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },

@@ -2,6 +2,8 @@
 // into src/stories/answers/, a file for each course (kept for the ones already there:
 // --all does them again).
 //   node tools/story-answers.mjs
+// Set by hand from a deeper search (depth 20), so put back after --all: c6a5 is -145 in
+// si-fischer-q1 and si-bc4-q2 (White pushes to e5; depth 16 misses it).
 import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";

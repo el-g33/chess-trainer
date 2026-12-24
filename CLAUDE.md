@@ -36,7 +36,7 @@ npm run build          # production build into dist/ (+ offline copy)
   `backNav.ts` (Back), `sidebar.ts` (desktop layout), `onlineGames.ts` (imports)
 - `src/openingSummary.ts` My openings (scores, move tables, sparring lines); `src/openingStory.ts` what checked
   games say (practice sets, how games go, one game's story); `src/app/gameChecks.ts` checks your games in the
-  background; `src/app/playOut.ts` playing a practised position on for 5 moves
+  background; `src/app/newGames.ts` the quick check after an import (its loading screen) and full reviews ahead of time (a switch); `src/app/playOut.ts` playing a practised position on for 5 moves
 - `src/app/howDoing.ts` Home (a greeting, one button for what's next, accuracy at each time control; no ratings anywhere on
   it); `src/nextUp.ts` what that button suggests (your most frequent slip; trained
   lately, the next one); `src/app/howPlay.ts` the screens behind it (one time control, How you play); figures in `src/phaseStats.ts`

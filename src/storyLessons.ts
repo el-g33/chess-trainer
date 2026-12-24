@@ -21,6 +21,7 @@ import { PIRC } from "./stories/pirc";
 import { SLAV } from "./stories/slav";
 import { CARO } from "./stories/caro-kann";
 import { FRENCH } from "./stories/french";
+import { SICILIAN } from "./stories/sicilian";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -33,7 +34,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -298,6 +299,23 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["fr-f6plan", "fr-badbishop", "fr-storm"],
+  },
+  {
+    id: "sicilian",
+    title: "Sicilian",
+    user: "black",
+    opening: "Sicilian",
+    board: { fen: "r1bqk2r/pp1pppbp/2n2np1/8/3NP3/2N1B3/PPP2PPP/R2QKB1R", arrows: ["g7d4", "c6d4"] },
+    chapters: [
+      { title: "The idea", sub: "The c-pawn first, then a bishop on the long line", stories: ["si-idea"] },
+      { title: "When White opens the middle", sub: "After 3.d4: your score against each move", stories: ["si-bc4", "si-f3", "si-be2", "si-qd2", "si-7nxc6", "si-6nxc6", "si-5nxc6", "si-5bc4", "si-c4", "si-5be3"] },
+      { title: "When White waits with the d-pawn", sub: "Other third moves", stories: ["si-3bc4", "si-bb5take", "si-bb5", "si-3c3", "si-3nc3"] },
+      { title: "When White plays something else", sub: "From move two on", stories: ["si-2bc4", "si-gpbc4", "si-gpbb5", "si-closed", "si-nc3bb5", "si-morra", "si-qxd4", "si-c3", "si-f4", "si-d3", "si-2c4", "si-b3", "si-b4", "si-2e5", "si-qh5"] },
+      { title: "Tactics", sub: "Two to play, and one to avoid", stories: ["si-fork", "si-qb6", "si-fischer"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["si-cfile", "si-d5plan", "si-swap"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["si-cfile", "si-d5plan", "si-swap"],
   },
 ];
 
