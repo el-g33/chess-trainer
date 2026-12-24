@@ -3,7 +3,7 @@
 // your weekly test. Your games are checked in the background while these are open.
 
 import {
-  type DoingGame, type Speed, type SpeedReport, basicsFirst, coachSays, howYouDo, speedOf, toCheck,
+  type DoingGame, SPEED_PICTURES, type Speed, type SpeedReport, basicsFirst, coachSays, howYouDo, speedOf, toCheck,
 } from "../howYouDo";
 import { GROUP_WORDS, type Group, type TestKind, lastTest, secondsFor, testPlan, weeklyDue, groupsFor } from "../weakTests";
 import { element, loadHistory } from "./coach";
@@ -41,11 +41,7 @@ const words = (speed: Speed) => speed.toLowerCase();
 // -- Home ---------------------------------------------------------------------------------------
 
 
-// The time controls, as pictures. Home has room for four: those you play, untimed games last
-const MODES: { speed: Speed; ico: string }[] = [
-  { speed: "Bullet", ico: "bullet" }, { speed: "Blitz", ico: "blitz" }, { speed: "Rapid", ico: "rapid" },
-  { speed: "Daily", ico: "sunrise" }, { speed: "Classical", ico: "hourglass" }, { speed: "Untimed", ico: "infinity" },
-];
+// Home has room for four time controls: those you play, untimed games last
 const ROOM = 4;
 
 // (made once and updated: a tap would be lost if they were replaced while games are checked)
@@ -58,7 +54,7 @@ function drawAccuracy(reports: SpeedReport[], checking: boolean, kept?: Kept) {
   if (!tiles) {
     caption = element("small", "ha-caption");
     const row = element("div", "ha-tiles");
-    tiles = MODES.map(({ speed, ico }) => {
+    tiles = SPEED_PICTURES.map(({ speed, ico }) => {
       const button = document.createElement("button");
       button.type = "button";
       const picture = element("span", "ha-ico");

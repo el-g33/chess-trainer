@@ -1256,9 +1256,11 @@ html body .board-area .board-controls {
   min-height: 0;
   font-size: 0.88rem;
 }
-.history-sources {
+.history-sources, .history-speeds {
   margin-bottom: 8px;
 }
+.history-speeds { gap: 4px; }
+.history-speeds button { justify-content: center; min-width: 0; padding: 7px 2px; font-size: 0.8rem; }
 .history-import-note {
   margin: -4px 0 10px;
 }
@@ -2702,11 +2704,20 @@ button.stats-info {
 }
 /* One tab's panel shows at a time, the window as tall as it;
    a phone too short for it scrolls the panels only */
-.settings-dialog > form {
+.settings-dialog[open] {
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden; /* (only the panels scroll: the heading and its close button stay put) */
 }
+.settings-dialog > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.settings-dialog > form > :not(.settings-panels, .rep-groups) { flex: none; }
+.settings-dialog > form:not(:has(.settings-panels, .rep-groups)) { overflow-y: auto; }
 .settings-panels {
   display: grid;
   min-height: 0;

@@ -137,9 +137,9 @@ export function drawSpeed(check = true) {
   if (stats.games.length) parts.push(card("", line("How you play", "Phase by phase, and your slips", "", () => showScreen("how"))));
   if (mine.length) {
     const list = card("Your games", ...mine.slice(0, LATEST).map((g) => gameRow(g, stats)));
-    if (mine.length > LATEST) list.append(button("sp-all", showHistory));
+    if (mine.length > LATEST) list.append(button("sp-all", () => showHistory(speed)));
     const all = list.querySelector(".sp-all");
-    if (all) all.textContent = "See all your games";
+    if (all) all.textContent = speed === "Untimed" ? "See all your untimed games" : `See all your ${speed.toLowerCase()} games`;
     parts.push(list);
   }
   $("speed").replaceChildren(...parts);

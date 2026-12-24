@@ -4,16 +4,18 @@
 import { OnlineError, SOURCE_NAMES, type OnlineGame, type Source, type Wanted, chesscomMonthUrl, fetchChesscom, fetchLichess, fromPgnFile, youIn } from "../online";
 import { type PgnGame, readPgn } from "../pgn";
 
-import { type SavedGame, drawDataCounts, historyRow, loadHistory, saveHistory, setHistoryFromReview } from "./coach";
+import { type SavedGame, drawDataCounts, historyRow, loadHistory, saveHistory, setHistoryFrom, filterHistory } from "./coach";
 import { syncDropdowns } from "../dropdown";
-import { $, chesscomUserBox, lichessUserBox, profileDialog } from "./dom";
+import { $, chesscomUserBox, lichessUserBox, menu, profileDialog } from "./dom";
 import { refresh } from "./draw";
 import { startPreparing } from "./matches";
 import { pgnStatus, pickSide } from "./pgnScreens";
 import { saveSettings } from "./settings";
 import { playerName } from "./playerBars";
-import { hideMenu, resetBoard } from "./startScreens";
-import { menuOpen, pgnGames, set } from "./state";
+import type { Speed } from "../howYouDo";
+import { showMenu } from "./startMenu";
+import { type HomeScreen, hideMenu, resetBoard, showScreen } from "./startScreens";
+import { freshViewTrail, menuOpen, pgnGames, set } from "./state";
 
 // chess.com's import is switched off until chess.com gives its written OK: its
 // data API invites it, but its User Agreement (section 4D) asks for written
@@ -183,9 +185,15 @@ async function importHistoryFile(file: File) {
 }
 
 /** Game history, from Your profile (the way back is the menu, as usual). */
-export function showHistory() {
-  setHistoryFromReview(false);
-  if (menuOpen) hideMenu();
+export function showHistory(speed: Speed | "all" = "all", review = false) {
+  if (menuOpen) {
+    // (Back goes to the screen it was opened from)
+    const screen = menu.querySelector<HTMLElement>(".screen:not([hidden])")?.dataset.screen as HomeScreen | undefined;
+    setHistoryFrom({ review, back: () => { showMenu(); showScreen(screen ?? "welcome"); } });
+    filterHistory(speed);
+    freshViewTrail();
+    hideMenu();
+  }
   set.currentView("history");
   refresh();
 }
@@ -226,10 +234,7 @@ export function reviewImported(saved: SavedGame) {
 
 /** See all games: the history, with the way back to Analyse a game. */
 export function showAllGames() {
-  setHistoryFromReview(true);
-  if (menuOpen) hideMenu();
-  set.currentView("history");
-  refresh();
+  showHistory("all", true);
 }
 
 export function setupOnlineGames() {

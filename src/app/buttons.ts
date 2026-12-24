@@ -11,7 +11,7 @@ import { tourOpen } from "../tour";
 
 import {
   backUp, checkForUpdates, closeOverlay, closeStepper, onHome, onNewGame, openMore, overlay, toggleModesMenu,
-  overlayOpen, restartIntoUpdate, restoreFromFile, setHistoryFromReview, stepTo, stepTyper, stripTyper,
+  overlayOpen, restartIntoUpdate, restoreFromFile, setHistoryFrom, stepTo, stepTyper, stripTyper,
 } from "./coach";
 import { drawLookRows } from "./lookPickers";
 import { addPgnToHistory, openProfile, setupOnlineGames } from "./onlineGames";
@@ -37,7 +37,7 @@ import { setupEngineSettings } from "./engineSettings";
 import { saveSettings, setupSettingsTabs } from "./settings";
 import { THEME_BOARDS, applyLook, applySound, applyTheme, applyUiTheme, showMenu } from "./startMenu";
 import { drawHome } from "./startScreens";
-import { comeBack, orientation, currentView, demo, menuOpen, preview, set, showReply, stepper } from "./state";
+import { comeBack, orientation, currentView, demo, menuOpen, preview, set, showReply, stepper, viewTrail } from "./state";
 import { exitPreview, onQuizButton, startTask, stepPreview } from "./strategyCoach";
 import { noteLevelCheck, startLevelCheck } from "./train";
 
@@ -172,6 +172,11 @@ export function wireButtons() {
     if (cancelPracticeSetup()) return;
     stopPreparing();
     if (comeBack) comeBack.run(); // (opened from a list: back to it)
+    else if (viewTrail[viewTrail.length - 1] === "history") {
+      viewTrail.pop();
+      set.viewBack("history");
+      refresh();
+    }
     else showMenu();
   });
   $("review-switch").addEventListener("click", switchReview);
@@ -181,7 +186,7 @@ export function wireButtons() {
     tab.addEventListener("click", () => {
       // (the tabs sit side by side: switching isn't a step Back goes over)
       set.viewBack(tab.dataset.view as typeof currentView);
-      setHistoryFromReview(false);
+      setHistoryFrom(null);
       refresh();
     });
   }

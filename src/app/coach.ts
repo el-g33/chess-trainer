@@ -1,6 +1,7 @@
 // The coach: the review spoken by a cartoon face (a strip above the board on
 // phones; a feed of earlier moves and a speech bubble on desktops)
 
+import { SPEED_PICTURES, type Speed, speedOf } from "../howYouDo";
 import { getItem, roomy, setItem } from "../store";
 import type { DrawShape } from "@lichess-org/chessground/draw";
 import type { Key } from "@lichess-org/chessground/types";
@@ -2145,12 +2146,12 @@ export function drawHistory() {
   const games = loadHistory();
   // Back to Analyse a game (when you came from there), and the import button
   const top = element("div", "history-top");
-  if (historyFromReview) {
+  if (historyFrom?.review) {
     const back = element("button", "soft history-back", "");
     back.type = "button";
     back.innerHTML = `${icon("back", 16)} Analyse a game`;
     back.addEventListener("click", () => {
-      setHistoryFromReview(false);
+      setHistoryFrom(null);
       openPgnDialog();
     });
     top.append(back);
@@ -2214,7 +2215,28 @@ export function drawHistory() {
       where.append(button);
     }
   }
-  const fromHere = games.filter((g) => historySource === "all" || (g.source ?? "app") === historySource);
+  const inSource = games.filter((g) => historySource === "all" || (g.source ?? "app") === historySource);
+  // Time control: all, bullet, blitz... (those with games)
+  const at = new Map(inSource.map((g) => [g.id, speedOf(g)]));
+  const speeds = new Set(at.values());
+  if (historySpeed !== "all" && !speeds.has(historySpeed)) historySpeed = "all";
+  const clocks = element("div", "seg history-speeds");
+  if (speeds.size > 1) {
+    for (const { speed, ico } of [{ speed: "all" as const, ico: "" }, ...SPEED_PICTURES]) {
+      if (speed !== "all" && !speeds.has(speed)) continue;
+      const button = element("button", speed === historySpeed ? "on" : "");
+      if (ico) button.innerHTML = icon(ico, 18);
+      button.append(element("span", "", speed === "all" ? "All" : speed));
+      button.setAttribute("aria-pressed", String(speed === historySpeed));
+      button.addEventListener("click", () => {
+        historySpeed = speed;
+        historyShown = HISTORY_PAGE;
+        drawHistory();
+      });
+      clocks.append(button);
+    }
+  }
+  const fromHere = inSource.filter((g) => historySpeed === "all" || at.get(g.id) === historySpeed);
   // Colour: all, White or Black
   const colours = element("div", "seg history-colours");
   for (const [value, label] of [["all", "All"], ["white", "White"], ["black", "Black"]] as const) {
@@ -2249,7 +2271,7 @@ export function drawHistory() {
     list.append(historyRow(saved, sources.size > 1));
   }
   if (!shown.length) list.append(element("p", "stats-note", "No games match these filters."));
-  box.append(...(where.childElementCount ? [where] : []), colours, record, list);
+  box.append(...(clocks.childElementCount ? [clocks] : []), ...(where.childElementCount ? [where] : []), colours, record, list);
   if (shown.length > historyShown) {
     const more = element("button", "soft history-more", `Show more (${shown.length - historyShown} left)`);
     more.type = "button";
@@ -2271,8 +2293,18 @@ export function drawHistory() {
 let historySource: "all" | "app" | Source = "all";
 const HISTORY_PAGE = 50;
 let historyShown = HISTORY_PAGE; // games listed so far (Show more adds a page)
-export let historyFromReview = false; // opened with See all games: the way back is to Analyse a game
-export const setHistoryFromReview = (on: boolean) => (historyFromReview = on);
+let historySpeed: Speed | "all" = "all";
+/** The menu screen the history was opened from: Back goes there. */
+export let historyFrom: { back: () => void; review?: boolean } | null = null; // `review`: from Analyse a game
+export const setHistoryFrom = (from: typeof historyFrom) => (historyFrom = from);
+/** Open the history on one time control's games (or all of them), with no other filter. */
+export function filterHistory(speed: Speed | "all") {
+  historySpeed = speed;
+  historySource = "all";
+  set.historyColour("all");
+  historyResults.clear();
+  historyShown = HISTORY_PAGE;
+}
 
 /** One game in the history (and on the Analyse a game screen): tap to replay or review it. */
 /** A game in the history; where it came from shows when your games come from more than one place. */
@@ -2285,7 +2317,7 @@ export function historyRow(saved: SavedGame, showSource = true): HTMLButtonEleme
     ? `${saved.opponent ?? "?"}${saved.opponentRating ? ` (${saved.opponentRating})` : ""}`
     : `vs the coach · ${shortName(LEVELS[saved.level] ?? LEVELS[0])}`);
   if (saved.source && showSource) title.append(element("span", `history-tag ${saved.source}`, SOURCE_NAMES[saved.source]));
-  text.append(title, element("span", "history-meta", [saved.speed ?? "", saved.opening ? popularName(saved.opening) : "Game", saved.user === "white" ? "White" : "Black",
+  text.append(title, element("span", "history-meta", [saved.source ? speedOf(saved) : "", saved.opening ? popularName(saved.opening) : "Game", saved.user === "white" ? "White" : "Black",
     saved.source ? "" : timeControlLabel(saved.timeControl), saved.accuracy !== undefined ? `${saved.accuracy}%` : ""].filter(Boolean).join(" · ")));
   item.append(mark, text, element("span", "history-date", shortDate(saved.date)));
   item.addEventListener("click", () => {

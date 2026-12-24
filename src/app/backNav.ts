@@ -3,7 +3,7 @@
 // view you came from, then the menu screen's own back - and only at Home does
 // it leave the app. One extra history entry catches each back press.
 
-import { closeOverlay, closeStepper, onNewGame, overlayOpen } from "./coach";
+import { closeOverlay, closeStepper, historyFrom, setHistoryFrom, onNewGame, overlayOpen } from "./coach";
 import { $, menu } from "./dom";
 import { refresh } from "./draw";
 import { leaveToday, todayFocus } from "./todayGame";
@@ -20,6 +20,11 @@ export function stepBack(): boolean {
   }
   if (overlayOpen()) {
     closeOverlay();
+    return true;
+  }
+  // a review being got ready: as its own Back
+  if (!menuOpen && !$("prep-screen").hidden) {
+    $("prep-back").click();
     return true;
   }
   if (stepper) {
@@ -48,6 +53,14 @@ export function stepBack(): boolean {
   // for a game opened there); else the activity's main view (a review's
   // summary, a game's board); from there, the screen it was started from, as
   // New does (asking first if a game is on)
+  // (Game history opened from a menu screen: back to that screen)
+  if (currentView === "history" && historyFrom) {
+    const from = historyFrom;
+    setHistoryFrom(null);
+    set.viewBack("board");
+    from.back();
+    return true;
+  }
   const previous = viewTrail.pop();
   const main = reviewing ? "stats" : "board";
   if (previous || currentView !== main) {

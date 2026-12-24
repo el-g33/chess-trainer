@@ -32,6 +32,12 @@ export const HABIT_WORDS: Record<Theme, string> = {
   "missed-other": "a quieter chance missed",
 };
 
+/** The time controls as pictures (Home's tiles, Game history's filter), untimed games last. */
+export const SPEED_PICTURES: { speed: Speed; ico: string }[] = [
+  { speed: "Bullet", ico: "bullet" }, { speed: "Blitz", ico: "blitz" }, { speed: "Rapid", ico: "rapid" },
+  { speed: "Daily", ico: "sunrise" }, { speed: "Classical", ico: "hourglass" }, { speed: "Untimed", ico: "infinity" },
+];
+
 export interface DoingGame {
   id: string;
   date: string; // ISO
