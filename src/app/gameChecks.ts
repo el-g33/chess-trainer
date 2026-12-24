@@ -150,7 +150,7 @@ export async function prepareReview(game: Game, depth: ReviewDepth, keepGoing: (
   checker.depth = depth;
   checker.forget();
   try {
-    const ratings = await rateGame(game, checker, 4, () => state.stop || !keepGoing());
+    const ratings = await rateGame(game, checker, 6, () => state.stop || !keepGoing());
     if (!ratings) return false;
     keep(checker);
     return true;

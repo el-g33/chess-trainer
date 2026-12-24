@@ -21,7 +21,7 @@ export async function settle(analyser: Analyser, stop: () => boolean = () => fal
   for (;;) {
     if (stop()) return false;
     const { done, total } = analyser.progress();
-    if (done >= total) return true;
+    if (done >= total && analyser.idle) return true;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
@@ -35,6 +35,11 @@ export async function rateGame(game: Game, analyser: Analyser, rounds = 4, stop:
   if (!(await settle(analyser, stop))) return undefined;
   let reviews: (Review | undefined)[] = [];
   for (let round = 0; round <= rounds; round++) {
+    // (a full review looks at offered pieces too, known once the best moves are)
+    if (rounds > 0) {
+      analyser.request([...all, ...brilliantCandidates(all.slice(0, -1), analyser.evals)]);
+      if (!(await settle(analyser, stop))) return undefined;
+    }
     const deepMoves: { before: Chess; move: NormalMove; after: Chess; offered?: number }[] = [];
     const deepNeeded: Chess[] = [];
     const score = (position: Chess): Score | undefined =>

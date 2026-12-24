@@ -193,6 +193,11 @@ export class Analyser {
     return { done, total: fens.size + deep.size };
   }
 
+  /** Nothing running and nothing left to look at, the second looks at moves included (progress() leaves those out). */
+  get idle(): boolean {
+    return !this.busy.size && !this.peek();
+  }
+
   /** Put idle copies of Stockfish to work, while there's work for them. */
   /** Which Stockfish this depth uses: full strength (deep reviews, once downloaded) or Lite. */
   private use(): EngineUse {
