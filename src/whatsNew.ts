@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.69",
+    items: [
+      { icon: "book", title: "Jobava London, chapter 5: The middlegame", text: "Six new lessons for when the opening is over: the pawn break, the bishop sacrifice on h7 (and when it fails), the knight on e5, the open h-file, what to do when Black hits d4, and how to improve when there's no tactic. Open Training, then Openings, then Jobava London." },
+      { icon: "target", title: "Fairer marks in the course", text: "In the course lessons, when two moves both win easily, a tiny difference no longer costs you Best move." },
+    ],
+  },
+  {
     version: "3.68",
     items: [
       { icon: "flag", title: "Today's training, on the Training screen", text: "Today's training takes the place of the four-week lesson plan. It's the same suggestion as on Home: the habit that costs you most in your games, and how often it happens. Tap it for a set of 10 positions, then you're back on the Training screen. Your mistakes due are beside it. Your games, mistakes, stats and course progress are all still here." },
