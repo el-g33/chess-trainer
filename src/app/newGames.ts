@@ -22,7 +22,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Time left, said loosely. */
 function timeLeft(seconds: number): string {
-  if (seconds < 8) return "nearly done";
+  if (seconds < 4) return "nearly done";
   if (seconds < 55) return `about ${Math.ceil(seconds / 10) * 10} seconds left`;
   const minutes = Math.max(1, Math.round(seconds / 60));
   return `about ${plural(minutes, "minute")} left`;
