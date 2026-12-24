@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.78",
+    items: [
+      { icon: "school", title: "New course: the Caro-Kann", text: "Answering 1.e4 with the c-pawn, then hitting the middle with the d-pawn and bringing your bishop out: 30 lessons on White's main tries (the push, the swap on d5, the Panov, 3.Nc3 and the Fantasy), the Two Knights and other second moves, one trap to set and two to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+      { icon: "home", title: "A streamlined look", text: "Warm stone, Rose quartz, Classic, Classic dark, Forest club and Midnight ember are back, with their boards and pieces, softened to match the rest of the app for a better experience. Pick one under Settings › Appearance." },
+    ],
+  },
+  {
     version: "3.77",
     items: [
       { icon: "school", title: "New course: the Slav", text: "Answering 1.d4 with 1…d5 and backing it up with the c-pawn, so your bishop on c8 stays free: 27 lessons on White's main tries, the London, the Colle, the Jobava London and other setups, two tactics to play and one trap to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },

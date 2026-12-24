@@ -168,7 +168,9 @@ any difference. The tests folder isn't part of the built site.
   full-strength Stockfish, and Black openings are shown from Black's side.
 - **Themes** (`src/themes.css`): Violet (default), Midnight, Slate, Lagoon
   and Lilac in the logo's violet and teal; Warm stone, Rose quartz, Classic,
-  Classic dark, Forest club and Midnight ember in colours of their own.
+  Classic dark, Forest club and Midnight ember in colours of their own. Each has a
+  matching board and piece colours (the lists are in `src/looks.ts`); the
+  Pieces box adds four lichess sets (Chessnut, MPChess, Staunty, Spatial - see About).
 - **The coach** (`src/avatar.ts`, main.ts): a cartoon face that speaks the move
   review in speech bubbles - a strip above the board on phones, a feed of earlier
   moves on desktops - with buttons to see the better move, undo and retry, see

@@ -9,7 +9,7 @@ import {
 } from "../coursePlay";
 import { REPERTOIRE } from "../openings";
 import { type Evaluation, fenOf } from "../review";
-import { COURSES, type Course, type Story, played, replyOf, storyById, storyRecord } from "../storyLessons";
+import { COURSES, type Course, type Story, played, moveBefore, replyOf, storyById, storyRecord } from "../storyLessons";
 import { loadAnswers } from "../storyAnswers";
 import { type CoachSay, element, setFace } from "./coach";
 import { courseHooks } from "./courseHooks";
@@ -52,6 +52,8 @@ function drawPlay() {
     button.type = "button";
     button.setAttribute("aria-pressed", String(picked === story.id));
     button.append(element("b", "", replyOf(story)));
+    // (two setups with the same move, such as 4.Nf3 after 3.e5 and after 3.exd5: say which)
+    if (playReplies(course).filter((s) => replyOf(s) === replyOf(story)).length > 1) button.append(element("small", "", `after ${moveBefore(story)}`));
     button.addEventListener("click", () => pick(story.id));
     return button;
   };

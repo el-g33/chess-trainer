@@ -19,6 +19,7 @@ import { LION } from "./stories/lion";
 import { OPEN_GAME } from "./stories/open-game";
 import { PIRC } from "./stories/pirc";
 import { SLAV } from "./stories/slav";
+import { CARO } from "./stories/caro-kann";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -31,7 +32,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -260,6 +261,24 @@ export const COURSES: Course[] = [
     ],
     middles: ["sl-main", "sl-hfile", "sl-exchplan"],
   },
+  {
+    id: "caro-kann",
+    title: "Caro-Kann",
+    user: "black",
+    opening: "Caro-Kann",
+    board: { fen: "rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P4/5N2/PPP2PPP/RNBQKB1R", arrows: ["c8f5", "c6c5"] },
+    chapters: [
+      { title: "The idea", sub: "A solid middle, and a free bishop", stories: ["ck-idea"] },
+      { title: "When White pushes", sub: "After 3.e5: your score against each move", stories: ["ck-advnf3", "ck-advbd3", "ck-advnc3", "ck-advf4", "ck-advh4", "ck-advg4"] },
+      { title: "When White takes on d5", sub: "After 3.exd5", stories: ["ck-exnf3", "ck-exnc3", "ck-exbd3", "ck-panov", "ck-panovc5"] },
+      { title: "When White plays 3.Nc3", sub: "The classical lines", stories: ["ck-clnf3", "ck-clh4", "ck-cl5bd3", "ck-clnc5", "ck-gambit"] },
+      { title: "When White plays something else", sub: "From move two on", stories: ["ck-fantasy", "ck-2knights", "ck-2nf3e5", "ck-bc4", "ck-2f4", "ck-c4", "ck-d3"] },
+      { title: "Tactics", sub: "One to play, and two to avoid", stories: ["ck-fork", "ck-smother", "ck-e5jump"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["ck-c5plan", "ck-minority", "ck-lonely"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["ck-c5plan", "ck-minority", "ck-lonely"],
+  },
 ];
 
 /** Does an opening (its name in your stats) have a full course? */
@@ -271,6 +290,11 @@ export const courseStories = (course: Course) => course.chapters.flatMap((c) => 
 export function replyOf(story: Story): string {
   if (story.reply) return story.reply;
   const sans = story.line.split(" ");
+  return `${Math.ceil(sans.length / 2)}${sans.length % 2 ? "." : "…"}${sans[sans.length - 1]}`;
+}
+/** The other side's move before that one: "3.e5". */
+export function moveBefore(story: Story): string {
+  const sans = story.line.split(" ").slice(0, -2);
   return `${Math.ceil(sans.length / 2)}${sans.length % 2 ? "." : "…"}${sans[sans.length - 1]}`;
 }
 /** What a lesson is about, to finish "Carry on: ...": "Black plays 2…Nf6", or its title. */
