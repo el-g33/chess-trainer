@@ -14,22 +14,23 @@ import { makeSan, parseSan } from "chessops/san";
 import { DEMOS } from "../demos";
 import { play, soundForMove } from "../sounds";
 import {
-  type Ask, type Beat, COURSES, aboutOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseStories,
-  firstMoves, gradeAnswer, nextStory, played, replyOf, scoreOf, storyById, storyMove, storyRecord,
+  type Ask, type Beat, COURSES, aboutOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseSection, courseStories,
+  gradeAnswer, nextStory, played, replyOf, scoreOf, storyById, storyMove, storyRecord,
 } from "../storyLessons";
 import { REPERTOIRE, openingNamed } from "../openings";
 import {
   REPERTOIRE_KEY, type Slot, addToRepertoire, inRepertoire, loadRepertoire, removeFromRepertoire, saveRepertoire,
 } from "../repertoire";
 import { loadAnswers } from "../storyAnswers";
-import { element, loadHistory, setFace } from "./coach";
+import { element, setFace } from "./coach";
 import { $, menu, movingPiecesBox, themeBox } from "./dom";
 import { startSpar } from "./matches";
 import { openPlay } from "./coursePlay";
 import { openRepertoire } from "./repertoireSettings";
 import { showMenu } from "./startMenu";
 import { openGuide, showScreen } from "./startScreens";
-import { learnColour, set } from "./state";
+import { namedGames } from "./openingGames";
+import { learnColour, set, whichOpenings } from "./state";
 
 let storyFrom: (() => void) | null = null; // a lesson opened from somewhere else than its course goes back there
 const SEEN = "chess-trainer-stories"; // story id -> how your moves went, last time through
@@ -66,12 +67,11 @@ function results(): Record<string, StoryGrade[]> {
 
 /** Your finished games' first moves (not sparring: those lines were chosen for you). */
 export const courseGames = () => myGames();
-function myGames(): Parameters<typeof storyRecord>[1] {
-  return loadHistory().filter((g) => g.result && !g.pgn.includes('[Event "Sparring:'))
-    .map((g) => ({ colour: g.user, result: String(g.result), sans: firstMoves(g.pgn) }));
+function myGames() {
+  return namedGames();
 }
 
-// -- The ways in: Training's Openings tab (the course you're on, then My repertoire), and All openings ---
+// -- The ways in: Training's Openings tab (My repertoire, with the course you're on; or the other openings) ---
 
 const LAST = "chess-trainer-course"; // the course you last did something in
 
@@ -198,23 +198,32 @@ function progress(done: number, all: number): HTMLElement {
 }
 
 export function drawCourses() {
-  const shown = (["train", "all-openings"] as const).find((name) => !menu.querySelector<HTMLElement>(`.screen[data-screen="${name}"]`)!.hidden);
-  if (!shown) return;
-  const screen = shown;
+  if (menu.querySelector<HTMLElement>('.screen[data-screen="train"]')!.hidden) return;
   startRepertoire();
   const last = results();
   const games = myGames();
-  const about = (which: Course) => {
+  const about = (which: Course, slot = courseSection(which)) => {
     const all = courseStories(which);
-    const record = courseRecord(which, games);
+    const record = courseRecord(which, games, slot);
     return { all: all.length, done: all.filter((s) => last[s.id]).length, score: played(record) ? `${scoreOf(record)}% so far` : "" };
   };
   const enter = (which: Course) => () => {
-    courseFrom = screen;
+    courseFrom = "train";
     openCourse(which);
   };
-  if (screen === "all-openings") {
-    $("ao-courses").replaceChildren(...COURSES.filter((c) => c.user === learnColour).map((which) => {
+  const other = whichOpenings === "other";
+  for (const tile of menu.querySelectorAll<HTMLButtonElement>("#which-openings button")) {
+    const on = tile.dataset.which === whichOpenings;
+    tile.classList.toggle("on", on);
+    tile.setAttribute("aria-pressed", String(on));
+  }
+  $("openings-mine").hidden = other;
+  $("openings-other").hidden = !other;
+  $("train-cards").classList.toggle("other", other);
+  if (other) {
+    const courses = COURSES.filter((c) => c.user === learnColour && !inRepertoire(c.opening));
+    $("other-courses-title").hidden = !courses.length;
+    $("other-courses").replaceChildren(...courses.map((which) => {
       const { all, done, score } = about(which);
       const row = element("div", "train-row story-row course-row");
       const open = button("course-row-open", enter(which));
@@ -238,7 +247,7 @@ export function drawCourses() {
       const which = COURSES.find((c) => c.opening === opening);
       const label = element("span", "course-now-words");
       if (which) {
-        const { all, done, score } = about(which);
+        const { all, done, score } = about(which, slot);
         label.append(element("b", "", which.title), progress(done, all), element("small", "", [`${done} of ${all} lessons`, score].filter(Boolean).join(", ")));
       } else label.append(element("b", "", opening), element("small", "", "Quick guide"));
       const row = button("train-row course-row", which ? enter(which) : () => openGuide(opening));
@@ -249,7 +258,8 @@ export function drawCourses() {
     if (!mine.length) {
       const add = button("train-row rep-gap", () => {
         set.learnColour(slot === "white" ? "white" : "black");
-        showScreen("all-openings");
+        set.whichOpenings("other");
+        showScreen("train");
       });
       add.append(element("span", "tr-label", "Nothing here yet"), element("span", "tr-go", "Add one"));
       rows.push(add);
@@ -266,7 +276,7 @@ export function drawCourses() {
     words.append(element("b", "", now.title), element("small", "", `As ${now.user === "white" ? "White" : "Black"}${score ? `, ${score}` : ""}`), progress(done, all), element("small", "", `${done} of ${all} lessons`));
     open.append(thumb(now, "now"), words);
     const go = button("accent course-now-go", () => {
-      courseFrom = screen;
+      courseFrom = "train";
       course = now;
       if (next) openStory(next);
       else openPlay(now);
@@ -298,7 +308,7 @@ function button(className: string, onClick: (() => void) | null): HTMLElement {
   return made;
 }
 
-let courseFrom: "train" | "welcome" | "all-openings" = "train"; // where the course page goes back to
+let courseFrom: "train" | "welcome" = "train"; // where the course page goes back to
 
 /** For Today's training: the course for this opening ("Jobava (White): ..."), if it has lessons still to do. */
 export function courseFor(opening: string, from: typeof courseFrom = "welcome"): (() => void) | undefined {
@@ -330,6 +340,7 @@ function drawCourse() {
   const last = results();
   const next = nextStory(told, (id) => !!last[id]);
   const all = courseRecord(told, games);
+  const against = told.user === "black" ? ` against 1.${courseSection(told)}` : "";
   const score = $("course-score");
   if (played(all)) {
     const bar = element("span", "course-bar");
@@ -339,7 +350,7 @@ function drawCourse() {
       part.style.flexGrow = String(all[kind]);
       bar.append(part);
     }
-    score.replaceChildren(element("b", "", `${scoreOf(all)}%`), element("small", "", `your score in ${played(all)} game${played(all) === 1 ? "" : "s"}`), bar,
+    score.replaceChildren(element("b", "", `${scoreOf(all)}%`), element("small", "", `your score${against} in ${played(all)} game${played(all) === 1 ? "" : "s"}`), bar,
       element("small", "", `won ${all.win}, ${all.draw ? `drew ${all.draw}, ` : ""}lost ${all.loss}`));
   } else score.replaceChildren(element("small", "", "Your score with it shows here once you've played it."));
 

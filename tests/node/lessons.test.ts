@@ -171,11 +171,14 @@ export default async function run() {
   same("next", ["jobava-idea", "jobava-nf6"].map((_, i, all) => nextStory(course, (id) => all.slice(0, i + 1).includes(id))?.id), ["jobava-nf6", "jobava-nf6-bf5"]);
   same("all done", nextStory(course, () => true), undefined);
   const record = courseRecord(course, [
-    { colour: "white", result: "win", sans }, { colour: "white", result: "draw", sans: ["d4", "Nf6", "Nc3"] },
-    { colour: "white", result: "loss", sans: ["d4", "d5", "c4"] }, { colour: "black", result: "loss", sans },
+    { result: "win", opening: "Jobava", section: "white" }, { result: "draw", opening: "Jobava", section: "white" },
+    { result: "loss", opening: "Catalan", section: "white" }, { result: "loss", section: "e4" },
   ]);
   same("first moves", firstMoves('[Event "x"]\n[Site "y"]\n\n1. d4 {[%clk 0:02:01]} 1... d5 $1 (1... Nf6 2. c4 (2. Nf3)) 2. Nc3! Nc6?! 3. Bf4 1-0', 4), ["d4", "d5", "Nc3", "Nc6"]);
   same("first moves from another position", firstMoves('[FEN "8/8/8/8/8/8/8/K1k5 w - - 0 1"]\n\n1. Ka2 *'), []);
+  const lion = COURSES.find((c) => c.id === "lion")!;
+  const lions: Parameters<typeof courseRecord>[1] = [{ result: "win", opening: "Black Lion", section: "e4" }, { result: "loss", opening: "Black Lion", section: "d4" }];
+  same("a Black course's score is against its first move", [scoreOf(courseRecord(lion, lions)), scoreOf(courseRecord(lion, lions, "d4"))], [100, 0]);
   same("the course's score", [record, scoreOf(record)], [{ win: 1, loss: 0, draw: 1 }, 75]);
   return { name: "Opening lessons", checks, failures };
 }

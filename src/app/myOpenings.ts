@@ -17,23 +17,22 @@ import { MASTERED, addMistakes, comesBack, loadMistakes, mistakeId, today as day
 import { type SetPosition, openingStory, practiceSet } from "../openingStory";
 import { THEME_WORDS } from "../plan";
 import {
-  type OpeningCard, type OftenPosition, type Section, type Summary, type SummaryGame, SECTION_TITLES,
+  type OpeningCard, type OftenPosition, type Section, type Summary, SECTION_TITLES,
   moveWords, openingDetail, sparReplies, sparTarget, summarise, summaryWords,
 } from "../openingSummary";
-import { isStartPosition } from "../openings";
-import { readPgn } from "../pgn";
-import { OPENING_PLIES, STILL_FINE, loadGamePlans, loadRepertoire } from "../repertoire";
+import { OPENING_PLIES, STILL_FINE, loadRepertoire } from "../repertoire";
 import { winningChance } from "../review";
 
 import { element, loadHistory } from "./coach";
 import { $, menu, themeBox } from "./dom";
-import { keyOfGame, startSpar } from "./matches";
+import { startSpar } from "./matches";
 import { startPractice } from "./openingDemos";
 import { showMenu } from "./startMenu";
 import { showScreen } from "./startScreens";
 import { type ComeBack, set } from "./state";
 import { refresh } from "./draw";
 import { checkGames, loadChecks } from "./gameChecks";
+import { openingGames, openingStamp } from "./openingGames";
 import {
   type Sideline, type SidelineAdvice, adviceKey, candidatesFor, checkSideline, keepAdvice, lineUci, loadAdvice, sidelinesOf,
 } from "../sidelines";
@@ -45,9 +44,6 @@ let summaryFor = "";
 let open: OpeningCard | null = null;
 let returnTo: "train" | "home" = "train";
 let drawing = 0; // the latest draw, so a slow one doesn't overwrite a newer one
-
-// Your games, read once each (by history id): their first moves and positions
-const read = new Map<string, SummaryGame | null>();
 
 // Stockfish's word on a position you meet often, by position and opening
 const verdicts = new Map<string, Verdict | "checking">();
@@ -90,48 +86,10 @@ export function setupMyOpenings() {
   });
 }
 
-/** Your games, as the summary needs them (read a few at a time, so the screen stays responsive). */
-async function yourGames(): Promise<SummaryGame[]> {
-  const plans = loadGamePlans();
-  // (not sparring games: their lines were chosen for you)
-  const history = loadHistory().filter((g) => g.result && !g.pgn.includes('[Event "Sparring:'));
-  const games: SummaryGame[] = [];
-  let since = performance.now();
-  for (const saved of history) {
-    if (!read.has(saved.id)) {
-      let game: SummaryGame | null = null;
-      const [parsed] = readPgn(saved.pgn);
-      if (parsed) {
-        const { game: played } = parsed.load();
-        if (played.length >= 4 && isStartPosition(played.positionAt(0))) {
-          const plies = Math.min(played.length, OPENING_PLIES);
-          game = {
-            colour: saved.user, result: saved.result, date: saved.date,
-            sans: played.moves.slice(0, plies).map((m) => m.san),
-            positions: Array.from({ length: plies + 1 }, (_, ply) => played.positionAt(ply)),
-            plan: keyOfGame(played),
-          };
-        }
-      }
-      read.set(saved.id, game);
-      if (performance.now() - since > 40) {
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        since = performance.now();
-      }
-    }
-    const game = read.get(saved.id);
-    // (the key stands in for the plan until here: plans can change)
-    if (game) games.push({ ...game, id: saved.id, plan: plans[game.plan ?? ""] ?? undefined });
-  }
-  return games;
-}
-
-async function currentSummary(): Promise<Summary> {
-  const history = loadHistory();
-  const id = JSON.stringify([history.length, history[0]?.id, loadRepertoire(), loadGamePlans()]);
+function currentSummary(): Summary {
+  const id = openingStamp();
   if (summary && summaryFor === id) return summary;
-  const games = await yourGames();
-  summary = summarise(games, loadRepertoire());
+  summary = summarise(openingGames(), loadRepertoire());
   summaryFor = id;
   return summary;
 }
@@ -141,7 +99,7 @@ async function draw() {
   const body = $("mo-body");
   $("mo-title").textContent = open ? titleOf(open) : "My openings";
   if (!summary) body.replaceChildren(element("p", "mo-wait", "Going through your games…"));
-  const found = await currentSummary();
+  const found = currentSummary();
   if (mine !== drawing) return;
   if (open) {
     // the same opening in the new summary (it may have more games now)

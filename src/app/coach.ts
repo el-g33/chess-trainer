@@ -31,7 +31,7 @@ import {
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
 import {
-  type OpeningInfo, REPERTOIRE, firstMoveOf, goalWords, isStartPosition, mainFamily, popularName, systemFor,
+  type OpeningInfo, firstMoveOf, goalWords, isStartPosition, mainFamily, popularName, systemFor,
 } from "../openings";
 import { SOURCE_NAMES, type Source } from "../online";
 import { materialWords } from "../materialWords";
@@ -70,7 +70,7 @@ import { sidebarOn } from "./sidebar";
 import { message } from "./popups";
 import { analysisReview, moveReviews, openingInfo, reviewPly } from "./ratings";
 import { moveSound, showMenu } from "./startMenu";
-import { type HomeChoice, resetBoard, showScreen } from "./startScreens";
+import { type HomeChoice, listFor, resetBoard, showScreen } from "./startScreens";
 import {
   type ComeBack, comeBack, sparring,
   orientation, analysis, book, busy, canReview, clock, clockTimes, currentGameId, currentView, deepening, demo, drill, editor,
@@ -79,7 +79,6 @@ import {
   menuOpen, statsMore, statusMessage, stepper, stripButtons, thinking, viewPly, viewTrail,
 } from "./state";
 import { drawStatus, setBusy, startTask } from "./strategyCoach";
-import { hasCourse } from "../storyLessons";
 import { drawTrainScreen, exploreSays, puzzleSays, showLessonList } from "./train";
 
 declare const __BUILD__: string; // see vite.config.ts
@@ -2492,11 +2491,10 @@ export async function onNewGame(ask = `New ${newWhat()}?`, back = false) {
     set.trainTab("openings");
     if (learning) {
       set.learnOpening(learning);
-      set.learnColour(REPERTOIRE.find((o) => o.name === learning)?.colour ?? "white");
+      listFor(learning);
     }
   }
-  // (a quick guide: back to the list it was picked from)
-  showScreen(gameOrigin === "learn" && learning && !hasCourse(learning) ? "all-openings" : screen);
+  showScreen(screen);
   drawTrainScreen();
   if (inLesson) showLessonList(); // back to the lessons you picked it from
 }

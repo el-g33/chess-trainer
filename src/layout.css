@@ -5721,8 +5721,7 @@ html body.sidebar.today-walk #coach-strip {
 .course-progress { display: block; height: 6px; margin: 7px 0 4px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 30%, transparent); overflow: hidden; }
 .course-progress i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 /* My repertoire (3.72): the openings you play, by group; and the library's buttons to add one */
-.rep-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px -8px; }
-.rep-head h3 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.rep-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px -10px 4px; font-weight: 700; }
 .rep-head button { min-height: 40px; padding: 4px 10px; border: 0; background: none; box-shadow: none; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 700; }
 .rep-group-name { margin: 4px 4px -2px; color: var(--muted); font-size: 0.82rem; }
 .rep-gap .tr-label { color: var(--muted); font-size: 0.9rem; }
@@ -5735,6 +5734,16 @@ html body.sidebar.today-walk #coach-strip {
 .tile-box > * { grid-area: 1 / 1; }
 .tile-box .tile { padding-right: 40px; font-size: 0.88rem; line-height: 1.2; }
 .tile-box .rep-add { align-self: center; justify-self: end; width: 34px; min-height: 34px; margin-right: 4px; padding: 0; border-color: transparent; font-size: 1.05rem; }
+.tile.on + .rep-add { color: var(--sel-fg); }
+.course-row-open:hover:not(:disabled) { background: none; }
+/* The tab's two tiles, and White or Black under Other openings */
+.openings-list { display: flex; flex-direction: column; gap: 10px; }
+.openings-list[hidden], .train-cards.openings.other > :not(#train-openings) { display: none; }
+.train-openings .which-openings { margin: 0; }
+.which-openings button { flex-direction: row; justify-content: center; gap: 8px; min-height: 52px; font-size: 0.95rem; font-weight: 700; }
+.train-openings .learn-colour { margin: 0; }
+.learn-colour button { flex-direction: row; justify-content: center; gap: 6px; min-height: 40px; padding: 4px; border-radius: 99px; }
+.learn-colour .seg-icon { font-size: 1.1rem; }
 /* Editing it */
 .rep-panel { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 560px; margin-inline: auto; padding-bottom: 16px; }
 .rep-panel .settings-group { margin: 8px 0 0; font-size: 0.88rem; letter-spacing: 0; text-transform: none; }
@@ -5750,9 +5759,6 @@ html body.sidebar.today-walk #coach-strip {
 .course-now .thumb-frame { width: 118px; align-self: center; }
 .course-row .thumb-frame { flex: none; width: 46px; }
 .course-thumb { display: block; width: 100%; height: 100%; margin: 0; }
-@media (min-width: 900px) {
-  .screen[data-screen="all-openings"]:not([hidden]) { width: 100%; max-width: 680px; margin-inline: auto; }
-}
 .story-row .tr-label { display: flex; flex-direction: column; }
 .story-row .tr-label small { margin-left: 0; }
 .screen[data-screen="story"]:not([hidden]) {

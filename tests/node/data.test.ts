@@ -13,7 +13,7 @@ import {
   removeFromRepertoire, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
 } from "../../src/repertoire";
 import { REPERTOIRE, firstMoveOf, openingNamed } from "../../src/openings";
-import { openingDetail, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
+import { openingDetail, openingOfGame, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
 import { groupsFor, testPlan, testWords, weakest, weeklyDue } from "../../src/weakTests";
 import { clockFigures, clockSays, clocksOf } from "../../src/clockStats";
@@ -190,6 +190,13 @@ export default async function run() {
     played("Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7 d3 O-O Nbd2 c5", "white", "win"),
   ];
   const summary = summarise([...lionGames, ...others], { e4: [{ opening: "Black Lion" }] });
+  // One rule for naming a game: the Lion or the Pirc by what was played, whatever month you took them up
+  const both = { e4: [{ opening: "Black Lion", since: "2026-10" }, { opening: "Pirc", since: "2026-12" }], d4: [{ opening: "King's Indian" }] };
+  const nameOf = (sans: string, rep: Parameters<typeof openingOfGame>[1] = both) => openingOfGame({ ...played(sans, "black", "win"), date: "2026.09.01" }, rep)?.name;
+  expect("naming: an older Pirc", nameOf("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O c6") === "Pirc");
+  expect("naming: an older Lion", nameOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 Be7 O-O O-O") === "Black Lion");
+  expect("naming: 1...Nf6 without the d-pawn isn't a Pirc", nameOf("e4 Nf6 e5 Nd5 c4 Nb6 d4 Nc6 Nf3 e6 Nc3 Bb4") === undefined);
+  expect("naming: a King's Indian that starts with the d-pawn", nameOf("d4 d6 c4 Nf6 Nc3 g6 Nf3 Bg7 e4 O-O Be2 e5", {}) === "King's Indian");
   const lionCard = summary.cards.find((c) => c.name === "Black Lion");
   expect("my openings: your Black Lion games, as yours", lionCard?.section === "e4" && lionCard.mine && lionCard.games === 15 &&
     lionCard.won === 7 && lionCard.score === 47, JSON.stringify(lionCard && { ...lionCard, list: undefined }));

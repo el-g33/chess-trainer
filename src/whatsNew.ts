@@ -13,9 +13,10 @@ export const RELEASES: Release[] = [
   {
     version: "3.72",
     items: [
-      { icon: "book", title: "My repertoire", text: "Training's Openings tab now lists the openings you play: as White, against 1.e4 and against 1.d4. It starts with the ones from your games that have a course. Tap Edit to add or remove one, or to change the month you took it up." },
-      { icon: "school", title: "All openings is the library", text: "Every course and quick guide is in All openings. Tap + Add to put one in your repertoire, and tap again to take it out." },
+      { icon: "book", title: "My repertoire", text: "Training's Openings tab has two tiles. My repertoire lists the openings you play: as White, against 1.e4 and against 1.d4. It starts with the ones from your games that have a course. Tap Edit to add or remove one, or to change the month you took it up." },
+      { icon: "school", title: "Other openings", text: "The second tile has everything else. Choose White or Black, tap an opening to learn it, or tap + Add to put it in your repertoire." },
       { icon: "♟", title: "As many openings as you like", text: "You can now have several openings against the same first move. Your game reviews check each game against the one it looks most like." },
+      { icon: "chart", title: "Scores that match", text: "An opening's course and How yours are going now count the same games, so the scores agree. Openings reached by a different move order are recognised too." },
     ],
   },
   {

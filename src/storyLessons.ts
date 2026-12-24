@@ -8,6 +8,8 @@ import { Chess, normalizeMove } from "chessops/chess";
 import type { NormalMove } from "chessops/types";
 import { parseUci } from "chessops/util";
 
+import { openingNamed } from "./openings";
+import { type Slot, mainSlot } from "./repertoire";
 import type { Ask, Story } from "./stories/beats";
 import { CATALAN } from "./stories/catalan";
 import { JOBAVA } from "./stories/jobava";
@@ -104,14 +106,10 @@ export interface Course {
   title: string;
   user: "white" | "black";
   opening: string; // its name in your stats
-  yours: (sans: string[]) => boolean; // is this one of your games with it?
   board: { fen: string; arrows: string[] };
   chapters: Chapter[];
   middles?: string[]; // the lessons whose middlegames you can play from
 }
-
-/** A game's moves, White's and Black's. */
-const eachSide = (sans: string[]) => [0, 1].map((side) => sans.filter((_, i) => i % 2 === side));
 
 export const COURSES: Course[] = [
   {
@@ -119,7 +117,6 @@ export const COURSES: Course[] = [
     title: "Jobava London",
     user: "white",
     opening: "Jobava",
-    yours: (sans) => sans[0] === "d4" && sans[2] === "Nc3",
     board: { fen: "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR", arrows: ["c3b5", "f4c7"] },
     chapters: [
       { title: "The idea", sub: "The setup, and why c7", stories: ["jobava-idea"] },
@@ -136,7 +133,6 @@ export const COURSES: Course[] = [
     title: "Catalan",
     user: "white",
     opening: "Catalan",
-    yours: (sans) => { const [mine] = eachSide(sans); return ["d4", "c4", "g3"].every((m) => mine.includes(m)); },
     board: { fen: "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/5NP1/PP2PPBP/RNBQK2R", arrows: ["g2d5", "g2b7"] },
     chapters: [
       { title: "The idea", sub: "One bishop on a long diagonal", stories: ["cat-idea"] },
@@ -153,7 +149,6 @@ export const COURSES: Course[] = [
     title: "Black Lion",
     user: "black",
     opening: "Black Lion",
-    yours: (sans) => { const [, mine] = eachSide(sans); return mine.includes("d6") && (mine.includes("Nbd7") || mine.includes("Nd7")) && !mine.includes("g6"); },
     board: { fen: "r1bqkb1r/pppn1ppp/3p1n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R", arrows: ["d7e5", "d6e5"] },
     chapters: [
       { title: "The idea", sub: "The setup, and why e5", stories: ["lion-idea"] },
@@ -170,7 +165,6 @@ export const COURSES: Course[] = [
     title: "Pirc",
     user: "black",
     opening: "Pirc",
-    yours: (sans) => { const [, mine] = eachSide(sans); return sans[0] === "e4" && mine.includes("d6") && mine.includes("g6"); },
     board: { fen: "rnbqk2r/ppp1ppbp/3p1np1/8/3PP3/2N2N2/PPP2PPP/R1BQKB1R", arrows: ["g7d4", "f6e4"] },
     chapters: [
       { title: "The idea", sub: "Let White build, then hit it", stories: ["pirc-idea"] },
@@ -187,7 +181,6 @@ export const COURSES: Course[] = [
     title: "King's Indian",
     user: "black",
     opening: "King's Indian",
-    yours: (sans) => { const [, mine] = eachSide(sans); return sans[0] !== "e4" && mine.includes("Nf6") && mine.includes("g6") && mine.includes("d6"); },
     board: { fen: "rnbq1rk1/ppp2pbp/3p1np1/4p3/2PPP3/2N2N2/PP2BPPP/R1BQK2R", arrows: ["e5d4", "g7d4"] },
     chapters: [
       { title: "The idea", sub: "Give White the middle, then attack", stories: ["kid-idea"] },
@@ -218,7 +211,12 @@ export const aboutOf = (story: Story) =>
 /** What to do next: the first lesson not done yet; undefined once all are. */
 export const nextStory = (course: Course, done: (id: string) => boolean) => courseStories(course).find((s) => !done(s.id));
 
-/** Your games with the course's opening, all together. */
-export function courseRecord(course: Course, games: { colour: string; result: string; sans: string[] }[]): Record3 {
-  return tally(games.filter((g) => g.colour === course.user && course.yours(g.sans)));
+export const courseSection = (course: Course): Slot => mainSlot(openingNamed(course.opening)!);
+
+/** Your games with the course's opening, all together: as White, or as Black against one first move
+ *  (the one it's mainly an answer to, unless you say). */
+export function courseRecord(
+  course: Course, games: { result: string; opening?: string; section: Slot }[], section = courseSection(course),
+): Record3 {
+  return tally(games.filter((g) => g.opening === course.opening && g.section === section));
 }

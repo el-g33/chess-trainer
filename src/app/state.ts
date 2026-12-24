@@ -63,6 +63,7 @@ export let openingCache: { key: string; info: OpeningInfo[] } = { key: "", info:
 export let homeChoice: HomeChoice | null = null;
 export let greeting = "";
 export let learnColour: Color = "white";
+export let whichOpenings: "mine" | "other" = "mine"; // Training's Openings tab: my repertoire, or the other openings
 export let matchColour: Color = "white"; // your side in a practice match
 export let learnOpening: string | null = null;
 export let gameOrigin: HomeChoice | "learn" | null = null;
@@ -158,6 +159,7 @@ export const set = {
   homeChoice: (value: typeof homeChoice) => (homeChoice = value),
   greeting: (value: typeof greeting) => (greeting = value),
   learnColour: (value: typeof learnColour) => (learnColour = value),
+  whichOpenings: (value: typeof whichOpenings) => (whichOpenings = value),
   matchColour: (value: typeof matchColour) => (matchColour = value),
   learnOpening: (value: typeof learnOpening) => (learnOpening = value),
   gameOrigin: (value: typeof gameOrigin) => (gameOrigin = value),

@@ -44,7 +44,7 @@ import { gameScores, ratingClass } from "./playerBars";
 import { message } from "./popups";
 import { openingInfo } from "./ratings";
 import { moveSound, showMenu } from "./startMenu";
-import { hideMenu, resetBoard, showScreen } from "./startScreens";
+import { hideMenu, listFor, resetBoard, showScreen } from "./startScreens";
 import {
   orientation, busy, comeBack, deepMoves, deepNeeded, deepening, demo, drill, game, gameHeaders, lastReviews, match, menuOpen,
   practice, puzzleLevel, replaying, reviewing, savedFromReview, set, stopLoading, stepper, trainTab, viewPly,
@@ -53,7 +53,6 @@ import { setBusy } from "./strategyCoach";
 import {
   type PlayOut, type PlayOutSetup, type Spar, afterLineButtons, finish, gameMoveStory, playOutMove, startPlayOut,
 } from "./playOut";
-import { hasCourse } from "../storyLessons";
 import { PUZZLE_LEVELS, drawTrainScreen, showLessonList, startPuzzles } from "./train";
 
 export const DEMO_MOVE_DELAY = 1100; // ms between moves while it plays on
@@ -818,9 +817,9 @@ export function backToTraining(name: string) {
   set.homeChoice("train");
   set.trainTab("openings");
   set.learnOpening(name);
-  set.learnColour(REPERTOIRE.find((o) => o.name === name)?.colour ?? "white");
+  listFor(name);
   $("lesson-list").hidden = true;
-  showScreen(hasCourse(name) ? "train" : "all-openings");
+  showScreen("train");
   drawTrainScreen();
 }
 

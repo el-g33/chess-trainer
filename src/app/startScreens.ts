@@ -34,8 +34,15 @@ import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
 import { drawHow, drawSpeed, setupHowPlay } from "./howPlay";
 import { setupMyOpenings } from "./myOpenings";
 import { setupCoursePlay } from "./coursePlay";
+import { inRepertoire } from "../repertoire";
 import { hasCourse } from "../storyLessons";
 import { addButton, drawCourses, setupStories } from "./storyLesson";
+
+/** Back from an opening's guide to the list it was picked from. */
+export function listFor(opening: string) {
+  set.learnColour(REPERTOIRE.find((o) => o.name === opening)?.colour ?? "white");
+  if (!hasCourse(opening)) set.whichOpenings(inRepertoire(opening) ? "mine" : "other");
+}
 
 /** An opening's quick guide (the ones without a full course yet). */
 export function openGuide(opening: string) {
@@ -47,7 +54,7 @@ export function openGuide(opening: string) {
   startDemo(guide);
 }
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "all-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -170,13 +177,12 @@ export function drawHome() {
   chips.hidden = !TC_KINDS[kind].length;
   $("tc-custom").hidden = timeControlBox.value !== "custom";
 
-  // Training: the openings (White or Black)
+  // Training: the other openings (White or Black)
   for (const button of menu.querySelectorAll<HTMLButtonElement>("#learn-colour button")) {
     button.classList.toggle("on", button.dataset.colour === learnColour);
   }
-  $("learn-note").textContent = `Courses and quick guides, ${DEMOS.length} in all`;
   const tiles = $("opening-tiles");
-  tiles.replaceChildren(...DEMOS.filter((d) => !hasCourse(d.opening) && REPERTOIRE.find((o) => o.name === d.opening)?.colour === learnColour).map((d) => {
+  tiles.replaceChildren(...DEMOS.filter((d) => !hasCourse(d.opening) && !inRepertoire(d.opening) && REPERTOIRE.find((o) => o.name === d.opening)?.colour === learnColour).map((d) => {
     // The opening's popular name ("Italian", "Black Lion"); the lesson's intro says the rest
     const tile = document.createElement("button");
     tile.type = "button";
@@ -195,6 +201,7 @@ export function drawHome() {
     box.append(tile, addButton(d.opening, true));
     return box;
   }));
+  $("opening-tiles-title").hidden = !tiles.childElementCount;
   // Practice match
   // Your side decides the openings on offer: yours for your side, Stockfish's for the other
   for (const button of menu.querySelectorAll<HTMLButtonElement>("#match-colour button")) {
@@ -234,8 +241,12 @@ export function setupHome() {
   for (const key of ["chess-trainer-plan", "chess-trainer-plan-games", "chess-trainer-plan-seen"]) localStorage.removeItem(key);
   setupMyOpenings();
   setupStories();
-  $("learn-open").addEventListener("click", () => showScreen("all-openings"));
-  $("ao-back").addEventListener("click", () => showScreen("train"));
+  for (const button of menu.querySelectorAll<HTMLButtonElement>("#which-openings button")) {
+    button.addEventListener("click", () => {
+      set.whichOpenings(button.dataset.which as "mine" | "other");
+      drawHome();
+    });
+  }
   setupCoursePlay();
   setupHowPlay();
   for (const button of menu.querySelectorAll<HTMLButtonElement>(".train-home")) {

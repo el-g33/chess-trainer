@@ -155,9 +155,7 @@ export function intendedOpening(
     if (opening?.colour === colour && !candidates.includes(opening)) candidates.push(opening);
   }
   if (candidates.length < 2 || !positions) return candidates[0];
-  // The setup you played most of, a drift out of it counting against it
-  const fit = (opening: Opening) => setupFit(positions, colour, opening, firstMove);
-  return candidates.reduce((best, o) => (fit(o) > fit(best) ? o : best));
+  return closest(positions, colour, candidates, firstMove);
 }
 
 // -- What doesn't belong: moves of a neighbouring opening -------------------
@@ -278,6 +276,13 @@ export function groupOf(check: OpeningCheck): { kind: GroupKind; into?: string }
 export function setupFit(positions: Chess[], colour: Color, opening: Opening, firstMove: string | null): number {
   const check = checkOpening(positions, colour, opening, firstMove);
   return check.reached.length / check.system.setup.length - (check.drift ? 0.5 : 0);
+}
+
+/** Of the openings you play here, the one a game shows. As White, the one it fits best; as Black (the Lion
+ *  and the Pirc start alike), the one with most of its setup moves played, the first you chose if equal. */
+export function closest(positions: Chess[], colour: Color, openings: Opening[], firstMove: string | null): Opening {
+  const how = (o: Opening) => (colour === "white" ? setupFit(positions, colour, o, firstMove) : checkOpening(positions, colour, o, firstMove).reached.length);
+  return openings.reduce((best, o) => (how(o) > how(best) ? o : best));
 }
 
 /** What makes a game each White opening: its first move (the first goal),

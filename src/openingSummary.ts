@@ -14,7 +14,7 @@ import {
   type Goal, type Opening, REPERTOIRE, goalMet, goalWords, openingNamed, setupMoves, systemFor,
 } from "./openings";
 import {
-  type GroupKind, type MyRepertoire, checkOpening, groupOf, monthOf,
+  type GroupKind, type MyRepertoire, checkOpening, closest, groupOf, monthOf,
   setupFit, slotOf, whiteOpeningOf,
 } from "./repertoire";
 
@@ -114,12 +114,19 @@ export function sectionOf(game: SummaryGame): Section {
 
 /** Your first move is the setup's first (for your own openings, one of its
  *  first two: the Lion's knight to f6 or pawn to d6): the opening starts as it should. */
-function startsLike(game: SummaryGame, opening: Opening, yours = false): boolean {
+function startsLike(game: SummaryGame, opening: Opening, within = 1): boolean {
   const ply = game.colour === "white" ? 1 : 2;
   const position = game.positions[ply];
   if (!position) return false;
   const system = systemFor(opening, firstMove(game));
-  return system.setup.slice(0, yours ? 2 : 1).some((goal) => goalMet(position, game.colour, goal));
+  return system.setup.slice(0, within).some((goal) => goalMet(position, game.colour, goal));
+}
+
+/** Its first two setup moves both on the board by move 5 (a game that starts 1.e4 Nf6 and never
+ *  plays the d-pawn isn't a Pirc). */
+function bothFirst(game: SummaryGame, opening: Opening): boolean {
+  const goals = systemFor(opening, firstMove(game)).setup.slice(0, 2);
+  return game.positions.slice(0, 11).some((p) => goals.every((goal) => goalMet(p, game.colour, goal)));
 }
 
 const firstMove = (game: SummaryGame) => game.sans.slice(0, 2).join(" ") || null;
@@ -154,17 +161,24 @@ export function openingOfGame(game: SummaryGame, repertoire: MyRepertoire): Open
   const first = firstMove(game);
   // As White, the opening the game shows (its first move and signature moves)
   if (game.colour === "white") return whiteOpeningOf(game.positions, first);
-  const mine = repertoireFor(game, repertoire).filter((o) => startsLike(game, o, true));
-  // (with more than one, the one whose setup it shows best)
-  const fitOf = (o: Opening) => setupFit(game.positions, "black", o, first);
-  if (mine.length) return mine.reduce((best, o) => (fitOf(o) > fitOf(best) ? o : best));
-  let best: { opening: Opening; fit: number } | undefined;
-  for (const opening of REPERTOIRE) {
-    if (opening.gambit || !answers(opening, game.sans[0]) || !startsLike(game, opening)) continue;
-    const fit = setupFit(game.positions, "black", opening, first);
-    if (fit >= 0.3 && (!best || fit > best.fit)) best = { opening, fit };
+  // Yours (from before you took it up too, if the game clearly shows it)
+  const all = (repertoire[slotOf("black", first)] ?? []).map((c) => openingNamed(c.opening)).filter((o): o is Opening => o?.colour === "black");
+  const mine = all.filter((o) => startsLike(game, o, 2) && bothFirst(game, o));
+  if (mine.length) {
+    const shown = closest(game.positions, "black", mine, first);
+    if (repertoireFor(game, repertoire).includes(shown) || setupFit(game.positions, "black", shown, first) >= 0.3) return shown;
   }
-  return best?.opening;
+  const bestOf = (starts: (o: Opening) => boolean, least: number) => {
+    let best: { opening: Opening; fit: number } | undefined;
+    for (const opening of REPERTOIRE) {
+      if (opening.gambit || !answers(opening, game.sans[0]) || !starts(opening)) continue;
+      const fit = setupFit(game.positions, "black", opening, first);
+      if (fit >= least && (!best || fit > best.fit)) best = { opening, fit };
+    }
+    return best?.opening;
+  };
+  // By its first move; else, against 1.d4, where the order often changes (1...d6 can be a King's Indian), by most of its setup
+  return bestOf((o) => startsLike(game, o), 0.3) ?? (game.sans[0] === "d4" ? bestOf((o) => startsLike(game, o, 99), 0.6) : undefined);
 }
 
 /** Every opening you've played, with your score in each. */

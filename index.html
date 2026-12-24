@@ -373,23 +373,6 @@
           <div id="mo-body" class="mo-body"></div>
         </section>
 
-        <!-- Every opening for a colour: the full courses, then the short guides -->
-        <section class="screen" data-screen="all-openings" hidden>
-          <div class="setup-head">
-            <button type="button" class="back-round home-link" id="ao-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
-            <h2>All openings</h2>
-            <button type="button" class="back-round train-home" aria-label="Home" title="Home"><span data-ico="home"></span></button>
-          </div>
-          <div class="seg" id="learn-colour">
-            <button type="button" data-colour="white"><span class="seg-icon">♔</span>White</button>
-            <button type="button" data-colour="black"><span class="seg-icon">♚</span>Black</button>
-          </div>
-          <h3 class="train-group">Full courses</h3>
-          <div id="ao-courses" class="story-rows"></div>
-          <h3 class="train-group">Quick guides: full courses to come</h3>
-          <div class="tiles" id="opening-tiles"></div>
-        </section>
-
         <section class="screen" data-screen="train" hidden>
           <div class="setup-head">
             <button type="button" class="back-round setup-back" aria-label="Back" title="Back"><span data-ico="back"></span></button>
@@ -423,21 +406,32 @@
           <div id="train-cards" class="train-cards">
             <!-- Openings: how yours are going, learning one, traps; then (last) principles -->
             <div id="train-openings" class="train-openings" hidden>
-              <!-- Opening courses: the one you're on, then your repertoire (src/app/storyLesson.ts) -->
-              <div id="course-now"></div>
-              <div class="rep-head"><h3>My repertoire</h3><button type="button" id="rep-edit">Edit</button></div>
-              <div id="my-repertoire" class="story-rows"></div>
-              <h3 class="train-group">More</h3>
-              <button type="button" class="train-row story-row" id="learn-open">
-                <span class="tc-ico" data-ico="school" data-ico-size="20"></span>
-                <span class="tr-label"><b>All openings</b><small id="learn-note"></small></span>
-                <span class="tr-go" aria-hidden="true"></span>
-              </button>
-              <button type="button" class="train-row story-row" id="train-my-openings">
-                <span class="tc-ico" data-ico="chart" data-ico-size="20"></span>
-                <span class="tr-label"><b>How yours are going</b><small>Your score with each opening</small></span>
-                <span class="tr-go" aria-hidden="true"></span>
-              </button>
+              <!-- Two tiles: your repertoire, or every other opening, as White or as Black (src/app/storyLesson.ts) -->
+              <div class="seg which-openings" id="which-openings">
+                <button type="button" data-which="mine"><span data-ico="book" data-ico-size="20"></span>My repertoire</button>
+                <button type="button" data-which="other"><span data-ico="school" data-ico-size="20"></span>Other openings</button>
+              </div>
+              <div id="openings-mine" class="openings-list">
+                <div id="course-now"></div>
+                <div class="rep-head"><span>The openings you play</span><button type="button" id="rep-edit">Edit</button></div>
+                <div id="my-repertoire" class="story-rows"></div>
+                <h3 class="train-group">More</h3>
+                <button type="button" class="train-row story-row" id="train-my-openings">
+                  <span class="tc-ico" data-ico="chart" data-ico-size="20"></span>
+                  <span class="tr-label"><b>How yours are going</b><small>Your score with each opening</small></span>
+                  <span class="tr-go" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div id="openings-other" class="openings-list" hidden>
+                <div class="seg learn-colour" id="learn-colour">
+                  <button type="button" data-colour="white"><span class="seg-icon">♔</span>White</button>
+                  <button type="button" data-colour="black"><span class="seg-icon">♚</span>Black</button>
+                </div>
+                <h3 class="train-group" id="other-courses-title">Full courses</h3>
+                <div id="other-courses" class="story-rows"></div>
+                <h3 class="train-group" id="opening-tiles-title">Quick guides: full courses to come</h3>
+                <div class="tiles" id="opening-tiles"></div>
+              </div>
             </div>
             <button type="button" class="train-row" id="train-principles">
               <span class="tc-ico" data-ico="book" data-ico-size="20"></span>
