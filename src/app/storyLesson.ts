@@ -182,7 +182,7 @@ function drawCourse() {
   const weakest = known.sort((a, b) => scoreOf(storyRecord(a, games)) - scoreOf(storyRecord(b, games)))[0];
   const go = next ?? weakest ?? courseStories(told)[0];
   const started = courseStories(told).some((s) => last[s.id]);
-  const about = go.line ? `Black plays 2${replyOf(go)}` : go.title.toLowerCase();
+  const about = go.line ? `Black plays ${replyOf(go)}` : go.title.toLowerCase();
   $("course-next").textContent = next ? `${started ? "Carry on" : "Start"}${go.line ? ": " : " with "}${about}` : `Go over it again: ${about}`;
   $("course-next").onclick = () => openStory(go);
 }

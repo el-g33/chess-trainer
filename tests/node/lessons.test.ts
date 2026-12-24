@@ -8,7 +8,7 @@ import { makeSquare, parseSquare } from "chessops/util";
 
 import { DEMOS, demoSteps, introMoves } from "../../src/demos";
 import { REPERTOIRE } from "../../src/openings";
-import { COURSES, STORIES, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, scoreOf, gradeAnswer, storyMove, storyRecord } from "../../src/storyLessons";
+import { COURSES, STORIES, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, replyOf, scoreOf, gradeAnswer, storyMove, storyRecord } from "../../src/storyLessons";
 import { STORY_ANSWERS } from "../../src/storyAnswers";
 
 export default async function run() {
@@ -124,7 +124,9 @@ export default async function run() {
   ]), { win: 1, loss: 1, draw: 0 });
   // The course: every story is in it once, and "what's next" follows its order
   const course = COURSES[0];
-  same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nc6", "jobava-e6", "jobava-c6"]);
+  same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nc6", "jobava-e6", "jobava-c6",
+    "jobava-bf5", "jobava-c5", "jobava-no-d5", "jobava-f5"]);
+  same("replies", ["jobava-nf6", "jobava-c5", "jobava-no-d5"].map((id) => replyOf(STORIES.find((s) => s.id === id)!)), ["2…Nf6", "3…c5", "1…Nf6"]);
   same("stories without a course", STORIES.filter((s) => !COURSES.some((c) => courseStories(c).includes(s))).length, 0);
   same("next", ["jobava-idea", "jobava-nf6"].map((_, i, all) => nextStory(course, (id) => all.slice(0, i + 1).includes(id))?.id), ["jobava-nf6", "jobava-nc6"]);
   same("all done", nextStory(course, () => true), undefined);
