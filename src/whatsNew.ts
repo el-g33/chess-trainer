@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.71.1",
+    items: [
+      { icon: "✨", title: "Headings stay in view", text: "A streamlined look: the title and the Back button now stay at the top while you scroll, on every screen and in Game history, for a better experience." },
+    ],
+  },
+  {
     version: "3.71",
     items: [
       { icon: "♞", title: "Four new opening courses", text: "The Black Lion, Pirc, King's Indian and Catalan, each with six chapters like the Jobava: the idea, the main lines, the other replies, tactics, the middlegame, and games against the coach. The lines are the ones people really play on Lichess, with your own score beside each. Open Training, then Openings." },
