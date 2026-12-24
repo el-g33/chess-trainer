@@ -132,6 +132,20 @@ const IDEAS: Record<string, Pattern[]> = {
     { id: "kid-nc5", name: "A knight on c5", hint: "Which square can White's pawns no longer guard?", story: "kid-knight-c5", is: goes("knight", "c5") },
     { id: "kid-nd4", name: "A knight on d4", hint: "White's middle has a hole in it.", story: "kid-nge2", is: goes("knight", "d4") },
   ],
+  "open-game": [
+    { id: "og-ne4", name: "Taking the pawn on e4", hint: "Look at e4. Is it really guarded?", story: "og-forktrick", is: takesOn("knight", "e4", "white") },
+    { id: "og-fork", name: "The pawn fork on d5", hint: "One of your pawns can hit two pieces.", story: "og-forktrick",
+      is: (p, _from, to, role) => role === "pawn" && to === "d5" && at(p, "e4", "white", "knight") && at(p, "c4", "white", "bishop") },
+    { id: "og-d5", name: "The push to d5", hint: "Is it time to strike in the middle?", story: "og-e5", is: goes("pawn", "d5") },
+    { id: "og-bb4", name: "Bishop to b4", hint: "Your bishop can come out with a threat.", story: "og-scotch", is: goes("bishop", "b4") },
+    { id: "og-ba7", name: "A home on a7", hint: "Where can your best bishop hide from White's pawns?", story: "og-quietplan", is: goes("pawn", "a6") },
+    { id: "og-na5", name: "Knight to a5", hint: "One of your knights can hit White's bishop.", story: "og-ruyplan",
+      is: (p, _from, to, role) => role === "knight" && to === "a5" && (at(p, "c4", "white", "bishop") || at(p, "b3", "white", "bishop")) },
+    { id: "og-c5", name: "Space with c5", hint: "Your queenside pawns can start moving.", story: "og-ruyplan", is: goes("pawn", "c5") },
+    { id: "og-be6", name: "Offering a swap on e6", hint: "Which of White's pieces looks at f7? Offer to swap it.", story: "og-quietplan",
+      is: (p, _from, to, role) => role === "bishop" && to === "e6" && (at(p, "c4", "white", "bishop") || at(p, "b3", "white", "bishop")) },
+    { id: "og-h6", name: "Keeping White out of g5", hint: "White's pieces would like to use g5. Can a pawn stop them?", story: "og-d3", is: goes("pawn", "h6") },
+  ],
 };
 
 export const positionKey = (position: Chess) => makeFen(position.toSetup()).split(" ").slice(0, 4).join(" ");

@@ -27,7 +27,7 @@ import { drawProgress, openingShortName, startDemo } from "./openingDemos";
 import { saveSettings } from "./settings";
 import { menuMode } from "./startMenu";
 import {
-  demo, fenPosition, freshViewTrail, homeChoice, learnColour, learnOpening, matchColour, mode, pgnGames, set,
+  demo, fenPosition, freshViewTrail, homeChoice, learnColour, matchColour, mode, pgnGames, set,
 } from "./state";
 import { closeLessonList, drawTrainScreen, levelCheckDone, setupTrain } from "./train";
 import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
@@ -36,7 +36,7 @@ import { setupMyOpenings } from "./myOpenings";
 import { setupCoursePlay } from "./coursePlay";
 import { inRepertoire } from "../repertoire";
 import { hasCourse } from "../storyLessons";
-import { addButton, drawCourses, setupStories } from "./storyLesson";
+import { addButton, drawCourses, isOpen, openingCard, setupStories, unfold } from "./storyLesson";
 
 /** Back from an opening's guide to the list it was picked from. */
 export function listFor(opening: string) {
@@ -49,7 +49,6 @@ export function openGuide(opening: string) {
   const guide = DEMOS.find((d) => d.opening === opening);
   if (!guide) return;
   markOpeningSeen(opening);
-  set.learnOpening(opening);
   set.gameOrigin("learn");
   startDemo(guide);
 }
@@ -183,11 +182,11 @@ export function drawHome() {
   }
   const tiles = $("opening-tiles");
   tiles.replaceChildren(...DEMOS.filter((d) => !hasCourse(d.opening) && !inRepertoire(d.opening) && REPERTOIRE.find((o) => o.name === d.opening)?.colour === learnColour).map((d) => {
-    // The opening's popular name ("Italian", "Black Lion"); the lesson's intro says the rest
+    if (isOpen(d.opening)) return openingCard(d.opening);
+    // The opening's popular name ("Italian", "Black Lion"); its card says the rest
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "tile";
-    tile.classList.toggle("on", d.opening === learnOpening);
     tile.innerHTML = `<span class="tile-name"></span>`;
     tile.querySelector(".tile-name")!.textContent = openingShortName(d.opening);
     tile.title = d.opening;
@@ -195,7 +194,7 @@ export function drawHome() {
       tile.querySelector(".tile-name")!.append(Object.assign(document.createElement("span"), { className: "new-dot", title: "New" }));
       tile.setAttribute("aria-label", `${d.opening} (new)`);
     }
-    tile.addEventListener("click", () => openGuide(d.opening));
+    tile.addEventListener("click", () => unfold(tile, d.opening));
     const box = document.createElement("div");
     box.className = "tile-box";
     box.append(tile, addButton(d.opening, true));
@@ -284,7 +283,6 @@ export function setupHome() {
   for (const button of menu.querySelectorAll<HTMLButtonElement>("#learn-colour button")) {
     button.addEventListener("click", () => {
       set.learnColour(button.dataset.colour as Color);
-      set.learnOpening(null);
       drawHome();
     });
   }

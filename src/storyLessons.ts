@@ -16,6 +16,7 @@ import { JOBAVA } from "./stories/jobava";
 import { JOBAVA_MORE } from "./stories/jobava-more";
 import { KID } from "./stories/kings-indian";
 import { LION } from "./stories/lion";
+import { OPEN_GAME } from "./stories/open-game";
 import { PIRC } from "./stories/pirc";
 import { STORY_ANSWERS } from "./storyAnswers";
 
@@ -27,7 +28,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -192,6 +193,22 @@ export const COURSES: Course[] = [
     ],
     middles: ["kid-storm", "kid-knight-c5", "kid-diagonal"],
   },
+  {
+    id: "open-game",
+    title: "Open Game",
+    user: "black",
+    opening: "Open Game",
+    board: { fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1", arrows: ["c5f2", "f6e4"] },
+    chapters: [
+      { title: "The idea", sub: "Your share of the middle, and a safe king", stories: ["og-idea"] },
+      { title: "The main lines", sub: "Your score against each move", stories: ["og-c3", "og-d3", "og-e5", "og-evans", "og-ruy", "og-exchange", "og-scotch", "og-gambit", "og-nc3"] },
+      { title: "When White plays something else", sub: "Gambits, early queens and quiet setups", stories: ["og-bc4", "og-f4", "og-d4", "og-danish", "og-vienna", "og-viennaqh5", "og-qh5", "og-c3early", "og-d3early"] },
+      { title: "Tactics", sub: "The patterns that keep coming up", stories: ["og-forktrick", "og-ark", "og-hfile", "og-ng5"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["og-quietplan", "og-lonely", "og-ruyplan"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["og-quietplan", "og-lonely", "og-ruyplan"],
+  },
 ];
 
 /** Does an opening (its name in your stats) have a full course? */
@@ -211,12 +228,12 @@ export const aboutOf = (story: Story) =>
 /** What to do next: the first lesson not done yet; undefined once all are. */
 export const nextStory = (course: Course, done: (id: string) => boolean) => courseStories(course).find((s) => !done(s.id));
 
-export const courseSection = (course: Course): Slot => mainSlot(openingNamed(course.opening)!);
+export const courseSection = (course: Pick<Course, "opening">): Slot => mainSlot(openingNamed(course.opening)!);
 
 /** Your games with the course's opening, all together: as White, or as Black against one first move
  *  (the one it's mainly an answer to, unless you say). */
 export function courseRecord(
-  course: Course, games: { result: string; opening?: string; section: Slot }[], section = courseSection(course),
+  course: Pick<Course, "opening">, games: { result: string; opening?: string; section: Slot }[], section = courseSection(course),
 ): Record3 {
   return tally(games.filter((g) => g.opening === course.opening && g.section === section));
 }

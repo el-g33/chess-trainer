@@ -48,7 +48,7 @@ npm run build          # production build into dist/ (+ offline copy)
   opening's chapters). Which replies get a lesson comes from Lichess's opening statistics, not only the owner's games
 - `src/stories/answers/` Stockfish's score for every legal move at each "Your move", fetched when a course's lesson is opened
   (add new ones with `node tools/story-answers.mjs`); `src/app/storyLesson.ts` the course page, the lesson screen (its
-  own board in the menu), Training's Openings tab (My repertoire: `src/repertoire.ts`, edited in `src/app/repertoireSettings.ts`; Other openings: full courses, then `src/demos.ts` as quick guides; scores from `src/app/openingGames.ts`); `src/coursePlay.ts` + `src/app/coursePlay.ts` its last chapter: games against the coach, nudges
+  own board in the menu), Training's Openings tab (My repertoire: `src/repertoire.ts`, edited in `src/app/repertoireSettings.ts`; the opening you tap opens as a card with its board and Start, `openingCard`; Other openings: full courses, then `src/demos.ts` as quick guides; scores from `src/app/openingGames.ts`); `src/coursePlay.ts` + `src/app/coursePlay.ts` its last chapter: games against the coach, nudges
   when a course idea slips by (`IDEAS`, a list for each course), and the look back
 - `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
 - `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`

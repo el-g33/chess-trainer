@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.73",
+    items: [
+      { icon: "school", title: "New course: the Open Game", text: "Answering 1.e4 with 1…e5: 26 lessons on the Italian, the Ruy Lopez, the Scotch, the gambits and early queen raids, the traps worth knowing, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },
+      { icon: "book", title: "Every opening on a board", text: "Tap any opening in Training to open its card: the setup on a board, your score with it, and a button to start. Tap the board to see all its lessons." },
+    ],
+  },
+  {
     version: "3.72",
     items: [
       { icon: "book", title: "My repertoire", text: "Training's Openings tab has two tiles. My repertoire lists the openings you play: as White, against 1.e4 and against 1.d4. It starts with the ones from your games that have a course. Tap Edit to add or remove one, or to change the month you took it up." },

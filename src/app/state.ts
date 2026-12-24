@@ -65,7 +65,6 @@ export let greeting = "";
 export let learnColour: Color = "white";
 export let whichOpenings: "mine" | "other" = "mine"; // Training's Openings tab: my repertoire, or the other openings
 export let matchColour: Color = "white"; // your side in a practice match
-export let learnOpening: string | null = null;
 export let gameOrigin: HomeChoice | "learn" | null = null;
 // Where to go back to when what's on the board is done (Done, Back, the coach's
 // last button): the page or review it was started from; none: the usual way
@@ -161,7 +160,6 @@ export const set = {
   learnColour: (value: typeof learnColour) => (learnColour = value),
   whichOpenings: (value: typeof whichOpenings) => (whichOpenings = value),
   matchColour: (value: typeof matchColour) => (matchColour = value),
-  learnOpening: (value: typeof learnOpening) => (learnOpening = value),
   gameOrigin: (value: typeof gameOrigin) => (gameOrigin = value),
   comeBack: (value: typeof comeBack) => (comeBack = value),
   sparring: (value: typeof sparring) => (sparring = value),

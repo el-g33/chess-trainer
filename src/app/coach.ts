@@ -2490,7 +2490,6 @@ export async function onNewGame(ask = `New ${newWhat()}?`, back = false) {
   if (gameOrigin === "learn") {
     set.trainTab("openings");
     if (learning) {
-      set.learnOpening(learning);
       listFor(learning);
     }
   }

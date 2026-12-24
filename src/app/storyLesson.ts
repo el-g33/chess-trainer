@@ -23,12 +23,12 @@ import {
 } from "../repertoire";
 import { loadAnswers } from "../storyAnswers";
 import { element, setFace } from "./coach";
-import { $, menu, movingPiecesBox, themeBox } from "./dom";
+import { $, menu, menuCard, movingPiecesBox, themeBox } from "./dom";
 import { startSpar } from "./matches";
 import { openPlay } from "./coursePlay";
 import { openRepertoire } from "./repertoireSettings";
 import { showMenu } from "./startMenu";
-import { openGuide, showScreen } from "./startScreens";
+import { drawHome, openGuide, showScreen } from "./startScreens";
 import { namedGames } from "./openingGames";
 import { learnColour, set, whichOpenings } from "./state";
 
@@ -83,7 +83,7 @@ export function remember(which: Course) {
   }
 }
 
-/** The course on top: the last one you did a lesson in, else the one in your repertoire you've played most. */
+/** The course to have open: the last one you did a lesson in, else the one you've played most (in your repertoire). */
 function currentCourse(): Course | undefined {
   let last: string | null = null;
   try {
@@ -92,7 +92,7 @@ function currentCourse(): Course | undefined {
     // storage blocked
   }
   const found = COURSES.find((c) => c.id === last);
-  if (found) return found;
+  if (found && inRepertoire(found.opening)) return found;
   const games = myGames();
   return COURSES.filter((c) => inRepertoire(c.opening))
     .sort((a, b) => played(courseRecord(b, games)) - played(courseRecord(a, games)))[0];
@@ -156,11 +156,11 @@ const GROUPS: [Slot, string][] = [
   ["white", "As White"], ["e4", "As Black, against 1.e4"], ["d4", "As Black, against 1.d4"], ["other", "As Black, against other first moves"],
 ];
 
-/** An opening without a course yet, as a picture: its quick guide's setup. */
+/** An opening without a course yet, as a picture: where its quick guide's main line gets to. */
 function guidePicture(opening: string): Pictured {
   const user = openingNamed(opening)?.colour ?? "white";
   const position = Chess.default();
-  for (const san of (DEMOS.find((d) => d.opening === opening)?.setup ?? "").split(" ")) {
+  for (const san of (DEMOS.find((d) => d.opening === opening)?.lines[0].moves ?? "").split(" ")) {
     const move = parseSan(position, san);
     if (!move) break;
     position.play(move);
@@ -207,10 +207,6 @@ export function drawCourses() {
     const record = courseRecord(which, games, slot);
     return { all: all.length, done: all.filter((s) => last[s.id]).length, score: played(record) ? `${scoreOf(record)}% so far` : "" };
   };
-  const enter = (which: Course) => () => {
-    courseFrom = "train";
-    openCourse(which);
-  };
   const other = whichOpenings === "other";
   for (const tile of menu.querySelectorAll<HTMLButtonElement>("#which-openings button")) {
     const on = tile.dataset.which === whichOpenings;
@@ -224,9 +220,10 @@ export function drawCourses() {
     const courses = COURSES.filter((c) => c.user === learnColour && !inRepertoire(c.opening));
     $("other-courses-title").hidden = !courses.length;
     $("other-courses").replaceChildren(...courses.map((which) => {
+      if (isOpen(which.opening)) return openingCard(which.opening);
       const { all, done, score } = about(which);
       const row = element("div", "train-row story-row course-row");
-      const open = button("course-row-open", enter(which));
+      const open = button("course-row-open", () => unfold(row, which.opening));
       const label = element("span", "tr-label");
       label.append(element("b", "", which.title), element("small", "", [done ? `${done} of ${all} lessons` : `${all} lessons`, score].filter(Boolean).join(", ")));
       open.append(thumb(which, "row"), label);
@@ -236,25 +233,28 @@ export function drawCourses() {
     return;
   }
 
-  const now = currentCourse();
-  $("course-now").replaceChildren(...(now ? [heroCard(now)] : []));
   const repertoire = loadRepertoire();
-  $("my-repertoire").replaceChildren(...GROUPS.flatMap(([slot, title]) => {
+  // One of them is open as a card: the one you tapped, else the course you're on
+  if (!openings.mine || !repertoire[openings.mine.slot]?.some((c) => c.opening === openings.mine!.opening)) {
+    const now = currentCourse()?.opening;
+    const slot = GROUPS.map(([each]) => each).find((each) => repertoire[each]?.some((c) => (now ? c.opening === now : true)));
+    openings.mine = slot && { slot, opening: now ?? repertoire[slot]![0].opening };
+  }
+  $("my-repertoire").replaceChildren(...GROUPS.flatMap(([slot, title], i) => {
     const mine = repertoire[slot] ?? [];
     if (!mine.length && slot === "other") return []; // (a gap here is no great matter)
-    // (the course on top isn't told twice)
-    const rows = mine.filter((c) => c.opening !== now?.opening).map(({ opening }) => {
+    const rows = mine.map(({ opening }) => {
+      if (openings.mine?.slot === slot && openings.mine.opening === opening) return openingCard(opening, slot);
       const which = COURSES.find((c) => c.opening === opening);
       const label = element("span", "course-now-words");
       if (which) {
         const { all, done, score } = about(which, slot);
         label.append(element("b", "", which.title), progress(done, all), element("small", "", [`${done} of ${all} lessons`, score].filter(Boolean).join(", ")));
       } else label.append(element("b", "", opening), element("small", "", "Quick guide"));
-      const row = button("train-row course-row", which ? enter(which) : () => openGuide(opening));
-      row.append(thumb(which ?? guidePicture(opening), "row"), label, element("span", "tr-go"));
+      const row = button("train-row course-row", () => unfold(row, opening, slot));
+      row.append(thumb(which ?? guidePicture(opening), `row-${slot}`), label, element("span", "tr-go"));
       return row;
     });
-    if (mine.length && !rows.length) return [];
     if (!mine.length) {
       const add = button("train-row rep-gap", () => {
         set.learnColour(slot === "white" ? "white" : "black");
@@ -264,28 +264,74 @@ export function drawCourses() {
       add.append(element("span", "tr-label", "Nothing here yet"), element("span", "tr-go", "Add one"));
       rows.push(add);
     }
-    return [element("p", "rep-group-name", title), ...rows];
+    const name = element("div", "rep-group-name");
+    name.append(element("span", "", title));
+    if (!i) {
+      const edit = button("rep-edit", () => openRepertoire(() => showScreen("train")));
+      edit.textContent = "Edit";
+      edit.setAttribute("aria-label", "Edit my repertoire");
+      name.append(edit);
+    }
+    return [name, ...rows];
   }));
+}
 
-  function heroCard(now: Course): HTMLElement {
-    const { all, done, score } = about(now);
-    const next = nextStory(now, (id) => !!last[id]);
-    const card = element("div", "course-now");
-    const open = button("course-now-open", enter(now));
-    const words = element("span", "course-now-words");
-    words.append(element("b", "", now.title), element("small", "", `As ${now.user === "white" ? "White" : "Black"}${score ? `, ${score}` : ""}`), progress(done, all), element("small", "", `${done} of ${all} lessons`));
-    open.append(thumb(now, "now"), words);
-    const go = button("accent course-now-go", () => {
-      courseFrom = "train";
-      course = now;
-      if (next) openStory(next);
-      else openPlay(now);
-    });
-    go.textContent = !next ? "Play it" : done ? "Carry on" : "Start";
-    go.setAttribute("aria-label", `${go.textContent}: ${now.title}${next ? `, ${next.title}` : ""}`);
-    card.append(open, go);
-    return card;
+/** The opening shown as a card in each list. */
+const openings: { mine?: { slot: Slot; opening: string }; other?: string } = {};
+export const isOpen = (opening: string) => openings.other === opening;
+
+/** Open this one as a card (and fold the one before), without it moving under your finger. */
+export function unfold(row: HTMLElement, opening: string, slot?: Slot) {
+  const top = row.getBoundingClientRect().top;
+  if (slot) openings.mine = { slot, opening };
+  else openings.other = opening;
+  drawHome();
+  const card = menu.querySelector<HTMLElement>("#train-openings .course-now:not([hidden])");
+  for (const scroller of [menu, menuCard]) {
+    if (card) scroller.scrollTop += card.getBoundingClientRect().top - top;
   }
+  card?.querySelector<HTMLElement>(".course-now-go")?.focus({ preventScroll: true });
+}
+
+/** An opening as a card: its setup on a board, how you're doing, and Start. */
+export function openingCard(opening: string, slot?: Slot): HTMLElement {
+  const which = COURSES.find((c) => c.opening === opening);
+  const last = results();
+  const lessons = which ? courseStories(which) : [];
+  const done = lessons.filter((s) => last[s.id]).length;
+  const next = which && nextStory(which, (id) => !!last[id]);
+  const record = courseRecord({ opening }, myGames(), slot);
+  const user = openingNamed(opening)?.colour === "black" ? "Black" : "White";
+  const card = element("div", "course-now");
+  const picture = which ?? guidePicture(opening);
+  const open = button("course-now-open", () => {
+    if (!which) return openGuide(opening);
+    courseFrom = "train";
+    openCourse(which);
+  });
+  const words = element("span", "course-now-words");
+  words.append(element("b", "", which?.title ?? opening), element("small", "", `As ${user}${played(record) ? `, ${scoreOf(record)}% so far` : ""}`));
+  if (which) {
+    const see = element("small", "see-all", `${done} of ${lessons.length} lessons`);
+    see.append(element("i", "", "See all ›"));
+    words.append(progress(done, lessons.length), see);
+  } else words.append(element("small", "", DEMOS.find((d) => d.opening === opening)?.intro ?? ""));
+  open.append(thumb(picture, "now"), words);
+  const go = button("accent course-now-go", () => {
+    if (!which) return openGuide(opening);
+    courseFrom = "train";
+    course = which;
+    if (next) openStory(next);
+    else openPlay(which);
+  });
+  go.textContent = !which ? "Start" : !next ? "Play it" : done ? "Carry on" : "Start";
+  go.setAttribute("aria-label", `${go.textContent}: ${which?.title ?? opening}${next ? `, ${next.title}` : ""}`);
+  card.append(open, go);
+  if (!slot) {
+    card.classList.add("to-add");
+    card.append(addButton(opening));
+  }
+  return card;
 }
 
 // -- The course page: your score, its chapters in order, and one button for what's next ---
@@ -410,7 +456,6 @@ export function setupStories() {
     else showScreen("train");
   });
   $("course-back").addEventListener("click", () => showScreen(courseFrom));
-  $("rep-edit").addEventListener("click", () => openRepertoire(() => showScreen("train")));
   $("story-bubble").addEventListener("click", goOn);
   $("story-prev").addEventListener("click", goBack);
   $("story-next").addEventListener("click", goOn);

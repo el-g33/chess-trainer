@@ -9,6 +9,7 @@ const FILES: Record<string, () => File> = {
   lion: () => import("./stories/answers/lion"),
   pirc: () => import("./stories/answers/pirc"),
   "kings-indian": () => import("./stories/answers/kings-indian"),
+  "open-game": () => import("./stories/answers/open-game"),
   catalan: () => import("./stories/answers/catalan"),
 };
 const loaded = new Set<string>();

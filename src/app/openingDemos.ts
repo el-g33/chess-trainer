@@ -816,7 +816,6 @@ export function backToTraining(name: string) {
   showMenu();
   set.homeChoice("train");
   set.trainTab("openings");
-  set.learnOpening(name);
   listFor(name);
   $("lesson-list").hidden = true;
   showScreen("train");

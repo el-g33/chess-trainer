@@ -144,6 +144,9 @@ export default async function run() {
   same("...a small difference is let go", judgeMove(course, free, e3, { score: { cp: 60 }, best: b5 }, { cp: 20 }), null);
   same("...an idea Stockfish doesn't like is never pushed", judgeMove(course, free, uci(free, "g1f3"), { score: { cp: 60 }, best: e3 }, { cp: -200 }), null);
   const idea = ideaOf(course, free, b5)!;
+  const open = COURSES.find((c) => c.id === "open-game")!;
+  const fork = at("e4 e5 Nf3 Nc6 Nc3 Nf6 Bc4 Nxe4 Nxe4");
+  same("the fork trick, not just any push to d5", [ideaOf(open, fork, uci(fork, "d7d5"))?.id, ideaOf(open, at("e4 e5 Nf3 Nc6 d3 Nf6 Be2"), uci(fork, "d7d5"))?.id], ["og-fork", "og-d5"]);
   const later = lookBack([{ idea, ply: 6, status: "missed" }, { idea, ply: 10, status: "found" }]);
   same("missed, then found", [later.length, later[0].status, later[0].words], [1, "later", "Missed on move 4, found later"]);
   for (const each of COURSES) {
@@ -160,7 +163,7 @@ export default async function run() {
     const labels = each.chapters.flatMap((c) => (c.stories.length > 1 ? [c.stories.map((id) => replyOf(storyById(id)))] : []));
     if (labels.some((l) => new Set(l).size !== l.length)) fail(`${each.id}: two lessons in a chapter with the same name`);
   }
-  same("White's moves", ["lion-nf3", "lion-e5", "cat-c5"].map((id) => replyOf(storyById(id))), ["2.Nf3", "3.e5", "4…c5"]);
+  same("White's moves", ["lion-nf3", "lion-e5", "cat-c5", "og-qh5"].map((id) => replyOf(storyById(id))), ["2.Nf3", "3.e5", "4…c5", "2.Qh5"]);
   same("the same position by another order", storyRecord(storyById("lion-f3"), [{ colour: "black", result: "win", sans: "d4 d6 e4 Nf6 f3 e5".split(" ") }]).win, 1);
 
   // The course: every story is in it once, and "what's next" follows its order
