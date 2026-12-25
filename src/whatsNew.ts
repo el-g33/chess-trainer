@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.92",
+    items: [
+      { icon: "book", title: "Openings in any move order", text: "Your games now get the right opening name more often when the moves come in a different order, such as a Black Lion where White starts with the d-pawn. Some games move to another opening, so your opening scores may change a little." },
+    ],
+  },
+  {
     version: "3.91",
     items: [
       { icon: "target", title: "Win your won games", text: "Today's training now notices when you were winning but didn't win. Tap it for 10 positions: some from your own games, at the move where the win slipped, and endgame puzzles for the rest." },
