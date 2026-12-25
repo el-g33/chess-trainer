@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.101",
+    items: [
+      { icon: "bulb", title: "Why it was a missed chance", text: "In a game review, when your opponent slips and you miss it, the coach now tells you more often what you could have done about it: a threat you could have made, a piece you could have gone after, a file for your rook, or the right moves in a different order. When it's clear on the board, it also says what their move left weak, such as a knight that wasn't safe or a piece that lost its guard." },
+      { icon: "target", title: "More reasons for your slips", text: "The same goes for more of your other slips. When there's no reason the coach can show on the board, it still just says there was a better move." },
+    ],
+  },
+  {
     version: "3.100",
     items: [
       { icon: "school", title: "New course: the Dutch", text: "A fighting answer when White starts with the d-pawn: the f-pawn keeps White off e4, your bishop takes the long diagonal, and you play on the kingside. 33 lessons: the main lines, the London and other quiet setups, the Staunton Gambit and other surprises, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
