@@ -14,7 +14,7 @@ import { makeSan, parseSan } from "chessops/san";
 import { DEMOS } from "../demos";
 import { play, soundForMove } from "../sounds";
 import {
-  type Ask, type Beat, COURSES, aboutOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseSection, courseStories,
+  type Ask, type Beat, COURSES, aboutOf, courseOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseSection, courseStories,
   gradeAnswer, nextStory, played, replyOf, scoreOf, storyById, storyMove, storyRecord,
 } from "../storyLessons";
 import { REPERTOIRE, openingNamed } from "../openings";
@@ -336,6 +336,7 @@ export function openingCard(opening: string, slot?: Slot): HTMLElement {
 
 // -- The course page: your score, its chapters in order, and one button for what's next ---
 
+export const lastDots = (story: Story) => dotsFor(story, results());
 function dotsFor(story: Story, last: Record<string, StoryGrade[]>): HTMLElement | null {
   if (!last[story.id]) return null;
   const dots = element("span", "story-dots small");
@@ -516,7 +517,8 @@ function drawNav() {
 export function openStory(which: Story, from: (() => void) | null = null) {
   storyFrom = from;
   story = which;
-  remember(COURSES.find((c) => courseStories(c).includes(which))!);
+  const its = courseOf(which);
+  if (COURSES.includes(its)) remember(its); // (not the middlegame plans: they're no opening)
   $("story-title").textContent = which.title;
   $("story-record").textContent = which.about;
   showScreen("story");
@@ -732,7 +734,7 @@ function begin() {
 function tellFrom(beat: number) {
   const me = run;
   const told = story!;
-  void loadAnswers(COURSES.find((c) => courseStories(c).includes(told))!.id).then(() => tell(me, told.beats, beat, true)).then(() => {
+  void loadAnswers(courseOf(told).id).then(() => tell(me, told.beats, beat, true)).then(() => {
     root().classList.add("done");
     aside = stepping = false;
     drawNav();
@@ -775,7 +777,12 @@ function playOn() {
     title: told.title, about: "We carry on from where the lesson ended.", cue: "From here it's a real game. Remember the plan from the lesson.",
     opening: REPERTOIRE.find((o) => o.name === told.opening) ?? null, user: told.user, line, replies: {}, fromLine: true,
   });
+  if (!COURSES.includes(courseOf(told))) {
+    const back = storyFrom;
+    set.comeBack({ label: "Back to the lessons", run: () => { showMenu(); back?.(); } });
+    return;
+  }
   // (back to the course, where the other lines are)
-  const from = course ?? COURSES.find((c) => courseStories(c).includes(told))!;
+  const from = course ?? courseOf(told);
   set.comeBack({ label: "Back to the course", run: () => { showMenu(); openCourse(from); } });
 }

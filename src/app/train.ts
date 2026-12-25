@@ -14,6 +14,9 @@ import { type Score, colourName, isCastling, afterMove as positionAfter } from "
 import { BANDS, type Band, likelyMoves, pickLikely } from "../explore";
 import { Game } from "../game";
 import { icon } from "../icons";
+import { showScreen } from "./startScreens";
+import { storyById } from "../storyLessons";
+import { lastDots, openStory } from "./storyLesson";
 import { LESSONS, type Lesson, type LessonPhase, type TrainPhase } from "../lessons";
 import { LEVELS, shortName } from "../levels";
 import { analyser, base, coachAnalysis, currentPly, ground } from "../main";
@@ -832,6 +835,14 @@ export function showLessonList() {
     card.innerHTML = `<span class="lesson-number">${i + 1}</span><span><b></b><small></small></span>`;
     card.querySelector("b")!.textContent = item.title;
     card.querySelector("small")!.textContent = item.summary;
+    if (item.story) {
+      // (one you play: your moves last time, or a word that says so)
+      const story = storyById(item.story);
+      const side = document.createElement("span");
+      side.className = "lesson-play";
+      side.append(lastDots(story) ?? "You play");
+      card.append(side);
+    }
     card.addEventListener("click", () => startLesson(phase, i));
     list.append(card);
   });
@@ -842,6 +853,14 @@ export function showLessonList() {
 export function startLesson(phase: LessonPhase, index: number) {
   const item: Lesson | undefined = LESSONS[phase][index];
   if (!item) return;
+  if (item.story) {
+    openStory(storyById(item.story), () => {
+      set.trainTab("middlegame");
+      showScreen("train");
+      showLessonList();
+    });
+    return;
+  }
   set.mode("play");
   resetBoard(new Game(item.steps[0].fen), { White: "?", Black: "?", Event: item.title });
   set.gameOrigin("train");

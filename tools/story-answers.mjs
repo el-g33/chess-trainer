@@ -41,7 +41,8 @@ if (process.argv[2] === "--one") {
 } else {
   const server = await createServer({ appType: "custom", logLevel: "error", server: { middlewareMode: true, hmr: false, ws: false } });
   const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
-  const { COURSES, courseStories } = await runner.import("/src/storyLessons.ts");
+  const { COURSES: OPENINGS, PLANS, courseStories } = await runner.import("/src/storyLessons.ts");
+  const COURSES = [...OPENINGS, PLANS];
   const { STORY_ANSWERS, loadAnswers } = await runner.import("/src/storyAnswers.ts");
   for (const course of COURSES) await loadAnswers(course.id);
   const jobs = [];

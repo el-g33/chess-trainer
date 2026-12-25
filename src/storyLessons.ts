@@ -36,6 +36,7 @@ import { VIENNA } from "./stories/vienna";
 import { FRENCH_ADVANCE } from "./stories/french-advance";
 import { ANTI_SCANDINAVIAN } from "./stories/anti-scandinavian";
 import { CARO_ADVANCE } from "./stories/caro-advance";
+import { MIDDLEGAME } from "./stories/middlegame";
 import { DUTCH } from "./stories/dutch";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
@@ -50,7 +51,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -647,6 +648,13 @@ export const COURSES: Course[] = [
 ];
 
 /** Does an opening (its name in your stats) have a full course? */
+/** The middlegame plans (Training, Middlegame, Principles): lessons told the same way, but not an opening course. */
+export const PLANS: Course = {
+  id: "middlegame", title: "Middlegame plans", user: "white", opening: "", board: { fen: "", arrows: [] },
+  chapters: [{ title: "Middlegame plans", sub: "", stories: ["mid-worst", "mid-stop", "mid-push"] }],
+};
+/** The course a lesson is in (the plans count as one). */
+export const courseOf = (story: Story): Course => [...COURSES, PLANS].find((c) => courseStories(c).includes(story))!;
 export const hasCourse = (opening: string) => COURSES.some((c) => c.opening === opening);
 export const storyById = (id: string) => STORIES.find((s) => s.id === id)!;
 /** The course's lessons, in order. */

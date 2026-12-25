@@ -16,6 +16,7 @@ export interface Lesson {
   summary: string;
   themes: string[]; // lichess puzzle themes for "Try it"
   steps: LessonStep[];
+  story?: string; // a lesson you play instead (src/storyLessons.ts, PLANS): no steps of its own
 }
 
 export type TrainPhase = "middlegame" | "endgame";
@@ -782,95 +783,26 @@ export const LESSONS: Record<LessonPhase, Lesson[]> = {
         }
       ]
     },
-    {
-      "title": "Improving your worst piece",
-      "summary": "When nothing is happening, find the piece doing least.",
-      "themes": [
-        "quietMove"
-      ],
-      "steps": [
-        {
-          "fen": "r2q1rk1/pp1b1ppp/2n1pn2/3p4/2PP4/N4N2/PP2BPPP/R2Q1RK1 w - - 0 11",
-          "text": "When there's nothing to attack, find your worst piece and make it better. Here it's the knight on a3: on the edge of the board it does very little.",
-          "squares": [
-            [
-              "a3",
-              "bad"
-            ]
-          ]
-        },
-        {
-          "fen": "r2q1rk1/pp1b1ppp/2n1pn2/3p4/2PP4/N4N2/PP2BPPP/R2Q1RK1 w - - 0 11",
-          "text": "Give it a route back to the centre. Nc2 and Ne3 bring it to a square where it presses on d5.",
-          "arrows": [
-            [
-              "a3",
-              "c2",
-              "good"
-            ],
-            [
-              "c2",
-              "e3",
-              "good"
-            ],
-            [
-              "e3",
-              "d5",
-              "plan"
-            ]
-          ]
-        },
-        {
-          "fen": "r1bqk2r/pp1nbppp/2n1p3/2ppP3/3P4/2PB1N2/PP3PPP/RNBQK2R b KQkq - 0 7",
-          "text": "Now Black's turn. Black's worst piece is the bishop on c8, locked in by its own pawns on e6 and d5.",
-          "squares": [
-            [
-              "c8",
-              "bad"
-            ],
-            [
-              "e6",
-              "plan"
-            ],
-            [
-              "d5",
-              "plan"
-            ]
-          ]
-        },
-        {
-          "fen": "r1bqk2r/pp1nbppp/2n1p3/2ppP3/3P4/2PB1N2/PP3PPP/RNBQK2R b KQkq - 0 7",
-          "text": "Sometimes you improve a piece by changing the pawns. ...f6 attacks White's e5 pawn and opens lines.",
-          "arrows": [
-            [
-              "f7",
-              "f6",
-              "good"
-            ],
-            [
-              "f6",
-              "e5",
-              "bad"
-            ]
-          ]
-        },
-        {
-          "fen": "r1bqk2r/pp2b1pp/2n1pn2/2pp4/3P4/2PB1N2/PP3PPP/RNBQK2R w KQkq - 0 9",
-          "text": "After ...Nxf6 the knight is back on a good square and the f-file is half open. Next, ...e5 would free the c8 bishop at last.",
-          "arrows": [
-            [
-              "e6",
-              "e5",
-              "plan"
-            ],
-            [
-              "c8",
-              "g4",
-              "plan"
-            ]
-          ]
-        }
-      ]
+    { // (played on a moving board: src/stories/middlegame.ts)
+      title: "Improve your worst piece",
+      summary: "When nothing is happening, find the piece doing least.",
+      themes: [],
+      steps: [],
+      story: "mid-worst",
+    },
+    { // (played on a moving board: src/stories/middlegame.ts)
+      title: "Stop their plan",
+      summary: "Ask what they want, before you choose a move.",
+      themes: [],
+      steps: [],
+      story: "mid-stop",
+    },
+    { // (played on a moving board: src/stories/middlegame.ts)
+      title: "Choose the right pawn push",
+      summary: "Get ready first, then open the lines your pieces want.",
+      themes: [],
+      steps: [],
+      story: "mid-push",
     },
     {
       "title": "Calculating",
@@ -920,180 +852,6 @@ export const LESSONS: Record<LessonPhase, Lesson[]> = {
         {
           "fen": "r3k3/ppN5/8/8/8/8/PPP5/4K3 b - - 0 1",
           "text": "Then do the same from your opponent's side: what checks, captures and threats would they have after your move? That one question saves most blunders."
-        }
-      ]
-    },
-    {
-      "title": "Making a plan",
-      "summary": "Let the pawns tell you where to play.",
-      "themes": [
-        "queensideAttack",
-        "advantage"
-      ],
-      "steps": [
-        {
-          "fen": "r2q1rk1/pp1nbppp/2p2n2/3p4/3P4/2NBPN2/PP3PPP/R2Q1RK1 w - - 0 10",
-          "text": "Plans come from the pawns. On the queenside, White has two pawns (a and b) against Black's three (a, b and c).",
-          "squares": [
-            [
-              "a2",
-              "good"
-            ],
-            [
-              "b2",
-              "good"
-            ],
-            [
-              "a7",
-              "plan"
-            ],
-            [
-              "b7",
-              "plan"
-            ],
-            [
-              "c6",
-              "plan"
-            ]
-          ]
-        },
-        {
-          "fen": "r2q1rk1/pp1nbppp/2p2n2/3p4/3P4/2NBPN2/PP3PPP/R2Q1RK1 w - - 0 10",
-          "text": "White's plan is the minority attack: push b4 and b5 to swap the b-pawn for Black's c-pawn.",
-          "arrows": [
-            [
-              "b2",
-              "b4",
-              "good"
-            ],
-            [
-              "b4",
-              "b5",
-              "good"
-            ],
-            [
-              "b5",
-              "c6",
-              "good"
-            ]
-          ]
-        },
-        {
-          "fen": "r2q1rk1/pp1nbppp/2p2n2/3p4/3P4/2NBPN2/PP3PPP/R2Q1RK1 w - - 0 10",
-          "text": "When the pawns swap on c6, Black is left with a weak pawn on c6 (or d5), and White's pieces can use the c-file and the c5 square.",
-          "squares": [
-            [
-              "c6",
-              "bad"
-            ],
-            [
-              "c5",
-              "good"
-            ]
-          ]
-        },
-        {
-          "fen": "r2q1rk1/pp1nbppp/2p2n2/3p4/3P4/2NBPN2/PP3PPP/R2Q1RK1 w - - 0 10",
-          "text": "Black has a plan too, on the other side: a knight to e4, then ...f5, aiming at White's king.",
-          "arrows": [
-            [
-              "f6",
-              "e4",
-              "plan"
-            ],
-            [
-              "f7",
-              "f5",
-              "plan"
-            ]
-          ]
-        },
-        {
-          "fen": "r2q1rk1/pp1nbppp/2p2n2/3p4/3P4/2NBPN2/PP3PPP/R2Q1RK1 w - - 0 10",
-          "text": "Once you have a plan, make each move serve it: Rb1, b4, a4 and b5. A move that doesn't help the plan needs a good reason.",
-          "arrows": [
-            [
-              "a1",
-              "b1",
-              "good"
-            ],
-            [
-              "b2",
-              "b4",
-              "good"
-            ],
-            [
-              "a2",
-              "a4",
-              "good"
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "title": "Playing equal positions",
-      "summary": "Small improvements, prophylaxis and keeping the tension.",
-      "themes": [
-        "quietMove",
-        "defensiveMove"
-      ],
-      "steps": [
-        {
-          "fen": "r1bq1rk1/pp1nbppp/2p1pn2/3p4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 8",
-          "text": "Most positions are roughly equal. There's nothing to win yet, so the job is to improve a little every move and wait for your opponent's mistakes."
-        },
-        {
-          "fen": "r1bq1rk1/pp1nbppp/2p1pn2/3p4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 8",
-          "text": "Improve your pieces. Qc2 and Rd1 put them on better squares, and small steps add up.",
-          "arrows": [
-            [
-              "d1",
-              "c2",
-              "good"
-            ],
-            [
-              "f1",
-              "d1",
-              "good"
-            ]
-          ]
-        },
-        {
-          "fen": "r1bq1rk1/pp1nbppp/2p1pn2/3p4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 8",
-          "text": "Ask what your opponent wants. Black would like ...dxc4 and ...c5 to free the position. Stopping that before it happens is called prophylaxis.",
-          "arrows": [
-            [
-              "d5",
-              "c4",
-              "plan"
-            ],
-            [
-              "c6",
-              "c5",
-              "plan"
-            ]
-          ]
-        },
-        {
-          "fen": "r1bq1rk1/pp1nbppp/2p1pn2/3p4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 8",
-          "text": "Keep the tension. cxd5 exd5 would open the diagonal for Black's c8 bishop, so don't swap pawns unless it helps you.",
-          "arrows": [
-            [
-              "c4",
-              "d5",
-              "bad"
-            ],
-            [
-              "c8",
-              "f5",
-              "plan"
-            ]
-          ]
-        },
-        {
-          "fen": "r1bq1rk1/pp1nbppp/2p1pn2/3p4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 8",
-          "text": "Trade when it helps: swap your bad pieces for their good ones, and head for an endgame when your pawns are better than theirs."
         }
       ]
     },

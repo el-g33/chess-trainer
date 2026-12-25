@@ -8,7 +8,8 @@ import { makeSquare, parseSquare } from "chessops/util";
 
 import { DEMOS, demoSteps, introMoves } from "../../src/demos";
 import { REPERTOIRE } from "../../src/openings";
-import { COURSES, STORIES, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, replyOf, scoreOf, gradeAnswer, storyById, storyMove, storyRecord } from "../../src/storyLessons";
+import { LESSONS } from "../../src/lessons";
+import { COURSES, PLANS, STORIES, courseOf, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, replyOf, scoreOf, gradeAnswer, storyById, storyMove, storyRecord } from "../../src/storyLessons";
 import { courseBook, ideaOf, judgeKnown, judgeMove, lookBack, playMiddles, playReplies, positionKey, startOf } from "../../src/coursePlay";
 import { STORY_ANSWERS, loadAnswers } from "../../src/storyAnswers";
 
@@ -58,10 +59,10 @@ export default async function run() {
   // bubble, and every legal move at a "Your move" has an answer
   const names = new Set<string>();
   const fail = (what: string) => failures.push(`Story lessons: ${what}`);
-  for (const course of COURSES) await loadAnswers(course.id);
+  for (const course of [...COURSES, PLANS]) await loadAnswers(course.id);
   for (const story of STORIES) {
     checks++;
-    if (!REPERTOIRE.some((o) => o.name === story.opening)) fail(`${story.id}: no opening ${story.opening}`);
+    if (courseOf(story) !== PLANS && !REPERTOIRE.some((o) => o.name === story.opening)) fail(`${story.id}: no opening ${story.opening}`);
     const walk = (start: Chess, beats: Beat[]) => {
       let position = start.clone();
       let kept: Chess | null = null;
@@ -170,7 +171,9 @@ export default async function run() {
   same("the course's lessons", courseStories(course).map((s) => s?.id), ["jobava-idea", "jobava-nf6", "jobava-nf6-bf5", "jobava-a6", "jobava-g6", "jobava-e6", "jobava-bb4", "jobava-nc6", "jobava-c6",
     "jobava-bf5", "jobava-c5", "jobava-2c5", "jobava-no-d5", "jobava-ind-e6", "jobava-d6", "jobava-e5", "jobava-f5", "jobava-fork", "jobava-h5", "jobava-mate", "jobava-d4", "jobava-cross", "jobava-greedy", "jobava-break", "jobava-gift", "jobava-ne5", "jobava-hfile", "jobava-hit-d4", "jobava-quiet"]);
   same("replies", ["jobava-nf6", "jobava-c5", "jobava-no-d5"].map((id) => replyOf(STORIES.find((s) => s.id === id)!)), ["2…Nf6", "3…c5", "1…Nf6"]);
-  same("stories without a course", STORIES.filter((s) => !COURSES.some((c) => courseStories(c).includes(s))).length, 0);
+  same("stories without a course", STORIES.filter((s) => !courseOf(s)).length, 0);
+  same("the middlegame lessons you play", LESSONS.middlegame.flatMap((l) => l.story ?? []), courseStories(PLANS).map((s) => s.id));
+  same("a reading lesson has its steps", Object.values(LESSONS).flat().filter((l) => !l.story && !l.steps.length).length, 0);
   same("next", ["jobava-idea", "jobava-nf6"].map((_, i, all) => nextStory(course, (id) => all.slice(0, i + 1).includes(id))?.id), ["jobava-nf6", "jobava-nf6-bf5"]);
   same("all done", nextStory(course, () => true), undefined);
   const record = courseRecord(course, [

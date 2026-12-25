@@ -5,6 +5,7 @@ export const STORY_ANSWERS: Record<string, string[]> = {};
 
 type File = Promise<{ ANSWERS: Record<string, string[]> }>;
 const FILES: Record<string, () => File> = {
+  middlegame: () => import("./stories/answers/middlegame"),
   jobava: () => import("./stories/answers/jobava"),
   lion: () => import("./stories/answers/lion"),
   pirc: () => import("./stories/answers/pirc"),

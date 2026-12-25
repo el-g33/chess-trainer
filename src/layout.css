@@ -2067,6 +2067,14 @@ body {
   font-weight: 700;
 }
 
+.lesson-play {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 /* The position editor */
 .editor-panel {
   display: flex;
