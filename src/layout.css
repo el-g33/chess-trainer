@@ -246,7 +246,7 @@ button.round:disabled {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -20px -20px 0; /* (over the page's own edge too) */
+  inset: -20px -20px calc(-1 * var(--bar-below, 0px)); /* (over the page's own edge too; Training's reaches behind its tabs) */
   background: color-mix(in srgb, var(--head-bar, var(--bg)) 86%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -1936,8 +1936,8 @@ body {
    blurred behind the tabs' own shape (no box around them) */
 .train-top {
   position: sticky;
-  top: 56px; /* (under the heading) */
-  z-index: 3;
+  top: 56px; /* (under the heading, and over its bar) */
+  z-index: 5;
   border-radius: calc(var(--radius) + 3px); /* (as .tabs) */
   background: color-mix(in srgb, var(--card) 70%, transparent);
   -webkit-backdrop-filter: blur(14px);

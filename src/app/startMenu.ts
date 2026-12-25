@@ -164,6 +164,15 @@ new MutationObserver((changes) => {
 }).observe(menu, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
 
 // Once it has scrolled, the heading that stays at the top gets a soft bar behind it.
-for (const page of [menu, menuCard]) {
-  page.addEventListener("scroll", () => menu.classList.toggle("menu-scrolled", menu.scrollTop + menuCard.scrollTop > 4), { passive: true });
+// On Training, once the tabs have stuck under the heading, the bar reaches down
+// behind them too, so nothing shows in the gap or at their round corners.
+const trainTop = menu.querySelector<HTMLElement>(".train-top")!;
+const trainHead = trainTop.closest(".screen")!.querySelector<HTMLElement>(".setup-head")!;
+function barsOnScroll() {
+  menu.classList.toggle("menu-scrolled", menu.scrollTop + menuCard.scrollTop > 4);
+  const head = trainHead.getBoundingClientRect();
+  const tabs = trainTop.getBoundingClientRect();
+  const stuck = tabs.height > 0 && tabs.top - head.top <= parseFloat(getComputedStyle(trainTop).top) + 1;
+  trainHead.style.setProperty("--bar-below", stuck ? `${Math.round(tabs.bottom - head.bottom + 8)}px` : "0px");
 }
+for (const page of [menu, menuCard]) page.addEventListener("scroll", barsOnScroll, { passive: true });
