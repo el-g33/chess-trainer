@@ -25,6 +25,7 @@ import { buildPlan, clockRule, forkShape, linkWords } from "../../src/todayPlan"
 import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 import { nextUp } from "../../src/nextUp";
+import { nearRating, onLichess, puzzleTarget } from "../../src/puzzleLevel";
 import { type StatGame, causeOf, slipKind, topRow, trainRow, yourStats } from "../../src/yourStats";
 import { parseUci } from "chessops/util";
 import { accuracyLine, endgameTrain, gameAccuracy, moveAccuracy, outOfOpening, phaseInput, phaseNote, phaseReport, slipRefs } from "../../src/phaseStats";
@@ -480,6 +481,10 @@ export default async function run() {
     row("tactics").train?.take === false && row("tactics").train?.themes.includes("fork") === true);
   expect("your stats: free pieces train the other way round: take it", row("free").train?.take === true && row("free").train?.positions.length === 3);
   expect("your stats: how you lose trains what decides it", row("lose").train?.key === "fork");
+  const slipped = statGame(30, "draw", { chances: [...Array(20).fill(50), ...Array(20).fill(90), ...Array(20).fill(55)], slips: [{ ply: 40, theme: "lost-other", drop: 35, kind: "other" }] });
+  const wonRow = yourStats({ speed: "blitz", games: [slipped, statGame(31, "win", { chances: Array(60).fill(90) })], all: [] }).find((r) => r.key === "won")!;
+  expect("your stats: won games that got away train the move that let them go", wonRow.answer === "1 of 2 got away" && wonRow.train?.key === "won" &&
+    JSON.stringify(wonRow.train.positions) === JSON.stringify([{ id: "s30", ply: 40 }]), JSON.stringify(wonRow.train));
   expect("your stats: Home trains the question most worth working on", trainRow(stats)?.key === "tactics");
 
   // Home by phase
@@ -506,6 +511,17 @@ export default async function run() {
   const lately = [did("free", 1), did("fork", 1), did("loose:knight", 0)];
   expect("training: all trained: the opening that lets you down, if it has a course", nextUp(seen, lately, noon, () => true)?.why === "Jobava: you score 46% in blitz"
     && nextUp(seen, lately, noon) === undefined, nextUp(seen, lately, noon, () => true)?.why);
+  expect("training: winning games that weren't won", nextUp([{ speed: "Rapid", games: 20, rows: [row("tactics", "fork", 5), row("won", "won", 6)] }], [], noon)?.why
+    === "You were winning, but didn't win, in 6 of your last 20 rapid games");
+  // How hard the puzzles are
+  const met = (rating: number, chesscom = true) => Array.from({ length: 5 }, () => ({ rating, chesscom }));
+  expect("puzzles: chess.com ratings moved onto the puzzles' scale, the gap closing higher up", onLichess(400) === 750 && onLichess(1500) === 1750 && onLichess(2900) === 2900);
+  expect("puzzles: Lichess ratings as they are, a middling start with none", puzzleTarget(met(1400, false), []) === 1400 && puzzleTarget([], []) === 1050);
+  expect("puzzles: harder after good sets, easier after bad ones, within limits", puzzleTarget(met(1400, false), [{ puzzles: [5, 6] }]) === 1450
+    && puzzleTarget(met(1400, false), [{ puzzles: [2, 6] }]) === 1350 && puzzleTarget(met(1400, false), Array(20).fill({ puzzles: [6, 6] })) === 1700
+    && puzzleTarget(met(1400, false), [{ puzzles: [1, 1] }]) === 1400);
+  expect("puzzles: those near you, or the nearest few", nearRating([600, 900, 1000, 1100, 1500], (r) => r, 1000, 2).join() === "1000,900,1100"
+    && nearRating([600, 700, 1500], (r) => r, 1200, 2).join() === "1500,700");
   expect("training: nothing to work on", nextUp([{ speed: "Blitz", games: 50, rows: [row("tactics", "fork", 9, "good")] }], [], noon) === undefined);
   }
   // The accuracy screens

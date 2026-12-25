@@ -5,13 +5,14 @@
 
 import { type Mistake, MASTERED, addMistakes, loadMistakes, mistakeId, today } from "../mistakes";
 import type { Theme } from "../plan";
+import { nearRating } from "../puzzleLevel";
 import {
   type Group, type TestKind, type TestResult, GROUP_CUES, GROUP_PUZZLES, groupsFor, lastTest, secondsFor, testPlan, testWords,
 } from "../weakTests";
 
 import { $ } from "./dom";
 import { refresh } from "./draw";
-import { bandFor, puzzleMistake, themed } from "./themePuzzles";
+import { puzzleMistake, puzzleRating, themed } from "./themePuzzles";
 import { type Practice, practiceShow, startPractice } from "./openingDemos";
 import { practiceHooks } from "./practiceHooks";
 import { showMenu } from "./startMenu";
@@ -78,7 +79,7 @@ export async function startTest(speed: string, kind: TestKind, habits: { theme: 
   const own = ownPositions();
   const plan = testPlan(kind, groups, own.length);
   const sets = await themed();
-  const band = bandFor();
+  const rating = puzzleRating(loadTrains());
   const seen = loadSeen();
   const list: Mistake[] = [];
   const of: Group[] = [];
@@ -92,7 +93,7 @@ export async function startTest(speed: string, kind: TestKind, habits: { theme: 
       mine += count;
       continue;
     }
-    for (const made of pickPuzzles(GROUP_PUZZLES[group], count, sets, band, seen)) {
+    for (const made of pickPuzzles(GROUP_PUZZLES[group], count, sets, rating, seen)) {
       list.push({ ...made, cue: GROUP_CUES[group] });
       of.push(group);
     }
@@ -123,10 +124,11 @@ function keepSeen(seen: Set<string>) {
 }
 
 /** Puzzles on these themes, at about your level: a short answer first, not seen before. */
-function pickPuzzles(themes: string[], count: number, sets: Awaited<ReturnType<typeof themed>>, band: ReturnType<typeof bandFor>, seen: Set<string>, quick = true): Mistake[] {
+function pickPuzzles(themes: string[], count: number, sets: Awaited<ReturnType<typeof themed>>, rating: number, seen: Set<string>, quick = true): Mistake[] {
   const mates = themes.some((t) => /mate/i.test(t));
   // (training: any length, and no checkmates unless that's the idea)
-  const rows = themes.flatMap((theme) => sets[theme]?.[band] ?? []).filter((r) => quick || mates || !/mate/i.test(r[4] ?? ""));
+  const rows = themes.flatMap((theme) => nearRating(Object.values(sets[theme] ?? {}).flat().filter((r) => quick || mates || !/mate/i.test(r[4] ?? "")),
+    (r) => r[3], rating, 20));
   const short = (r: (typeof rows)[number]) => (quick ? Math.min(r[2].split(" ").length, 4) : 0);
   const pick = [...rows].sort((a, b) => Number(seen.has(a[0])) - Number(seen.has(b[0])) || short(a) - short(b) || Math.random() - 0.5);
   const out: Mistake[] = [];
@@ -182,7 +184,7 @@ export async function startTrain(speed: string, train: { key: string; name: stri
   const own = loadMistakes().filter((m) => ids.has(m.id) && m.stage < MASTERED)
     .sort((a, b) => Number(b.due <= day) - Number(a.due <= day) || a.due - b.due || a.stage - b.stage).slice(0, ownMost);
   const seen = loadSeen();
-  const puzzles = pickPuzzles(train.themes, size - own.length, await themed(), bandFor(), seen, false);
+  const puzzles = pickPuzzles(train.themes, size - own.length, await themed(), puzzleRating(loadTrains()), seen, false);
   keepSeen(seen);
   // mixed: yours spread among the puzzles
   const list: Mistake[] = [];

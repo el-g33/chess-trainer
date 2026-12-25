@@ -8,6 +8,7 @@ import { parseUci } from "chessops/util";
 import { afterMove } from "../coach";
 import type { Mistake } from "../mistakes";
 import { readPgn } from "../pgn";
+import { type SetResult, puzzleTarget } from "../puzzleLevel";
 import { loadHistory } from "./coach";
 
 export type PuzzleBand = "first" | "beginner" | "club" | "advanced";
@@ -20,12 +21,10 @@ export const themed = async () => {
   return puzzles.catch(() => ({} as Record<string, Record<PuzzleBand, Row[]>>));
 };
 
-/** Puzzles at about your level: from your opponents' ratings, else your puzzle level. */
-export function bandFor(): PuzzleBand {
-  const ratings = loadHistory().flatMap((g) => (g.opponentRating ? [g.opponentRating] : [])).slice(0, 40).sort((a, b) => a - b);
-  const typical = ratings[ratings.length >> 1];
-  if (typical) return typical < 900 ? "first" : typical < 1200 ? "beginner" : typical < 1600 ? "club" : "advanced";
-  return "beginner";
+/** The puzzle rating that suits you: from your latest opponents, and how your training sets (oldest first) went. */
+export function puzzleRating(sets: SetResult[]): number {
+  const met = loadHistory().flatMap((g) => (g.opponentRating ? [{ rating: g.opponentRating, chesscom: g.source === "chesscom" }] : [])).slice(0, 40);
+  return puzzleTarget(met, sets);
 }
 
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);

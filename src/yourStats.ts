@@ -458,6 +458,19 @@ function wonRow(input: StatsInput): StatRow {
   row.answer = away.length ? `${away.length} of ${won.length} got away` : `Yes: all ${won.length}`;
   row.short = `Won games that got away: ${away.length} of ${won.length}`;
   row.tone = away.length >= won.length * 0.3 ? "bad" : away.length >= won.length * 0.15 ? "mid" : "good";
+  // (train on the move that let each one slip: the biggest drop while you were still well ahead)
+  const positions = away.flatMap((g) => {
+    const drop = (ply: number) => (g.chances[ply - 1] >= 70 && g.chances[ply] >= 0 ? g.chances[ply - 1] - g.chances[ply] : 0);
+    const worst = g.slips.filter((s) => s.ply > 8 && drop(s.ply) >= 10).sort((a, b) => drop(b.ply) - drop(a.ply))[0];
+    return worst ? [{ id: g.id, ply: worst.ply }] : [];
+  });
+  if (positions.length) {
+    row.train = {
+      key: "won", name: "Won games", take: false, themes: ["rookEndgame", "pawnEndgame", "queenEndgame", "queenRookEndgame"],
+      cue: "You were winning here, and then it slipped. Find the move that keeps you winning.", puzzleCue: "An endgame: find the best move.",
+      positions,
+    };
+  }
   const top = (Object.keys(how) as (keyof typeof how)[]).sort((a, b) => how[b].length - how[a].length)[0];
   row.todo = !away.length ? "Once you're winning, you finish the job."
     : top === "time" ? `${how.time.length} of them were lost on time. When you're winning, play simple, safe moves quickly.`

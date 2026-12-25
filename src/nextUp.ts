@@ -29,6 +29,7 @@ function whyOf(row: StatRow, count: number, shown: Shown): string | undefined {
   if (row.key === "tactics") return CAUGHT[key] && `${CAUGHT[key]} caught you out ${where}`;
   if (row.key === "loose") return PIECE[key.slice(6)] && `You left ${PIECE[key.slice(6)]} loose ${where}`;
   if (row.key === "free") return `You missed something free ${where}`;
+  if (row.key === "won") return `You were winning, but didn't win, ${where}`;
   if (row.key === "opening") return `${row.answer.replace(/ \((White|Black)\): you score /, ": you score ")} in ${shown.speed.toLowerCase()}`;
   return undefined;
 }
