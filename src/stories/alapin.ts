@@ -8,7 +8,7 @@ export const ALAPIN: Story[] = [
     id: "ap-idea", opening: "Alapin", user: "white",
     title: "The idea",
     about: "A quiet pawn move that builds a big middle",
-    line: "e4 c5 c3",
+    line: "",
     beats: [
       { id: "ap-idea-1", say: "This is the Sicilian. Black's c-pawn stops you having two pawns in the middle.", look: ["c5", "d4"] },
       ...quick("e2e4 c7c5"),
@@ -62,7 +62,7 @@ export const ALAPIN: Story[] = [
         hint: "It pulls the queen out early.",
         wrong: {
           e4e5: { why: "A good move too, but this one brings the queen out." },
-          b1c3: { why: "It's playable, but take first." },
+          b1c3: { why: "A good move too, but take first." },
           f2f3: { why: "It's playable, but it takes your knight's best square." },
         },
       } },
@@ -71,8 +71,8 @@ export const ALAPIN: Story[] = [
         id: "ap-nc6d5-q2", say: "Guard d4 with a new piece.", best: "knight to f3", look: ["f3", "d4"],
         hint: "Your pawn on d4 is hit twice.",
         wrong: {
-          b1c3: { why: "Careful! Black's queen takes on d4." },
-          c1e3: { why: "A good move too, but the knight belongs on f3." },
+          b1c3: { why: "It's playable, but Black's queen takes on d4." },
+          c1e3: { why: "It's playable, but the knight belongs on f3." },
           d1a4: { why: "It's playable, but bring a new piece." },
         },
       } },
@@ -92,7 +92,7 @@ export const ALAPIN: Story[] = [
         id: "ap-nc6d5-q4", say: "Now the pawn everyone was attacking runs.", best: "pawn to d5", look: ["d5", "c6"],
         hint: "It hits the knight on c6.",
         wrong: {
-          c1d2: { why: "A good move too, but look at the knight on c6." },
+          c1d2: { why: "It's playable, but look at the knight on c6." },
           f1e2: { why: "It's playable, but look at the knight on c6." },
           h2h3: { why: "It's playable, but look at the knight on c6." },
         },
@@ -104,19 +104,18 @@ export const ALAPIN: Story[] = [
   {
     id: "ap-ne5", opening: "Alapin", user: "white",
     title: "When the knight jumps to e5",
-    about: "A queen for a mate, or the calm way",
+    about: "A check, a swap, and a big lead",
     line: "e4 c5 c3 Nc6 d4 cxd4 cxd4 d5 exd5 Qxd5 Nf3 Bg4 Nc3 Qa5 d5 Ne5",
     reply: "8…Ne5",
     beats: [
       ...quick("e2e4 c7c5 c2c3 b8c6 d2d4 c5d4 c3d4 d7d5 e4d5 d8d5 g1f3 c8g4 b1c3 d5a5 d4d5"),
       { move: "c6e5" },
       { id: "ap-ne5-1", say: "The knight jumps in, and hits your pinned one twice.", look: ["e5", "f3", "g4"] },
-      { keep: true },
       { ask: {
         id: "ap-ne5-q1", say: "You have something louder than a pin.", best: "bishop to b5", look: ["b5", "e8"],
         hint: "It's a check.",
         wrong: {
-          f3e5: { why: "A good move too: your bishop checks on b5 next." },
+          f3e5: { why: "It's playable: your bishop checks on b5 next." },
           f1e2: { why: "It's playable, but look for a check." },
           c1f4: { why: "It's playable, but look for a check." },
         },
@@ -126,7 +125,7 @@ export const ALAPIN: Story[] = [
         id: "ap-ne5-q2", say: "Swap that bishop off.", best: "bishop takes on d7", look: ["d7", "e5"],
         hint: "The knight must leave e5 to take back.",
         wrong: {
-          f3e5: { why: "It's playable, but swap with check first." },
+          f3e5: { why: "A good move too, but swap with check first." },
           e1g1: { why: "Careful! Black takes on f3 with check, then your bishop." },
           d1e2: { why: "Careful! Black takes on f3 with check, then your bishop." },
         },
@@ -159,8 +158,8 @@ export const ALAPIN: Story[] = [
         id: "ap-qd8-q1", say: "Push anyway.", best: "pawn to d5", look: ["d5", "c6"],
         hint: "It hits the knight.",
         wrong: {
-          f1e2: { why: "A good move too, but the push is stronger." },
-          f1b5: { why: "A good move too, but the push is stronger." },
+          f1e2: { why: "It's playable, but the push is stronger." },
+          f1b5: { why: "It's playable, but the push is stronger." },
           c1e3: { why: "It's playable, but the push is stronger." },
         },
       } },
@@ -170,7 +169,7 @@ export const ALAPIN: Story[] = [
         hint: "What if the bishop takes your queen?",
         wrong: {
           f1e2: { why: "It's playable, but there's a big trick here." },
-          f1b5: { why: "A good move too." },
+          f1b5: { why: "It's playable, but there's better." },
           c1f4: { why: "It's playable, but there's a big trick here." },
         },
       } },
@@ -179,8 +178,8 @@ export const ALAPIN: Story[] = [
         id: "ap-qd8-q3", say: "Your queen is gone. Now the point.", best: "bishop to b5", look: ["b5", "e8", "d7"],
         hint: "It's a check, and the queen must block.",
         wrong: {
-          e1d1: { why: "It's playable, but look for a check first." },
-          c3d1: { why: "It's playable, but look for a check first." },
+          e1d1: { why: "Careful! You gave a queen for less. Look for a check first." },
+          c3d1: { why: "Careful! You gave a queen for less. Look for a check first." },
           e5f7: { why: "Careful! Black's king just takes it." },
         },
       } },
@@ -189,7 +188,7 @@ export const ALAPIN: Story[] = [
         id: "ap-qd8-q4", say: "Take the queen.", best: "bishop takes on d7", look: ["d7", "b5"],
         hint: "It's a check too.",
         wrong: {
-          e5d7: { why: "A good move too, but take with check." },
+          e5d7: { why: "It's playable, but take with check." },
           e1d1: { why: "Careful! Now Black's queen takes your bishop." },
           c3d1: { why: "Careful! Now Black's queen takes your bishop." },
         },
@@ -201,7 +200,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           c3d1: { why: "A good move too." },
           e5f7: { why: "A good move too." },
-          e1g1: { why: "Careful! Black's bishop gets away. It was free." },
+          e1g1: { why: "A good move too: you're winning anyway." },
         },
       } },
       { move: "e1d1" },
@@ -222,7 +221,7 @@ export const ALAPIN: Story[] = [
         id: "ap-bxf3-q1", say: "Take back.", best: "pawn takes on f3", look: ["f3", "g2"],
         hint: "Your queen has to watch d4.",
         wrong: {
-          c3d5: { why: "Careful! Black's bishop takes your queen." },
+          c3d5: { why: "A good move too: the queens go, and your knight checks on c7." },
           d1f3: { why: "It's playable, but then the queen takes on d4." },
           c1e3: { why: "Careful! Black's bishop takes your queen." },
         },
@@ -244,7 +243,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           f1d3: { why: "It's playable, but it's time to jump." },
           c1e3: { why: "It's playable, but it's time to jump." },
-          e1d1: { why: "It's playable, but it's time to jump." },
+          e1d1: { why: "Careful! Black castles, and the rook looks at your king." },
         },
       } },
       { move: "c3b5" }, { move: "d4c2" },
@@ -252,8 +251,8 @@ export const ALAPIN: Story[] = [
         id: "ap-bxf3-q4", say: "Black's knight goes hunting. Step towards it.", best: "king to d1", look: ["d1", "c2"],
         hint: "Now the knight has to take your rook.",
         wrong: {
-          e1d2: { why: "It's playable, but it leaves your bishop no room." },
-          e1e2: { why: "It's playable, but stay close to the corner." },
+          e1d2: { why: "Careful! It's in your bishop's way, and every move counts here." },
+          e1e2: { why: "Careful! It's in your bishop's way, and every move counts here." },
         },
       } },
       { move: "e1d1" }, { move: "c2a1" },
@@ -261,9 +260,9 @@ export const ALAPIN: Story[] = [
         id: "ap-bxf3-q5", say: "Your turn to hunt.", best: "knight to c7", look: ["c7", "e8", "a8"],
         hint: "It's a check, and the rook is behind.",
         wrong: {
-          c1f4: { why: "It's playable, but the fork is ready." },
-          f1c4: { why: "It's playable, but the fork is ready." },
-          b2b3: { why: "It's playable, but the fork is ready." },
+          c1f4: { why: "Careful! The rook gets away to d8. The fork was ready." },
+          f1c4: { why: "Careful! The rook gets away to d8. The fork was ready." },
+          b2b3: { why: "Careful! The rook gets away to d8. The fork was ready." },
         },
       } },
       { move: "b5c7" }, { move: "e8d7" },
@@ -271,9 +270,9 @@ export const ALAPIN: Story[] = [
         id: "ap-bxf3-q6", say: "Take the rook.", best: "knight takes on a8", look: ["a8", "a1"],
         hint: "Both knights sit in a corner. Whose gets out?",
         wrong: {
-          f1b5: { why: "It's playable, but take the rook." },
-          c1f4: { why: "It's playable, but take the rook." },
-          c7d5: { why: "It's playable, but the rook was free." },
+          f1b5: { why: "Careful! Black's king takes your knight." },
+          c1f4: { why: "Careful! The rook gets away." },
+          c7d5: { why: "Careful! The rook gets away. It was free." },
         },
       } },
       { move: "c7a8" },
@@ -303,7 +302,7 @@ export const ALAPIN: Story[] = [
         id: "ap-nc6nf6-q2", say: "Hit the next piece.", best: "pawn to d5", look: ["d5", "c6"],
         hint: "Your pawns are coming.",
         wrong: {
-          c1d2: { why: "A good move too, but the push hits a knight." },
+          c1d2: { why: "It's playable, but the push hits a knight." },
           f1d3: { why: "It's playable, but the push hits a knight." },
           f1b5: { why: "It's playable, but the push hits a knight." },
         },
@@ -315,7 +314,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           f1b5: { why: "It's playable, but chase the knight." },
           f1e2: { why: "It's playable, but chase the knight." },
-          c1d2: { why: "A good move too." },
+          c1d2: { why: "It's playable, but there's better." },
         },
       } },
       { move: "a2a3" },
@@ -358,7 +357,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           c1d2: { why: "It's playable, but castle first." },
           a2a3: { why: "It's playable, but castle first." },
-          d1e2: { why: "Careful! Black's knight takes on d4." },
+          d1e2: { why: "It's playable, but Black's knight takes on d4." },
         },
       } },
       { move: "e1g1" },
@@ -380,7 +379,7 @@ export const ALAPIN: Story[] = [
         hint: "Always the same jump.",
         wrong: {
           d4e5: { why: "It's playable, but then the queens come off too soon." },
-          f1b5: { why: "It's playable, but hit the queen." },
+          f1b5: { why: "Careful! Black's queen just takes it." },
           c1e3: { why: "It's playable, but hit the queen." },
         },
       } },
@@ -391,7 +390,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           a2a3: { why: "It's playable, but step out of the pin first." },
           d4e5: { why: "It's playable, but step out of the pin first." },
-          f1d3: { why: "It's playable, but step out of the pin first." },
+          f1d3: { why: "Careful! Black takes on d4, and your knight is still pinned." },
         },
       } },
       { move: "c1d2" }, { move: "b4c3" },
@@ -417,8 +416,8 @@ export const ALAPIN: Story[] = [
         id: "ap-nc6e5-q5", say: "Take back.", best: "pawn takes on e5", look: ["e5", "d4"],
         hint: "It opens the line for your bishop later.",
         wrong: {
-          f1b5: { why: "It's playable, but take back." },
-          d1a4: { why: "It's playable, but take back." },
+          f1b5: { why: "Careful! Black's queen just takes it." },
+          d1a4: { why: "Careful! Black blocks, and stays a knight up." },
         },
       } },
       { move: "d4e5" }, { move: "g8e7" },
@@ -427,8 +426,8 @@ export const ALAPIN: Story[] = [
         hint: "It's a check, and she sees e4 too.",
         wrong: {
           d1d5: { why: "It's playable, but keep the queens on." },
-          d1g4: { why: "It's playable, but there's a check." },
-          f1e2: { why: "It's playable, but there's a check." },
+          d1g4: { why: "Careful! Black's bishop takes your queen." },
+          f1e2: { why: "A good move too, but there's a check." },
         },
       } },
       { move: "d1a4" },
@@ -451,7 +450,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           g1f3: { why: "A good move too." },
           d4d5: { why: "It's playable, but bring a piece first." },
-          f1d3: { why: "Careful! Black's knight takes on d4." },
+          f1d3: { why: "It's playable, but Black's knight takes on d4." },
         },
       } },
       { move: "b1c3" }, { move: "d7d5" },
@@ -555,7 +554,7 @@ export const ALAPIN: Story[] = [
         id: "ap-g6-q1", say: "Hit it.", best: "pawn to d5", look: ["d5", "c6"],
         hint: "Where can the knight go?",
         wrong: {
-          b1c3: { why: "A good move too, but there's something quicker." },
+          b1c3: { why: "It's playable, but there's something quicker." },
           g1f3: { why: "It's playable, but there's something quicker." },
           c1e3: { why: "It's playable, but there's something quicker." },
         },
@@ -576,7 +575,7 @@ export const ALAPIN: Story[] = [
         hint: "It never got away.",
         wrong: {
           g1f3: { why: "It's playable, but the knight is there to take." },
-          b1c3: { why: "A good move too, but take the knight." },
+          b1c3: { why: "It's playable, but take the knight." },
           c1e3: { why: "It's playable, but take the knight." },
         },
       } },
@@ -638,8 +637,8 @@ export const ALAPIN: Story[] = [
         id: "ap-nc6d6-q4", say: "Bring another piece.", best: "knight to f3", look: ["f3", "e5"],
         hint: "It looks at e5, where a push may come.",
         wrong: {
-          e4e5: { why: "It's playable, but you're not ready yet." },
-          f1d3: { why: "A good move too." },
+          e4e5: { why: "Careful! Black takes twice on e5, and your pawn is gone." },
+          f1d3: { why: "It's playable, but there's better." },
           d1f3: { why: "It's playable, but the queen is early." },
         },
       } },
@@ -660,9 +659,9 @@ export const ALAPIN: Story[] = [
         id: "ap-nc6pine5-q1", say: "Hit the knight.", best: "pawn to d5", look: ["d5", "c6"],
         hint: "Your middle rolls on.",
         wrong: {
-          d4e5: { why: "It's playable, but then the knight takes back happily." },
+          d4e5: { why: "A good move too, but then the queens may come off." },
           g1f3: { why: "It's playable, but then d4 falls." },
-          c1e3: { why: "Careful! Black takes on d4 for free." },
+          c1e3: { why: "It's playable, but Black takes on d4." },
         },
       } },
       { move: "d4d5" }, { move: "c6d4" },
@@ -733,8 +732,8 @@ export const ALAPIN: Story[] = [
         hint: "It hits the one on e4 as well.",
         wrong: {
           b1c3: { why: "A good move too." },
-          c1d2: { why: "A good move too." },
-          e1e2: { why: "It's playable, but bring a piece." },
+          c1d2: { why: "It's playable, but there's better." },
+          e1e2: { why: "Careful! Black's queen comes to e5, and your king is in the open." },
         },
       } },
       { move: "b1d2" },
@@ -756,7 +755,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           g1f3: { why: "A good move too." },
           d4d5: { why: "A good move too." },
-          f1d3: { why: "Careful! Black's knight takes on d4." },
+          f1d3: { why: "It's playable, but Black's knight takes on d4." },
         },
       } },
       { move: "b1c3" }, { move: "g8f6" },
@@ -774,7 +773,7 @@ export const ALAPIN: Story[] = [
         id: "ap-e6nf6-q3", say: "Take back.", best: "pawn takes on d5", look: ["d5", "c6"],
         hint: "It still hits the knight.",
         wrong: {
-          c3d5: { why: "It's playable, but then e4 falls." },
+          c3d5: { why: "Careful! Black swaps, then checks on a5, and your d-pawn falls." },
           e4e5: { why: "Careful! Black's queen comes to e7, and your e-pawn falls." },
         },
       } },
@@ -816,7 +815,7 @@ export const ALAPIN: Story[] = [
         id: "ap-d6-q1", say: "Push.", best: "pawn to d4", look: ["d4", "c3"],
         hint: "Nothing stops it.",
         wrong: {
-          g1f3: { why: "A good move too, but the push is ready." },
+          g1f3: { why: "It's playable, but the push is ready." },
           f1c4: { why: "It's playable, but the push is ready." },
           f2f4: { why: "It's playable, but take the middle." },
         },
@@ -827,7 +826,7 @@ export const ALAPIN: Story[] = [
         hint: "Guard it with a new piece.",
         wrong: {
           f1d3: { why: "A good move too." },
-          e4e5: { why: "It's playable, but then the queens come off." },
+          e4e5: { why: "Careful! The queens come off, then a knight jumps to g4 and hits two pawns." },
           f2f3: { why: "It's playable, but a piece does it better." },
         },
       } },
@@ -878,7 +877,7 @@ export const ALAPIN: Story[] = [
         id: "ap-d6g6-q1", say: "Another piece.", best: "knight to f3", look: ["f3", "d4"],
         hint: "It backs up d4.",
         wrong: {
-          f1d3: { why: "It's playable, but d4 needs a guard." },
+          f1d3: { why: "A good move too, but d4 needs a guard." },
           f2f3: { why: "A good move too." },
           e4e5: { why: "It's playable, but bring the pieces first." },
         },
@@ -921,7 +920,8 @@ export const ALAPIN: Story[] = [
     id: "ap-fakepin", opening: "Alapin", user: "white",
     title: "A pin that isn't real",
     about: "Give the queen, get her back",
-    line: "e4 c5 c3 d6 d4 cxd4 cxd4 Nf6 Nc3 Nc6 Nf3 Bg4",
+    line: "",
+    reply: "The pin that isn't real",
     beats: [
       ...quick("e2e4 c7c5 c2c3 d7d6 d2d4 c5d4 c3d4 g8f6 b1c3 b8c6 g1f3"),
       { id: "ap-fakepin-1", say: "Say you brought your knight out before pushing. Black pins it.", look: ["f3"] },
@@ -941,7 +941,7 @@ export const ALAPIN: Story[] = [
         hint: "What if the bishop takes your queen?",
         wrong: {
           f1e2: { why: "It's playable, but the pin isn't real." },
-          f1b5: { why: "A good move too." },
+          f1b5: { why: "It's playable, but there's better." },
           c1f4: { why: "It's playable, but the pin isn't real." },
         },
       } },
@@ -950,8 +950,8 @@ export const ALAPIN: Story[] = [
         id: "ap-fakepin-q3", say: "The point.", best: "bishop to b5", look: ["b5", "e8", "d7"],
         hint: "It's a check.",
         wrong: {
-          c3d1: { why: "It's playable, but look for a check." },
-          e1d1: { why: "It's playable, but look for a check." },
+          c3d1: { why: "Careful! Black takes your knight on e5. Look for a check first." },
+          e1d1: { why: "Careful! You gave a queen for less. Look for a check first." },
           e5f7: { why: "Careful! Black's king just takes it." },
         },
       } },
@@ -961,8 +961,8 @@ export const ALAPIN: Story[] = [
         hint: "Black's queen has to take back.",
         wrong: {
           e5d7: { why: "It's playable, but the bishop does it with check." },
-          e1d1: { why: "It's playable, but take with check." },
-          c3d1: { why: "It's playable, but take with check." },
+          e1d1: { why: "Careful! Black takes your knight on e5. Take with check." },
+          c3d1: { why: "Careful! Black takes your knight on e5. Take with check." },
         },
       } },
       { move: "b5d7" }, { move: "d8d7" },
@@ -1003,7 +1003,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           d1d4: { why: "It's playable, but the queen gets chased." },
           f1b5: { why: "It's playable, but take back." },
-          f1c4: { why: "It's playable, but take back." },
+          f1c4: { why: "A good move too, but take back." },
         },
       } },
       { move: "f3d4" }, { move: "g8f6" },
@@ -1013,7 +1013,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           b1c3: { why: "A good move too." },
           f1d3: { why: "It's playable, but there's a check." },
-          f1c4: { why: "It's playable, but then e4 falls." },
+          f1c4: { why: "It's playable, but there's a check." },
         },
       } },
       { move: "f1b5" }, { move: "c8d7" },
@@ -1065,7 +1065,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           g1f3: { why: "It's playable, but take back." },
           d1a4: { why: "It's playable, but take back." },
-          b1d2: { why: "It's playable, but take back." },
+          b1d2: { why: "Careful! Black takes on c3 too, and you're a pawn down." },
         },
       } },
       { move: "c3d4" }, { move: "g7g6" },
@@ -1138,7 +1138,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           f1e2: { why: "A good move too." },
           b1a3: { why: "A good move too." },
-          f1d3: { why: "It's playable, but it blocks your queen's view of d4." },
+          f1d3: { why: "A good move too, but it blocks your queen's view of d4." },
         },
       } },
       { move: "a2a3" },
@@ -1189,7 +1189,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           f1d3: { why: "It's playable, but use c3." },
           f1e2: { why: "It's playable, but use c3." },
-          a2a3: { why: "It's playable, but use c3." },
+          a2a3: { why: "A good move too, but use c3." },
         },
       } },
       { move: "b1c3" }, { move: "g8e7" },
@@ -1220,7 +1220,7 @@ export const ALAPIN: Story[] = [
         id: "ap-e6bb4-q1", say: "Block with a new piece.", best: "knight to c3", look: ["c3", "b4"],
         hint: "The best square, and you got it for free.",
         wrong: {
-          c1d2: { why: "A good move too." },
+          c1d2: { why: "It's playable, but there's better." },
           b1d2: { why: "It's playable, but the knight is better on c3." },
           e1e2: { why: "Careful! Your king can't castle any more." },
         },
@@ -1260,8 +1260,8 @@ export const ALAPIN: Story[] = [
         id: "ap-e6bb4-q5", say: "Black hits c3. Get safe first.", best: "castling", look: ["g1", "c3"],
         hint: "If Black grabs a pawn, your pieces get all the lines.",
         wrong: {
-          d1c2: { why: "A good move too." },
-          c1d2: { why: "A good move too." },
+          d1c2: { why: "It's playable, but there's better." },
+          c1d2: { why: "It's playable, but there's better." },
           d3e4: { why: "It's playable, but your bishop is the better piece." },
         },
       } },
@@ -1437,7 +1437,7 @@ export const ALAPIN: Story[] = [
         id: "ap-d5e6-q4", say: "Now hit the queen.", best: "knight to c3", look: ["c3", "d5"],
         hint: "The square is free at last.",
         wrong: {
-          d1e2: { why: "A good move too." },
+          d1e2: { why: "It's playable, but there's better." },
           c1e3: { why: "A good move too." },
           c1g5: { why: "It's playable, but hit the queen." },
         },
@@ -1491,7 +1491,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           e1g1: { why: "A good move too." },
           c1e3: { why: "It's playable, but win time on the queen." },
-          h2h3: { why: "A good move too." },
+          h2h3: { why: "It's playable, but there's better." },
         },
       } },
       { move: "b1c3" }, { move: "d5a5" },
@@ -1523,7 +1523,7 @@ export const ALAPIN: Story[] = [
         hint: "Make Black block.",
         wrong: {
           d2d4: { why: "A good move too." },
-          c3c4: { why: "A good move too, but it leaves a hole on d4." },
+          c3c4: { why: "It's playable, but it leaves a hole on d4." },
           g1f3: { why: "A good move too." },
         },
       } },
@@ -1532,7 +1532,7 @@ export const ALAPIN: Story[] = [
         id: "ap-d5nf6-q2", say: "Swap it off.", best: "bishop takes on d7", look: ["d7"],
         hint: "It takes away a helper.",
         wrong: {
-          b5c4: { why: "A good move too." },
+          b5c4: { why: "It's playable, but there's better." },
           b5e2: { why: "It's playable, but swap it off." },
           c3c4: { why: "It's playable, but swap it off." },
         },
@@ -1628,7 +1628,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           c4b3: { why: "A good move too." },
           e5d6: { why: "Careful! Black's knight takes your bishop." },
-          c4d3: { why: "It's playable, but then Black takes on e5, and d4 falls." },
+          c4d3: { why: "It's playable, but the pin is stronger." },
         },
       } },
       { move: "c4b5" },
@@ -1649,7 +1649,7 @@ export const ALAPIN: Story[] = [
         hint: "It looks at f7 too.",
         wrong: {
           d4e5: { why: "A good move too." },
-          f1b5: { why: "A good move too." },
+          f1b5: { why: "It's playable, but there's better." },
           f1c4: { why: "It's playable, but take back." },
         },
       } },
@@ -1702,7 +1702,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           a2a3: { why: "A good move too." },
           b1c3: { why: "A good move too." },
-          f1d3: { why: "It's playable, but then Black jumps to b4." },
+          f1d3: { why: "A good move too, but then Black jumps to b4." },
         },
       } },
       { move: "f1c4" }, { move: "d5b6" },
@@ -1763,9 +1763,9 @@ export const ALAPIN: Story[] = [
         id: "ap-ne4-q3", say: "Bring a piece.", best: "knight to f3", look: ["f3", "e5"],
         hint: "Your king is fine: Black has nothing near it.",
         wrong: {
-          e5d6: { why: "A good move too." },
-          c1e3: { why: "A good move too." },
-          d3d4: { why: "A good move too." },
+          e5d6: { why: "It's playable, but there's better." },
+          c1e3: { why: "It's playable, but there's better." },
+          d3d4: { why: "It's playable, but there's better." },
         },
       } },
       { move: "g1f3" },
@@ -1859,7 +1859,7 @@ export const ALAPIN: Story[] = [
         hint: "It hits the knight too.",
         wrong: {
           c4d5: { why: "Careful! Black takes back, and the queen hits your knight on g5." },
-          c4b5: { why: "It's playable, but take." },
+          c4b5: { why: "Careful! Black's knight takes on e4." },
           g5f7: { why: "Careful! Black's king takes it, and your bishop hangs." },
         },
       } },
@@ -1891,7 +1891,7 @@ export const ALAPIN: Story[] = [
         hint: "Look at f7.",
         wrong: {
           f1b5: { why: "A good move too." },
-          d2d4: { why: "It's playable, but the bishop first." },
+          d2d4: { why: "A good move too, but the bishop first." },
           d2d3: { why: "It's playable, but the bishop first." },
         },
       } },
@@ -1921,7 +1921,7 @@ export const ALAPIN: Story[] = [
         hint: "It hits the knight.",
         wrong: {
           c4d5: { why: "Careful! Black takes back, and your knight on g5 is hit." },
-          c4b5: { why: "It's playable, but take." },
+          c4b5: { why: "Careful! Black's knight takes on e4." },
           g5f7: { why: "Careful! Black's king takes it, and your bishop hangs." },
         },
       } },
@@ -1963,7 +1963,7 @@ export const ALAPIN: Story[] = [
         hint: "It guards e4 and d5.",
         wrong: {
           g1f3: { why: "A good move too." },
-          c1e3: { why: "A good move too." },
+          c1e3: { why: "It's playable, but there's better." },
           e4e5: { why: "It's playable, but you're not ready yet." },
         },
       } },
@@ -2190,7 +2190,7 @@ export const ALAPIN: Story[] = [
         id: "ap-b6-q1", say: "Push.", best: "pawn to d4", look: ["d4"],
         hint: "Nothing stops it.",
         wrong: {
-          g1f3: { why: "A good move too." },
+          g1f3: { why: "It's playable, but there's better." },
           d2d3: { why: "It's playable, but take the middle." },
           f1c4: { why: "It's playable, but take the middle." },
         },
@@ -2232,7 +2232,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           e4e5: { why: "It's playable, but Black's knight gets d5." },
           e1g1: { why: "It's playable, but e4 falls." },
-          c1g5: { why: "A good move too." },
+          c1g5: { why: "It's playable, but there's better." },
         },
       } },
       { move: "d1e2" },
@@ -2296,8 +2296,8 @@ export const ALAPIN: Story[] = [
     id: "ap-tqueen", opening: "Alapin", user: "white",
     title: "The poisoned pawn on d4",
     about: "Let it go, win a queen",
-    line: "e4 c5 c3 e6 d4 cxd4 cxd4 d5 e5 Nc6 Nf3 Qb6 Nc3 Nge7 Bd3 Nxd4",
-    reply: "…Nxd4",
+    line: "",
+    reply: "The poisoned pawn",
     beats: [
       ...quick("e2e4 c7c5 c2c3 e7e6 d2d4 c5d4 c3d4 d7d5 e4e5 b8c6 g1f3 d8b6 b1c3 g8e7 f1d3"),
       { id: "ap-tqueen-1", say: "Black counts: two on d4, and only your knight guards it.", look: ["d4", "c6", "b6", "f3"] },
@@ -2307,7 +2307,7 @@ export const ALAPIN: Story[] = [
         hint: "Let the queen come to d4.",
         wrong: {
           e1g1: { why: "It's playable, but take first." },
-          c1e3: { why: "It's playable, but take first." },
+          c1e3: { why: "Careful! Black takes on f3 with check, then on b2." },
           d3b5: { why: "Careful! Black's knight on d4 takes it. One move too soon." },
         },
       } },
@@ -2316,8 +2316,8 @@ export const ALAPIN: Story[] = [
         id: "ap-tqueen-q2", say: "Now, who is looking at whom?", best: "bishop to b5", look: ["b5", "e8", "d1", "d4"],
         hint: "Move the bishop off the d-file, with check.",
         wrong: {
-          e1g1: { why: "It's playable, but there's a queen to win." },
-          c1e3: { why: "It's playable, but there's a queen to win." },
+          e1g1: { why: "Careful! Black's queen takes on e5 next, and gets away." },
+          c1e3: { why: "Careful! Black's queen takes on e5 as well, and gets away." },
           d3h7: { why: "Careful! Black's rook takes it." },
         },
       } },
@@ -2339,8 +2339,8 @@ export const ALAPIN: Story[] = [
     id: "ap-tgreek", opening: "Alapin", user: "white",
     title: "The gift on h7",
     about: "Bishop, knight, queen",
-    line: "e4 c5 c3 e6 d4 cxd4 cxd4 d5 e5 Bb4+ Nc3 Ne7 Bd3 Nbc6 a3 Ba5 Nf3 O-O",
-    reply: "Bishop takes h7",
+    line: "",
+    reply: "The gift on h7",
     beats: [
       ...quick("e2e4 c7c5 c2c3 e7e6 d2d4 c5d4 c3d4 d7d5 e4e5 f8b4 b1c3 g8e7 f1d3 b8c6 a2a3 b4a5 g1f3"),
       { move: "e8g8" },
@@ -2370,8 +2370,8 @@ export const ALAPIN: Story[] = [
         hint: "Which square is next?",
         wrong: {
           d1d3: { why: "Careful! Black's knight comes to f5, in your way." },
-          d1c2: { why: "It's playable, but come in at h5." },
-          h2h4: { why: "It's playable, but bring the queen." },
+          d1c2: { why: "Careful! Black's knight comes to f5, in your way." },
+          h2h4: { why: "Careful! Black's f-pawn hits your knight." },
         },
       } },
       { move: "d1h5" }, { move: "f8e8" },
@@ -2379,7 +2379,7 @@ export const ALAPIN: Story[] = [
         id: "ap-tgreek-q4", say: "In she goes.", best: "queen to h7", look: ["h7", "f7"],
         hint: "Not on f7. Keep the king boxed in.",
         wrong: {
-          h5f7: { why: "A good move too, but there's more." },
+          h5f7: { why: "It's playable, but there's more." },
           h2h4: { why: "It's playable, but check." },
           g5f7: { why: "It's playable, but use the queen." },
         },
@@ -2389,7 +2389,7 @@ export const ALAPIN: Story[] = [
         id: "ap-tgreek-q5", say: "Keep going.", best: "queen to h8", look: ["h8", "g8"],
         hint: "Black must block with the knight.",
         wrong: {
-          h7h5: { why: "It's playable, but keep checking." },
+          h7h5: { why: "Careful! Black's knight comes back to guard." },
           h2h4: { why: "It's playable, but keep checking." },
           e1g1: { why: "It's playable, but keep checking." },
         },
@@ -2423,8 +2423,8 @@ export const ALAPIN: Story[] = [
     id: "ap-tcheck", opening: "Alapin", user: "white",
     title: "One check, one free knight",
     about: "The queen looks two ways",
-    line: "e4 c5 c3 d6 d4 Nf6 dxc5 Nxe4",
-    reply: "…Nxe4",
+    line: "",
+    reply: "One check, one knight",
     beats: [
       ...quick("e2e4 c7c5 c2c3 d7d6 d2d4 g8f6"),
       { id: "ap-tcheck-1", say: "Here's a small trap. You take on c5, and leave e4 to Black.", look: ["c5", "e4"] },
@@ -2434,8 +2434,8 @@ export const ALAPIN: Story[] = [
         hint: "A check, and a look along the row.",
         wrong: {
           c5d6: { why: "It's playable, but there's a knight to win." },
-          g1f3: { why: "It's playable, but there's a knight to win." },
-          c1e3: { why: "It's playable, but there's a knight to win." },
+          g1f3: { why: "Careful! The knight takes on c5, and gets away." },
+          c1e3: { why: "Careful! The knight takes on c5, and gets away." },
         },
       } },
       { move: "d1a4" }, { move: "b8c6" },
@@ -2444,8 +2444,8 @@ export const ALAPIN: Story[] = [
         hint: "It had no guard.",
         wrong: {
           c5d6: { why: "It's playable, but take the knight." },
-          b2b4: { why: "It's playable, but take the knight." },
-          f1b5: { why: "It's playable, but take the knight." },
+          b2b4: { why: "Careful! The knight gets away." },
+          f1b5: { why: "Careful! The knight takes on c5, and gets away." },
         },
       } },
       { move: "a4e4" },
@@ -2456,8 +2456,8 @@ export const ALAPIN: Story[] = [
     id: "ap-tgreek2", opening: "Alapin", user: "white",
     title: "The gift, with a twist",
     about: "It works even when g5 is guarded",
-    line: "e4 c5 c3 b6 d4 cxd4 cxd4 Bb7 Nc3 e6 Bd3 Bb4 Nf3 Nf6 Qe2 O-O e5 Nd5",
-    reply: "The gift again",
+    line: "",
+    reply: "The gift, with a twist",
     beats: [
       ...quick("e2e4 c7c5 c2c3 b7b6 d2d4 c5d4 c3d4 c8b7 b1c3 e7e6 f1d3 f8b4 g1f3 g8f6 d1e2"),
       { move: "e8g8" },
@@ -2496,7 +2496,7 @@ export const ALAPIN: Story[] = [
         id: "ap-tgreek2-q4", say: "The queen joins.", best: "queen to h5", look: ["h5", "h7"],
         hint: "It threatens to end the game on h7.",
         wrong: {
-          e2d3: { why: "A good move too." },
+          e2d3: { why: "It's playable, but there's better." },
           e2e4: { why: "It's playable, but come in at h5." },
           e1g1: { why: "Careful! Black's f-pawn hits your knight, and there's no attack left." },
         },
@@ -2518,8 +2518,8 @@ export const ALAPIN: Story[] = [
     id: "ap-miqp", opening: "Alapin", user: "white",
     title: "The plan with one pawn on d4",
     about: "Line up on h7",
-    line: "e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3 e6 Bd3 Nc6 O-O cxd4 cxd4 Be7 Nc3 Qd8",
-    reply: "Pawn on d4",
+    line: "",
+    reply: "One pawn on d4",
     beats: [
       ...quick("e2e4 c7c5 c2c3 d7d5 e4d5 d8d5 d2d4 g8f6 g1f3 e7e6 f1d3 b8c6 e1g1 c5d4 c3d4 f8e7 b1c3 d5d8"),
       { id: "ap-miqp-1", say: "Your d-pawn has no friends beside it. In return, your pieces are freer.", look: ["d4"] },
@@ -2570,8 +2570,8 @@ export const ALAPIN: Story[] = [
     id: "ap-mwedge", opening: "Alapin", user: "white",
     title: "The plan with pawns on d4 and e5",
     about: "Chase the queen, take the room",
-    line: "e4 c5 c3 e6 d4 cxd4 cxd4 d5 e5 Nc6 Nf3 Nge7 Nc3 Nf5",
-    reply: "Pawns on d4, e5",
+    line: "",
+    reply: "Pawns on d4 and e5",
     beats: [
       ...quick("e2e4 c7c5 c2c3 e7e6 d2d4 c5d4 c3d4 d7d5 e4e5 b8c6 g1f3 g8e7 b1c3 e7f5"),
       { id: "ap-mwedge-1", say: "Black piles up on d4. You take room on the other side.", look: ["d4", "f5", "c6"] },
@@ -2609,8 +2609,8 @@ export const ALAPIN: Story[] = [
         id: "ap-mwedge-q4", say: "Guard d4 for good.", best: "bishop to b2", look: ["b2", "d4"],
         hint: "It looks quiet, but it frees everything else.",
         wrong: {
-          c1f4: { why: "A good move too." },
-          f1e2: { why: "A good move too." },
+          c1f4: { why: "It's playable, but there's better." },
+          f1e2: { why: "It's playable, but there's better." },
           f1d3: { why: "Careful! d4 falls, then the queen takes on e5, with check." },
         },
       } },
@@ -2620,7 +2620,7 @@ export const ALAPIN: Story[] = [
         hint: "Open lines are for rooks.",
         wrong: {
           f1d3: { why: "A good move too." },
-          f1e2: { why: "A good move too." },
+          f1e2: { why: "It's playable, but there's better." },
           a4c5: { why: "It's playable, but the rook first." },
         },
       } },
@@ -2632,7 +2632,7 @@ export const ALAPIN: Story[] = [
     id: "ap-mbreak", opening: "Alapin", user: "white",
     title: "The push everyone fears",
     about: "When the d-pawn runs, everything opens",
-    line: "e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3 e6 Bd3 Nc6 O-O cxd4 cxd4 Be7 Nc3 Qd8 Re1 O-O a3 a6 Bc2 b5 Qd3 Bb7",
+    line: "",
     reply: "The push to d5",
     beats: [
       ...quick("e2e4 c7c5 c2c3 d7d5 e4d5 d8d5 d2d4 g8f6 g1f3 e7e6 f1d3 b8c6 e1g1 c5d4 c3d4 f8e7 b1c3 d5d8 f1e1 e8g8 a2a3 a7a6 d3c2 b7b5 d1d3"),
@@ -2644,7 +2644,7 @@ export const ALAPIN: Story[] = [
         wrong: {
           c1g5: { why: "It's playable, but there's a break." },
           c3e4: { why: "It's playable, but there's a break." },
-          f3e5: { why: "It's playable, but there's a break." },
+          f3e5: { why: "Careful! Black's knight takes on d4." },
         },
       } },
       { move: "d4d5" }, { move: "e6d5" },
@@ -2663,8 +2663,8 @@ export const ALAPIN: Story[] = [
         hint: "The bishop there was holding everything.",
         wrong: {
           a1d1: { why: "It's playable, but look down the e-file." },
-          c3d5: { why: "It's playable, but look down the e-file." },
-          g5f6: { why: "It's playable, but look down the e-file." },
+          c3d5: { why: "Careful! Black's knight takes back, and guards everything." },
+          g5f6: { why: "Careful! Black's bishop takes back, and the moment is gone." },
         },
       } },
       { move: "e1e7" }, { move: "d8e7" },
@@ -2672,9 +2672,9 @@ export const ALAPIN: Story[] = [
         id: "ap-mbreak-q4", say: "Now d5.", best: "knight takes on d5", look: ["d5", "e7", "f6"],
         hint: "It hits the queen and the knight on f6.",
         wrong: {
-          g5f6: { why: "It's playable, but bring the knight in." },
-          a1e1: { why: "It's playable, but look at d5." },
-          d3d2: { why: "It's playable, but look at d5." },
+          g5f6: { why: "Careful! Black's queen takes back, and you're down material." },
+          a1e1: { why: "Careful! You've given a rook for a bishop, so keep going." },
+          d3d2: { why: "Careful! You've given a rook for a bishop, so keep going." },
         },
       } },
       { move: "c3d5" }, { move: "f6d5" },
@@ -2682,9 +2682,9 @@ export const ALAPIN: Story[] = [
         id: "ap-mbreak-q5", say: "And the queen.", best: "bishop takes on e7", look: ["e7", "g5"],
         hint: "Your bishop on g5 can see her.",
         wrong: {
-          d3d5: { why: "Careful! Black's queen takes your bishop." },
-          a1e1: { why: "It's playable, but take the queen." },
-          c2b3: { why: "It's playable, but take the queen." },
+          d3d5: { why: "Careful! Black's queen gets away, and jumps to e2." },
+          a1e1: { why: "Careful! Now Black's queen gets away." },
+          c2b3: { why: "Careful! Now Black's queen gets away." },
         },
       } },
       { move: "g5e7" },
