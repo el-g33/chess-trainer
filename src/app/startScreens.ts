@@ -34,6 +34,7 @@ import { drawDoing, drawHomeCoach, setupDoing } from "./howDoing";
 import { drawHow, drawSpeed, setupHowPlay } from "./howPlay";
 import { setupMyOpenings } from "./myOpenings";
 import { setupCoursePlay } from "./coursePlay";
+import { setupSlips } from "./slipTraining";
 import { inRepertoire } from "../repertoire";
 import { hasCourse } from "../storyLessons";
 import { addButton, drawCourses, isOpen, openingCard, setupStories, unfold } from "./storyLesson";
@@ -53,7 +54,7 @@ export function openGuide(opening: string) {
   startDemo(guide);
 }
 
-export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how";
+export type HomeScreen = "welcome" | "play" | "practice" | "analysis" | "train" | "progress" | "my-openings" | "doing" | "phase" | "story" | "course" | "course-play" | "look-back" | "speed" | "how" | "slips";
 export type HomeChoice = "play" | "practice" | "analysis" | "train";
 
 // Where the game on screen came from, so New game goes back to that setup
@@ -240,6 +241,7 @@ export function setupHome() {
   for (const key of ["chess-trainer-plan", "chess-trainer-plan-games", "chess-trainer-plan-seen"]) localStorage.removeItem(key);
   setupMyOpenings();
   setupStories();
+  setupSlips();
   for (const button of menu.querySelectorAll<HTMLButtonElement>("#which-openings button")) {
     button.addEventListener("click", () => {
       set.whichOpenings(button.dataset.which as "mine" | "other");

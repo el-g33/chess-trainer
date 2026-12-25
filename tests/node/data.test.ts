@@ -546,6 +546,9 @@ export default async function run() {
     && puzzleTarget(met(1400, false), [{ puzzles: [1, 1] }]) === 1400);
   expect("puzzles: those near you, or the nearest few", nearRating([600, 900, 1000, 1100, 1500], (r) => r, 1000, 2).join() === "1000,900,1100"
     && nearRating([600, 700, 1500], (r) => r, 1200, 2).join() === "1500,700");
+  expect("training: chances missed after their slips, and it waits once trained", nextUp([{ speed: "Blitz", games: 20, rows: [row("tactics", "fork", 5)], missed: 9 }], [], noon)?.why
+    === "They slipped, and you missed the chance, in 9 of your last 20 blitz games"
+    && nextUp([{ speed: "Blitz", games: 20, rows: [row("tactics", "fork", 5)], missed: 9 }], [did("slips", 1)], noon)?.row?.train?.key === "fork");
   expect("training: nothing to work on", nextUp([{ speed: "Blitz", games: 50, rows: [row("tactics", "fork", 9, "good")] }], [], noon) === undefined);
   }
   // The accuracy screens

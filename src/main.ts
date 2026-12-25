@@ -330,15 +330,15 @@ export function markThreats(shapes: DrawShape[]): DrawShape[] {
 /** Knight moves drawn as an L - two squares, then one, the way the knight goes -
  *  instead of a straight line (the board draws only straight arrows, so these
  *  are drawn as a shape of their own, in the arrow's colour). */
-export function bendKnightArrows(shapes: DrawShape[]): DrawShape[] {
+export function bendKnightArrows(shapes: DrawShape[], board = ground): DrawShape[] {
   return shapes.map((shape) => {
-    const brush = shape.brush ? ground.state.drawable.brushes[shape.brush] : undefined;
+    const brush = shape.brush ? board.state.drawable.brushes[shape.brush] : undefined;
     if (!shape.dest || !brush || shape.customSvg) return shape;
     const dx = shape.dest.charCodeAt(0) - shape.orig.charCodeAt(0);
     const dy = Number(shape.dest[1]) - Number(shape.orig[1]);
     if (!((Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1))) return shape;
     // In the shape's own units: a square is 100, x to the right and y down as seen
-    const flip = ground.state.orientation === "white" ? 1 : -1;
+    const flip = board.state.orientation === "white" ? 1 : -1;
     const [ex, ey] = [dx * 100 * flip, -dy * 100 * flip];
     const corner: [number, number] = Math.abs(dx) === 2 ? [ex, 0] : [0, ey];
     const width = ((brush.lineWidth || 10) / 64) * 100;

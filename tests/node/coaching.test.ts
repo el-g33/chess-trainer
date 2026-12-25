@@ -20,6 +20,7 @@ import { positionalReason, reasonWords, recaptureReason } from "../../src/reason
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
+import { asNow, boardMove, fairQuestion, judged, lineUp, moveSentence, scoreOf, slipOrder, slipWords, theirMoves } from "../../src/didTheySlip";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 
@@ -325,5 +326,25 @@ export default async function run() {
     "Their queen stopped guarding the knight on d5. Pawn to e4 would have hit it.");
   const put = leftWeak(pos("4k3/2n5/8/8/8/8/4P3/4K3 b - - 0 1"), pos("4k3/8/8/3n4/8/8/4P3/4K3 w - - 1 2"), uci("e2e4"), 35);
   check("Left weak: put there", withWeak("Pawn to e4 would have hit their knight.", put, "pawn to e4 would have hit it"), "Their knight wasn't safe on d5. Pawn to e4 would have hit it.");
+  // Did they slip?
+  const chances = [...Array(9).fill(50), 50, 70, 50, 51, 52, 40, 40, 90, 90];
+  check("Slips: theirs only, and the chance given back", theirMoves({ id: "g", colour: "white", chances }), [
+    { id: "g", ply: 10, slip: true, missed: true }, { id: "g", ply: 12, slip: false, missed: false }, { id: "g", ply: 16, slip: true, missed: false }]);
+  const asks = ["a", "b", "c", "d"].map((id) => ({ id, ply: 10, slip: true, missed: id === "c" }));
+  const order = lineUp([...asks, { ...asks[0], ply: 12 }], { "d:10": { day: 4, ok: false }, "b:10": { day: 1, ok: true } }, 5, () => 0.9).map((x) => `${x.id}${x.ply}`);
+  check("Slips: missed ones come back first, then chances you missed, known ones last", [order[0], order[1], order[order.length - 1]], ["d10", "c10", "b10"]);
+  check("Slips: a missed one waits until tomorrow", lineUp(asks, { "d:10": { day: 5, ok: false } }, 5, () => 0.9).map((x) => x.id).pop(), "d");
+  check("Slips: six of the ten", slipOrder().filter(Boolean).length, 6);
+  const cp = (n: number) => ({ score: { cp: n } }) as unknown as Evaluation;
+  check("Slips: judged again before it's asked", [judged(cp(0), cp(300), "white"), judged(cp(0), cp(10), "white"), judged(cp(0), cp(70), "white"), judged(cp(0), cp(-300), "black")], ["slip", "fine", undefined, "slip"]);
+  const free = [pos("4k3/2n5/8/8/8/2N5/4P3/4K3 b - - 0 1"), pos("4k3/8/8/3n4/8/2N5/4P3/4K3 w - - 1 2")];
+  check("Slips: a piece put where it can be taken", slipWords(free[0], free[1], uci("c3d5"), "c3d5 e8d7 e1d2").words, "Their knight wasn't safe there. Your knight takes their knight on d5, for free.");
+  check("Slips: said for now", [asNow("Pawn to e4 would have hit their queen."), asNow("Knight taking on c6 would have swapped knights and doubled their pawns."), asNow("Something else.")],
+    ["That hits their queen.", "That swaps knights and doubles their pawns.", undefined]);
+  check("Slips: moves as sentences", [moveSentence(free[0], uci("c7d5"), false, true), moveSentence(free[1], uci("c3d5"), true, false)], ["Their knight went to d5", "Your knight takes their knight on d5"]);
+  check("Slips: taking back isn't asked about", fairQuestion(free[1], uci("c3d5"), uci("c7d5"), pos("4k3/2n5/8/3P4/8/2N5/4P3/4K3 b - - 0 1")), false);
+  check("Slips: a pawn that gets there is a queen", boardMove(pos("8/P3k3/8/8/8/8/8/4K3 w - - 0 1"), "a7a8")?.promotion, "queen");
+  const set = scoreOf([{ key: "1", slip: true, spotted: true, found: false, quiet: true }, { key: "2", slip: true, spotted: true, found: true }, { key: "3", slip: false, spotted: true }]);
+  check("Slips: how the set went", [set.slips, set.answers, set.fine, set.missed], [[2, 2], [1, 2], [1, 1], "The answer you missed was a quiet move, not a check or a capture."]);
   return { name: "Coaching reasons", checks, failures };
 }
