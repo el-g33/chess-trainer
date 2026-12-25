@@ -29,6 +29,7 @@ import { RUY_LOPEZ } from "./stories/ruy-lopez";
 import { SCOTCH } from "./stories/scotch";
 import { ENGLISH } from "./stories/english";
 import { NIMZO } from "./stories/nimzo-indian";
+import { STAFFORD } from "./stories/stafford";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -42,7 +43,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -475,6 +476,26 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["nim-mgc4", "nim-mgiso"],
+  },
+  {
+    id: "stafford",
+    title: "Stafford Gambit",
+    user: "black",
+    opening: "Stafford Gambit",
+    board: { fen: "r1bqk2r/ppp2pp1/2p5/2b4p/4P1n1/3P4/PPP1BPPP/RNBQ1RK1 w kq - 0 9", arrows: ["g4h2", "c5f2"] },
+    chapters: [
+      { title: "The idea", sub: "A pawn for fast pieces and traps", stories: ["st-idea"] },
+      { title: "When White plays 5.d3 and 6.Be2", sub: "The best answer, and how to attack it", stories: ["st-oo", "st-8c3", "st-8bxg4", "st-7c3", "st-7h3", "st-7bg5", "st-7nc3"] },
+      { title: "Other moves after 5.d3", sub: "The famous trap, and seven more", stories: ["st-6bg5", "st-7dxe4", "st-7be3", "st-6be3", "st-6h3", "st-6nc3", "st-7d4", "st-6c3", "st-6f3"] },
+      { title: "When White plays 5.Nc3", sub: "Five ways for White to go on", stories: ["st-6bc4", "st-3h3", "st-6be2", "st-6d4", "st-6e5"] },
+      { title: "Other fifth moves", sub: "Often your pawn comes straight back", stories: ["st-5e5", "st-5bc4", "st-bxf7", "st-5d4", "st-5f3", "st-5qe2", "st-5be2"] },
+      { title: "When White doesn't swap on c6", sub: "Step back, hold on, or give a knight", stories: ["st-4nf3", "st-4d4", "st-4nc3", "st-4nxf7", "st-4nc4"] },
+      { title: "When White doesn't take on e5", sub: "Good chess, no gambit", stories: ["st-3nc3bb5", "st-3nc3bc4", "st-3nc3d4", "st-3d4", "st-3d4dxe5", "st-3bc4", "st-4oo", "st-4qe2", "st-3d3"] },
+      { title: "Tactics", sub: "Two mates, and two traps on e4", stories: ["st-h3mate", "st-nxh3", "st-e5d3", "st-e5g3"] },
+      { title: "The middlegame", sub: "Your plan when the traps are gone", stories: ["st-mglong"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["st-mglong"],
   },
 ];
 

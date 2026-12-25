@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.89",
+    items: [
+      { icon: "school", title: "New course: the Stafford Gambit", text: "The gambit that gives Black a pawn's worth of traps after 1.e4 e5 2.Nf3 Nf6. 48 lessons: the famous mate with two bishops and a knight, what to do against every common answer (White's best ones too, so you know when to stay calm), what to play when White doesn't take the pawn, four more tactics, a plan for the middlegame, and games against the coach. It's a gamble, and the coach says so. Find it in Training, under Openings, As Black." },
+    ],
+  },
+  {
     version: "3.88",
     items: [
       { icon: "school", title: "New course: the Nimzo-Indian", text: "A full course for Black against the queen's pawn: pin the knight on c3, castle early and hit the middle. 50 lessons: every common fourth move for White (from the quiet ones to the queen on c2), what to do when White avoids the pin, the London and other games without c4, four tactics (one wins a queen for a bishop), two plans for the middlegame, and games against the coach. Find it in Training, under Openings, As Black." },
