@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.96",
+    items: [
+      { icon: "school", title: "New course: the Vienna", text: "A sharp way to meet the e-pawn as White: bring the queen's knight out first, then push the f-pawn. 52 lessons: every common reply for Black, the queen's raid on g7, four tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },
+      { icon: "book", title: "The Vienna, by name", text: "Your White games that start with the e-pawn and the knight to c3 are now counted as the Vienna in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.95",
     items: [
       { icon: "target", title: "Arrows for the main point", text: "In a game review, when a good move has a clear point, the coach now says it in one line and shows it on the board. Green: what your piece guards or attacks. Red: the threat it's about. Yellow: what the move prepares or prevents, such as a knight stepping aside so the f-pawn can push. When there's nothing worth pointing out, the board stays clear." },

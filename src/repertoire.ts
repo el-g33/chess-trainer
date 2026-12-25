@@ -290,6 +290,7 @@ export function closest(positions: Chess[], colour: Color, openings: Opening[], 
 const SIGNATURES: Record<string, Goal[]> = {
   Italian: [["P", ["e4"]], ["B", ["c4"]]],
   Alapin: [["P", ["e4"]], ["P", ["c3"]]],
+  Vienna: [["P", ["e4"]], ["N", ["c3"]]],
   "Ruy Lopez": [["P", ["e4"]], ["B", ["b5"]]],
   Scotch: [["P", ["e4"]], ["N", ["d4"]]],
   London: [["P", ["d4"]], ["B", ["f4"]], ["P", ["e3"]]],
@@ -315,11 +316,19 @@ export function whiteOpeningOf(positions: Chess[], firstMove: string | null): Op
     const pushed = positions.slice(0, 7).find((p) => goalMet(p, "white", ["P", ["c3"]]));
     return !!pushed && theirs(["P", ["c5"]], 4) && !goalMet(pushed, "black", ["P", ["d4"]]);
   };
+  // The Vienna: against 1...e5, the queen's knight in the first three moves, before the king's knight
+  // or the d-pawn. Its games often look like an Italian later on, so it comes first.
+  const vienna = () => {
+    const out = positions.slice(0, 6).find((p) => goalMet(p, "white", ["N", ["c3"]]));
+    return !!out && theirs(["P", ["e5"]], 4) && !goalMet(out, "white", ["N", ["f3"]]) && !goalMet(out, "white", ["P", ["d4"]]);
+  };
+  const isVienna = vienna();
+  const fits = (name: string) => (name === "Vienna" ? isVienna : name === "Alapin" ? alapin() : !isVienna && openGame(name));
   let best: { opening: Opening; fit: number } | undefined;
   for (const opening of REPERTOIRE.filter((o) => o.colour === "white" && !o.gambit)) {
     const signature = SIGNATURES[opening.name];
     if (!signature || !goalMet(positions[1], "white", signature[0]) || !signature.every(ever)) continue;
-    if (signature[0][1][0] === "e4" && !(opening.name === "Alapin" ? alapin() : openGame(opening.name))) continue;
+    if (signature[0][1][0] === "e4" && !fits(opening.name)) continue;
     const fit = setupFit(positions, "white", opening, firstMove);
     if (!best || fit > best.fit) best = { opening, fit };
   }

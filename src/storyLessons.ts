@@ -32,6 +32,7 @@ import { NIMZO } from "./stories/nimzo-indian";
 import { STAFFORD } from "./stories/stafford";
 import { ALIEN } from "./stories/alien";
 import { ALAPIN } from "./stories/alapin";
+import { VIENNA } from "./stories/vienna";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -45,7 +46,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -539,6 +540,26 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ap-miqp", "ap-mbreak", "ap-mwedge"],
+  },
+  {
+    id: "vienna",
+    title: "Vienna",
+    user: "white",
+    opening: "Vienna",
+    board: { fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 2", arrows: ["f2f4"] },
+    chapters: [
+      { title: "The idea", sub: "A knight first, then the f-pawn", stories: ["vi-idea"] },
+      { title: "When Black takes on f4", sub: "The most common reply, and a mistake", stories: ["vi-exf4", "vi-exf4d5", "vi-exf4g5", "vi-exf4nc6", "vi-exf4bb4", "vi-qe7", "vi-ng4"] },
+      { title: "When Black hits back in the middle", sub: "The best answer to your f-pawn", stories: ["vi-d5", "vi-d5bg4", "vi-d5nxc3", "vi-d5bc5", "vi-d5nc6", "vi-d5d4", "vi-f4ng4"] },
+      { title: "When Black guards the e-pawn", sub: "Or thinks it's guarded", stories: ["vi-f4nc6", "vi-f4nc6bb4", "vi-f4nc6d6", "vi-f4nc6g6", "vi-f4d6", "vi-f4d6bg4", "vi-f4d6exf4", "vi-f4bb4", "vi-f4bc5", "vi-f4bc5ne4"] },
+      { title: "When the queen's knight comes out", sub: "Your bishop goes to c4, and your queen to g4", stories: ["vi-nc6bc5", "vi-nc6qf6", "vi-nc6qf6nf6", "vi-nc6kf8", "vi-nc6nf6bc5"] },
+      { title: "When both knights come out", sub: "The quiet Vienna, still with the f-pawn", stories: ["vi-nc6nf6", "vi-nc6nf6bb4", "vi-nc6nf6h6", "vi-nc6nf6d6", "vi-nc6nf6na5", "vi-nc6d6", "vi-nc6bb4"] },
+      { title: "Other second moves", sub: "Bishops, small pawns and a wild one", stories: ["vi-bc5", "vi-bc5nc6", "vi-bc5bxf2", "vi-bc5nf6", "vi-d6", "vi-bb4", "vi-c6", "vi-f5"] },
+      { title: "Tactics", sub: "A queen to give away, and one to catch", stories: ["vi-tlegal", "vi-tlegal2", "vi-tfork", "vi-tqueen"] },
+      { title: "The middlegame", sub: "Three plans, for the pawns you'll have", stories: ["vi-mfile", "vi-msqueeze", "vi-mf5"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["vi-mfile", "vi-msqueeze", "vi-mf5"],
   },
 ];
 

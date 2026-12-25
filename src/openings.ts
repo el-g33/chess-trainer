@@ -406,6 +406,19 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Vienna", colour: "white", tier: 2,
+    plan: "Against 1...e5, play Nc3 first, so the f-pawn stays free, then f4. If Black " +
+      "takes on f4, push e5 and take the middle with d4. Against ...Nc6, put the bishop " +
+      "on c4 first, and look for Qg4 when g7 has no guard. Against anything else, play " +
+      "the Italian.",
+    systems: [
+      { when: ["e4 e5"], label: "Vienna", families: ["Vienna Game"],
+        setup: [["P", ["e4"]], ["N", ["c3"]], ["P", ["f4"]], ["N", ["f3"]], ["B", ["c4", "b5", "d3"]], "O-O"] },
+      { when: null, label: "Italian", families: ["Italian Game"],
+        setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -839,6 +852,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Stafford Gambit": [SCOTCH, WAYWARD_QUEEN, KINGS_GAMBIT],
   "Alien Gambit": [],
   "Alapin": [],
+  "Vienna": [],
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],

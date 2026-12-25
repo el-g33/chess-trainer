@@ -1090,6 +1090,48 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Vienna",
+    intro: "Bring the queen's knight first, and keep the f-pawn free to hit the middle.",
+    setup: "e4 e5 Nc3 Nf6 f4",
+    lines: [
+      {
+        title: "Main",
+        moves: "e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7 Qe2 Nxc3 dxc3 O-O Be3",
+        notes: {
+          "2.Nc3": "The Vienna: the knight guards e4, and the f-pawn stays free.",
+          "3.f4": "Hit e5 from the side.",
+          "3...d5": "The best answer: hit back in the middle.",
+          "5.Nf3": "A new piece, and Black's queen can't check on h4.",
+          "6.Qe2": "Ask the knight on e4 to leave.",
+          "7.dxc3": "The d-pawn frees the bishop.",
+          "8.Be3": "White castles long next. About level.",
+        },
+        arrows: { "2.Nc3": ["f2f4"], "3...d5": ["d5e4"] },
+      },
+      {
+        title: "...exf4 variation",
+        about: "Black takes the pawn, the most common reply. Push on, and take the middle.",
+        moves: "e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3 d5 d4 Nc6 Bxf4",
+        notes: {
+          "4.e5": "Nothing holds this pawn back any more, and it kicks the knight.",
+          "5.Nf3": "Keep the queen off h4 first.",
+          "7.Bxf4": "The pawn is back, and White is well ahead.",
+        },
+      },
+      {
+        title: "...Nc6 variation",
+        about: "Black's queen's knight comes out. Your bishop goes to c4, and the queen looks at g7.",
+        moves: "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 g6 Qf3 Nf6 Nge2 d6 d3",
+        notes: {
+          "4.Qg4": "Nothing guards g7.",
+          "5.Qf3": "Now it's f7: White threatens mate.",
+          "6.Nge2": "The knight keeps Black's knight off d4.",
+        },
+        arrows: { "4.Qg4": ["g4g7"], "5.Qf3": ["f3f7"] },
+      },
+    ],
+  },
+  {
     opening: "Alapin",
     intro: "Against the Sicilian: a small pawn move that gets a big middle ready.",
     setup: "e4 c5 c3",
