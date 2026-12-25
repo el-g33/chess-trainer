@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.83",
+    items: [
+      { icon: "school", title: "New course: the Queen's Gambit", text: "Offer the c-pawn, then own the middle. 52 lessons: every main reply when Black guards with 2…e6, takes with 2…dxc4 or plays the Slav with 2…c6, ten other second moves such as the Albin and the Chigorin, two tactics to play and two traps to avoid (the Elephant Trap is one of them), and three middlegame plans. Then play it against the coach. Find it in Training › Openings › Other openings › White, and tap + Add to put it in your repertoire." },
+    ],
+  },
+  {
     version: "3.82",
     items: [
       { icon: "school", title: "New course: the Italian", text: "The bishop to c4, looking at f7, then a calm centre. 44 lessons: every main reply after 3…Bc5 and 3…Nf6, a sharp way to play with the knight to g5 (the Fried Liver and the Traxler are in there), 15 other second and third moves such as the Petrov and Philidor's defence, three tactics to play and one trap to avoid, and three middlegame plans. Then play it against the coach. Find it in Training › Openings › Other openings › White, and tap + Add to put it in your repertoire." },

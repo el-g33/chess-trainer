@@ -24,6 +24,7 @@ import { FRENCH } from "./stories/french";
 import { SICILIAN } from "./stories/sicilian";
 import { LONDON } from "./stories/london";
 import { ITALIAN } from "./stories/italian";
+import { QUEENS_GAMBIT } from "./stories/queens-gambit";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -36,7 +37,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -355,6 +356,24 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ita-tour", "ita-d4plan", "ita-room"],
+  },
+  {
+    id: "queens-gambit",
+    title: "Queen's Gambit",
+    user: "white",
+    opening: "Queen's Gambit",
+    board: { fen: "rnbq1rk1/ppp1bppp/5n2/3p2B1/3P4/2NBP3/PP3PPP/R2QK1NR", arrows: ["d3h7", "g5f6"] },
+    chapters: [
+      { title: "The idea", sub: "Offer a pawn, then own the middle", stories: ["qg-idea"] },
+      { title: "When Black guards with 2…e6", sub: "The main line: your score against each move", stories: ["qg-be7", "qg-h6", "qg-c5", "qg-5c6", "qg-5bb4", "qg-5nbd7", "qg-5be6", "qg-nxd5", "qg-3bb4", "qg-3c6", "qg-3dxc4", "qg-3c5", "qg-3nc6", "qg-3be7"] },
+      { title: "When Black takes with 2…dxc4", sub: "You always get the pawn back", stories: ["qg-tnf6", "qg-b5", "qg-te6", "qg-te5", "qg-tbf5", "qg-tbf5b", "qg-tbg4", "qg-tnc6", "qg-tbe6", "qg-tc5"] },
+      { title: "When Black guards with 2…c6", sub: "The Slav, with both your knights out", stories: ["qg-sd6", "qg-sbd7", "qg-sbb4", "qg-sbe7", "qg-sbf5", "qg-sbg4", "qg-sdxc4", "qg-sg6", "qg-sa6", "qg-s3bf5"] },
+      { title: "Other second moves", sub: "When Black leaves d5 loose", stories: ["qg-nf6", "qg-nf6q", "qg-e5", "qg-bf5", "qg-nc6", "qg-2c5", "qg-be6", "qg-g6", "qg-b6", "qg-f5"] },
+      { title: "Tactics", sub: "Two to play, and two to avoid", stories: ["qg-ne4", "qg-diag", "qg-elephant", "qg-albin"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["qg-centre", "qg-minority", "qg-iqp"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["qg-centre", "qg-minority", "qg-iqp"],
   },
 ];
 
