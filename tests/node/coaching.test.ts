@@ -19,6 +19,7 @@ import { makeSquare } from "chessops/util";
 import { positionalReason, reasonWords, recaptureReason } from "../../src/reasons";
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
+import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 
@@ -302,5 +303,27 @@ export default async function run() {
   check("Slip: the take the words name", slipArrow(after, uci("f6e4"), "You left your e4 pawn hanging."), [{ from: 45, to: 28, kind: "threat" }]);
   check("Slip: words about something else", slipArrow(after, uci("f6e4"), "Not bad, but there was something stronger."), []);
 
+  // A missed chance: a threat, the right moves in the wrong order, a piece to chase (and nothing when nothing holds)
+  const chance = (fen: string, played: string, line: string, cost = 15, reply?: string) =>
+    missedChance(pos(fen), uci(played), uci(line.split(" ")[0]), line, reply ? uci(reply) : undefined, cost);
+  check("Missed: a piece to go after", chance("r1b1kb1r/pp3ppp/2pP4/8/3BNn2/8/P4PPP/R3KB1R b KQkq - 2 15", "f4e6", "c8f5 f2f3 f5e4 f3e4 f8d6")?.text,
+    "Bishop to f5 would have gone after their knight on e4.");
+  check("Missed: checkmate threatened", chance("r1b1k1r1/p7/2pp4/4pPq1/P6b/B2P1P2/2P1K3/R2Q1B2 b q - 0 24", "g5f5", "g5g3 e2d2 g3f4 d2c3 a8b8")?.text,
+    "Queen to g3 would have threatened checkmate on f2.");
+  check("Missed: the order", chance("6k1/2p2ppp/1p2pn2/2q2n2/8/2P2QP1/P4PBP/3rR1K1 w - - 0 20", "e1d1", "f3a8 c5f8 e1d1 f8a8 g2a8")?.text,
+    "Right idea, wrong order: the check on a8 first, then your move.");
+  check("Missed: the queen drawn out", chance("r1bqkb1r/ppp1pppp/2n2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 1 4", "b1c3", "c4d5 d8d5 b1c3 d5a5 c1d2")?.text,
+    "Pawn taking on d5 would have drawn their queen to d5, for your knight to chase.");
+  check("Missed: a file for the rook", chance("r1bqk2r/pp2bp2/2pp4/4p1pp/2P1PPn1/2NP1QP1/PP2N1BP/R4RK1 w kq - 0 14", "h2h3", "f4e5 g4e5 f3f2 c8e6 d3d4", 8)?.text,
+    "Pawn taking on e5 would have opened the f-file for your rook.");
+  check("Missed: behind the passed pawn", chance("8/2pn4/3r1k1p/5p2/P1B5/8/5PPP/4R1K1 w - - 2 29", "g2g3", "e1a1 d7e5 c4f1 c7c5 a4a5 f5f4 a5a6")?.text,
+    "Rook to a1 would have got behind your a-pawn, to help it run.");
+  check("Missed: nothing to say", chance("R5k1/1p3p2/3bpq1p/1p1p1pr1/3P4/2P2Q1P/1P3PP1/4R1K1 b - - 1 28", "g8h7", "g8g7 e1a1 g5g6 g1f1 b5b4"), undefined);
+  // (what their last move left weak: the queen leaves her knight, or a piece goes where it can be hit)
+  const guard = leftWeak(pos("3qk3/8/8/3n4/8/8/4P3/4K1Q1 b - - 0 1"), pos("4k2q/8/8/3n4/8/8/4P3/4K1Q1 w - - 1 2"), uci("e2e4"), 35);
+  check("Left weak: stopped guarding", withWeak("Pawn to e4 would have hit their knight.", guard, "pawn to e4 would have hit it"),
+    "Their queen stopped guarding the knight on d5: pawn to e4 would have hit it.");
+  const put = leftWeak(pos("4k3/2n5/8/8/8/8/4P3/4K3 b - - 0 1"), pos("4k3/8/8/3n4/8/8/4P3/4K3 w - - 1 2"), uci("e2e4"), 35);
+  check("Left weak: put there", withWeak("Pawn to e4 would have hit their knight.", put, "pawn to e4 would have hit it"), "Their knight wasn't safe on d5: pawn to e4 would have hit it.");
   return { name: "Coaching reasons", checks, failures };
 }

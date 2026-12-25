@@ -781,7 +781,8 @@ export function exploreSays(reviews: (Review | undefined)[]): CoachSay {
   }
   const review = reviews[ply - 1];
   if (!review) return { mood: "think", text: "Let me check that move…", buttons };
-  const said = verdict(review, game.positionAt(ply - 1), position, analyser.evals.get(fenOf(position)), user, ply);
+  const said = verdict(review, game.positionAt(ply - 1), position, analyser.evals.get(fenOf(position)), user, ply, false, analyser.evals.get(fenOf(game.positionAt(ply - 1))),
+    ply >= 2 ? game.positionAt(ply - 2) : undefined);
   let text: string;
   if (over) text = said;
   else if (theirs) text = thinking ? `${said} They're thinking...` : waiting ? `${said} Now their move: play it, or let them reply.` : `${said} They're replying...`;

@@ -276,7 +276,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   if (!review) return { mood: "think", text: "Let me check that move…", buttons: [STRATEGY] };
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
-  let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)));
+  let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined);
   // a good move's main point (or what a slip of yours allows), in words and in arrows
   let arrows: PointArrow[] = [];
   const played = game.moves[ply - 1].move as NormalMove;
@@ -918,7 +918,7 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
     before, after, played: played as NormalMove, review, viewer, stale,
     beforeEval: analyser.evals.get(fenOf(before)), afterEval: analyser.evals.get(fenOf(after)),
     book: !!openingInfo()[ply - 1]?.book, lastMove: ply >= 2 ? game.moves[ply - 2].move as NormalMove : undefined, basics,
-    said: verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before))),
+    said: verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined),
     listen: watching() ? null : listener(),
   });
   if (story.error && !card.dry) {

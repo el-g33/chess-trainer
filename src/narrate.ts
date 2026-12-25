@@ -12,6 +12,7 @@ import { PIECE_VALUES } from "./coach";
 import { positionalReason, reasonWords } from "./reasons";
 import { exchangeGain, forkOf, freeTake, materialWon, movePhrase, pieceAt, type Taken, type Won, pinWins, playLine, replyWins } from "./tactics";
 import type { Evaluation, Review } from "./review";
+import { leftWeak, missedChance, withWeak } from "./missedChance";
 import { allowed, wouldHave } from "./whyWorse";
 
 const NAMES: Record<Role, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };
@@ -286,9 +287,10 @@ function moveBetween(before: Chess, after: Chess): NormalMove | undefined {
 }
 
 /** The coach's verdict, in plain words, on the move that led from `before`
- *  to `after` (played by `mover`; the listener is `you`, or null for neither). */
+ *  to `after` (played by `mover`; the listener is `you`, or null for neither).
+ *  `prior`: the position before their last move, for what that move left weak. */
 export function verdict(review: Review, before: Chess, after: Chess,
-  afterEval: Evaluation | undefined, you: Color | null, seed: number, neutral = false, beforeEval?: Evaluation): string {
+  afterEval: Evaluation | undefined, you: Color | null, seed: number, neutral = false, beforeEval?: Evaluation, prior?: Chess): string {
   const mover = before.turn;
   if (neutral) return neutralVerdict(review, before, after, afterEval, mover, seed, beforeEval);
   const mine = !you || you === mover;
@@ -386,14 +388,27 @@ export function verdict(review: Review, before: Chess, after: Chess,
   const sameMove = ahead?.kind === "gain" && said.some((s) => s.best);
   if (ahead && !sameMove && (ahead.value >= top + 2 || (!said.length && ahead.value >= 1))) said.push(ahead);
   const already = reply && victim ? before.kingAttackers(reply.to, opposite(mover), before.board.occupied).nonEmpty() && reply.to !== played?.to : false;
-  if (said.length) return said.reduce((a, b) => (b.value > a.value || (already && b.value === a.value) ? b : a)).text;
+  if (said.length) {
+    const top = said.reduce((a, b) => (b.value > a.value || (already && b.value === a.value) ? b : a));
+    // (a piece free to take, after their slip: what left it free)
+    if (mine && top.best && best && prior && review.rating === "Miss") return withWeak(top.text, leftWeak(prior, before, best, free ? free.square : undefined));
+    return top.text;
+  }
   if (review.rating === "Missed Win") return mine ? "You had a winning move there!" : pick(THEY_MISSED, seed);
   // Nothing you can count: what the move let them do that the better move doesn't; for yours, what the better move would have done
   const cost = review.chanceBefore - review.chanceAfter;
   const lets = best && played ? allowed(before, played, best, reply, beforeEval?.line, afterEval?.line, mine, cost) : undefined;
   const instead = mine && best && played && review.rating !== "Blunder" ? wouldHave(before, played, best, beforeEval?.line, cost) : undefined;
+  // (more to it than that: a threat, a file, the right moves in the wrong order; with what their last move left weak)
+  const chance = mine && best && played && !instead ? missedChance(before, played, best, beforeEval?.line, reply, cost) : undefined;
+  const chanceText = chance && withWeak(chance.text, prior && best && review.rating === "Miss" ? leftWeak(prior, before, best, chance.target) : undefined, chance.it);
   if (review.rating === "Miss") {
-    if (mine && instead) return instead;
+    // (the piece the better move goes at: the biggest one it newly attacks)
+    if (mine && instead) {
+      const hit = best && prior && instead.match(/^(.+ would have hit) their \w+/);
+      return hit ? withWeak(instead, leftWeak(prior, before, best, newlyHit(before, best)), `${hit[1].charAt(0).toLowerCase()}${hit[1].slice(1)} it`) : instead;
+    }
+    if (chanceText) return chanceText;
     if (mine && lets) return lets;
     if (mine && best) return `Their last move was a slip: ${movePhrase(before, best, "your")} was the way to punish it.`;
     return mine ? "Their last move was a slip, and you missed the strongest answer." : pick(THEY_MISSED, seed);
@@ -422,6 +437,7 @@ export function verdict(review: Review, before: Chess, after: Chess,
   const reason = quietReason(review, before, after, beforeEval, afterEval);
   if (reason) return reasonWords(reason, mover, you);
   if (instead) return instead;
+  if (chanceText) return chanceText;
   const generic: Record<string, string[]> = {
     Inaccuracy: ["Not bad, but there was something stronger.", "Playable, but there was a better move."],
     Mistake: ["Hmm, that hands over the advantage.", "That's a mistake: there was a much better move."],
@@ -429,6 +445,18 @@ export function verdict(review: Review, before: Chess, after: Chess,
   };
   if (!mine) return pick(THEIR_SLIP[review.rating] ?? ["Not their best move."], seed);
   return pick(generic[review.rating] ?? ["Interesting choice."], seed);
+}
+
+/** The biggest piece (not a pawn or the king) that `move` goes at, and didn't before. */
+function newlyHit(before: Chess, move: NormalMove): number | undefined {
+  const after = before.clone();
+  after.play(move);
+  const piece = after.board.get(move.to);
+  if (!piece) return undefined;
+  const had = attacks(before.board.get(move.from)!, move.from, before.board.occupied);
+  return [...attacks(piece, move.to, after.board.occupied).intersect(after.board[opposite(piece.color)])]
+    .filter((s) => !had.has(s) && !["pawn", "king"].includes(after.board.get(s)!.role))
+    .sort((a, b) => PIECE_VALUES[after.board.get(b)!.role] - PIECE_VALUES[after.board.get(a)!.role])[0];
 }
 
 const COUNT: Record<number, string> = { 1: "one", 2: "two", 3: "three", 4: "four", 5: "five" };
