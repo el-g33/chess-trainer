@@ -69,6 +69,15 @@ if (process.argv[2] === "--one") {
     answers[j.id] = STORY_ANSWERS[j.id];
     return false;
   });
+  // only the courses with something new, saved as it goes: a run that stops can be started again
+  const changed = new Set(todo.map((j) => j.course));
+  const save = async () => {
+    for (const course of changed) {
+      const mine = jobs.filter((j) => j.course === course && answers[j.id]);
+      await writeFile(`src/stories/answers/${course}.ts`, `${HEAD}export const ANSWERS: Record<string, string[]> = {\n${mine.map(({ id }) => `  ${JSON.stringify(id)}: [\n${answers[id].map((l) => `    ${JSON.stringify(l)},\n`).join("")}  ],\n`).join("")}};\n`);
+    }
+  };
+  let done = 0;
   const work = async () => {
     for (let job = todo.shift(); job; job = todo.shift()) {
       const { id, fen, count } = job;
@@ -79,13 +88,10 @@ if (process.argv[2] === "--one") {
         child.on("close", () => { try { resolve(JSON.parse(out.trim().split("\n").pop())); } catch (e) { reject(e); } });
       });
       console.log(id, answers[id].length, "moves:", answers[id].slice(0, 5).map((l) => l.split(" ").slice(0, 2).join(" ")).join(", "));
+      if (++done % 20 === 0 && todo.length) await save();
     }
   };
   await Promise.all([1, 2, 3, 4].map(work));
-  for (const { id: course } of COURSES) {
-    const file = `src/stories/answers/${course}.ts`;
-    const mine = jobs.filter((j) => j.course === course);
-    await writeFile(file, `${HEAD}export const ANSWERS: Record<string, string[]> = {\n${mine.map(({ id }) => `  ${JSON.stringify(id)}: [\n${answers[id].map((l) => `    ${JSON.stringify(l)},\n`).join("")}  ],\n`).join("")}};\n`);
-  }
+  await save();
   process.exit(0);
 }
