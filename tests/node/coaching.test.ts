@@ -322,8 +322,8 @@ export default async function run() {
   // (what their last move left weak: the queen leaves her knight, or a piece goes where it can be hit)
   const guard = leftWeak(pos("3qk3/8/8/3n4/8/8/4P3/4K1Q1 b - - 0 1"), pos("4k2q/8/8/3n4/8/8/4P3/4K1Q1 w - - 1 2"), uci("e2e4"), 35);
   check("Left weak: stopped guarding", withWeak("Pawn to e4 would have hit their knight.", guard, "pawn to e4 would have hit it"),
-    "Their queen stopped guarding the knight on d5: pawn to e4 would have hit it.");
+    "Their queen stopped guarding the knight on d5. Pawn to e4 would have hit it.");
   const put = leftWeak(pos("4k3/2n5/8/8/8/8/4P3/4K3 b - - 0 1"), pos("4k3/8/8/3n4/8/8/4P3/4K3 w - - 1 2"), uci("e2e4"), 35);
-  check("Left weak: put there", withWeak("Pawn to e4 would have hit their knight.", put, "pawn to e4 would have hit it"), "Their knight wasn't safe on d5: pawn to e4 would have hit it.");
+  check("Left weak: put there", withWeak("Pawn to e4 would have hit their knight.", put, "pawn to e4 would have hit it"), "Their knight wasn't safe on d5. Pawn to e4 would have hit it.");
   return { name: "Coaching reasons", checks, failures };
 }

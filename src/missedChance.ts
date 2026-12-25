@@ -224,11 +224,11 @@ export function leftWeak(prior: Chess, before: Chess, best: NormalMove, target: 
   return undefined;
 }
 
-/** The whole line: "Their knight wasn't safe on e4: bishop to f5 would have gone after it." */
+/** The whole line: "Their knight wasn't safe on e4. Bishop to f5 would have gone after it." */
 export function withWeak(text: string, left: Left | undefined, it?: string): string {
   if (!left) return text;
-  if (it && left.how === "put") return `Their ${left.role} wasn't safe on ${left.what.split(" on ")[1] ?? left.what}: ${it}.`;
-  if (it && left.how === "guard") return `Their ${left.role} stopped guarding the ${left.what}: ${it}.`;
+  if (it && left.how === "put") return `Their ${left.role} wasn't safe on ${left.what.split(" on ")[1] ?? left.what}. ${cap(it)}.`;
+  if (it && left.how === "guard") return `Their ${left.role} stopped guarding the ${left.what}. ${cap(it)}.`;
   if (left.how === "guard") return `${text} Their ${left.role} had just stopped guarding the ${left.what}.`;
   if (left.how === "way") return `${text} Their ${left.role} had just moved out of the way.`;
   return left.role === "king" ? text : `${text} It had only just gone there.`;
