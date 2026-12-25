@@ -35,6 +35,7 @@ import { ALAPIN } from "./stories/alapin";
 import { VIENNA } from "./stories/vienna";
 import { FRENCH_ADVANCE } from "./stories/french-advance";
 import { ANTI_SCANDINAVIAN } from "./stories/anti-scandinavian";
+import { CARO_ADVANCE } from "./stories/caro-advance";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -48,7 +49,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -603,6 +604,26 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["as-mroom", "as-mstorm", "as-mchase"],
+  },
+  {
+    id: "caro-advance",
+    title: "Advance Caro-Kann",
+    user: "white",
+    opening: "Advance Caro-Kann",
+    board: { fen: "rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P4/5N2/PPP1BPPP/RNBQK2R b KQkq - 1 5", arrows: ["d4e5"] },
+    chapters: [
+      { title: "The idea", sub: "Push past, develop calmly, castle", stories: ["ac-idea"] },
+      { title: "When the c-pawn hits d4", sub: "The main line: open the middle while Black's king is there", stories: ["ac-c5bg6", "ac-c5ne7", "ac-c5nxf5", "ac-c5nc6", "ac-c5qb6", "ac-c5c4"] },
+      { title: "Other fifth moves", sub: "Black prepares, or gives a check", stories: ["ac-nd7c5", "ac-nd7ne7", "ac-ne7", "ac-h6", "ac-bb4"] },
+      { title: "Other fourth moves", sub: "Black does something else with the bishop out", stories: ["ac-h6early", "ac-c5early", "ac-bg4"] },
+      { title: "When the c-pawn comes at move three", sub: "Take it, and hold on to it", stories: ["ac-3c5e6", "ac-3c5bxf3", "ac-3c5quiet", "ac-3c5bg4", "ac-3c5cxd4"] },
+      { title: "Other third moves", sub: "No bishop to f5, and no c-pawn", stories: ["ac-e6", "ac-g6", "ac-f6", "ac-qb6"] },
+      { title: "Other second moves", sub: "No Caro-Kann after all", stories: ["ac-d6", "ac-2g6", "ac-nf6"] },
+      { title: "Tactics", sub: "A queen given up, a check that forks, and a mate", stories: ["ac-ttrap", "ac-tqa4", "ac-te6"] },
+      { title: "The middlegame", sub: "Three plans, for the positions you'll have", stories: ["ac-mroom", "ac-mking", "ac-mbishop"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["ac-mroom", "ac-mking", "ac-mbishop"],
   },
 ];
 

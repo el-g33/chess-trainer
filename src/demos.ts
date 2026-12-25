@@ -1090,6 +1090,44 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Advance Caro-Kann",
+    intro: "Against the Caro-Kann: push past, develop calmly, and open the middle first.",
+    setup: "e4 c6 d4 d5 e5",
+    lines: [
+      {
+        title: "...Bf5 variation",
+        moves: "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 Be3 cxd4 Nxd4 Bg6 O-O Ne7 c4",
+        notes: {
+          "3.e5": "Push past the pawn, and take room.",
+          "3...Bf5": "Black's bishop gets out before the e-pawn shuts it in.",
+          "5.Be2": "A calm square. Castling is next.",
+          "6.Be3": "Back up d4, so a knight can land there.",
+          "9.c4": "You're castled and Black isn't: open the middle.",
+        },
+        arrows: { "6.Be3": ["e3d4"], "9.c4": ["c4d5"] },
+      },
+      {
+        title: "...Nd7 variation",
+        about: "Black prepares the c-pawn's push.",
+        moves: "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 Nd7 O-O c5 c4",
+        notes: {
+          "6.O-O": "Your king first.",
+          "7.c4": "Hit back at once, while Black's king is in the middle.",
+        },
+      },
+      {
+        title: "3...c5 variation",
+        about: "Black hits d4 first. Take, and hold on.",
+        moves: "e4 c6 d4 d5 e5 c5 Nf3 Nc6 dxc5 Bg4 c3 e6 b4",
+        notes: {
+          "5.dxc5": "Black needs time to win this pawn back.",
+          "6.c3": "Getting the b-pawn's help ready.",
+          "7.b4": "A chain on the queenside, and a pawn up.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Anti-Scandinavian",
     intro: "White against the Scandinavian: take on d5, chase the queen, and get ahead.",
     setup: "e4 d5 exd5",

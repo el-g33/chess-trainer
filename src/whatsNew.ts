@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.99",
+    items: [
+      { icon: "school", title: "New course: the Advance against the Caro-Kann", text: "How to meet the Caro-Kann as White: push past, develop calmly, and open the middle while Black's king is still there. 33 lessons: the main lines with the bishop on f5, the early c-pawn, every other common move, three tactics, three middlegame plans, and games against the coach. Find the Advance Caro-Kann in Training, under Openings, As White." },
+      { icon: "book", title: "The Advance Caro-Kann, by name", text: "Your White games where you push past Black's d-pawn in the Caro-Kann are now counted as the Advance Caro-Kann in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.98",
     items: [
       { icon: "school", title: "New course: White against the Scandinavian", text: "What to do when Black answers your e-pawn with the d-pawn: take, chase the queen, and get ahead. 41 lessons: every square the queen can go to, the lines where the knight takes back, three gambits, three tactics, three middlegame plans, and games against the coach. Find the Anti-Scandinavian in Training, under Openings, As White." },

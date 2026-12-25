@@ -444,6 +444,19 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Advance Caro-Kann", colour: "white", tier: 2,
+    plan: "Against the Caro-Kann (1...c6), play d4, and push e5 when Black plays ...d5. " +
+      "Develop calmly with Nf3 and Be2, castle, and open the middle with c4 while Black's " +
+      "king is still there. If Black plays ...c5 early, take it and hold on. Against " +
+      "anything else, play the Italian.",
+    systems: [
+      { when: ["e4 c6"], label: "Advance Caro-Kann", families: ["Caro-Kann Defense: Advance Variation"],
+        setup: [["P", ["e4", "e5"]], ["P", ["d4"]], ["N", ["f3"]], ["B", ["e2"]], "O-O", ["B", ["e3"]]] },
+      { when: null, label: "Italian", families: ["Italian Game"],
+        setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -880,6 +893,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Vienna": [],
   "Advance French": [],
   "Anti-Scandinavian": [],
+  "Advance Caro-Kann": [],
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],
