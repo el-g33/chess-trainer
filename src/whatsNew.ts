@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.103",
+    items: [
+      { icon: "school", title: "Three middlegame lessons you play", text: "What to do when nothing is happening: Improve your worst piece, Stop their plan, and Choose the right pawn push. The coach talks you through a moving board, you find the moves that matter, and a wrong one gets its own explanation. At the end you can play on from there against the coach. Find them in Training, under Middlegame, Principles: they're marked \"You play\", and take the place of three reading lessons." },
+    ],
+  },
+  {
     version: "3.102",
     items: [
       { icon: "bulb", title: "Why a quiet move was marked down", text: "Some moves lose nothing and walk into nothing, yet still make your position worse. In a game review, the coach now tells you why more often: your opponent had a plan and your move didn't stop it, your move allowed one strong answer, or it gained you nothing when there was something better to do. When it can, it also says what the better move does." },
