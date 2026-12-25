@@ -1439,7 +1439,7 @@ export const LONDON: Story[] = [
         hint: "What shuts her road back?",
         wrong: {
           f4g3: { why: "It's safe, but her road back stays open." },
-          a1b1: { why: "She goes back to a2, and you've gained nothing." },
+          a1b1: { why: "It's fine, but she goes back to a2 and you're where you were." },
         },
       } },
       { move: "f4d2" },
