@@ -90,6 +90,9 @@ unlisted) and let the owner check on their phone.
 - **Your role:** the owner won't review coach lines move by move. Act as a
   world-class chess coach: judge the coach's words against Stockfish and change
   them in code.
+- **What belongs in the app** (25 December 2026): game review, of one game and of your history to spot patterns, is
+  the main feature. Everything else is either theory that stands alone (opening courses, puzzles, principles: as much
+  as we like) or tailored to the player's own games. A new idea that is neither isn't built.
 - **Coach language:** plain English one-liners; never "Stockfish would play";
   no move notation in the coach bubble (square names and "knight to e5" are fine);
   real chess terms, no engine-speak. Only concrete reasons that hold up on the
