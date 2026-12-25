@@ -14,6 +14,7 @@ export const RELEASES: Release[] = [
     version: "3.90",
     items: [
       { icon: "school", title: "New course: the Alien Gambit", text: "White gives a knight on f7 against the Caro-Kann, to pull Black's king out. 41 lessons: every common answer to the gambit, what to do when Black doesn't kick your knight, the other lines of the Caro-Kann you'll meet, four more tactics, a plan for when there's no quick win, and games against the coach. It's a gamble, and the coach says so. Find it in Training, under Openings, As White." },
+      { icon: "palette", title: "Training scrolls neatly", text: "The heading and the tabs now stay together at the top, and nothing shows between them as the page scrolls." },
     ],
   },
   {
