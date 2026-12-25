@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.84",
+    items: [
+      { icon: "school", title: "New course: the Ruy Lopez", text: "Hit the knight that guards e5, then build slowly. 45 lessons: the main line after 3…a6, the Berlin with 3…Nf6, nine other third moves such as Bird's 3…Nd4 and the Schliemann 3…f5, four tactics to play, the Noah's Ark and Fishing Pole traps to avoid, plans for the middlegame, and games against the coach. Find it in Training, under Openings." },
+    ],
+  },
+  {
     version: "3.83",
     items: [
       { icon: "school", title: "New course: the Queen's Gambit", text: "Offer the c-pawn, then own the middle. 52 lessons: every main reply when Black guards with 2…e6, takes with 2…dxc4 or plays the Slav with 2…c6, ten other second moves such as the Albin and the Chigorin, two tactics to play and two traps to avoid (the Elephant Trap is one of them), and three middlegame plans. Then play it against the coach. Find it in Training › Openings › Other openings › White, and tap + Add to put it in your repertoire." },

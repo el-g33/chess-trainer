@@ -25,6 +25,7 @@ import { SICILIAN } from "./stories/sicilian";
 import { LONDON } from "./stories/london";
 import { ITALIAN } from "./stories/italian";
 import { QUEENS_GAMBIT } from "./stories/queens-gambit";
+import { RUY_LOPEZ } from "./stories/ruy-lopez";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -37,7 +38,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -374,6 +375,25 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["qg-centre", "qg-minority", "qg-iqp"],
+  },
+  {
+    id: "ruy-lopez",
+    title: "Ruy Lopez",
+    user: "white",
+    opening: "Ruy Lopez",
+    board: { fen: "r1bq1rk1/2p1bppp/p1np1n2/1p2p3/4P3/1BP2N1P/PP1P1PP1/RNBQR1K1", arrows: ["b3f7", "d2d4"] },
+    chapters: [
+      { title: "The idea", sub: "Hit the guard of e5, then build slowly", stories: ["ruy-idea"] },
+      { title: "The main line", sub: "3…a6, then castling: your score against each move", stories: ["ruy-na5", "ruy-bb7", "ruy-nb8", "ruy-be6", "ruy-7oo"] },
+      { title: "After you castle", sub: "When Black leaves the main line on move five or six", stories: ["ruy-nxe4", "ruy-b5bc5", "ruy-b5nxe4", "ruy-5bc5", "ruy-5d6"] },
+      { title: "Before you castle", sub: "3…a6, then something else on move four or five", stories: ["ruy-4na5", "ruy-4bc5", "ruy-4b5d6", "ruy-4bb7", "ruy-4d6", "ruy-4bc"] },
+      { title: "When Black plays 3…Nf6", sub: "The Berlin, and how to keep it simple", stories: ["ruy-berlin", "ruy-bernf6", "ruy-berd5", "ruy-berbc5", "ruy-berd6", "ruy-berother"] },
+      { title: "Other third moves", sub: "When Black plays something else on move three", stories: ["ruy-d6ex", "ruy-d6bd7", "ruy-d6a6", "ruy-d6bg4", "ruy-bc5nf6", "ruy-bc5d6", "ruy-bc5nge7", "ruy-nge7", "ruy-nd4", "ruy-qf6", "ruy-f5", "ruy-g6", "ruy-f6", "ruy-be7"] },
+      { title: "Tactics", sub: "Four to play, and two to avoid", stories: ["ruy-fork", "ruy-tarrasch", "ruy-pin", "ruy-bmate", "ruy-noah", "ruy-pole"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["ruy-mga4", "ruy-mgking"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["ruy-mga4", "ruy-mgking"],
   },
 ];
 
