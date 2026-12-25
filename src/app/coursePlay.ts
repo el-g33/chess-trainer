@@ -19,6 +19,7 @@ import { maybeOpponentMove, onReviewGame, startSpar } from "./matches";
 import { onUndo } from "./moves";
 import { evaluate } from "./playOut";
 import { showMenu } from "./startMenu";
+import { workedOn } from "../workingOn";
 import { hideMenu, showScreen } from "./startScreens";
 import { game, gameHeaders, match, set, thinking, viewPly } from "./state";
 import { courseGames, openCourse, openStory, remember } from "./storyLesson";
@@ -89,6 +90,7 @@ async function start(line: string[]) {
   await loadAnswers(course.id).catch(() => {}); // (without them, only Stockfish judges your moves)
   if (course !== wanted) return;
   remember(course);
+  workedOn(course.opening);
   set.gameOrigin("learn");
   startSpar({
     title: `playing the ${course.title}`, about: "", cue: "", opening: REPERTOIRE.find((o) => o.name === course.opening) ?? null,

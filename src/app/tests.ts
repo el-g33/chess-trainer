@@ -9,6 +9,7 @@ import { nearRating } from "../puzzleLevel";
 import {
   type Group, type TestKind, type TestResult, GROUP_CUES, GROUP_PUZZLES, groupsFor, lastTest, secondsFor, testPlan, testWords,
 } from "../weakTests";
+import { workedOn } from "../workingOn";
 
 import { $ } from "./dom";
 import { refresh } from "./draw";
@@ -224,6 +225,7 @@ function trainDone(r: Run, t: TrainRun): string {
   } catch {
     // (storage full: not kept)
   }
+  workedOn(t.key); // (the middlegame or the endgame, when that's what you've chosen)
   const right = own[0] + puzzles[0];
   const total = own[1] + puzzles[1];
   const parts = [`${right} of ${total}${before ? (right > before.own[0] + before.puzzles[0] ? `, up from ${before.own[0] + before.puzzles[0]}` : "") : ""}.`];

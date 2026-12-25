@@ -8,7 +8,9 @@ import { PHASE_WORDS, type SlipKind, accuracyLine, gameAccuracy, phaseNote, phas
 import type { SavedGame } from "./coach";
 import { element, loadHistory } from "./coach";
 import { $, menu } from "./dom";
-import { comeBackToSpeed, keepCheckingFor, speedShown } from "./howDoing";
+import { CHANCE_WORDS, chanceFigures } from "../chances";
+import { WORKING_KEY } from "../workingOn";
+import { comeBackToSpeed, fromGames, keepCheckingFor, speedShown, yourChoice } from "./howDoing";
 import { showHistory } from "./onlineGames";
 import { openPhase } from "./phaseScreen";
 import { showScreen } from "./startScreens";
@@ -145,7 +147,53 @@ export function drawSpeed(check = true) {
   $("speed").replaceChildren(...parts);
 }
 
-const SLIPS: [SlipKind, string][] = [["blunders", "Blunders"], ["mistakes", "Mistakes"], ["misses", "Missed chances"]];
+const SLIPS: [SlipKind, string][] = [["blunders", "Blunders"], ["mistakes", "Mistakes"]]; // (missed chances have a card of their own)
+
+/** Your focus: what your games show costs you most, and what you've chosen to work on. A tap starts either. */
+function focusCard(stats: Stats): HTMLElement {
+  const row = (tag: string, title: string, notes: string[], onClick: () => void) => {
+    const made = line(title, "", "", onClick);
+    const words = made.querySelector(".sp-words")!;
+    words.prepend(element("span", "sp-tag", tag));
+    words.append(...notes.map((note) => element("small", "", note)));
+    return made;
+  };
+  const found = fromGames([stats], "how", false);
+  const choice = yourChoice("how", stats);
+  const box = card("Your focus",
+    ...(found ? [row("From your games", found.row.train?.name ?? found.row.answer.replace(/ \((White|Black)\).*$/, ""),
+      [found.row.key === "chance" ? found.row.answer : found.why], found.run)] : []),
+    choice ? row("Your choice", choice.title, choice.progress, choice.run)
+      : row("Your choice", "Choose something to work on", ["An opening, or your middlegames or endgames"], () => showScreen("train")));
+  if (choice) {
+    const change = button("sp-change", () => showScreen("train"));
+    change.textContent = "Change";
+    change.setAttribute("aria-label", "Change what you're working on");
+    box.querySelector("h3")!.append(change);
+  }
+  return box;
+}
+
+/** When they slip, do you punish it? Each kind of chance: how many you took. A tap shows the ones you missed. */
+function chancesCard(stats: Stats): HTMLElement | null {
+  const { given, taken, kinds } = chanceFigures(stats.games);
+  if (!given) return null;
+  const box = card("When they slip, do you punish it?", element("small", "", `They gave you ${given} chance${given === 1 ? "" : "s"}. You took ${taken}.`));
+  for (const k of kinds) {
+    // (a game shows once, at the first one missed there)
+    const refs = k.missed.filter((ref, i) => k.missed.findIndex((other) => other.id === ref.id) === i);
+    const row = refs.length ? button(`sp-chance ${k.low ? "low" : ""}`, () => openGameList(`${CHANCE_WORDS[k.kind]} you missed`, refs, stats)) : element("div", "sp-chance");
+    const figure = element("span", "sp-value", `${k.taken} `);
+    figure.append(element("small", "", `of ${k.given}`));
+    const bar = element("span", "sp-bar");
+    const part = element("i");
+    part.style.width = `${(100 * k.taken) / k.given}%`;
+    bar.append(part);
+    row.append(element("b", "", CHANCE_WORDS[k.kind]), figure, bar);
+    box.append(row);
+  }
+  return box;
+}
 const one = (n: number) => (Math.round(n * 10) / 10).toString();
 
 /** How you play at it: results, each phase, slips a game; then the ways further in. */
@@ -154,7 +202,7 @@ export function drawHow(check = true) {
   if (!speed) return showScreen("welcome");
   const stats = statsFor(speed);
   if (check) keepCheckingFor(speed);
-  if (same("how", [speed, stats.games.map((g) => [g.id, g.slips.length])]) && !check) return;
+  if (same("how", [speed, stats.games.map((g) => [g.id, g.slips.length]), localStorage.getItem(WORKING_KEY)]) && !check) return;
   const n = stats.games.length;
   $("how-sub").textContent = `Your last ${n === 1 ? "" : `${n} `}${speed.toLowerCase()} game${n === 1 ? "" : "s"}`;
   const report = phaseReport(stats.games);
@@ -172,7 +220,8 @@ export function drawHow(check = true) {
   }));
   const more = card("Go deeper", ...(n >= ENOUGH ? [line("Your play, question by question", "And your weekly test", "", () => showScreen("doing"))] : []),
     line("Your progress over time", "", "", () => showScreen("progress")));
-  $("how").replaceChildren(results, phases, slips, more);
+  const chances = chancesCard(stats);
+  $("how").replaceChildren(results, focusCard(stats), ...(chances ? [chances] : []), phases, slips, more);
 }
 
 export const screenOpen = (name: string) => !menu.hidden && !menu.querySelector<HTMLElement>(`.screen[data-screen="${name}"]`)!.hidden;

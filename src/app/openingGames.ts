@@ -13,6 +13,7 @@ import { keyOfGame } from "./matches";
 export interface NamedGame {
   colour: string;
   result: string;
+  date: string;
   sans: string[];
   opening?: string;
   section: Section;
@@ -71,7 +72,7 @@ export function namedGames(): NamedGame[] {
   if (stamp !== namedFor) {
     const repertoire = loadRepertoire();
     named = openingGames().map((g) => ({
-      colour: g.colour, result: String(g.result), sans: g.sans, section: sectionOf(g),
+      colour: g.colour, result: String(g.result), date: g.date ?? "", sans: g.sans, section: sectionOf(g),
       opening: g.sans.length < 4 ? undefined : openingOfGame(g, repertoire)?.name,
     }));
     namedFor = stamp;

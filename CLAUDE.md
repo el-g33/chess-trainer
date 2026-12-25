@@ -42,6 +42,8 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/app/howDoing.ts` Home (a greeting, one button for what's next, accuracy at each time control; no ratings anywhere on
   it); `src/nextUp.ts` what that button suggests (your most frequent slip; trained
   lately, the next one); `src/app/howPlay.ts` the screens behind it (one time control, How you play); figures in `src/phaseStats.ts`
+- `src/chances.ts` the chances their slips gave you and whether you took them (from the background checks, no Stockfish); `src/workingOn.ts` the one
+  thing you've chosen to work on (an opening, or your middlegames or endgames), taking turns with your games in Today's training (`todays` in `howDoing.ts`)
 - `src/quietMove.ts` why a quiet move is marked down, from asking Stockfish "what if": what if you'd passed (the review looks at that
   position for your quiet slips), what if their best answer weren't there; said before the other reasons in `verdict`
 - `src/missedChance.ts` what a missed better move would have done, and what their last move left weak

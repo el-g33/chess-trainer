@@ -22,10 +22,12 @@ const PIECE: Record<string, string> = { queen: "your queen", rook: "a rook", bis
 const CAUGHT: Record<string, string> = {
   fork: "Forks", pin: "Pins", discovered: "Discovered attacks", backrank: "Back-rank mates", mate: "Checkmates",
 };
+const MISSED: Record<string, string> = { fork: "a fork", tactic: "a winning tactic", mate: "a checkmate" };
 
 function whyOf(row: StatRow, count: number, shown: Shown): string | undefined {
   const where = `in ${count} of your last ${shown.games} ${shown.speed.toLowerCase()} games`;
   const key = row.train?.key ?? "";
+  if (row.key === "chance") return MISSED[key.slice(7)] && `You missed ${MISSED[key.slice(7)]} ${where}`;
   if (row.key === "tactics") return CAUGHT[key] && `${CAUGHT[key]} caught you out ${where}`;
   if (row.key === "loose") return PIECE[key.slice(6)] && `You left ${PIECE[key.slice(6)]} loose ${where}`;
   if (row.key === "free") return `You missed something free ${where}`;

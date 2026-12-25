@@ -25,6 +25,8 @@ import { buildPlan, clockRule, forkShape, linkWords } from "../../src/todayPlan"
 import { parseFen } from "chessops/fen";
 import { type DoingGame, basicsFirst, coachSays, howYouDo, speedOf, toCheck } from "../../src/howYouDo";
 import { nextUp } from "../../src/nextUp";
+import { chanceFigures, chanceRows, chancesOf } from "../../src/chances";
+import { choiceTurn, sinceStart } from "../../src/workingOn";
 import { nearRating, onLichess, puzzleTarget } from "../../src/puzzleLevel";
 import { type StatGame, causeOf, slipKind, topRow, trainRow, yourStats } from "../../src/yourStats";
 import { parseUci } from "chessops/util";
@@ -547,6 +549,49 @@ export default async function run() {
   expect("puzzles: those near you, or the nearest few", nearRating([600, 900, 1000, 1100, 1500], (r) => r, 1000, 2).join() === "1000,900,1100"
     && nearRating([600, 700, 1500], (r) => r, 1200, 2).join() === "1500,700");
   expect("training: nothing to work on", nextUp([{ speed: "Blitz", games: 50, rows: [row("tactics", "fork", 9, "good")] }], [], noon) === undefined);
+  }
+  // The chances their slips give you
+  {
+    const line = (sans: string) => {
+      const position = Chess.default();
+      const positions = [position.clone()];
+      const moves = sans.split(" ").map((san) => {
+        const move = parseSan(position, san) as NormalMove;
+        position.play(move);
+        positions.push(position.clone());
+        return move;
+      });
+      return { positions, moves };
+    };
+    const given = (sans: string, chances: number[], best: Record<number, string> = {}, slips: { ply: number; theme: string }[] = []) => {
+      const { positions, moves } = line(sans);
+      return JSON.stringify(chancesOf(positions, moves, "white", { len: moves.length, chances, best, slips } as unknown as Parameters<typeof chancesOf>[3]).map((c) => `${c.ply} ${c.kind} ${c.taken}`));
+    };
+    // 1.e4 e5 2.Nf3 Qg5: the queen is there for nothing
+    expect("chances: a free queen, taken", given("e4 e5 Nf3 Qg5 Nxg5", [52, 52, 52, 52, 98, 98]) === '["5 free true"]', given("e4 e5 Nf3 Qg5 Nxg5", [52, 52, 52, 52, 98, 98]));
+    expect("chances: ...or missed", given("e4 e5 Nf3 Qg5 Nc3", [52, 52, 52, 52, 98, 55], { 4: "f3g5" }, [{ ply: 5, theme: "missed-free" }]) === '["5 free false"]');
+    expect("chances: taking back is no chance to spot", given("e4 d5 Nc3 dxe4 Nxe4", [52, 52, 50, 50, 62, 62]) === "[]");
+    expect("chances: a checkmate missed", given("e4 e5 Bc4 Nc6 Qh5 Nf6 Qf3", [52, 52, 52, 52, 52, 52, 100, 50], { 6: "h5f7" }, [{ ply: 7, theme: "missed-mate" }]) === '["7 mate false"]');
+    expect("chances: a small gift is none", given("e4 e5 Nf3 a6 Nxe5", [52, 52, 52, 52, 60, 60]) === "[]");
+    const with_ = (id: number, kind: string, taken: boolean) => ({ ...statGame(id, "win", {}), chancesGiven: [{ ply: 9, kind, taken }] }) as Parameters<typeof chanceFigures>[0][number];
+    const lot = [1, 2, 3, 4, 5, 6].map((i) => with_(i, "fork", i > 3));
+    const figures = chanceFigures([...lot, with_(7, "quiet", false)]);
+    expect("chances: how many you took, low ones marked", figures.given === 7 && figures.taken === 3 && figures.kinds[0].kind === "fork" && figures.kinds[0].low && !figures.kinds[1].low);
+    const rows = chanceRows(lot);
+    expect("chances: forks you missed can be trained: take it", rows.length === 1 && rows[0].train?.take === true && rows[0].train.positions.length === 3 && chanceRows([with_(7, "quiet", false)]).length === 0);
+    expect("chances: ...and Today's training says so", nextUp([{ speed: "Blitz", games: 6, rows }], [], Date.now())?.why === "You missed a fork in 3 of your last 6 blitz games");
+  }
+  // What you've chosen to work on
+  {
+    const now = Date.parse("2026-12-25T12:00:00Z");
+    const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+    const on = { opening: "Catalan", since: ago(200) };
+    expect("your choice: goes first", choiceTurn(on, [], now));
+    expect("your choice: ...then what your games say", !choiceTurn({ ...on, did: ago(1) }, [{ date: ago(2), key: "fork" }], now));
+    expect("your choice: ...and back once that's trained, or a day later", choiceTurn({ ...on, did: ago(3) }, [{ date: ago(2), key: "fork" }], now) && choiceTurn({ ...on, did: ago(25) }, [], now));
+    expect("your choice: its own sets don't count as your games'", !choiceTurn({ skill: "endgame", since: ago(200), did: ago(3) }, [{ date: ago(2), key: "endgame" }], now));
+    const split = sinceStart([{ date: "2026-12-01T10:00:00Z" }, { date: "2026-12-25T01:00:00Z" }], ago(0));
+    expect("your choice: games before and since", split.before.length === 1 && split.since.length === 1);
   }
   // The accuracy screens
   const steady = { ...phased[0], colour: "white" as const, chances: Array(21).fill(50), slips: [] };

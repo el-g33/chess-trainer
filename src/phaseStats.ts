@@ -227,6 +227,16 @@ export function phaseInput(input: StatsInput, phase: Phase): StatsInput {
 const ENDGAME_THEMES = ["rookEndgame", "pawnEndgame", "queenEndgame", "bishopEndgame", "knightEndgame"];
 const CONCRETE = new Set<Theme>(["hung", "fork", "pawn", "mated", "missed-free", "missed-fork", "missed-tactic", "missed-mate"]);
 
+/** The middlegame's: your middlegame slips with a clear reason, and puzzles on the ideas behind most of them. */
+export function middlegameTrain(games: StatGame[]): Train {
+  return {
+    key: "middlegame", name: "Middlegames", themes: ["hangingPiece", "fork", "pin", "discoveredAttack", "defensiveMove", "quietMove"], take: false,
+    cue: "This went wrong in your game. Find a better move.", puzzleCue: "Find the best move.",
+    positions: games.flatMap((g) => g.slips.filter((s) => (s.phase ?? phaseAt(g, s.ply - 1)) === "middlegame" && CONCRETE.has(s.theme))
+      .map((s) => ({ id: g.id, ply: s.ply }))),
+  };
+}
+
 /** The endgame's own Train set: your endgame slips with a clear reason, and endgame puzzles. */
 export function endgameTrain(games: StatGame[]): Train {
   return {

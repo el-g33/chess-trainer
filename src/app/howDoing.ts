@@ -14,11 +14,13 @@ import { showMenu } from "./startMenu";
 import { pickGreeting, showScreen } from "./startScreens";
 import { icon } from "../icons";
 import { clearFresh, freshResult, loadTests, loadTrains, ownCount, startTest } from "./tests";
-import { drawStats, readAhead, statsFor, trainIt } from "./statsScreen";
-import { phaseReport } from "../phaseStats";
+import { type Stats, drawStats, readAhead, statsFor, trainIt } from "./statsScreen";
+import { chanceRows } from "../chances";
+import { endgameTrain, middlegameTrain, phaseReport } from "../phaseStats";
+import { SKILL_WORDS, choiceTurn, loadWorkingOn, sinceStart } from "../workingOn";
 import { drawHow, drawSpeed, screenOpen } from "./howPlay";
 import { greeting, set } from "./state";
-import { courseFor } from "./storyLesson";
+import { courseFor, openingWork } from "./storyLesson";
 import { dueMistakes } from "../mistakes";
 import { nextUp } from "../nextUp";
 
@@ -120,20 +122,65 @@ function sayNext(label: string, why: string) {
   button.replaceChildren(element("b", "", label), ...(why ? [element("small", "", why)] : []));
 }
 
-interface Todays { label: string; why: string; run: () => void; from: "games" | "mistakes" | "none" }
+interface Todays { label: string; why: string; run: () => void; from: "games" | "choice" | "mistakes" | "none" }
 
-/** What your games say to train next; else your mistakes that are due, else a game. `screen`: where you come back to. */
+type From = "welcome" | "train" | "how";
+const BACK: Record<From, string> = { welcome: "Back to Home", train: "Back to Training", how: "Back to How you play" };
+const backTo = (screen: From) => () => { showMenu(); showScreen(screen); };
+
+/** What you've chosen to work on: what's next, how it's going, and the way into it. */
+export function yourChoice(screen: From, stats: Stats | undefined) {
+  const on = loadWorkingOn();
+  if (!on) return undefined;
+  if ("opening" in on) return openingWork(on, backTo(screen), screen);
+  const { skill } = on;
+  const name = SKILL_WORDS[skill];
+  const sets = loadTrains().filter((t) => t.key === skill && t.date >= on.since).length;
+  const parts = sinceStart(stats?.games ?? [], on.since);
+  const accuracy = (games: Stats["games"]) => {
+    const phase = phaseReport(games).phases.find((p) => p.phase === skill);
+    return phase && phase.games >= 3 ? phase.accuracy : undefined;
+  };
+  const [now, before] = [accuracy(parts.since), accuracy(parts.before)];
+  return {
+    title: name,
+    why: `You're working on your ${name.toLowerCase()}: ten positions to train`,
+    progress: [`${sets || "No"} training set${sets === 1 ? "" : "s"} done`,
+      now === undefined ? "Your accuracy since you started shows after 3 games" : `${now}% accurate since you started${before === undefined ? "" : `, before ${before}%`}`],
+    run: () => {
+      if (!stats) return backTo("train")();
+      const train = (skill === "endgame" ? endgameTrain : middlegameTrain)(stats.games);
+      trainIt({ key: "tactics", train }, stats, backTo(screen), BACK[screen]);
+    },
+  };
+}
+
+/** What your games at these time controls say costs you most. `rest`: leaving what you've trained lately. */
+export function fromGames(stats: Stats[], screen: From, rest = true) {
+  const next = nextUp(stats.map((s) => ({ speed: s.speed, games: s.games.length, rows: s.rows.length ? [...s.rows, ...chanceRows(s.games)] : [] })),
+    rest ? loadTrains() : [], Date.now(), (o) => !!courseFor(o));
+  if (!next) return undefined;
+  return { ...next, run: () => {
+    const course = next.row.train ? undefined : courseFor(next.row.answer, screen);
+    if (course) course();
+    else trainIt(next.row, stats.find((s) => s.speed === next.speed)!, backTo(screen), BACK[screen]);
+  } };
+}
+
+/** What you've chosen to work on and what your games say to train, turn about; else your mistakes that are due, else a game. `screen`: where you come back to. */
 function todays(speeds: Speed[], any: boolean, screen: "welcome" | "train"): Todays {
-  if (!any) return { label: "Bring in your games", why: "", run: openImport, from: "none" };
-  const stats = speeds.map(statsFor);
-  const next = nextUp(stats.map((s) => ({ speed: s.speed, games: s.games.length, rows: s.rows })), loadTrains(), Date.now(), (o) => !!courseFor(o));
-  if (next) {
-    return { label: "Today's training", why: next.why, from: "games", run: () => {
-      const course = next.row.train ? undefined : courseFor(next.row.answer, screen);
-      if (course) course();
-      else trainIt(next.row, stats.find((s) => s.speed === next.speed)!, () => { showMenu(); showScreen(screen); }, screen === "train" ? "Back to Training" : "Back to Home");
-    } };
+  if (!any) {
+    const choice = yourChoice(screen, undefined);
+    if (choice) return { label: "Today's training", why: choice.why, from: "choice", run: choice.run };
+    return { label: "Bring in your games", why: "", run: openImport, from: "none" };
   }
+  const stats = speeds.map(statsFor);
+  const next = fromGames(stats, screen);
+  const on = loadWorkingOn();
+  const speed = localStorage.getItem(SPEED_KEY);
+  const choice = yourChoice(screen, stats.find((s) => s.speed === speed) ?? [...stats].sort((a, b) => b.games.length - a.games.length)[0]);
+  if (choice && (!next || choiceTurn(on!, loadTrains(), Date.now()))) return { label: "Today's training", why: choice.why, from: "choice", run: choice.run };
+  if (next) return { label: "Today's training", why: next.why, from: "games", run: next.run };
   const due = dueMistakes().length;
   if (due) {
     return { label: "Today's training", why: due === 1 ? "A mistake of yours, due for another go" : `${due} of your mistakes, due for another go`,
@@ -168,7 +215,7 @@ export function drawTodayTile() {
     await readAhead(speeds);
     const now = todays(speeds, games.length > 0, "train");
     tile.onclick = now.run;
-    say(now.why, now.from === "games");
+    say(now.why, now.from === "games" || now.from === "choice");
   });
 }
 

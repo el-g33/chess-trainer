@@ -25,6 +25,7 @@ import { readPgn, today } from "../pgn";
 import { type Review, fenOf } from "../review";
 import { play } from "../sounds";
 import { planAhead } from "../strategy";
+import { SKILL_WORDS, isWorkingOn, workOn } from "../workingOn";
 
 import { type CoachButton, type CoachSay, type StepFrame, TELL_MORE, closeStepper, coachVerdict, passEval, startStepper } from "./coach";
 import { $, levelBox, menu } from "./dom";
@@ -102,6 +103,14 @@ export function drawTrainScreen() {
   $("puzzles-title").textContent = openings ? "Opening traps" : "Puzzles";
   $("puzzles-note").textContent = "";
   if (!openings) showPuzzleLevels(true);
+  $("train-work").hidden = openings;
+  if (!openings) {
+    const on = isWorkingOn(trainTab);
+    $("train-work-title").textContent = on ? `✓ Working on your ${SKILL_WORDS[trainTab as TrainPhase].toLowerCase()}` : "Work on this";
+    $("train-work-note").textContent = on ? "Today's training includes them" : `Bring ${SKILL_WORDS[trainTab as TrainPhase].toLowerCase()} into Today's training`;
+    $("train-work-go").textContent = on ? "Stop" : "";
+    $("train-work").setAttribute("aria-pressed", String(on));
+  }
   const lessons = LESSONS[lessonPhase()];
   $("principles-note").textContent = lessons.length ? `${lessons.length} lessons` : "Being written";
   // The puzzles row opens the levels; choosing one starts them
@@ -142,6 +151,11 @@ export function setupTrain() {
   }
   $("puzzles-open").addEventListener("click", () => showPuzzleLevels($("puzzle-pick").hidden === true));
   $("train-mistakes").addEventListener("click", practiseMistakes);
+  $("train-work").addEventListener("click", () => {
+    if (trainTab === "openings") return;
+    workOn(isWorkingOn(trainTab) ? undefined : { skill: trainTab });
+    drawTrainScreen();
+  });
   $("train-position").addEventListener("click", () => startEditor());
   $("train-principles").addEventListener("click", showLessonList);
   // The editor

@@ -13,6 +13,7 @@ import type { Chess } from "chessops/chess";
 import type { Color, NormalMove, Role } from "chessops/types";
 import { opposite, parseUci } from "chessops/util";
 
+import { type Chance, chancesOf } from "./chances";
 import { afterMove } from "./coach";
 import type { ClockFigures } from "./clockStats";
 import type { GameCheck } from "./openingStory";
@@ -52,6 +53,7 @@ export interface StatGame {
   slips: StatSlip[];
   taken: number[]; // plies where you took a free piece (and it held)
   missed: number[]; // plies where you left one (it cost you)
+  chancesGiven?: Chance[]; // what their slips gave you, and whether you took it
   mid?: number; // the ply the middlegame starts (none: it never did)
   end?: number; // the ply the endgame starts
 }
@@ -198,7 +200,7 @@ export function statGameOf(input: GameInput, check: GameCheck): StatGame {
     id: input.id, date: input.date, colour, result: input.result, onTime: decidedOnTime(input.pgn),
     ...(mine > 0 && theirs > 0 ? { rating: mine, theirs } : {}),
     ...(input.opening ? { opening: input.opening } : {}),
-    chances: check.chances, slips, taken, missed,
+    chances: check.chances, slips, taken, missed, chancesGiven: chancesOf(positions, moves, colour, check),
     ...(check.mid !== undefined ? { mid: check.mid } : {}), ...(check.end !== undefined ? { end: check.end } : {}),
   };
 }
@@ -237,7 +239,7 @@ const KIND_TRAIN: Partial<Record<Kind, Omit<Train, "positions" | "key" | "take">
 };
 
 export interface StatRow {
-  key: "lose" | "tactics" | "loose" | "free" | "won" | "clock" | "opening" | "tilt" | "rivals";
+  key: "lose" | "tactics" | "loose" | "free" | "won" | "clock" | "opening" | "tilt" | "rivals" | "chance";
   group: Group;
   question: string;
   answer: string;

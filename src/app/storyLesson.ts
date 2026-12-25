@@ -19,9 +19,10 @@ import {
 } from "../storyLessons";
 import { REPERTOIRE, openingNamed } from "../openings";
 import {
-  REPERTOIRE_KEY, type Slot, addToRepertoire, inRepertoire, loadRepertoire, removeFromRepertoire, saveRepertoire,
+  REPERTOIRE_KEY, type Slot, addToRepertoire, inRepertoire, loadRepertoire, mainSlot, removeFromRepertoire, saveRepertoire,
 } from "../repertoire";
 import { loadAnswers } from "../storyAnswers";
+import { type WorkingOn, isWorkingOn, sinceStart, workOn, workedOn } from "../workingOn";
 import { element, setFace } from "./coach";
 import { $, menu, menuCard, movingPiecesBox, themeBox } from "./dom";
 import { startSpar } from "./matches";
@@ -327,6 +328,25 @@ export function openingCard(opening: string, slot?: Slot): HTMLElement {
   go.textContent = !which ? "Start" : !next ? "Play it" : done ? "Carry on" : "Start";
   go.setAttribute("aria-label", `${go.textContent}: ${which?.title ?? opening}${next ? `, ${next.title}` : ""}`);
   card.append(open, go);
+  // The one thing you're working on (Today's training takes turns with it)
+  const on = isWorkingOn(opening);
+  const work = button(`work-on ${on ? "on" : ""}`, () => {
+    if (on) workOn(undefined);
+    else {
+      workOn({ opening });
+      if (!inRepertoire(opening)) {
+        // (it joins your repertoire, and is open there)
+        addToRepertoire(openingNamed(opening)!);
+        set.whichOpenings("mine");
+      }
+      if (!slot) openings.mine = { slot: mainSlot(openingNamed(opening)!), opening };
+    }
+    drawHome();
+  });
+  work.textContent = on ? "✓ Working on this" : "Work on this";
+  work.setAttribute("aria-pressed", String(on));
+  work.setAttribute("aria-label", on ? `Stop working on the ${which?.title ?? opening}` : `Work on the ${which?.title ?? opening}: Today's training brings you its next lesson`);
+  card.append(work);
   if (!slot) {
     card.classList.add("to-add");
     card.append(addButton(opening));
@@ -355,7 +375,7 @@ function button(className: string, onClick: (() => void) | null): HTMLElement {
   return made;
 }
 
-let courseFrom: "train" | "welcome" = "train"; // where the course page goes back to
+let courseFrom: "train" | "welcome" | "how" = "train"; // where the course page goes back to
 
 /** For Today's training: the course for this opening ("Jobava (White): ..."), if it has lessons still to do. */
 export function courseFor(opening: string, from: typeof courseFrom = "welcome"): (() => void) | undefined {
@@ -365,6 +385,40 @@ export function courseFor(opening: string, from: typeof courseFrom = "welcome"):
   return () => {
     courseFrom = from;
     openCourse(which);
+  };
+}
+
+/** The opening you've chosen to work on: what's next in it, and how it's going since you started.
+ *  Nothing once it's out of your repertoire. `back`: where its lessons go back to. */
+export function openingWork(on: Extract<WorkingOn, { opening: string }>, back: () => void, from: typeof courseFrom) {
+  const { opening } = on;
+  if (!inRepertoire(opening)) return undefined;
+  const which = COURSES.find((c) => c.opening === opening);
+  const last = results();
+  const lessons = which ? courseStories(which) : [];
+  const next = which && nextStory(which, (id) => !!last[id]);
+  const title = which?.title ?? opening;
+  const games = sinceStart(myGames().filter((g) => g.opening === opening && g.section === mainSlot(openingNamed(opening)!)), on.since);
+  const score = (list: { result: string }[]) => Math.round((100 * list.reduce((s, g) => s + (g.result === "win" ? 1 : g.result === "draw" ? 0.5 : 0), 0)) / list.length);
+  const n = games.since.length;
+  return {
+    title,
+    why: `You're working on the ${title}: ${next ? `lesson ${lessons.indexOf(next) + 1} is next` : which ? "play it against the coach" : "go through its main lines"}`,
+    progress: [
+      which ? `${lessons.filter((s) => last[s.id]).length} of ${lessons.length} lessons done` : "Quick guide",
+      !n ? "No games with it since you started" : `${n} game${n === 1 ? "" : "s"} since you started`
+        + (n >= 3 ? `: you score ${score(games.since)}%${games.before.length >= 3 ? `, before ${score(games.before)}%` : ""}` : ""),
+    ],
+    run: () => {
+      if (!which) {
+        workedOn(opening);
+        return openGuide(opening);
+      }
+      course = which;
+      courseFrom = from;
+      if (next) openStory(next, back);
+      else openPlay(which);
+    },
   };
 }
 
@@ -744,6 +798,7 @@ function tellFrom(beat: number) {
     } catch {
       // storage blocked: the row just doesn't remember
     }
+    workedOn(courseOf(told).opening);
   }).catch((error) => {
     if (error === STOPPED) return;
     if (me === run && open()) bubble("This lesson couldn't be fetched. Check your connection, then tap Start again.");
