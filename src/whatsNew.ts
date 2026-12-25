@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.81",
+    items: [
+      { icon: "school", title: "New course: the London", text: "One setup against almost anything: the bishop to f4 first, then a triangle of pawns. 35 lessons on every main reply after 1…d5 and 1…Nf6, nine other first moves (with the Englund Gambit and the Dutch), four tactics to play and one trap to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › White, and tap + Add to put it in your repertoire." },
+    ],
+  },
+  {
     version: "3.80",
     items: [
       { icon: "school", title: "New course: the Sicilian", text: "Answering 1.e4 with the c-pawn and putting your bishop on the long line, the Accelerated Dragon: 37 lessons on White's main tries after 3.d4, the quiet third moves, the Grand Prix, the Smith-Morra, 2.c3 and other early moves, two tactics to play and one trap to avoid, and your plans in the middlegame. Then play it against the coach. Find it in Training › Openings › Other openings › Black, and tap + Add to put it in your repertoire." },

@@ -22,6 +22,7 @@ import { SLAV } from "./stories/slav";
 import { CARO } from "./stories/caro-kann";
 import { FRENCH } from "./stories/french";
 import { SICILIAN } from "./stories/sicilian";
+import { LONDON } from "./stories/london";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -34,7 +35,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -316,6 +317,24 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["si-cfile", "si-d5plan", "si-swap"],
+  },
+  {
+    id: "london",
+    title: "London",
+    user: "white",
+    opening: "London",
+    board: { fen: "rnbqkb1r/pp3ppp/4pn2/2pp4/3P1B2/2P1PN2/PP3PPP/RN1QKB1R", arrows: ["f4b8", "f3e5"] },
+    chapters: [
+      { title: "The idea", sub: "The bishop first, then the triangle", stories: ["lon-idea"] },
+      { title: "When Black hits d4", sub: "After 1…d5, with the c-pawn: your score against each move", stories: ["lon-bd6", "lon-be7", "lon-qb6", "lon-bf5c", "lon-cxd4", "lon-c5qb6"] },
+      { title: "When Black builds first", sub: "After 1…d5, without the c-pawn", stories: ["lon-nc6", "lon-bf5", "lon-e6", "lon-g6", "lon-bg4", "lon-nh5", "lon-f6"] },
+      { title: "When Black plays 1…Nf6", sub: "The same setup, new plans", stories: ["lon-kid", "lon-ind-e6", "lon-ind-c5", "lon-ind-d6"] },
+      { title: "When Black plays something else", sub: "Other first moves", stories: ["lon-1e6", "lon-1e5", "lon-1g6", "lon-1c5", "lon-1c6", "lon-1d6", "lon-1f5", "lon-1b6", "lon-1nc6"] },
+      { title: "Tactics", sub: "Four to play, and one to avoid", stories: ["lon-b2", "lon-piece", "lon-gift", "lon-loose", "lon-englund"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["lon-e5plan", "lon-e4plan", "lon-hfile"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["lon-e5plan", "lon-e4plan", "lon-hfile"],
   },
 ];
 
