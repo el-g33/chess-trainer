@@ -1090,6 +1090,45 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Alapin",
+    intro: "Against the Sicilian: a small pawn move that gets a big middle ready.",
+    setup: "e4 c5 c3",
+    lines: [
+      {
+        title: "Main",
+        moves: "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 cxd4 d6 Nf3 Nc6 Bc4 Nb6 Bb5",
+        notes: {
+          "2.c3": "The Alapin: if Black swaps on d4, this pawn takes back.",
+          "2...Nf6": "The best answer: hit the e-pawn while the c-pawn stands in the knight's way.",
+          "3.e5": "Chase the knight.",
+          "5.cxd4": "Two pawns side by side.",
+          "7.Bc4": "Hit the knight again.",
+          "8.Bb5": "Pin the other knight, so it can't take on e5. About level, with more room for White.",
+        },
+        arrows: { "2.c3": ["d2d4"], "2...Nf6": ["f6e4"] },
+      },
+      {
+        title: "...d5 variation",
+        about: "Black hits back with the d-pawn at once, and the queen comes out.",
+        moves: "e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3 e6 Bd3 Nc6 O-O cxd4 cxd4 Be7 Nc3",
+        notes: {
+          "3...Qxd5": "The c-pawn keeps your knight off c3, so the queen is safe for now.",
+          "8.cxd4": "Now c3 is free.",
+          "9.Nc3": "The knight hits the queen. Your pieces are freer; the pawn on d4 needs looking after.",
+        },
+      },
+      {
+        title: "...e6 variation",
+        about: "Black backs up the d-pawn first. Push past it.",
+        moves: "e4 c5 c3 e6 d4 d5 e5 Nc6 Nf3 Qb6 a3",
+        notes: {
+          "4.e5": "A pawn backs up d5, so go past it and take room.",
+          "6.a3": "Getting the b-pawn's push ready.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Alien Gambit",
     intro: "Trap practice: White sacrifices a knight on f7 to drag Black's king out. It's unsound, so learn where Black goes wrong.",
     setup: "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7",

@@ -393,6 +393,19 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Alapin", colour: "white", tier: 2,
+    plan: "Against the Sicilian (1...c5), play c3 to get d4 ready, then take back on d4 " +
+      "with the c-pawn for two pawns in the middle. If a queen takes on d5, chase her " +
+      "with Nc3; if a pawn backs it up, push on to e5. Against anything else, play the " +
+      "Italian.",
+    systems: [
+      { when: ["e4 c5"], label: "Alapin", families: ["Sicilian Defense: Alapin Variation"],
+        setup: [["P", ["e4"]], ["P", ["c3"]], ["P", ["d4"]], ["N", ["f3"]], "O-O"] },
+      { when: null, label: "Italian", families: ["Italian Game"],
+        setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -825,6 +838,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Black Lion": [LION_NG5],
   "Stafford Gambit": [SCOTCH, WAYWARD_QUEEN, KINGS_GAMBIT],
   "Alien Gambit": [],
+  "Alapin": [],
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],

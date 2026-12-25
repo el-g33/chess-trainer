@@ -31,6 +31,7 @@ import { ENGLISH } from "./stories/english";
 import { NIMZO } from "./stories/nimzo-indian";
 import { STAFFORD } from "./stories/stafford";
 import { ALIEN } from "./stories/alien";
+import { ALAPIN } from "./stories/alapin";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -44,7 +45,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -517,6 +518,27 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["al-mg"],
+  },
+  {
+    id: "alapin",
+    title: "Alapin",
+    user: "white",
+    opening: "Alapin",
+    board: { fen: "rnbqkbnr/pp1ppppp/8/2p5/4P3/2P5/PP1P1PPP/RNBQKBNR b KQkq - 0 2", arrows: ["d2d4"] },
+    chapters: [
+      { title: "The idea", sub: "A small pawn move for a big middle", stories: ["ap-idea"] },
+      { title: "When Black brings the knight to c6", sub: "The most common answer", stories: ["ap-nc6d5", "ap-ne5", "ap-qd8", "ap-bxf3", "ap-nc6nf6", "ap-nc6e6", "ap-nc6e5"] },
+      { title: "After the swap on d4", sub: "The knight on c6 is a target", stories: ["ap-nc6e6early", "ap-nc6bb4", "ap-e6nf6", "ap-nc6nf6early", "ap-g6", "ap-nc6d6", "ap-nc6pine5"] },
+      { title: "When Black moves the d-pawn one step", sub: "You get the dream middle", stories: ["ap-d6", "ap-d6g6", "ap-d6e5", "ap-d6nf6"] },
+      { title: "When Black moves the e-pawn one step", sub: "Push past, and take room", stories: ["ap-e6", "ap-e6cxd4", "ap-e6bb4", "ap-e6a6"] },
+      { title: "When Black hits back in the middle", sub: "The d-pawn jumps at once", stories: ["ap-d5", "ap-d5e6", "ap-d5nc6", "ap-d5nf6"] },
+      { title: "When Black hits your e-pawn", sub: "The best answer: the knight comes out", stories: ["ap-nf6", "ap-nf6dxe5", "ap-nf6e6", "ap-ne4", "ap-ng8"] },
+      { title: "Other second moves", sub: "Less common, and most of them easier for you", stories: ["ap-e5", "ap-e5d6", "ap-g6c", "ap-g6d5", "ap-g6dxc5", "ap-a6", "ap-b6", "ap-qa5"] },
+      { title: "Tactics", sub: "Two queens to win, and two gifts on h7", stories: ["ap-tqueen", "ap-fakepin", "ap-tgreek", "ap-tgreek2", "ap-tcheck"] },
+      { title: "The middlegame", sub: "Three plans, for the pawns you'll have", stories: ["ap-miqp", "ap-mbreak", "ap-mwedge"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["ap-miqp", "ap-mbreak", "ap-mwedge"],
   },
 ];
 

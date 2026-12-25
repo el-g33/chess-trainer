@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.94",
+    items: [
+      { icon: "school", title: "New course: the Alapin", text: "How to meet the Sicilian as White: a small pawn move to c3, then a big middle. 48 lessons: every common second move for Black, what to do after the swap on d4, five tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },
+      { icon: "book", title: "The Alapin, by name", text: "Your White games with an early c3 against the Sicilian are now counted as the Alapin in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.93",
     items: [
       { icon: "bulb", title: "The coach explains more slips", text: "In a game review, the coach now tells you why more of your slips were slips: what your move let them do, such as a pawn coming forward to hit your bishop, or what the better move would have done, such as hitting a piece or taking an open file. When there's no simple reason, it still just says there was a better move." },

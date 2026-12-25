@@ -289,6 +289,7 @@ export function closest(positions: Chess[], colour: Color, openings: Opening[], 
  *  then the moves no neighbour shares. */
 const SIGNATURES: Record<string, Goal[]> = {
   Italian: [["P", ["e4"]], ["B", ["c4"]]],
+  Alapin: [["P", ["e4"]], ["P", ["c3"]]],
   "Ruy Lopez": [["P", ["e4"]], ["B", ["b5"]]],
   Scotch: [["P", ["e4"]], ["N", ["d4"]]],
   London: [["P", ["d4"]], ["B", ["f4"]], ["P", ["e3"]]],
@@ -308,11 +309,17 @@ export function whiteOpeningOf(positions: Chess[], firstMove: string | null): Op
   // a bishop on b5 against the French isn't one)
   const theirs = (goal: Goal, within: number) => positions.slice(0, within + 1).some((p) => goalMet(p, "black", goal));
   const openGame = (name: string) => theirs(["P", ["e5"]], 6) && (name !== "Ruy Lopez" || theirs(["N", ["c6"]], 8));
+  // The Alapin answers 1...c5, with the c-pawn in the first three moves
+  // (with Black's pawn already on d4, it's a Smith-Morra Gambit)
+  const alapin = () => {
+    const pushed = positions.slice(0, 7).find((p) => goalMet(p, "white", ["P", ["c3"]]));
+    return !!pushed && theirs(["P", ["c5"]], 4) && !goalMet(pushed, "black", ["P", ["d4"]]);
+  };
   let best: { opening: Opening; fit: number } | undefined;
   for (const opening of REPERTOIRE.filter((o) => o.colour === "white" && !o.gambit)) {
     const signature = SIGNATURES[opening.name];
     if (!signature || !goalMet(positions[1], "white", signature[0]) || !signature.every(ever)) continue;
-    if (signature[0][1][0] === "e4" && !openGame(opening.name)) continue;
+    if (signature[0][1][0] === "e4" && !(opening.name === "Alapin" ? alapin() : openGame(opening.name))) continue;
     const fit = setupFit(positions, "white", opening, firstMove);
     if (!best || fit > best.fit) best = { opening, fit };
   }
