@@ -304,10 +304,15 @@ export function whiteOpeningOf(positions: Chess[], firstMove: string | null): Op
   if (positions.length < 2) return undefined;
   const plies = Math.min(OPENING_PLIES, positions.length - 1);
   const ever = (goal: Goal) => positions.slice(0, plies + 1).some((p) => goalMet(p, "white", goal));
+  // (the Italian, the Ruy Lopez and the Scotch are all answers to 1...e5, the Ruy Lopez with a knight on c6:
+  // a bishop on b5 against the French isn't one)
+  const theirs = (goal: Goal, within: number) => positions.slice(0, within + 1).some((p) => goalMet(p, "black", goal));
+  const openGame = (name: string) => theirs(["P", ["e5"]], 6) && (name !== "Ruy Lopez" || theirs(["N", ["c6"]], 8));
   let best: { opening: Opening; fit: number } | undefined;
   for (const opening of REPERTOIRE.filter((o) => o.colour === "white" && !o.gambit)) {
     const signature = SIGNATURES[opening.name];
     if (!signature || !goalMet(positions[1], "white", signature[0]) || !signature.every(ever)) continue;
+    if (signature[0][1][0] === "e4" && !openGame(opening.name)) continue;
     const fit = setupFit(positions, "white", opening, firstMove);
     if (!best || fit > best.fit) best = { opening, fit };
   }

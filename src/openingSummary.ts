@@ -106,7 +106,61 @@ const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
 
 // -- Which opening a game was --------------------------------------------------------
 
-export function sectionOf(game: SummaryGame): Section {
+const PAWN_REPLIES = ["e5", "c5", "e6", "c6", "d6"]; // Black's answers to 1.e4 that name an opening
+const usual = new WeakMap<SummaryGame, SummaryGame>();
+
+/** The game with its first moves in their usual order: a French that began 1.d4 e6 2.e4 d5 is
+ *  read as 1.e4 e6 2.d4 d5. Only when that order is legal and reaches the very same position. */
+export function usualOrder(game: SummaryGame): SummaryGame {
+  let found = usual.get(game);
+  if (!found) usual.set(game, (found = reordered(game) ?? game));
+  return found;
+}
+
+/** As its opening's tables read a game: as Black in the usual order (so 1.d4 d6 2.e4 sits with 1.e4 d6), as White as you played it. */
+const asListed = (game: SummaryGame) => (game.colour === "white" ? game : usualOrder(game));
+
+function reordered(game: SummaryGame): SummaryGame | undefined {
+  const side = (n: number) => game.sans.slice(0, 8).filter((_, i) => i % 2 === n);
+  const [white, black] = [side(0), side(1)];
+  if (white[0] === "e4") return undefined;
+  const e4 = white.indexOf("e4");
+  const d4 = white.indexOf("d4");
+  const c4 = white.indexOf("c4");
+  const lead = e4 > 0 && (c4 < 0 || c4 > e4) ? e4 : white[0] !== "d4" && d4 > 0 ? d4 : -1;
+  if (lead < 0) return undefined;
+  const before = black.slice(0, lead); // (what Black had played by then)
+  let reply = 0;
+  if (lead === e4) {
+    // (their pawn move first, as against 1.e4; a pawn on d5 with nothing behind it stays what it was)
+    reply = black.slice(0, lead + 1).findIndex((san) => PAWN_REPLIES.includes(san));
+    if (reply < 0) {
+      if (before.includes("d5") && white[0] === "d4") return undefined;
+      reply = 0;
+    }
+  } else if (before.includes("e5") || (white[0] === "c4" && before.includes("c5"))) return undefined; // (an English, or nothing with a name)
+  const first = <T>(list: T[], i: number) => [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
+  const length = 2 * (Math.max(lead, reply) + 1);
+  if (game.sans.length < length || game.positions.length <= length) return undefined;
+  const [w, b] = [first(white, lead), first(black, reply)];
+  const sans: string[] = [];
+  const positions: Chess[] = [game.positions[0]];
+  for (let ply = 0; ply < length; ply++) {
+    const position = positions[ply].clone();
+    const san = (ply % 2 ? b : w)[ply >> 1];
+    const move = parseSan(position, san);
+    if (!move) return undefined;
+    position.play(move);
+    sans.push(san);
+    positions.push(position);
+  }
+  const board = (p: Chess) => makeFen(p.toSetup()).split(" ").slice(0, 3).join(" ");
+  if (board(positions[length]) !== board(game.positions[length])) return undefined;
+  return { ...game, sans: [...sans, ...game.sans.slice(length)], positions: [...positions, ...game.positions.slice(length + 1)] };
+}
+
+export function sectionOf(played: SummaryGame): Section {
+  const game = usualOrder(played);
   if (game.colour === "white") return "white";
   const first = game.sans[0];
   return first === "e4" ? "e4" : first === "d4" ? "d4" : "other";
@@ -170,14 +224,16 @@ function d5Opening(game: SummaryGame): string | undefined {
 
 /** The opening a game was, if any: the one you said, else your repertoire's when
  *  the game starts like it, else the one whose setup it shows best. */
-export function openingOfGame(game: SummaryGame, repertoire: MyRepertoire): Opening | undefined {
+export function openingOfGame(played: SummaryGame, repertoire: MyRepertoire): Opening | undefined {
+  const game = usualOrder(played);
   if (game.plan) {
     const said = openingNamed(game.plan);
     if (said?.colour === game.colour) return said;
   }
   const first = firstMove(game);
   // As White, the opening the game shows (its first move and signature moves)
-  if (game.colour === "white") return whiteOpeningOf(game.positions, first);
+  // ...in the order you played it, else in the usual one: a Jobava that plays its e-pawn soon after is still a Jobava
+  if (game.colour === "white") return whiteOpeningOf(played.positions, firstMove(played)) ?? whiteOpeningOf(game.positions, first);
   // 1...d5 against 1.e4 is the Scandinavian, whatever comes next
   if (game.sans[0] === "e4" && game.sans[1] === "d5") return openingNamed("Scandinavian");
   const d5 = game.sans[0] === "d4" ? d5Opening(game) : undefined;
@@ -329,7 +385,7 @@ function moveTables(card: OpeningCard): MoveTable[] {
   const theirs = colour === "white" ? "Black" : "White";
   const tables: MoveTable[] = [];
   const found = { yours: false, theirs: false };
-  let node = treeOf(card.list, 12);
+  let node = treeOf(card.list.map(asListed), 12);
   const line: string[] = [];
   for (let ply = 0; ply < 12 && !(found.yours && found.theirs); ply++) {
     const toMove: Color = ply % 2 === 0 ? "white" : "black";
@@ -367,7 +423,7 @@ function keptRows(card: OpeningCard): { rows: KeptRow[]; note?: string } | undef
   const label = opening.name;
   const groups = new Map<string, { kind: GroupKind; into?: string; list: SummaryGame[]; goals: Map<string, [Goal, number]> }>();
   for (const game of card.list) {
-    const check = checkOpening(game.positions, game.colour, opening, firstMove(game));
+    const check = checkOpening(game.positions, game.colour, opening, firstMove(asListed(game)));
     const { kind, into } = groupOf(check);
     const id = `${kind}|${into ?? ""}`;
     let group = groups.get(id);
@@ -430,7 +486,7 @@ function oftenPosition(card: OpeningCard): OftenPosition | undefined {
   const played = [...best.moves.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([san, games]) => ({ san, name: capital(sanWords(best.position, san)), games }));
-  const system = card.opening ? systemFor(card.opening, firstMove(card.list[0])) : undefined;
+  const system = card.opening ? systemFor(card.opening, firstMove(asListed(card.list[0]))) : undefined;
   const setupMove = system ? setupMoves(best.position, system.setup)[0] : undefined;
   return { position: best.position, fen: makeFen(best.position.toSetup()), line: best.line, games: best.games, played, setupMove };
 }
@@ -485,7 +541,7 @@ export function sparTarget(table: MoveTable): MoveRow | undefined {
  *  that went down the line: the moves the coach plays while sparring. */
 export function sparReplies(card: OpeningCard, line: string[], plies = SPAR_PLIES): Record<string, Record<string, number>> {
   const replies: Record<string, Record<string, number>> = {};
-  for (const game of card.list) {
+  for (const game of card.list.map(asListed)) {
     if (line.some((san, i) => game.sans[i] !== san)) continue;
     for (let ply = 0; ply < Math.min(game.sans.length, plies); ply++) {
       const toMove: Color = ply % 2 === 0 ? "white" : "black";

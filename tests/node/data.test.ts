@@ -16,7 +16,7 @@ import {
 import { REPERTOIRE, firstMoveOf, openingNamed } from "../../src/openings";
 import { BOARDS, DEFAULT_THEME, THEMES, lookFrom } from "../../src/looks";
 import { PALETTES } from "../../src/pieces";
-import { openingDetail, openingOfGame, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
+import { openingDetail, openingOfGame, sectionOf, sparReplies, sparTarget, summarise, summaryWords } from "../../src/openingSummary";
 import { type GameCheck, gameStory, openingStory, practiceSet } from "../../src/openingStory";
 import { groupsFor, testPlan, testWords, weakest, weeklyDue } from "../../src/weakTests";
 import { clockFigures, clockSays, clocksOf } from "../../src/clockStats";
@@ -219,6 +219,17 @@ export default async function run() {
   expect("naming: an older Lion", nameOf("e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 e5 Be2 Be7 O-O O-O") === "Black Lion");
   expect("naming: 1...Nf6 without the d-pawn isn't a Pirc", nameOf("e4 Nf6 e5 Nd5 c4 Nb6 d4 Nc6 Nf3 e6 Nc3 Bb4") === undefined);
   expect("naming: a King's Indian that starts with the d-pawn", nameOf("d4 d6 c4 Nf6 Nc3 g6 Nf3 Bg7 e4 O-O Be2 e5", {}) === "King's Indian");
+  expect("naming: the same opening in another order", nameOf("d4 e6 e4 d5 e5 c5 c3 Nc6 Nf3 Qb6", {}) === "French" && nameOf("d4 d6 e4 Nf6 Nc3 Nbd7 Nf3 e5") === "Black Lion" &&
+    nameOf("Nf3 d6 Nc3 e5 e4 Nf6 d4 Nbd7") === "Black Lion" && nameOf("d4 Nf6 Nc3 g6 e4 d6 Nf3 Bg7") === "Pirc" && nameOf("d4 c6 Nc3 d5 e4 dxe4 Nxe4 Bf5", {}) === "Caro-Kann",
+    ["d4 e6 e4 d5 e5 c5 c3 Nc6 Nf3 Qb6", "d4 d6 e4 Nf6 Nc3 Nbd7 Nf3 e5", "Nf3 d6 Nc3 e5 e4 Nf6 d4 Nbd7", "d4 Nf6 Nc3 g6 e4 d6 Nf3 Bg7", "d4 c6 Nc3 d5 e4 dxe4 Nxe4 Bf5"].map((g) => nameOf(g)).join(", "));
+  const lionOrders = summarise([...lionGames, ...Array.from({ length: 4 }, () => played("d4 d6 e4 Nf6 Nc3 Nbd7 Nf3 e5 Bc4 Be7 O-O O-O", "black", "win"))], { e4: [{ opening: "Black Lion" }] })
+    .cards.find((c) => c.name === "Black Lion")!;
+  expect("my openings: another order sits with its opening, and in its tables", lionOrders.games === 19 && openingDetail(lionOrders).tables.every((t) => t.line[0] === "e4"),
+    JSON.stringify(openingDetail(lionOrders).tables.map((t) => t.title)));
+  const asWhite = (sans: string) => openingOfGame(played(sans, "white", "win"), {})?.name;
+  expect("naming: as White, the order you played first, then the usual one", asWhite("d4 d5 Nc3 c6 Bf4 Nf6 e4 dxe4") === "Jobava" && asWhite("Nf3 d5 d4 Nf6 c4 e6 g3 Be7 Bg2 O-O") === "Catalan" &&
+    asWhite("e4 e6 d4 d5 Nc3 Bb4 Bb5+ c6 Bd3") === undefined && asWhite("e4 e5 Nf3 Nc6 Bb5 a6") === "Ruy Lopez" && asWhite("Nf3 Nc6 e4 e5 Bc4 Bc5") === "Italian");
+  expect("naming: ...and listed with the first move it belongs to", sectionOf(played("d4 e6 e4 d5 e5 c5", "black", "win")) === "e4" && sectionOf(played("d4 Nf6 c4 g6 Nc3 d6 e4 Bg7", "black", "win")) === "d4");
   const lionCard = summary.cards.find((c) => c.name === "Black Lion");
   expect("my openings: your Black Lion games, as yours", lionCard?.section === "e4" && lionCard.mine && lionCard.games === 15 &&
     lionCard.won === 7 && lionCard.score === 47, JSON.stringify(lionCard && { ...lionCard, list: undefined }));
