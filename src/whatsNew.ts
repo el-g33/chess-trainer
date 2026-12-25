@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.91",
+    items: [
+      { icon: "target", title: "Win your won games", text: "Today's training now notices when you were winning but didn't win. Tap it for 10 positions: some from your own games, at the move where the win slipped, and endgame puzzles for the rest." },
+      { icon: "chart", title: "Puzzles at your level", text: "The puzzles in your training sets are now picked close to your own level. Get most of a set right and the next one is a little harder; if a set is a struggle, the next is a little easier." },
+    ],
+  },
+  {
     version: "3.90",
     items: [
       { icon: "school", title: "New course: the Alien Gambit", text: "White gives a knight on f7 against the Caro-Kann, to pull Black's king out. 41 lessons: every common answer to the gambit, what to do when Black doesn't kick your knight, the other lines of the Caro-Kann you'll meet, four more tactics, a plan for when there's no quick win, and games against the coach. It's a gamble, and the coach says so. Find it in Training, under Openings, As White." },
