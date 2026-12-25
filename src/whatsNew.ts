@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.102",
+    items: [
+      { icon: "bulb", title: "Why a quiet move was marked down", text: "Some moves lose nothing and walk into nothing, yet still make your position worse. In a game review, the coach now tells you why more often: your opponent had a plan and your move didn't stop it, your move allowed one strong answer, or it gained you nothing when there was something better to do. When it can, it also says what the better move does." },
+      { icon: "target", title: "Their plan, on the board", text: "When a quiet move of yours leaves their plan on, or allows a strong answer, a red arrow shows the move they want to play. Reviews take a few seconds longer, for the extra look. When there's no clear reason to give, the coach still just says there was a better move." },
+    ],
+  },
+  {
     version: "3.101",
     items: [
       { icon: "bulb", title: "Why it was a missed chance", text: "In a game review, when your opponent slips and you miss it, the coach now tells you more often what you could have done about it: a threat you could have made, a piece you could have gone after, a file for your rook, or the right moves in a different order. When it's clear on the board, it also says what their move left weak, such as a knight that wasn't safe or a piece that lost its guard." },
