@@ -92,7 +92,8 @@ unlisted) and let the owner check on their phone.
   them in code.
 - **What belongs in the app** (25 December 2026): game review, of one game and of your history to spot patterns, is
   the main feature. Everything else is either theory that stands alone (opening courses, puzzles, principles: as much
-  as we like) or tailored to the player's own games. A new idea that is neither isn't built.
+  as we like) or tailored to the player: what their own games show, or what they've chosen to work on (a new opening they want to
+  explore and track, say). A new idea that is none of these isn't built.
 - **Coach language:** plain English one-liners; never "Stockfish would play";
   no move notation in the coach bubble (square names and "knight to e5" are fine);
   real chess terms, no engine-speak. Only concrete reasons that hold up on the
