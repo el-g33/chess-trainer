@@ -9,7 +9,7 @@ import {
 } from "../coursePlay";
 import { REPERTOIRE } from "../openings";
 import { type Evaluation, fenOf } from "../review";
-import { COURSES, type Course, type Story, played, moveBefore, ownMoveBefore, replyOf, storyById, storyRecord } from "../storyLessons";
+import { COURSES, type Course, type Story, played, replyOf, setApartBy, storyById, storyRecord } from "../storyLessons";
 import { loadAnswers } from "../storyAnswers";
 import { type CoachSay, element, setFace } from "./coach";
 import { courseHooks } from "./courseHooks";
@@ -54,9 +54,7 @@ function drawPlay() {
     button.append(element("b", "", replyOf(story)));
     // (two setups with the same move, such as 4.Nf3 after 3.e5 and after 3.exd5: say which)
     const same = playReplies(course).filter((s) => replyOf(s) === replyOf(story));
-    // Two with the same moves by the other side too: your own move tells them apart (4.d3 or 4.Ng5)
-    const own = course.user === "white" && same.filter((s) => moveBefore(s) === moveBefore(story)).length > 1;
-    if (same.length > 1) button.append(element("small", "", `after ${own ? ownMoveBefore(story) : moveBefore(story)}`));
+    if (same.length > 1) button.append(element("small", "", `after ${setApartBy(story, same.filter((s) => s !== story))}`));
     button.addEventListener("click", () => pick(story.id));
     return button;
   };

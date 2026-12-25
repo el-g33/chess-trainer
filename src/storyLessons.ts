@@ -459,6 +459,19 @@ export function ownMoveBefore(story: Story): string {
   const sans = story.line.split(" ").slice(0, -1);
   return `${Math.ceil(sans.length / 2)}.${sans[sans.length - 1]}`;
 }
+/** The move that tells a setup from others with the same reply: the other side's move just before it, then yours,
+ *  then further back, e.g. "1…c5" when 5…Nxc3 comes up after 1…e5 as well. */
+export function setApartBy(story: Story, others: Story[]): string {
+  const at = (s: Story, i: number) => s.line.split(" ").slice(0, i + 1).pop();
+  const last = story.line.split(" ").length - 2;
+  const apart = (i: number) => others.every((o) => at(o, i) !== at(story, i));
+  const label = (i: number) => `${Math.floor(i / 2) + 1}${i % 2 ? "…" : "."}${at(story, i)}`;
+  const back = [...Array(Math.max(0, last - 1)).keys()].reverse();
+  if (others.every((o) => moveBefore(o) !== moveBefore(story))) return moveBefore(story);
+  if (story.user === "white" && others.every((o) => ownMoveBefore(o) !== ownMoveBefore(story))) return ownMoveBefore(story);
+  const found = back.find(apart);
+  return found === undefined ? moveBefore(story) : label(found);
+}
 /** What a lesson is about, to finish "Carry on: ...": "Black plays 2…Nf6", or its title. */
 export const aboutOf = (story: Story) =>
   /^\d/.test(replyOf(story)) && story.line ? `${story.user === "white" ? "Black" : "White"} plays ${replyOf(story)}` : story.title[0].toLowerCase() + story.title.slice(1);
