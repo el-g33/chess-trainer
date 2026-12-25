@@ -28,6 +28,7 @@ import { QUEENS_GAMBIT } from "./stories/queens-gambit";
 import { RUY_LOPEZ } from "./stories/ruy-lopez";
 import { SCOTCH } from "./stories/scotch";
 import { ENGLISH } from "./stories/english";
+import { NIMZO } from "./stories/nimzo-indian";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -41,7 +42,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -453,6 +454,27 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ae-mgswap", "ae-mgroll"],
+  },
+  {
+    id: "nimzo-indian",
+    title: "Nimzo-Indian",
+    user: "black",
+    opening: "Nimzo-Indian",
+    board: { fen: "rnbq1rk1/pp3ppp/4pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQ1RK1 b - - 0 1", arrows: ["b4c3", "c5d4"] },
+    chapters: [
+      { title: "The idea", sub: "Pin the knight that wants e4", stories: ["nim-idea"] },
+      { title: "When White plays 4.Bd2 or 4.Nf3", sub: "The moves you'll meet most", stories: ["nim-4bd2", "nim-bd2a3", "nim-bd2e4", "nim-nf3bg5", "nim-nf3g3", "nim-nf3bf4"] },
+      { title: "When White plays 4.e3", sub: "The solid main line, five ways", stories: ["nim-6nf3", "nim-6nge2", "nim-6cxd5", "nim-5nge2", "nim-e3a3"] },
+      { title: "When White asks the bishop", sub: "You take on c3, and White's pawns are weak", stories: ["nim-4a3", "nim-a3bg5", "nim-a3f3", "nim-a3d5", "nim-nf3a3"] },
+      { title: "When the queen comes out", sub: "To c2, b3, d3 or a4", stories: ["nim-qc2a3", "nim-qc2e4", "nim-qc2nf3", "nim-qc2bg5", "nim-4qb3", "nim-4qd3", "nim-4qa4"] },
+      { title: "Other fourth moves", sub: "Pins, a slow f3, and a free pawn", stories: ["nim-4bg5", "nim-bg5d5", "nim-5bxf6", "nim-4f3", "nim-4g3", "nim-4bf4", "nim-4e4"] },
+      { title: "When White avoids the pin", sub: "No knight on c3? Check on b4 anyway", stories: ["nim-3nf3", "nim-4nbd2", "nim-3g3", "nim-3bg5", "nim-3e3", "nim-3a3"] },
+      { title: "When White doesn't play c4", sub: "The London and other quiet set-ups", stories: ["nim-2bf4", "nim-2bg5", "nim-2nc3", "nim-3bf4", "nim-3bg5b", "nim-3e3b", "nim-3g3b"] },
+      { title: "Tactics", sub: "Four tricks this opening gives you", stories: ["nim-fork", "nim-g5", "nim-tromp", "nim-qg4"] },
+      { title: "The middlegame", sub: "Two weak pawns, and how to win them", stories: ["nim-mgc4", "nim-mgiso"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["nim-mgc4", "nim-mgiso"],
   },
 ];
 

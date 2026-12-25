@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.88",
+    items: [
+      { icon: "school", title: "New course: the Nimzo-Indian", text: "A full course for Black against the queen's pawn: pin the knight on c3, castle early and hit the middle. 50 lessons: every common fourth move for White (from the quiet ones to the queen on c2), what to do when White avoids the pin, the London and other games without c4, four tactics (one wins a queen for a bishop), two plans for the middlegame, and games against the coach. Find it in Training, under Openings, As Black." },
+    ],
+  },
+  {
     version: "3.87",
     items: [
       { icon: "school", title: "New course: the Anti-English", text: "What to do as Black when White doesn't start with the king's or queen's pawn. 43 lessons: 1.c4 e5 against every common set-up (a Sicilian with colours swapped, four knights, small moves and an early queen), eleven lessons on 1.Nf3 with the Réti and a gambit that hopes for tricks, five tactics to play (one is mate with a single knight) and a trap to avoid, two plans for the middlegame, and games against the coach. Find it in Training, under Openings, As Black." },
