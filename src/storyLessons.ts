@@ -26,6 +26,7 @@ import { LONDON } from "./stories/london";
 import { ITALIAN } from "./stories/italian";
 import { QUEENS_GAMBIT } from "./stories/queens-gambit";
 import { RUY_LOPEZ } from "./stories/ruy-lopez";
+import { SCOTCH } from "./stories/scotch";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -38,7 +39,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -394,6 +395,25 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ruy-mga4", "ruy-mgking"],
+  },
+  {
+    id: "scotch",
+    title: "Scotch",
+    user: "white",
+    opening: "Scotch",
+    board: { fen: "r1b1k2r/ppppnppp/2n2q2/2b5/2BNP3/2P1B3/PP3PPP/RN1QK2R", arrows: ["c4f7", "e3c5"] },
+    chapters: [
+      { title: "The idea", sub: "Open the middle on move three", stories: ["sco-idea"] },
+      { title: "When Black plays 4…Bc5", sub: "The bishop hits your knight, and you guard it", stories: ["sco-7ne5", "sco-7oo", "sco-6d6", "sco-6nxd4", "sco-6bxd4", "sco-5nxd4", "sco-5bb6", "sco-5bxd4", "sco-5nf6", "sco-5d6"] },
+      { title: "When Black plays 4…Nf6", sub: "Black hits e4: your score against each move", stories: ["sco-nf6", "sco-8d6", "sco-8re8", "sco-7bxc3", "sco-6dxc6", "sco-nf6bc5", "sco-nf6nxd4", "sco-nf6d6", "sco-nf6nxe4"] },
+      { title: "When Black swaps on d4", sub: "Your queen gets the middle after 4…Nxd4", stories: ["sco-4d6", "sco-4nf6", "sco-4c5", "sco-4qf6", "sco-4b6", "sco-4ne7"] },
+      { title: "Other fourth moves", sub: "When Black plays something else on move four", stories: ["sco-qh4", "sco-qh4bc5", "sco-d6", "sco-qf6", "sco-bb4", "sco-bb4ba5", "sco-nge7", "sco-d5", "sco-be7", "sco-g6", "sco-ne5", "sco-a6"] },
+      { title: "When Black doesn't take", sub: "Something else on move three", stories: ["sco-3d6", "sco-3d6nb8", "sco-3nf6", "sco-3nf6g4", "sco-3nxd4", "sco-3f6", "sco-3bb4"] },
+      { title: "Tactics", sub: "Four to play, and one to avoid", stories: ["sco-smother", "sco-hunt", "sco-c7", "sco-g7", "sco-mf2"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["sco-mgstorm", "sco-mgpawns"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["sco-mgstorm", "sco-mgpawns"],
   },
 ];
 

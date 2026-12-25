@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.85",
+    items: [
+      { icon: "school", title: "New course: the Scotch", text: "Open the middle on move three, and get free squares for your pieces. 52 lessons: 4…Bc5 and 4…Nf6 move by move, the swap on d4, ten other fourth moves such as the early 4…Qh4, what to do when Black doesn't take, four tactics to play (one is a mate with a queen given away), a mate on f2 to avoid, two plans for the middlegame, and games against the coach. Find it in Training, under Openings." },
+    ],
+  },
+  {
     version: "3.84",
     items: [
       { icon: "school", title: "New course: the Ruy Lopez", text: "Hit the knight that guards e5, then build slowly. 45 lessons: the main line after 3…a6, the Berlin with 3…Nf6, nine other third moves such as Bird's 3…Nd4 and the Schliemann 3…f5, four tactics to play, the Noah's Ark and Fishing Pole traps to avoid, plans for the middlegame, and games against the coach. Find it in Training, under Openings." },
