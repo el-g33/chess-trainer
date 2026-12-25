@@ -42,6 +42,8 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/app/howDoing.ts` Home (a greeting, one button for what's next, accuracy at each time control; no ratings anywhere on
   it); `src/nextUp.ts` what that button suggests (your most frequent slip; trained
   lately, the next one); `src/app/howPlay.ts` the screens behind it (one time control, How you play); figures in `src/phaseStats.ts`
+- `src/quietMove.ts` why a quiet move is marked down, from asking Stockfish "what if": what if you'd passed (the review looks at that
+  position for your quiet slips), what if their best answer weren't there; said before the other reasons in `verdict`
 - `src/missedChance.ts` what a missed better move would have done, and what their last move left weak
 - `src/fullEngine.ts` the opt-in full-strength Stockfish (~99 MB, downloaded in 8 MB checked parts into
   the browser's cache; `full.json` made by `scripts/copy-engine.mjs`; not in the offline copy) used

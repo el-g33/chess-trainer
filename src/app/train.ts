@@ -23,7 +23,7 @@ import { type Review, fenOf } from "../review";
 import { play } from "../sounds";
 import { planAhead } from "../strategy";
 
-import { type CoachButton, type CoachSay, type StepFrame, TELL_MORE, closeStepper, coachVerdict, startStepper } from "./coach";
+import { type CoachButton, type CoachSay, type StepFrame, TELL_MORE, closeStepper, coachVerdict, passEval, startStepper } from "./coach";
 import { $, levelBox, menu } from "./dom";
 import { arrowEnd, refresh } from "./draw";
 import { afterMove } from "./matches";
@@ -782,7 +782,7 @@ export function exploreSays(reviews: (Review | undefined)[]): CoachSay {
   const review = reviews[ply - 1];
   if (!review) return { mood: "think", text: "Let me check that move…", buttons };
   const said = verdict(review, game.positionAt(ply - 1), position, analyser.evals.get(fenOf(position)), user, ply, false, analyser.evals.get(fenOf(game.positionAt(ply - 1))),
-    ply >= 2 ? game.positionAt(ply - 2) : undefined);
+    ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(game.positionAt(ply - 1)));
   let text: string;
   if (over) text = said;
   else if (theirs) text = thinking ? `${said} They're thinking...` : waiting ? `${said} Now their move: play it, or let them reply.` : `${said} They're replying...`;

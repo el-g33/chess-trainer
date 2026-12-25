@@ -9,6 +9,7 @@ import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, makeUci, opposite } from "chessops/util";
 
 import { PIECE_VALUES } from "./coach";
+import { asksWhy, quietWords } from "./quietMove";
 import { positionalReason, reasonWords } from "./reasons";
 import { exchangeGain, forkOf, freeTake, materialWon, movePhrase, pieceAt, type Taken, type Won, pinWins, playLine, replyWins } from "./tactics";
 import type { Evaluation, Review } from "./review";
@@ -290,7 +291,7 @@ function moveBetween(before: Chess, after: Chess): NormalMove | undefined {
  *  to `after` (played by `mover`; the listener is `you`, or null for neither).
  *  `prior`: the position before their last move, for what that move left weak. */
 export function verdict(review: Review, before: Chess, after: Chess,
-  afterEval: Evaluation | undefined, you: Color | null, seed: number, neutral = false, beforeEval?: Evaluation, prior?: Chess): string {
+  afterEval: Evaluation | undefined, you: Color | null, seed: number, neutral = false, beforeEval?: Evaluation, prior?: Chess, pass?: Evaluation): string {
   const mover = before.turn;
   if (neutral) return neutralVerdict(review, before, after, afterEval, mover, seed, beforeEval);
   const mine = !you || you === mover;
@@ -409,10 +410,15 @@ export function verdict(review: Review, before: Chess, after: Chess,
       return hit ? withWeak(instead, leftWeak(prior, before, best, newlyHit(before, best)), `${hit[1].charAt(0).toLowerCase()}${hit[1].slice(1)} it`) : instead;
     }
     if (chanceText) return chanceText;
+    const why = mine && played ? quietWords(before, played, beforeEval, afterEval, pass) : undefined;
+    if (why && why.cause !== "wasted") return why.words;
     if (mine && lets) return lets;
     if (mine && best) return `Their last move was a slip: ${movePhrase(before, best, "your")} was the way to punish it.`;
     return mine ? "Their last move was a slip, and you missed the strongest answer." : pick(THEY_MISSED, seed);
   }
+  // Why Stockfish marks it down, from asking it what if (you'd passed, or their best answer weren't there): the real reason comes first
+  const why = mine && played && asksWhy(review.rating) ? quietWords(before, played, beforeEval, afterEval, pass, instead ?? chanceText) : undefined;
+  if (why) return why.words;
   if (lets) return lets;
 
   if (reply) {

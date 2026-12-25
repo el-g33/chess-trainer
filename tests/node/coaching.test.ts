@@ -20,6 +20,7 @@ import { positionalReason, reasonWords, recaptureReason } from "../../src/reason
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
+import { asksWhy, causeOf, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 
@@ -325,5 +326,21 @@ export default async function run() {
     "Their queen stopped guarding the knight on d5. Pawn to e4 would have hit it.");
   const put = leftWeak(pos("4k3/2n5/8/8/8/8/4P3/4K3 b - - 0 1"), pos("4k3/8/8/3n4/8/8/4P3/4K3 w - - 1 2"), uci("e2e4"), 35);
   check("Left weak: put there", withWeak("Pawn to e4 would have hit their knight.", put, "pawn to e4 would have hit it"), "Their knight wasn't safe on d5. Pawn to e4 would have hit it.");
+  // Quiet slips: why, from asking what if
+  const [r1, r2] = [uci("b5b4"), uci("e6e5")];
+  check("Quiet: they had a plan, and it's still on", causeOf({ best: 50, played: 40, passed: 40, without: 45 }, r1, r1), "plan");
+  check("Quiet: one answer is the whole trouble", causeOf({ best: 50, played: 40, passed: 44, without: 49 }, r1, r2), "allows");
+  check("Quiet: as good as passing", causeOf({ best: 50, played: 40, passed: 41, without: 41 }, r1, r2), "wasted");
+  check("Quiet: passing was better, so the move did it", causeOf({ best: 50, played: 40, passed: 49, without: 41 }, r1, r2), "harm");
+  check("Quiet: too small, or a bit of each", [causeOf({ best: 50, played: 47 }, r1, r2), causeOf({ best: 50, played: 40, passed: 45, without: 45 }, r1, r2)], [undefined, undefined]);
+  check("Quiet: which slips are asked about", ["Inaccuracy", "Mistake", "Miss", "Blunder", "Good"].map(asksWhy), [true, true, true, false, false]);
+  check("Quiet: no passing in check", passed(pos("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1")), undefined);
+  const look = (cp: number, line: string, second?: number) => ({ score: { cp }, best: uci(line.split(" ")[0]), line, ...(second === undefined ? {} : { secondScore: { cp: second } }) }) as unknown as Evaluation;
+  const open9 = pos("1r3rk1/2q2ppp/p1nbpn2/1p1p3b/2pP4/1PN1PNPP/P1PB1PBK/3RQR2 w - - 6 16");
+  const plan = quietWords(open9, uci("d2c1"), look(-100, "b3c4 b5c4 d1a1 b8b2 e1c1"), look(-300, "b5b4 c3e2 h5g6 b3c4 d5c4", -290), look(-310, "b5b4 c3a4"));
+  check("Quiet: their plan, in words and an arrow", [plan?.words, plan?.arrows], ["This doesn't stop their plan: pawn to b4, which chases your knight away.", [{ from: uci("b5b4").from, to: uci("b5b4").to, kind: "threat" }]]);
+  const rook = pos("r2q2k1/pp5p/2pb1rp1/3p1p2/3P4/3Q1P2/PPP1N1PP/R4RK1 b - - 1 16");
+  check("Quiet: nothing done, and what the better move does", quietWords(rook, uci("d8d7"), look(-200, "f6e6 a1d1 d8c7 g2g3 a8e8"), look(-60, "a1e1 a8e8 e2c1", -50), look(-70, "d3e3 d8f8"))?.words,
+    "That gets you no further, and there was something better to do. Rook to e6 takes the open e-file.");
   return { name: "Coaching reasons", checks, failures };
 }

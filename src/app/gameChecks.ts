@@ -4,6 +4,7 @@
 // move, Stockfish's move where you were to move in the opening and before each
 // slip, and the slips themselves. My openings' practice sets and stories use it.
 
+import type { Color } from "chessops/types";
 import type { NormalMove } from "chessops/types";
 import { makeUci } from "chessops/util";
 
@@ -142,7 +143,7 @@ export async function checkGames(games: SavedGame[], keepGoing: () => boolean, o
 
 /** Today's game, looked at ahead of time (once your games are checked), as a review
  *  would: `keep` saves what was found, so the review opens at once. False: stopped. */
-export async function prepareReview(game: Game, depth: ReviewDepth, keepGoing: () => boolean, keep: (found: Analyser) => void): Promise<boolean> {
+export async function prepareReview(game: Game, depth: ReviewDepth, keepGoing: () => boolean, keep: (found: Analyser) => void, you?: Color): Promise<boolean> {
   if (running) return false;
   const state = { stop: false };
   running = state;
@@ -150,7 +151,7 @@ export async function prepareReview(game: Game, depth: ReviewDepth, keepGoing: (
   checker.depth = depth;
   checker.forget();
   try {
-    const ratings = await rateGame(game, checker, 6, () => state.stop || !keepGoing());
+    const ratings = await rateGame(game, checker, 6, () => state.stop || !keepGoing(), you);
     if (!ratings) return false;
     keep(checker);
     return true;

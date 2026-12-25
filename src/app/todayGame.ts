@@ -247,7 +247,7 @@ export async function readyNext(speed: string | undefined, keepGoing: () => bool
   if (!next) return;
   const { id, loaded, depth, key } = next;
   readying = id;
-  const done = await prepareReview(loaded, depth, keepGoing, (found) => keepAnalysisOf(loaded, found, key));
+  const done = await prepareReview(loaded, depth, keepGoing, (found) => keepAnalysisOf(loaded, found, key), loadHistory().find((g) => g.id === id)?.user);
   if (!done && readying === id) readying = null;
 }
 

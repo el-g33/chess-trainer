@@ -4,13 +4,14 @@
 // "Check my games") and for the batch tools.
 
 import type { Chess } from "chessops/chess";
-import type { NormalMove } from "chessops/types";
+import type { Color, NormalMove } from "chessops/types";
 
 import { winPercent } from "./accuracy";
 import type { Analyser } from "./analyser";
 import { brilliantCandidates } from "./brilliant";
 import type { Score } from "./coach";
 import type { Game } from "./game";
+import { asksWhy, passed } from "./quietMove";
 import { type Review, addMisses, fenOf, isDrawnPosition, isSacrifice, reviewMove } from "./review";
 
 const HARSH = new Set(["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win"]);
@@ -29,7 +30,7 @@ export async function settle(analyser: Analyser, stop: () => boolean = () => fal
 /** Every move's rating, as a review would give it. `rounds` second looks at
  *  most (the batch tools use 4; a background check can use fewer). Undefined
  *  when stopped part-way. */
-export async function rateGame(game: Game, analyser: Analyser, rounds = 4, stop: () => boolean = () => false): Promise<(Review | undefined)[] | undefined> {
+export async function rateGame(game: Game, analyser: Analyser, rounds = 4, stop: () => boolean = () => false, you?: Color): Promise<(Review | undefined)[] | undefined> {
   const all = Array.from({ length: game.length + 1 }, (_, i) => game.positionAt(i));
   analyser.request([...all, ...brilliantCandidates(all.slice(0, -1), analyser.evals)]);
   if (!(await settle(analyser, stop))) return undefined;
@@ -62,6 +63,12 @@ export async function rateGame(game: Game, analyser: Analyser, rounds = 4, stop:
     reviews = addMisses(rated);
     reviews.forEach((review, i) => {
       if (review?.rating === "Miss" && !(analyser.isDeep(all[i]) && analyser.isDeep(all[i + 1]))) deepNeeded.push(all[i], all[i + 1]);
+    });
+    // (your quiet slips: what if you'd passed? The coach's reason comes from it)
+    if (you) reviews.forEach((review, i) => {
+      if (!review || !asksWhy(review.rating) || all[i].turn !== you) return;
+      const other = passed(all[i]);
+      if (other && !analyser.isDeep(other)) deepNeeded.push(other);
     });
     if (round === rounds || (!deepMoves.length && !deepNeeded.length)) break;
     analyser.requestDeepMoves(deepMoves);

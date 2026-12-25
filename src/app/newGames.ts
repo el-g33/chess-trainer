@@ -151,7 +151,7 @@ async function reviewWaiting() {
       const depth = wantedDepth();
       const key = analysisKeyOf(game, depth);
       if (game.length && !savedAnalyses()[key]) {
-        const done = await goFirst(() => prepareReview(game, depth, free, (found) => keepAnalysisOf(game, found, key)));
+        const done = await goFirst(() => prepareReview(game, depth, free, (found) => keepAnalysisOf(game, found, key), saved?.user));
         if (!done) return; // (stopped: again when there's a quiet moment)
       }
     }

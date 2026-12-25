@@ -1,6 +1,7 @@
 // The coach: the review spoken by a cartoon face (a strip above the board on
 // phones; a feed of earlier moves and a speech bubble on desktops)
 
+import { passed } from "../quietMove";
 import { SPEED_PICTURES, type Speed, speedOf } from "../howYouDo";
 import { getItem, roomy, setItem } from "../store";
 import type { DrawShape } from "@lichess-org/chessground/draw";
@@ -276,7 +277,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   if (!review) return { mood: "think", text: "Let me check that move…", buttons: [STRATEGY] };
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
-  let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined);
+  let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
   // a good move's main point (or what a slip of yours allows), in words and in arrows
   let arrows: PointArrow[] = [];
   const played = game.moves[ply - 1].move as NormalMove;
@@ -286,7 +287,11 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     // (a word of praise, then the point: the bubble is small, and the badge says the rating too)
     if (point) text = `${POINTED.get(review.rating)} ${point.words}`;
     arrows = point?.arrows ?? [];
-  } else if (!watching() && listener() === before.turn) arrows = slipArrow(after, reply?.best, text);
+  } else if (!watching() && listener() === before.turn) {
+    arrows = slipArrow(after, reply?.best, text);
+    // (a quiet slip: what they get to do)
+    if (!arrows.length && reply?.best && /^(This doesn't stop their plan|This lets them (play|swap)|The trouble is their answer)/.test(text)) arrows = [{ from: reply.best.from, to: reply.best.to, kind: "threat" }];
+  }
   // the move's own button, a sign of what kind of move it was (none for a quiet one)
   const more = moveButton(ply, review);
   // (its card worked out while you read this, so it opens at once)
@@ -304,6 +309,12 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     buttons.splice(0, buttons.length, { ico: "puzzle", label: "Try them now", run: practiseGameSlips, kind: "accent" }, more ?? STRATEGY);
   }
   return { mood: moodForRating(review.rating), text, buttons, arrows };
+}
+
+/** What Stockfish says of the position had you passed (looked at for your quiet slips). */
+export function passEval(before: Chess) {
+  const other = passed(before);
+  return other && analyser.evals.get(fenOf(other));
 }
 
 /** Good moves, whose main point is worth saying (a masterstroke has its own words). */
@@ -918,7 +929,7 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
     before, after, played: played as NormalMove, review, viewer, stale,
     beforeEval: analyser.evals.get(fenOf(before)), afterEval: analyser.evals.get(fenOf(after)),
     book: !!openingInfo()[ply - 1]?.book, lastMove: ply >= 2 ? game.moves[ply - 2].move as NormalMove : undefined, basics,
-    said: verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined),
+    said: verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before)),
     listen: watching() ? null : listener(),
   });
   if (story.error && !card.dry) {

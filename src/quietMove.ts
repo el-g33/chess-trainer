@@ -11,7 +11,9 @@ import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, opposite, parseUci } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
-import { mainPoint } from "./pointArrows";
+import type { Score } from "./coach";
+import { type PointArrow, mainPoint } from "./pointArrows";
+import { type Evaluation, winningChance } from "./review";
 import { exchangeGain } from "./tactics";
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
@@ -114,21 +116,24 @@ export function aim(position: Chess, move: NormalMove, line: string | undefined,
     const hit = [...pawnAttacks(side, to).intersect(after.board[them])].filter((s) => !["pawn", "king"].includes(roleAt(after, s)!)).sort((a, b) => VALUE[roleAt(after, b)!] - VALUE[roleAt(after, a)!])[0];
     if (hit !== undefined && exchangeGain(turned(after, side), { from: to, to: hit }) > 0) return `chases ${theirs} ${roleAt(after, hit)} away`;
   }
-  // the same piece of theirs in its sights, and guarded: an offer to swap
+  // (taken where it lands: it's not about the square)
+  if (role !== "pawn" && own && moves[1]?.to === to) return undefined;
+  // the same piece of theirs in its sights: an offer to swap
   const twin = role === "pawn" || role === "king" ? undefined : [...seen.diff(was)].find((s) => after.board.get(s)?.color === them && roleAt(after, s) === role);
-  if (twin !== undefined && exchangeGain(turned(after, side), { from: to, to: twin }) <= 0) return `offers to swap ${role}s`;
-  const point = mainPoint(position, move, side, line?.split(" ").slice(1).join(" "));
-  const shown = point?.arrows.find((a) => a.from === to && a.kind === "point" && after.board.get(a.to)?.color === them);
+  if (twin !== undefined) return `offers to swap ${role}s`;
+  const point = mainPoint(position, move, you, line?.split(" ").slice(1).join(" "));
+  const shown = point?.arrows.find((a) => a.from === to && a.kind !== "idea" && after.board.get(a.to)?.color === them);
   if (/forks|pins/.test(point?.words ?? "") && point) {
-    // (said of the mover's own pieces: turned round for the listener)
-    const words = point.words.replace(/^Your \w+ /, "").replace(/\.$/, "");
-    const said = words.replace(/^forks (\w+) (\w\d pawn) and (\w\d pawn)$/, "hits $1 $2 and $3 at once");
-    return side === you ? said : said.replace(/\btheir\b/g, "your");
+    return point.words.replace(/^(Your|Their) \w+ /, "").replace(/\.$/, "").replace(/^forks (\w+) (\w\d pawn) and (\w\d pawn)$/, "hits $1 $2 and $3 at once");
   }
-  if (shown && roleAt(after, shown.to) !== "king") {
+  if (shown && roleAt(after, shown.to) !== "king" && !/guards|blocks|joins/.test(point!.words)) {
     const what = roleAt(after, shown.to)!;
-    return `goes after ${theirs} ${what === "pawn" ? `${makeSquare(shown.to)} pawn` : what}`;
+    // (a pawn it only looks at is no reason: it has to be there for the taking, or taken in the line)
+    if (what !== "pawn" || exchangeGain(turned(after, side), { from: to, to: shown.to }) > 0 || (own && moves.some((m, i) => i > 0 && i % 2 === 0 && m.to === shown.to))) return `goes after ${theirs} ${what === "pawn" ? `${makeSquare(shown.to)} pawn` : what}`;
   }
+  // what else it's for: guarding, blocking, keeping a piece out, making way
+  const also = point && /^(?:That|(?:Your|Their) \w+)(?: now)? ((?:guards|blocks|joins|saves|stops|keeps|backs up|makes way|makes room|clears|opens the way|gets away) .+)\.$/.exec(point.words)?.[1];
+  if (also) return also;
   // a queen swap offered, and taken in the line
   if (role === "queen" && own && [...seen].some((s) => after.board.get(s)?.color === them && roleAt(after, s) === "queen") && at[3] && at[3].board.queen.isEmpty()) return "swaps the queens off";
   if ((role === "knight" || role === "bishop") && rel(side, to) >= 3 && rel(side, to) <= 5 && !guardable(position, them, to)
@@ -162,12 +167,21 @@ export function aim(position: Chess, move: NormalMove, line: string | undefined,
   // on its way somewhere better
   if (deep && own && role !== "pawn" && role !== "king" && moves[2]?.from === to && at[2] && !takes(at[2], moves[2])) {
     const then = aim(at[2], moves[2], line?.split(" ").slice(2).join(" "), you, false);
-    if (then) return `heads for ${makeSquare(moves[2].to)}, where it ${then}`;
+    if (then) return `heads for ${makeSquare(moves[2].to)}, where it ${then.replace(/, where .*/, "")}`;
+  }
+  // it opens a line for another piece, or shuts one of the other side's in (by two squares more than a step)
+  for (const s of after.board[side]) {
+    if (s === to || !["bishop", "rook", "queen"].includes(roleAt(after, s)!) || !position.board.get(s)) continue;
+    if (reach(after, s) >= reach(position, s) + 4 && own && moves.some((m, i) => i > 0 && i % 2 === 0 && m.from === s)) return `opens a line for ${mine} ${roleAt(after, s)}`;
+  }
+  for (const s of after.board[them]) {
+    if (!["bishop", "rook", "queen"].includes(roleAt(after, s)!)) continue;
+    if (reach(position, s) >= 5 && reach(after, s) <= 2) return `shuts ${theirs} ${roleAt(after, s)} in`;
   }
   if (role === "king" && position.board.queen.isEmpty() && centre(to) < centre(move.from)) return `brings ${mine} king into the game`;
   if (["bishop", "rook", "knight", "queen"].includes(role)) {
     const [before, now] = [reach(position, move.from), reach(after, to)];
-    if (now >= before + 4 && now >= before * 1.6) return `gives ${mine} ${role} more to do`;
+    if (now >= before + 4 && now >= before * 1.6) return role === "bishop" ? `puts ${mine} bishop on a better diagonal` : `puts ${mine} ${role} on a better square`;
     if ((role === "bishop" || role === "knight") && rel(side, move.from) === 0 && position.fullmoves <= 20 && now >= before + 2) return `brings ${mine} ${role} into play`;
   }
   return undefined;
@@ -182,31 +196,51 @@ function turned(position: Chess, side: Color): Chess {
   return copy;
 }
 
-export interface Quiet { cause: Cause; words: string; reply?: NormalMove }
+export interface Quiet { cause: Cause; words: string; arrows: PointArrow[] }
 
-/** The coach's two sentences, said to whoever played it. Lines start with the move they're about. */
-export function quietWords(before: Chess, played: NormalMove, best: NormalMove, asked: Asked,
-  lines: { best?: string; after?: string; passed?: string }): Quiet | undefined {
+/** The same position with the other side to move: what if you'd passed? (Not in check, and not one that can't be.) */
+export function passed(before: Chess): Chess | undefined {
+  if (before.isCheck() || before.isEnd()) return undefined;
+  const other = turned(before, opposite(before.turn));
+  return other.isCheck() || other.isEnd() || [...other.board.pieces(before.turn, "king")].some((k) => other.kingAttackers(k, other.turn, other.board.occupied).nonEmpty()) ? undefined : other;
+}
+
+/** The slips worth asking about. */
+export const asksWhy = (rating: string) => ["Inaccuracy", "Mistake", "Miss"].includes(rating);
+
+const IDLE = ["That gains you nothing, and this was a moment to act.", "That gets you no further, and there was something better to do.", "The position asked for more than that."];
+
+/** "swaps queens and doubles your pawns" as something to do. */
+const plain = (words: string) => words.replace(/\bswaps\b/, "swap").replace(/\bdoubles\b/, "double");
+
+/** The coach's words for whoever played it, and an arrow for what they get to do. `instead`: what the better move
+ *  would have done, when the coach already has that in words. */
+export function quietWords(before: Chess, played: NormalMove, was: Evaluation | undefined, is: Evaluation | undefined, pass: Evaluation | undefined,
+  instead?: string): Quiet | undefined {
   const you = before.turn;
+  const best = was?.best;
+  if (!best || !is || same(best, played)) return undefined;
+  const chance = (score: Score) => winningChance(score, you);
+  const cause = causeOf({ best: chance(was.score), played: chance(is.score), ...(is.secondScore ? { without: chance(is.secondScore) } : {}), ...(pass ? { passed: chance(pass.score) } : {}) }, is.best, pass?.best);
+  if (!cause || cause === "harm") return undefined;
+  // (it says it all already)
+  if (instead?.startsWith("Right idea")) return cause === "wasted" ? { cause, words: instead, arrows: [] } : undefined;
   const after = afterMove(before, played);
-  const reply = parseUci((lines.after ?? "").split(" ")[0]) as NormalMove | undefined;
-  const wanted = parseUci((lines.passed ?? "").split(" ")[0]) as NormalMove | undefined;
-  const cause = causeOf(asked, reply, wanted);
-  if (!cause) return undefined;
-  const why = aim(before, best, lines.best, you);
-  const name = cap(named(before, best, you));
-  const instead = why ? `${name} ${why}` : undefined;
-  if ((cause === "plan" || cause === "allows") && reply && after.isLegal(reply)) {
+  const why = instead ? undefined : aim(before, best, was.line, you);
+  const better = instead ?? (why?.startsWith("swaps") ? `It was time to ${plain(why)}.` : why ? `${cap(named(before, best, you))} ${why}.` : undefined);
+  const reply = is.best;
+  if (cause !== "wasted") {
     // (only taking back: the trade is the story, not their answer)
-    if (reply.to === played.to) return undefined;
-    const theirs = aim(after, reply, lines.after, you);
-    const gain = !theirs && takes(after, reply) && exchangeGain(after, reply) >= 1;
-    if (theirs || gain) {
-      const what = `${named(after, reply, you)}${theirs ? `, which ${theirs}` : ""}`;
-      return { cause, reply, words: `${cause === "plan" ? `They wanted ${what}. Your move doesn't stop it.` : `This lets them play ${what}.`}${instead ? ` ${instead}.` : ""}` };
-    }
-    if (cause === "allows") return undefined;
+    if (!reply || !after.isLegal(reply) || reply.to === played.to) return undefined;
+    const theirs = aim(after, reply, is.line, you);
+    const swap = theirs?.startsWith("swaps") ? plain(theirs) : undefined;
+    // (both sides wanted the square)
+    const first = best.to === reply.to && !takes(before, best) && !takes(after, reply) ? `Your own ${roleAt(before, best.from)} could have gone there first.` : better;
+    const what = `${named(after, reply, you)}${theirs ? `, which ${theirs}` : ""}`;
+    const arrows: PointArrow[] = isCastling(after, reply) ? [] : [{ from: reply.from, to: reply.to, kind: "threat" }];
+    if (cause === "plan" && (theirs || takes(after, reply))) return { cause, arrows, words: `This doesn't stop their plan${swap ? ` to ${swap}` : `: ${what}`}.${first ? ` ${first}` : ""}` };
+    if (cause === "allows") return { cause, arrows, words: `${swap ? `This lets them ${swap}` : theirs ? `This lets them play ${what}` : `The trouble is their answer: ${what}`}.${first ? ` ${first}` : ""}` };
   }
-  if (!instead) return undefined;
-  return { cause, words: cause === "harm" ? `You stood better before this move. ${instead}.` : `That changes little, and this was a moment to act. ${instead}.` };
+  if (takes(before, played)) return undefined;
+  return { cause, arrows: [], words: `${IDLE[before.fullmoves % IDLE.length]} ${better ?? `The move was ${named(before, best, you)}.`}` };
 }

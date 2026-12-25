@@ -1,5 +1,6 @@
 // Matches against Stockfish
 
+import { passed } from "../quietMove";
 import type { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
 import { makeSan, parseSan } from "chessops/san";
@@ -518,6 +519,8 @@ export function keepAnalysisOf(of: Game, from: Analyser, key: string) {
   for (let ply = 0; ply <= of.length; ply++) fens.add(fenOf(of.positionAt(ply)));
   for (let ply = 0; ply <= of.length; ply++) {
     const position = of.positionAt(ply);
+    const other = passed(position); // (had you passed: asked for your quiet slips)
+    if (other) fens.add(fenOf(other));
     const found = from.evals.get(fenOf(position));
     for (const move of [found?.best, found?.second]) if (move && position.isLegal(move)) fens.add(fenOf(positionAfter(position, move)));
   }
