@@ -1934,7 +1934,8 @@ export const ITALIAN: Story[] = [
     id: "ita-legal", opening: "Italian", user: "white",
     title: "The queen sacrifice",
     about: "Legal's mate, 400 years of fun",
-    line: "e4 e5 Nf3 Nc6 Bc4 d6 Nc3 Bg4 h3 Bh5",
+    line: "",
+    reply: "The queen sacrifice",
     beats: [
       { id: "ita-legal-1", say: "Your knight on f3 is pinned to your queen. Or is it?", arrows: ["h5d1"], look: ["f3"] },
       ...quick("e2e4 e7e5 g1f3 b8c6 f1c4 d7d6 b1c3 c8g4 h2h3"),
@@ -1991,9 +1992,10 @@ export const ITALIAN: Story[] = [
   },
   {
     id: "ita-lock", opening: "Italian", user: "white",
-    title: "The bishop that locks everyone in",
+    title: "The wall around the king",
     about: "A trap in Philidor's defence",
-    line: "e4 e5 Nf3 d6 d4 Nd7 Bc4 Be7",
+    line: "",
+    reply: "The wall around the king",
     beats: [
       { id: "ita-lock-1", say: "Black's own pieces stand around the king like a wall. Look at f7.", look: ["d7", "e7", "f7"] },
       ...quick("e2e4 e7e5 g1f3 d7d6 d2d4 b8d7 f1c4"),
@@ -2049,7 +2051,8 @@ export const ITALIAN: Story[] = [
     id: "ita-disc", opening: "Italian", user: "white",
     title: "The hidden check",
     about: "A trap in the Petrov",
-    line: "e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6",
+    line: "",
+    reply: "The hidden check",
     beats: [
       { id: "ita-disc-1", say: "The knight ran away from your queen. But look behind it, down the e-file.", arrows: ["e2e8"], look: ["e5", "e8"] },
       ...quick("e2e4 e7e5 g1f3 g8f6 f3e5 f6e4 d1e2"),
@@ -2074,7 +2077,8 @@ export const ITALIAN: Story[] = [
     id: "ita-stafford", opening: "Italian", user: "white",
     title: "A trap to avoid",
     about: "The Stafford Gambit",
-    line: "e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6",
+    line: "",
+    reply: "A trap to avoid",
     beats: [
       { id: "ita-stafford-1", say: "Black gave a pawn for fast pieces and a bag of tricks. Know them, and you're winning.", look: ["c5", "g4", "h4"] },
       ...quick("e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5c6"),
@@ -2138,7 +2142,8 @@ export const ITALIAN: Story[] = [
     id: "ita-tour", opening: "Italian", user: "white",
     title: "The knight's long trip",
     about: "The plan you'll use most",
-    line: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O h3 a6 Re1 Ba7 Bb3 h6",
+    line: "",
+    reply: "The knight's long trip",
     beats: [
       { id: "ita-tour-1", say: "Everyone is out except one knight. It has the longest road, and the best seat.", look: ["b1", "g3", "f5"] },
       ...quick("e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 h2h3 a7a6 f1e1 c5a7 c4b3"),
@@ -2180,7 +2185,8 @@ export const ITALIAN: Story[] = [
     id: "ita-d4plan", opening: "Italian", user: "white",
     title: "The push to d4",
     about: "What pawn to c3 was for",
-    line: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O h3 a6 Re1 Ba7 Bb3 h6 Nbd2 Re8 Nf1 d5",
+    line: "",
+    reply: "The push to d4",
     beats: [
       { id: "ita-d4plan-1", say: "Black strikes in the middle while your knight is walking. Hit back.", look: ["d5", "f1"] },
       ...quick("e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 h2h3 a7a6 f1e1 c5a7 c4b3 h7h6 b1d2 f8e8 d2f1"),
@@ -2220,7 +2226,8 @@ export const ITALIAN: Story[] = [
     id: "ita-room", opening: "Italian", user: "white",
     title: "Room on the queen's side",
     about: "When Black sits still",
-    line: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O h3 h6",
+    line: "",
+    reply: "Room on the queen's side",
     beats: [
       { id: "ita-room-1", say: "Black hasn't made a hole for the bishop on c5. Use that.", look: ["c5", "a7"] },
       ...quick("e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 h2h3"),

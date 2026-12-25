@@ -374,6 +374,12 @@ export function moveBefore(story: Story): string {
   const sans = story.line.split(" ").slice(0, -2);
   return `${Math.ceil(sans.length / 2)}${sans.length % 2 ? "." : "…"}${sans[sans.length - 1]}`;
 }
+
+/** White's own move just before Black's reply, e.g. "4.Ng5". */
+export function ownMoveBefore(story: Story): string {
+  const sans = story.line.split(" ").slice(0, -1);
+  return `${Math.ceil(sans.length / 2)}.${sans[sans.length - 1]}`;
+}
 /** What a lesson is about, to finish "Carry on: ...": "Black plays 2…Nf6", or its title. */
 export const aboutOf = (story: Story) =>
   /^\d/.test(replyOf(story)) && story.line ? `${story.user === "white" ? "Black" : "White"} plays ${replyOf(story)}` : story.title[0].toLowerCase() + story.title.slice(1);
