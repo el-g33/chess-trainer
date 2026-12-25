@@ -33,6 +33,7 @@ import { STAFFORD } from "./stories/stafford";
 import { ALIEN } from "./stories/alien";
 import { ALAPIN } from "./stories/alapin";
 import { VIENNA } from "./stories/vienna";
+import { FRENCH_ADVANCE } from "./stories/french-advance";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -46,7 +47,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -560,6 +561,27 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["vi-mfile", "vi-msqueeze", "vi-mf5"],
+  },
+  {
+    id: "french-advance",
+    title: "Advance French",
+    user: "white",
+    opening: "Advance French",
+    board: { fen: "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3", arrows: ["d4e5"] },
+    chapters: [
+      { title: "The idea", sub: "Push past, take room, and hold the chain", stories: ["af-idea"] },
+      { title: "When the queen comes to b6", sub: "Black's main plan: lean on d4", stories: ["af-qb6", "af-qb6bd7", "af-qb6nge7", "af-qb6nh6", "af-qb6c4", "af-qb6a5", "af-qb6f6", "af-qb6early"] },
+      { title: "When the bishop comes to d7", sub: "Black develops first", stories: ["af-bd7", "af-bd7qb6"] },
+      { title: "When Black swaps on d4", sub: "It gives your knight a square", stories: ["af-cxd4early", "af-cxd4bb4early", "af-cxd4bb4", "af-cxd4nge7"] },
+      { title: "Other fifth moves", sub: "A knight, a break and a small step", stories: ["af-nge7", "af-f6", "af-a6"] },
+      { title: "When Black pushes past", sub: "No more pressure on d4", stories: ["af-c4", "af-c4cxb3"] },
+      { title: "Other third moves", sub: "Black doesn't hit d4 at once", stories: ["af-nc6", "af-nc6nge7", "af-f6early", "af-ne7early", "af-bb4", "af-a6early", "af-b6early"] },
+      { title: "Other second moves", sub: "No French after all", stories: ["af-c5", "af-c5d6", "af-d6", "af-b6", "af-c6", "af-nf6", "af-qh4"] },
+      { title: "Tactics", sub: "A poisoned pawn, a gift on h7 and a raid", stories: ["af-ttrap", "af-tgreek", "af-tqg4"] },
+      { title: "The middlegame", sub: "Three plans, for the pawns you'll have", stories: ["af-mroom", "af-mknight", "af-mbreak"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["af-mroom", "af-mknight", "af-mbreak"],
   },
 ];
 

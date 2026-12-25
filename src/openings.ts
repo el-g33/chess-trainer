@@ -419,6 +419,19 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Advance French", colour: "white", tier: 2,
+    plan: "Against the French (1...e6), play d4, and push e5 when Black plays ...d5. Hold " +
+      "the chain with c3 and Nf3, and take room on the queenside with a3 and b4. Black " +
+      "hits d4, so keep it guarded; then your pieces look at the kingside. Against " +
+      "anything else, play the Italian.",
+    systems: [
+      { when: ["e4 e6"], label: "Advance French", families: ["French Defense: Advance Variation"],
+        setup: [["P", ["e4", "e5"]], ["P", ["d4"]], ["P", ["c3"]], ["N", ["f3"]], ["B", ["d3", "e2"]], "O-O"] },
+      { when: null, label: "Italian", families: ["Italian Game"],
+        setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -853,6 +866,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Alien Gambit": [],
   "Alapin": [],
   "Vienna": [],
+  "Advance French": [],
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],

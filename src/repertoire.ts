@@ -291,6 +291,7 @@ const SIGNATURES: Record<string, Goal[]> = {
   Italian: [["P", ["e4"]], ["B", ["c4"]]],
   Alapin: [["P", ["e4"]], ["P", ["c3"]]],
   Vienna: [["P", ["e4"]], ["N", ["c3"]]],
+  "Advance French": [["P", ["e4"]], ["P", ["d4"]], ["P", ["e5"]]],
   "Ruy Lopez": [["P", ["e4"]], ["B", ["b5"]]],
   Scotch: [["P", ["e4"]], ["N", ["d4"]]],
   London: [["P", ["d4"]], ["B", ["f4"]], ["P", ["e3"]]],
@@ -323,7 +324,14 @@ export function whiteOpeningOf(positions: Chess[], firstMove: string | null): Op
     return !!out && theirs(["P", ["e5"]], 4) && !goalMet(out, "white", ["N", ["f3"]]) && !goalMet(out, "white", ["P", ["d4"]]);
   };
   const isVienna = vienna();
-  const fits = (name: string) => (name === "Vienna" ? isVienna : name === "Alapin" ? alapin() : !isVienna && openGame(name));
+  // The Advance: White pushes to e5 past a black pawn on d5, with ...e6 or ...c6 behind it, before the queen's knight is out
+  const advance = (held: string) => {
+    const pushed = positions.slice(0, 10).find((p) => goalMet(p, "white", ["P", ["e5"]]));
+    return !!pushed && goalMet(pushed, "white", ["P", ["d4"]]) && goalMet(pushed, "black", ["P", ["d5"]]) && goalMet(pushed, "black", ["P", [held]]) &&
+      !goalMet(pushed, "white", ["N", ["c3"]]) && !goalMet(pushed, "white", ["N", ["d2"]]);
+  };
+  const own: Record<string, () => boolean> = { Vienna: () => isVienna, Alapin: alapin, "Advance French": () => advance("e6") };
+  const fits = (name: string) => (own[name] ? own[name]() : !isVienna && openGame(name));
   let best: { opening: Opening; fit: number } | undefined;
   for (const opening of REPERTOIRE.filter((o) => o.colour === "white" && !o.gambit)) {
     const signature = SIGNATURES[opening.name];

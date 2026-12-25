@@ -234,6 +234,8 @@ export default async function run() {
     asWhite("e4 c6 c3 d5 exd5 cxd5 d4") === undefined && asWhite("e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6") === "Italian");
   expect("naming: the Vienna, not a Four Knights or an Italian", asWhite("e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8") === "Vienna" && asWhite("e4 e5 Nc3 Nc6 Bc4 Nf6 d3 Bc5 Nf3 d6 O-O") === "Vienna" &&
     asWhite("Nc3 e5 e4 Nf6 Bc4 Bc5") === "Vienna" && asWhite("e4 e5 Bc4 Nf6 Nc3 Bc5 d3 Nc6") === "Vienna" && asWhite("e4 e5 Nf3 Nc6 Nc3 Nf6 Bc4 Bc5") === "Italian" && asWhite("e4 c5 Nc3 Nc6 f4 g6") === undefined);
+  expect("naming: the Advance French, not an Exchange or a Caro-Kann", asWhite("e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6") === "Advance French" && asWhite("d4 e6 e4 d5 e5 c5") === "Advance French" &&
+    asWhite("e4 e6 d4 d5 exd5 exd5 Nf3 Nf6") === undefined && asWhite("e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5") === undefined && asWhite("e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7") === undefined);
   expect("naming: ...and listed with the first move it belongs to", sectionOf(played("d4 e6 e4 d5 e5 c5", "black", "win")) === "e4" && sectionOf(played("d4 Nf6 c4 g6 Nc3 d6 e4 Bg7", "black", "win")) === "d4");
   const lionCard = summary.cards.find((c) => c.name === "Black Lion");
   expect("my openings: your Black Lion games, as yours", lionCard?.section === "e4" && lionCard.mine && lionCard.games === 15 &&

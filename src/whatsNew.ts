@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.97",
+    items: [
+      { icon: "school", title: "New course: the Advance against the French", text: "How to meet the French as White: push past the d-pawn, take room, and hold your pawn chain. 40 lessons: Black's pressure on d4 and how to end it, every common early move, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },
+      { icon: "book", title: "The Advance French, by name", text: "Your White games where you push past Black's d-pawn in the French are now counted as the Advance French in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.96",
     items: [
       { icon: "school", title: "New course: the Vienna", text: "A sharp way to meet the e-pawn as White: bring the queen's knight out first, then push the f-pawn. 52 lessons: every common reply for Black, the queen's raid on g7, four tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },

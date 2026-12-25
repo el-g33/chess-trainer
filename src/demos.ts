@@ -1090,6 +1090,45 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Advance French",
+    intro: "Against the French: push past Black's d-pawn, take room, and hold the chain.",
+    setup: "e4 e6 d4 d5 e5",
+    lines: [
+      {
+        title: "Main",
+        moves: "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 a3 cxd4 cxd4 Nge7 Nc3 Nf5 Na4",
+        notes: {
+          "3.e5": "Push past the pawn. It takes room, and shuts in Black's bishop.",
+          "3...c5": "Black always hits the base of the chain.",
+          "4.c3": "Hold it with a pawn.",
+          "6.a3": "Getting the b-pawn's push ready.",
+          "9.Na4": "Chase the queen, and the pressure on d4 is gone.",
+        },
+        arrows: { "3...c5": ["c5d4"], "6.a3": ["b2b4"], "9.Na4": ["a4b6"] },
+      },
+      {
+        title: "...Bd7 variation",
+        about: "Black develops first. So do you.",
+        moves: "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Bd7 Be2 Nge7 O-O Nf5 dxc5 Bxc5 Bd3",
+        notes: {
+          "6.Be2": "A calm square: the queen still guards d4.",
+          "8.dxc5": "Take before Black takes on d4.",
+          "9.Bd3": "Hit the knight, Black's best piece.",
+        },
+      },
+      {
+        title: "...cxd4 variation",
+        about: "Black swaps at once, and your knight gets c3.",
+        moves: "e4 e6 d4 d5 e5 c5 c3 cxd4 cxd4 Nc6 Nc3 Bb4 Bd3 Nge7 a3 Ba5 Nf3",
+        notes: {
+          "5.cxd4": "Always with the pawn.",
+          "6.Nc3": "The swap freed this square.",
+          "7.Bd3": "Eyes on h7.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Vienna",
     intro: "Bring the queen's knight first, and keep the f-pawn free to hit the middle.",
     setup: "e4 e5 Nc3 Nf6 f4",
