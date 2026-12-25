@@ -23,6 +23,7 @@ import { CARO } from "./stories/caro-kann";
 import { FRENCH } from "./stories/french";
 import { SICILIAN } from "./stories/sicilian";
 import { LONDON } from "./stories/london";
+import { ITALIAN } from "./stories/italian";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -35,7 +36,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -335,6 +336,25 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["lon-e5plan", "lon-e4plan", "lon-hfile"],
+  },
+  {
+    id: "italian",
+    title: "Italian",
+    user: "white",
+    opening: "Italian",
+    board: { fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R", arrows: ["c4f7", "d3d4"] },
+    chapters: [
+      { title: "The idea", sub: "The bishop on c4, then a calm centre", stories: ["ita-idea"] },
+      { title: "When Black plays 3…Bc5", sub: "The main line: your score against each move", stories: ["ita-d6", "ita-oo", "ita-bg4", "ita-d5b", "ita-ng4", "ita-4d6", "ita-qe7", "ita-qf6", "ita-4h6"] },
+      { title: "When Black plays 3…Nf6", sub: "The calm way, with pawn to d3", stories: ["ita-2n-bc5", "ita-2n-be7", "ita-2n-h6", "ita-2n-d5", "ita-2n-d6", "ita-2n-bb4"] },
+      { title: "The sharp way", sub: "After 3…Nf6, jump to g5 instead", stories: ["ita-ng5-na5", "ita-ng5-nxd5", "ita-ng5-nd4", "ita-ng5-b5", "ita-ng5-bc5", "ita-ng5-nxe4"] },
+      { title: "Other third moves", sub: "When Black plays something else on move three", stories: ["ita-3h6", "ita-3d6", "ita-3be7", "ita-3nd4", "ita-3f5", "ita-3qf6", "ita-3a6", "ita-3g6"] },
+      { title: "Other second moves", sub: "When Black doesn't guard the pawn with the knight", stories: ["ita-phil", "ita-petrov", "ita-2d5", "ita-2qf6", "ita-2f5", "ita-2f6", "ita-2bc5"] },
+      { title: "Tactics", sub: "Three to play, and one to avoid", stories: ["ita-legal", "ita-lock", "ita-disc", "ita-stafford"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["ita-tour", "ita-d4plan", "ita-room"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["ita-tour", "ita-d4plan", "ita-room"],
   },
 ];
 
