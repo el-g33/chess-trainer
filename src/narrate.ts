@@ -186,8 +186,9 @@ export function pinnedBy(position: Chess, square: number): number | undefined {
   const piece = position.board.get(square);
   if (!piece || !["bishop", "rook", "queen"].includes(piece.role)) return undefined;
   const king = position.board.kingOf(opposite(piece.color));
-  if (king === undefined) return undefined;
   const occupied = position.board.occupied;
+  // (a check: the way to the king is open, so nothing it hits is in between)
+  if (king === undefined || attacks(piece, square, occupied).has(king)) return undefined;
   for (const hit of attacks(piece, square, occupied).intersect(position.board[opposite(piece.color)])) {
     const role = position.board.get(hit)!.role;
     if (role === "king" || role === "pawn") continue;
@@ -867,8 +868,8 @@ export function asGerund(clause: string): string {
 /** A pawn move that stops one of their pawns coming forward to chase a piece:
  *  before it, their pawn could step to a square where it hits a piece of the
  *  mover's and no pawn of the mover's could take it; after it, a pawn could.
- *  "stops their b-pawn coming to b5 to chase your bishop". */
-export function stopsPawn(before: Chess, move: NormalMove, listener: Color | null): string | undefined {
+ *  Which pawn, where it would have gone, and the piece it would have hit. */
+export function pawnStopped(before: Chess, move: NormalMove): { from: number; to: number; hit: Role } | undefined {
   const piece = before.board.get(move.from);
   if (piece?.role !== "pawn") return undefined;
   const side = piece.color;
@@ -886,8 +887,16 @@ export function stopsPawn(before: Chess, move: NormalMove, listener: Color | nul
       const hit = [...attacks({ role: "pawn", color: them }, to, before.board.occupied).intersect(before.board[side])]
         .map((square) => before.board.get(square)!.role).filter((role) => role !== "pawn" && role !== "king");
       if (!hit.length || guardedByPawn(before, to) || !guardedByPawn(after, to)) continue;
-      return `stops ${owner(them, listener)} ${"abcdefgh"[pawn & 7]}-pawn coming to ${makeSquare(to)} to chase ${owner(side, listener)} ${NAMES[hit[0]]}`;
+      return { from: pawn, to, hit: hit[0] };
     }
   }
   return undefined;
+}
+
+/** The same in words: "stops their b-pawn coming to b5 to chase your bishop". */
+export function stopsPawn(before: Chess, move: NormalMove, listener: Color | null): string | undefined {
+  const stopped = pawnStopped(before, move);
+  if (!stopped) return undefined;
+  const side = before.board.get(move.from)!.color;
+  return `stops ${owner(opposite(side), listener)} ${"abcdefgh"[stopped.from & 7]}-pawn coming to ${makeSquare(stopped.to)} to chase ${owner(side, listener)} ${NAMES[stopped.hit]}`;
 }

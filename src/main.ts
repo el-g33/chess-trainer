@@ -71,6 +71,9 @@ export const GUESS_ARROW = "#1565C0"; // your quiz guess
 export const DEVIATE_ARROW = "#C9A227"; // leaving your opening plan
 export const BRILLIANT_ARROW = "#7C4DFF"; // the masterstroke, once shown
 const BEST_ARROW = "#5E6B73"; // Stockfish's own choice where your opening plan differs (dashed)
+const POINT_ARROW = "#17a862"; // the main point: what your piece guards or attacks
+const POINT_THREAT_ARROW = "#e5484d"; // ...the threat it's about
+const IDEA_ARROW = "#f5b800"; // ...what the move prepares or prevents
 export const ARROWS_AT_ONCE = 4; // how many moves of Stockfish's line are drawn at a time
 
 export const HINT_TEXT =
@@ -308,13 +311,15 @@ export function applyArrowStyle() {
   brushes.control.color = blind ? CB_YOURS : YOUR_ARROW;
   brushes.them.color = blind ? CB_THEIRS : OPPONENT_ARROW;
   brushes.controlThem.color = blind ? CB_THEIRS : OPPONENT_ARROW;
+  brushes.point.color = blind ? CB_YOURS : POINT_ARROW;
+  brushes.pointThreat.color = blind ? CB_THEIRS : POINT_THREAT_ARROW;
 }
 
 /** Colour-blind friendly: a "!" on the square a threat arrow points at. */
 export function markThreats(shapes: DrawShape[]): DrawShape[] {
   if (arrowStyleBox.value !== "colourblind") return shapes;
   const marks: DrawShape[] = shapes
-    .filter((s) => s.dest && (s.brush === "them" || s.brush === "threat"))
+    .filter((s) => s.dest && (s.brush === "them" || s.brush === "threat" || s.brush === "pointThreat"))
     .map((s) => ({
       orig: s.dest!,
       customSvg: { html: `<circle cx="80" cy="20" r="15" fill="${CB_THEIRS}"/><text x="80" y="27" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">!</text>` },
@@ -372,6 +377,9 @@ Object.assign(ground.state.drawable.brushes, {
   deviate: { key: "deviate", color: DEVIATE_ARROW, opacity: 0.9, lineWidth: 10 },
   best: { key: "best", color: BEST_ARROW, opacity: 0.55, lineWidth: 7 },
   brilliant: { key: "brilliant", color: BRILLIANT_ARROW, opacity: 0.9, lineWidth: 10 },
+  point: { key: "point", color: POINT_ARROW, opacity: 1, lineWidth: 9 },
+  pointThreat: { key: "pointThreat", color: POINT_THREAT_ARROW, opacity: 1, lineWidth: 9 },
+  idea: { key: "idea", color: IDEA_ARROW, opacity: 1, lineWidth: 9 },
   control: { key: "control", color: YOUR_ARROW, opacity: 0.4, lineWidth: 6 },
   controlThem: { key: "controlThem", color: OPPONENT_ARROW, opacity: 0.4, lineWidth: 6 },
 });

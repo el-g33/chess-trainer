@@ -28,6 +28,8 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/review.ts` move ratings; `src/analyser.ts` Stockfish pool (depths: quick, deep, light)
 - `src/narrate.ts`, `src/tactics.ts`, `src/reasons.ts`, `src/better.ts` the coach's words
   (concrete facts only: loose pieces, forks, pins, threats, look-ahead lines)
+- `src/pointArrows.ts` a good move's main point in a review: one sentence and its arrows from the same fact (green guards or
+  attacks, red their threat, yellow what it prepares or prevents); drawn by `reviewShapes` in `src/app/draw.ts`
 - `src/plan.ts` what each slip in your games was about (its theme), and positions to practise; `src/rateGame.ts`
   rates a whole game without the screen (shared by the app and `tools/`)
 - `src/app/` the screens: `coach.ts` (views, history), `matches.ts` (games, result card),

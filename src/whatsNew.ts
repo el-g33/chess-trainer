@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.95",
+    items: [
+      { icon: "target", title: "Arrows for the main point", text: "In a game review, when a good move has a clear point, the coach now says it in one line and shows it on the board. Green: what your piece guards or attacks. Red: the threat it's about. Yellow: what the move prepares or prevents, such as a knight stepping aside so the f-pawn can push. When there's nothing worth pointing out, the board stays clear." },
+      { icon: "bulb", title: "Arrows on your slips too", text: "When your move leaves something to be taken, a red arrow shows what could take it." },
+    ],
+  },
+  {
     version: "3.94",
     items: [
       { icon: "school", title: "New course: the Alapin", text: "How to meet the Sicilian as White: a small pawn move to c3, then a big middle. 48 lessons: every common second move for Black, what to do after the swap on d4, five tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },

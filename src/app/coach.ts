@@ -28,6 +28,7 @@ import {
   HINT_TEXT, type Mode, analyser, base, bestLine, brilliantShown, coachAnalysis, coachLine, currentPly, gameMoves, insights,
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
+import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
 import {
@@ -100,6 +101,7 @@ export interface CoachSay {
   mood: Mood;
   text: string;
   buttons: CoachButton[];
+  arrows?: PointArrow[]; // what the words point out, on the board
   key?: string; // a new key means "say it (again)"; by default the move and the words
 }
 
@@ -275,6 +277,16 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
   let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)));
+  // a good move's main point (or what a slip of yours allows), in words and in arrows
+  let arrows: PointArrow[] = [];
+  const played = game.moves[ply - 1].move as NormalMove;
+  const reply = analyser.evals.get(fenOf(after));
+  if (POINTED.has(review.rating) && !/^Good(,| for them,) but/.test(text)) {
+    const point = mainPoint(before, played, watching() ? null : listener(), reply?.line);
+    // (a word of praise, then the point: the bubble is small, and the badge says the rating too)
+    if (point) text = `${POINTED.get(review.rating)} ${point.words}`;
+    arrows = point?.arrows ?? [];
+  } else if (!watching() && listener() === before.turn) arrows = slipArrow(after, reply?.best, text);
   // the move's own button, a sign of what kind of move it was (none for a quiet one)
   const more = moveButton(ply, review);
   // (its card worked out while you read this, so it opens at once)
@@ -287,11 +299,19 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     const count = saved.plies.length;
     // (the end of the game: the offer alone, not a verdict on the last move as well)
     text = `That's the game. Try ${count === 1 ? "your slip" : `your ${count} slips`} now, while ${count === 1 ? "it's" : "they're"} fresh?`;
+    arrows = [];
     // (the puzzle button in place of Strategy: the strip keeps its size, so the words keep their room)
     buttons.splice(0, buttons.length, { ico: "puzzle", label: "Try them now", run: practiseGameSlips, kind: "accent" }, more ?? STRATEGY);
   }
-  return { mood: moodForRating(review.rating), text, buttons };
+  return { mood: moodForRating(review.rating), text, buttons, arrows };
 }
+
+/** Good moves, whose main point is worth saying (a masterstroke has its own words). */
+const POINTED = new Map([["Great", "The key move!"], ["Best", "Best move."], ["Excellent", "Strong."], ["Good", "Good move."], ["Book", "A known move."], ["Forced", "The only move."]]);
+
+let pointed: PointArrow[] = []; // the arrows of what the coach is saying now
+export const pointShapes = (): DrawShape[] => pointed.map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
+const POINT_BRUSH = { point: "point", threat: "pointThreat", idea: "idea" };
 
 /** An icon button that also shows its words, when the button asks for it. */
 export function labelledButton(button: CoachButton): HTMLButtonElement {
@@ -352,6 +372,7 @@ export function drawCoachFace(reviews: (Review | undefined)[]) {
   set.lastReviews(reviews);
   placeCoach(coachBelow());
   const say = coachSays(reviews);
+  pointed = say.arrows ?? [];
   setFace($("strip-face"), say.mood, 46);
   set.stripButtons(say.buttons);
   drawStripActions(true); // first, so the words are measured against the room the buttons leave

@@ -26,7 +26,7 @@ import { FALL_ANGLES, fallenKing } from "../pieces";
 import { type Review, fenOf, formatScore, isDrawnPosition } from "../review";
 
 import {
-  applyView, drawButtons, drawCoach, drawCoachFace, drawMoveStrip, drawTurn, listener, stepperShapes,
+  applyView, drawButtons, drawCoach, drawCoachFace, drawMoveStrip, drawTurn, listener, pointShapes, stepperShapes,
 } from "./coach";
 import {
   $, coachPanel, demoPanel, evalBar, modeTitle, planModeRow, reviewArea, showDemoButton, undoButton,
@@ -60,6 +60,7 @@ export function refresh() {
   drawReview(reviews, info);
   drawTodayHead(); // (first: the coach's words are measured in the room it leaves)
   drawCoachFace(reviews);
+  drawShapes();
   drawEditor();
   drawDrillSetup();
   drawWhatIf();
@@ -214,6 +215,19 @@ function moveBetween(from: Chess, to: Chess): [Key, Key] | undefined {
 // the move is made on the board (so you see the piece go)
 let playIn: { frame: object; done: boolean } | undefined;
 
+/** The arrows and badges for the board as it stands: worked out after the coach
+ *  has spoken (its main point is drawn with the words that say it). */
+let boardShapes: () => DrawShape[] = () => [];
+function drawShapes() {
+  ground.setAutoShapes(bendKnightArrows(markThreats(boardShapes())));
+}
+
+/** On a reviewed move: its badge, the arrows you asked for, else the coach's main point. */
+function reviewShapes(reviews: (Review | undefined)[], info: OpeningInfo[]): DrawShape[] {
+  const asked = [...arrowShapes(), ...replayShapes()];
+  return [...badgeShapes(reviews, info), ...(asked.length || preview ? asked : pointShapes())];
+}
+
 export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) {
   let position = shown();
   let playingIn = false; // (the arrows come once the move is made)
@@ -263,7 +277,7 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
   const colour = movableColour();
   const premoving = colour ? undefined : premoveColour(); // your move set up while the coach thinks
   const movesFrom = quizWaiting() ? quiz!.threat!.passed! : position;
-  ground.setAutoShapes(playingIn ? [] : bendKnightArrows(markThreats(stepper ? stepperShapes() : drill ? drillShapes() : practice ? practiceShapes() : puzzle ? puzzleShapes() : editor ? [] : demo ? demoShapes() : [...badgeShapes(reviews, info), ...arrowShapes(), ...replayShapes()])));
+  boardShapes = () => (playingIn ? [] : stepper ? stepperShapes() : drill ? drillShapes() : practice ? practiceShapes() : puzzle ? puzzleShapes() : editor ? [] : demo ? demoShapes() : reviewShapes(reviews, info));
   if (editor || demo?.intro) last = undefined;
   ground.set({
     fen: fenOf(position),

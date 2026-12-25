@@ -14,6 +14,8 @@ import { isSacrifice } from "../../src/review";
 import { forkOf, freeTake, pinWins, replyWins } from "../../src/tactics";
 import { Game } from "../../src/game";
 import { asGerund, ignoredThreat, isTrade, narrateMove, stopsPawn, verdict } from "../../src/narrate";
+import { mainPoint, slipArrow } from "../../src/pointArrows";
+import { makeSquare } from "chessops/util";
 import { positionalReason, reasonWords, recaptureReason } from "../../src/reasons";
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
@@ -275,6 +277,30 @@ export default async function run() {
   check("Would have: castling", instead("rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", "a2a3", "e1h1"), "Castling would have got your king safe.");
   check("Would have: stopped them castling", instead("rnbqkb1r/pppp1ppp/8/4p3/2B1n3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 4", "a2a3", "c4f7", "c4f7 e8f7"), "Bishop taking on f7 would have stopped them castling.");
   check("Would have: quiet knights say nothing", instead(knights, "a2a3", "a2a4"), undefined);
+
+  // The main point of a good move: the words, and the arrows that show it
+  const point = (fen: string, move: string, listener: "white" | "black" | null, line?: string) => {
+    const found = mainPoint(Chess.fromSetup(parseFen(fen).unwrap()).unwrap(), uci(move), listener, line);
+    return found && [found.words, ...found.arrows.map((a) => `${a.kind} ${makeSquare(a.from)}${makeSquare(a.to)}`)];
+  };
+  check("Point: guards a pawn", point("rn2k2r/ppp2ppp/5n2/3pp3/1P5b/N6K/P1PPPq1P/R1BQ2R1 b kq - 0 1", "f6h5", "black"),
+    ["Your knight now guards your g7 pawn from their rook.", "threat g1g7", "point h5g7"]);
+  check("Point: joins the bishop", point("rnbqkb1r/ppp1pp1p/5np1/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR w KQkq - 0 4", "c3b5", "white"),
+    ["Your knight joins the bishop in attacking c7.", "point f4c7", "point b5c7"]);
+  const indian = "r1bq1rk1/ppp1npbp/3p1np1/3Pp3/2P1P3/2N5/PP2BPPP/R1BQNRK1 b - - 2 9";
+  check("Point: makes way for the f-pawn", point(indian, "f6d7", "black"), ["Your knight makes way for the f-pawn to push to f5.", "idea f7f5"]);
+  check("Point: theirs too", point(indian, "f6d7", "white"), ["Their knight makes way for the f-pawn to push to f5.", "idea f7f5"]);
+  check("Point: nothing to make way for", point("rnbqkb1r/pppppppp/5n2/8/8/2N5/PPPPPPPP/R1BQKBNR b KQkq - 0 2", "f6g8", "black"), undefined);
+  check("Point: gets away", point("rnbqkbnr/ppp2ppp/8/4p3/2Bp4/2N5/PPPP1PPP/R1BQK1NR w KQkq - 0 4", "c3e4", "white")?.slice(0, 2),
+    ["Your knight gets away from their pawn.", "threat d4c3"]);
+  check("Point: their attack is the threat", point("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "g1f3", "black"), ["Their knight now attacks your e5 pawn.", "threat f3e5"]);
+  check("Point: room for the bishop, when it's coming", point("rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2", "g2g3", "white", "d7d5 f1g2 g8f6"),
+    ["That makes room for your bishop to come to g2.", "idea f1g2"]);
+  check("Point: nothing without a plan", point("rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2", "g2g3", "white", "d7d5 d2d4"), undefined);
+  check("Point: a check is no pin", point("4k3/8/2n5/8/8/8/8/3QK3 w - - 0 1", "d1a4", "white"), ["Your queen pins their knight to the king.", "point a4e8"]);
+  check("Point: a check is no pin, beside it", point("4k3/3p4/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", "white"), undefined);
+  check("Slip: the take the words name", slipArrow(after, uci("f6e4"), "You left your e4 pawn hanging."), [{ from: 45, to: 28, kind: "threat" }]);
+  check("Slip: words about something else", slipArrow(after, uci("f6e4"), "Not bad, but there was something stronger."), []);
 
   return { name: "Coaching reasons", checks, failures };
 }
