@@ -17,6 +17,7 @@ import { asGerund, ignoredThreat, isTrade, narrateMove, stopsPawn, verdict } fro
 import { positionalReason, reasonWords, recaptureReason } from "../../src/reasons";
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
+import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
@@ -250,6 +251,30 @@ export default async function run() {
   check("Line outcome: their queen", materialWords(pos("3qk3/8/8/8/8/8/8/3RK3 w - - 0 1"), pos("4k3/8/8/8/8/8/8/3RK3 w - - 0 1"), "white", null),
     "White wins Black's queen.");
   check("Line outcome: a queen trade wins nothing", materialWords(pos("3qk3/8/8/8/8/8/8/3QK3 w - - 0 1"), pos("4k3/8/8/8/8/8/8/4K3 w - - 0 1"), "white", "white"), undefined);
+
+  // Why a slip was one, when nothing is lost that you can count
+  const lets = (fen: string, played: string, best: string, reply: string, bestLine = best, replyLine = reply, cost = 8) => allowed(pos(fen), uci(played), uci(best), uci(reply), bestLine, replyLine, true, cost);
+  const instead = (fen: string, played: string, best: string, bestLine = best, cost = 8) => wouldHave(pos(fen), uci(played), uci(best), bestLine, cost);
+  const opening0 = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const knights = "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/2N5/PPP1PPPP/R1BQKBNR w KQkq - 0 3";
+  const twoPawns = "rnbqkbnr/pp2pppp/8/2pp4/3P4/4PN2/PPP2PPP/RNBQKB1R b KQkq - 0 3";
+  check("Why worse: their pawn comes and hits a piece", lets("rnbqkbnr/ppp2ppp/4p3/8/3Pp3/2N5/PPP2PPP/R1BQKBNR b KQkq - 0 4", "d8d5", "g8f6", "c3d5"), undefined);
+  check("Why worse: a pawn hits the queen", lets("rnbqkbnr/pp1ppppp/8/2p5/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 0 2", "d8a5", "b8c6", "b2b4"), "That lets their pawn come to b4 and hit your queen.");
+  check("Why worse: your pawn could have been there first", lets("r1bqkbnr/pppp1ppp/2n5/8/4p3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 0 4", "a7a6", "d7d5", "d2d4"), undefined);
+  check("Why worse: the pressure let go", lets(twoPawns, "c5c4", "g8f6", "b2b3"), "That takes the pressure off their d4 pawn.");
+  check("Why worse: the pressure kept", lets(twoPawns, "g8f6", "c5d4", "c2c3"), undefined);
+  const eyed = "rn1qkbnr/ppp1pppp/8/3p4/3P2b1/5N2/PPP1PPPP/RNBQKB1R w KQkq - 0 3";
+  check("Why worse: doubled pawns", lets(eyed, "a2a3", "f3e5", "g4f3", "f3e5 g4f5", "g4f3 e2f3"), "That lets their bishop double your pawns.");
+  check("Why worse: doubled pawns coming anyway", lets(eyed, "a2a3", "h2h3", "g4f3", "h2h3 g4f3 e2f3", "g4f3 e2f3"), undefined);
+  check("Why worse: a small thing isn't the reason for a big loss", lets(eyed, "a2a3", "f3e5", "g4f3", "f3e5 g4f5", "g4f3 e2f3", 30), undefined);
+  check("Would have: hits the bishop", instead(eyed, "a2a3", "h2h3"), "Pawn to h3 would have hit their bishop.");
+  check("Would have: space in the centre", instead(opening0, "a2a3", "e2e4"), "Pawn to e4 would have taken space in the centre.");
+  check("Would have: nothing when yours did it too", instead(opening0, "d2d4", "e2e4"), undefined);
+  check("Would have: a queen facing a queen is no attack", instead("3qk3/8/8/8/8/8/8/3QK3 w - - 0 30", "e1f1", "d1d2"), undefined);
+  check("Would have: a passed pawn", instead("6k1/8/8/8/P7/8/8/6K1 w - - 0 40", "g1f1", "a4a5"), "Your a-pawn could have run on to a5.");
+  check("Would have: castling", instead("rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", "a2a3", "e1h1"), "Castling would have got your king safe.");
+  check("Would have: stopped them castling", instead("rnbqkb1r/pppp1ppp/8/4p3/2B1n3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 4", "a2a3", "c4f7", "c4f7 e8f7"), "Bishop taking on f7 would have stopped them castling.");
+  check("Would have: quiet knights say nothing", instead(knights, "a2a3", "a2a4"), undefined);
 
   return { name: "Coaching reasons", checks, failures };
 }

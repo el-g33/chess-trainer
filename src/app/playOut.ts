@@ -334,7 +334,7 @@ export async function playOutMove(p: Practice, move: NormalMove) {
     // what was wrong with yours, when there's a plain reason for it
     const less = best ? whyLess(before, move, best, out.user) : "";
     // (a line that already names the better move, "...starting with your bishop to g7", needs no more)
-    const instead = best && !/starting with/.test(said) ? bestMoveWords(before, move, best, beforeEval, out.user) : "";
+    const instead = best && !/starting with|would have|could have/.test(said) ? bestMoveWords(before, move, best, beforeEval, out.user) : "";
     why = kind === "slip" ? `A little less accurate. ${said || less} ${instead}` : `That costs you. ${said || less} ${instead}`;
     why = why.replace(/\s+/g, " ").trim();
   }

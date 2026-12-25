@@ -12,6 +12,7 @@ import { PIECE_VALUES } from "./coach";
 import { positionalReason, reasonWords } from "./reasons";
 import { exchangeGain, forkOf, freeTake, materialWon, movePhrase, pieceAt, type Taken, type Won, pinWins, playLine, replyWins } from "./tactics";
 import type { Evaluation, Review } from "./review";
+import { allowed, wouldHave } from "./whyWorse";
 
 const NAMES: Record<Role, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };
 
@@ -386,10 +387,17 @@ export function verdict(review: Review, before: Chess, after: Chess,
   const already = reply && victim ? before.kingAttackers(reply.to, opposite(mover), before.board.occupied).nonEmpty() && reply.to !== played?.to : false;
   if (said.length) return said.reduce((a, b) => (b.value > a.value || (already && b.value === a.value) ? b : a)).text;
   if (review.rating === "Missed Win") return mine ? "You had a winning move there!" : pick(THEY_MISSED, seed);
+  // Nothing you can count: what the move let them do that the better move doesn't; for yours, what the better move would have done
+  const cost = review.chanceBefore - review.chanceAfter;
+  const lets = best && played ? allowed(before, played, best, reply, beforeEval?.line, afterEval?.line, mine, cost) : undefined;
+  const instead = mine && best && played && review.rating !== "Blunder" ? wouldHave(before, played, best, beforeEval?.line, cost) : undefined;
   if (review.rating === "Miss") {
+    if (mine && instead) return instead;
+    if (mine && lets) return lets;
     if (mine && best) return `Their last move was a slip: ${movePhrase(before, best, "your")} was the way to punish it.`;
     return mine ? "Their last move was a slip, and you missed the strongest answer." : pick(THEY_MISSED, seed);
   }
+  if (lets) return lets;
 
   if (reply) {
     const piece = after.board.get(reply.from);
@@ -412,6 +420,7 @@ export function verdict(review: Review, before: Chess, after: Chess,
   // A quiet slip: the weakness it made that the better move doesn't
   const reason = quietReason(review, before, after, beforeEval, afterEval);
   if (reason) return reasonWords(reason, mover, you);
+  if (instead) return instead;
   const generic: Record<string, string[]> = {
     Inaccuracy: ["Not bad, but there was something stronger.", "Playable, but there was a better move."],
     Mistake: ["Hmm, that hands over the advantage.", "That's a mistake: there was a much better move."],
