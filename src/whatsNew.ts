@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.98",
+    items: [
+      { icon: "school", title: "New course: White against the Scandinavian", text: "What to do when Black answers your e-pawn with the d-pawn: take, chase the queen, and get ahead. 41 lessons: every square the queen can go to, the lines where the knight takes back, three gambits, three tactics, three middlegame plans, and games against the coach. Find the Anti-Scandinavian in Training, under Openings, As White." },
+      { icon: "book", title: "The Anti-Scandinavian, by name", text: "Your White games against the Scandinavian are now counted together in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.97",
     items: [
       { icon: "school", title: "New course: the Advance against the French", text: "How to meet the French as White: push past the d-pawn, take room, and hold your pawn chain. 40 lessons: Black's pressure on d4 and how to end it, every common early move, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },

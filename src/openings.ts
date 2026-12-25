@@ -432,6 +432,18 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Anti-Scandinavian", colour: "white", tier: 2,
+    plan: "Against 1...d5, take the pawn. If the queen takes back, chase her with Nc3, take " +
+      "the middle with d4, and bring your pieces out faster than Black. If the knight takes " +
+      "back, chase it with c4. Against anything else, play the Italian.",
+    systems: [
+      { when: ["e4 d5"], label: "Anti-Scandinavian", families: ["Scandinavian Defense"],
+        setup: [["P", ["d5", "e4"]], ["N", ["c3"]], ["P", ["d4"]], ["N", ["f3"]], ["B", ["d2", "e3", "f4"]], ["B", ["d3", "c4", "e2"]], "O-O"] },
+      { when: null, label: "Italian", families: ["Italian Game"],
+        setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -867,6 +879,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Alapin": [],
   "Vienna": [],
   "Advance French": [],
+  "Anti-Scandinavian": [],
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],

@@ -1090,6 +1090,44 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Anti-Scandinavian",
+    intro: "White against the Scandinavian: take on d5, chase the queen, and get ahead.",
+    setup: "e4 d5 exd5",
+    lines: [
+      {
+        title: "...Qa5 variation",
+        moves: "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 c6 Bd2 Qc7 Nf3 Nf6 h3 Bf5 g4 Bg6",
+        notes: {
+          "3.Nc3": "A new piece comes out, and the queen has to move.",
+          "4.d4": "The middle is free to take.",
+          "5.Bd2": "Behind the knight, in line with the queen.",
+          "8.g4": "Chase the bishop, and take room.",
+        },
+        arrows: { "5.Bd2": ["d2a5"], "8.g4": ["g4f5"] },
+      },
+      {
+        title: "...Qd8 variation",
+        about: "The queen goes home, and you're two moves up.",
+        moves: "e4 d5 exd5 Qxd5 Nc3 Qd8 d4 Nf6 Nf3 e6 Bd3 Be7 Be3 O-O Qe2",
+        notes: {
+          "4.d4": "Take the middle for free.",
+          "6.Bd3": "Eyes on h7.",
+          "8.Qe2": "You can castle on either side.",
+        },
+      },
+      {
+        title: "...Nf6 variation",
+        about: "Black takes back with the knight.",
+        moves: "e4 d5 exd5 Nf6 d4 Nxd5 Nf3 g6 c4 Nb6 Nc3 Bg7 h3 O-O Be3",
+        notes: {
+          "3.d4": "The middle is worth more than the pawn.",
+          "5.c4": "Chase the knight.",
+          "7.h3": "Keep a bishop off g4, so d4 stays guarded.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Advance French",
     intro: "Against the French: push past Black's d-pawn, take room, and hold the chain.",
     setup: "e4 e6 d4 d5 e5",

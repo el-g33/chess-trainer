@@ -34,6 +34,7 @@ import { ALIEN } from "./stories/alien";
 import { ALAPIN } from "./stories/alapin";
 import { VIENNA } from "./stories/vienna";
 import { FRENCH_ADVANCE } from "./stories/french-advance";
+import { ANTI_SCANDINAVIAN } from "./stories/anti-scandinavian";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -47,7 +48,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -582,6 +583,26 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["af-mroom", "af-mknight", "af-mbreak"],
+  },
+  {
+    id: "anti-scandinavian",
+    title: "Anti-Scandinavian",
+    user: "white",
+    opening: "Anti-Scandinavian",
+    board: { fen: "rnb1kbnr/ppp1pppp/8/q7/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq - 0 4", arrows: ["c1d2"] },
+    chapters: [
+      { title: "The idea", sub: "Take, chase the queen, and get ahead", stories: ["as-idea"] },
+      { title: "When the queen goes home", sub: "She's back on d8: you're two moves up", stories: ["as-qd8e6", "as-qd8bg4", "as-qd8bxf3", "as-qd8nc6", "as-qd8bf5", "as-qd8g6", "as-qd8bb4", "as-qd8bf5early", "as-qd8nc6early", "as-qd8c6"] },
+      { title: "When the queen goes to a5", sub: "The main line, with a bishop behind your knight", stories: ["as-qa5bf5", "as-qa5bg4", "as-qa5nf6bg4", "as-qa5bg4early", "as-qa5nc6", "as-qa5nc6early", "as-qa5bf5early", "as-qa5e5"] },
+      { title: "When the queen checks", sub: "Block with the bishop, then hit her", stories: ["as-qe6nc6", "as-qe6qg6", "as-qe6nf6", "as-qe5bg4", "as-qe5c6"] },
+      { title: "When the queen stops on d6", sub: "A modern idea, and your knight on e5", stories: ["as-qd6bf5", "as-qd6a6"] },
+      { title: "When the knight takes on d5", sub: "Your c-pawn chases it", stories: ["as-nf6nxd5bg4", "as-nxd5nc6", "as-nxd5bf5", "as-nxd5g6", "as-nf6bg4", "as-nf6qxd5"] },
+      { title: "When Black gives the pawn", sub: "Three gambits: take, then develop", stories: ["as-c6", "as-e6", "as-e5"] },
+      { title: "Tactics", sub: "A knight steps aside, a swap on g6, and a fork", stories: ["as-tcross", "as-tpawns", "as-tc7"] },
+      { title: "The middlegame", sub: "Three plans, for the positions you'll have", stories: ["as-mroom", "as-mstorm", "as-mchase"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["as-mroom", "as-mstorm", "as-mchase"],
   },
 ];
 
