@@ -208,16 +208,6 @@ export async function startTrain(speed: string, train: { key: string; name: stri
   drawHud();
 }
 
-/** A set of another kind that's done (Did they slip?): kept with the Train sets, so Today's training moves on to the next thing. */
-export function recordTrain(key: string, speed: string, own: [number, number]) {
-  const result: TrainResult = { date: new Date().toISOString(), speed, key, own, puzzles: [0, 0], seconds: 0 };
-  try {
-    localStorage.setItem(TRAIN_KEY, JSON.stringify([...loadTrains(), result].slice(-200)));
-  } catch {
-    // (storage full: not kept)
-  }
-}
-
 function trainDone(r: Run, t: TrainRun): string {
   const count = (yours: boolean): [number, number] => {
     const at = t.own.flatMap((o, i) => (o === yours ? [i] : []));

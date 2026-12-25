@@ -43,8 +43,6 @@ npm run build          # production build into dist/ (+ offline copy)
   it); `src/nextUp.ts` what that button suggests (your most frequent slip; trained
   lately, the next one); `src/app/howPlay.ts` the screens behind it (one time control, How you play); figures in `src/phaseStats.ts`
 - `src/missedChance.ts` what a missed better move would have done, and what their last move left weak
-- `src/didTheySlip.ts` + `src/app/slipTraining.ts` "Did they slip?" (Training, Middlegame; also a Today's training): your
-  opponents' moves from checked games, slip or fine, then your best answer; missed ones come back from the next day
 - `src/fullEngine.ts` the opt-in full-strength Stockfish (~99 MB, downloaded in 8 MB checked parts into
   the browser's cache; `full.json` made by `scripts/copy-engine.mjs`; not in the offline copy) used
   for deep reviews only (everything else is Lite); `src/app/engineSettings.ts` its lines under Settings › Gameplay › Game reviews

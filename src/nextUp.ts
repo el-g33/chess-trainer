@@ -8,16 +8,14 @@ export interface Shown {
   speed: string; // "Blitz"
   games: number; // checked games behind the rows
   rows: StatRow[];
-  missed?: number; // games where they slipped and you gave the chance back
 }
 
 export interface NextUp {
   speed: string;
-  row?: StatRow; // (none: Did they slip?)
+  row: StatRow;
   why: string; // "Forks caught you out in 9 of your last 50 blitz games"
 }
 
-const SLIPS = "slips"; // Did they slip?, as its sets are kept
 const REST_DAYS = 3; // trained this lately: the others first
 const LEAST = 3; // games it has to show up in
 const PIECE: Record<string, string> = { queen: "your queen", rook: "a rook", bishop: "a bishop", knight: "a knight" };
@@ -43,10 +41,6 @@ export function nextUp(all: Shown[], trains: { date: string; key: string }[], no
   const found: (NextUp & { key: string; share: number })[] = [];
   const openings: NextUp[] = [];
   for (const shown of all) {
-    if (shown.missed && shown.missed >= LEAST && !lately.has(SLIPS)) {
-      found.push({ speed: shown.speed, key: SLIPS, share: shown.missed / shown.games,
-        why: `They slipped, and you missed the chance, in ${shown.missed} of your last ${shown.games} ${shown.speed.toLowerCase()} games` });
-    }
     for (const row of shown.rows) {
       if (row.tone !== "bad" && row.tone !== "mid") continue;
       const count = new Set(row.games.map((g) => g.id)).size;
@@ -60,5 +54,5 @@ export function nextUp(all: Shown[], trains: { date: string; key: string }[], no
   }
   // (your slips first; once they've been trained, a course for the opening that lets you down)
   const best = found.sort((a, b) => b.share - a.share)[0];
-  return best ? { speed: best.speed, ...(best.row ? { row: best.row } : {}), why: best.why } : openings[0];
+  return best ? { speed: best.speed, row: best.row, why: best.why } : openings[0];
 }

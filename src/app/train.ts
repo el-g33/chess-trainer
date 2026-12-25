@@ -1,6 +1,5 @@
 // Train: principles, puzzles and your own positions
 
-import { drawSlipsRow } from "./slipTraining";
 import type { DrawShape } from "@lichess-org/chessground/draw";
 import type { Key } from "@lichess-org/chessground/types";
 import { Board } from "chessops/board";
@@ -97,7 +96,6 @@ export function drawTrainScreen() {
   const openings = trainTab === "openings";
   $("train-openings").hidden = !openings;
   $("train-cards").classList.toggle("openings", openings);
-  drawSlipsRow(trainTab === "middlegame");
   $("puzzles-title").textContent = openings ? "Opening traps" : "Puzzles";
   $("puzzles-note").textContent = "";
   if (!openings) showPuzzleLevels(true);

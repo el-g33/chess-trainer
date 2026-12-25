@@ -5857,40 +5857,6 @@ html body.sidebar.today-walk #coach-strip {
   .story-panel.open { box-shadow: var(--soft-shadow); }
 }
 
-/* Did they slip? */
-.screen[data-screen="slips"]:not([hidden]) { box-sizing: border-box; width: 100%; max-width: 480px; margin-inline: auto; gap: 10px; }
-.slips-dots { gap: 5px; margin-inline: 2px; }
-.slips-dots i { flex: 1; width: auto; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 35%, transparent); }
-.slips-dots i.on { background: var(--accent); box-shadow: none; animation: none; }
-.screen[data-screen="slips"] .story-bubble { cursor: default; }
-.slips-from { margin: 0 2px; min-height: 1.4em; color: var(--muted); font-size: 0.88rem; }
-#slips-buttons { min-height: 50px; }
-.over :is(#slips-board, .slips-from) { display: none; }
-#slips-over:not([hidden]) { display: flex; flex-direction: column; gap: 10px; }
-.slips-score { display: flex; gap: 8px; }
-.slips-score > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 14px 6px; border-radius: 16px; background: var(--card); box-shadow: var(--soft-shadow); text-align: center; }
-.slips-score b { font-size: 1.25rem; }
-.slips-score small { margin: 0; color: var(--muted); }
-.slips-missed { padding: 14px 16px; border-radius: 16px; background: var(--card); box-shadow: var(--soft-shadow); }
-.slips-missed p { margin: 4px 0 0; line-height: 1.4; }
-@media (min-width: 900px) {
-  .screen[data-screen="slips"]:not([hidden]) {
-    display: grid;
-    max-width: none;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto auto 1fr;
-    grid-template-areas: "head head" "board dots" "board coach" "board from" "board over" "board buttons";
-    gap: 12px 22px;
-  }
-  .screen[data-screen="slips"].over { grid-template-areas: "head head" "dots dots" "coach coach" "from from" "over over" "buttons buttons"; }
-  .screen[data-screen="slips"] .setup-head { grid-area: head; }
-  .screen[data-screen="slips"] .story-coach { grid-area: coach; }
-  .slips-dots { grid-area: dots; }
-  .slips-from { grid-area: from; }
-  #slips-over { grid-area: over; }
-  #slips-buttons { grid-area: buttons; align-self: start; }
-}
-
 /* An opening's course page */
 .screen[data-screen="course"]:not([hidden]) { box-sizing: border-box; width: 100%; max-width: 560px; margin-inline: auto; gap: 10px; }
 .course-hero, .course-card { box-sizing: border-box; border-radius: 18px; background: var(--card); box-shadow: var(--soft-shadow); }

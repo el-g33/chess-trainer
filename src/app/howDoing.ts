@@ -9,9 +9,7 @@ import { GROUP_WORDS, type Group, type TestKind, lastTest, secondsFor, testPlan,
 import { element, loadHistory } from "./coach";
 import { $ } from "./dom";
 import { checkGames, loadChecks } from "./gameChecks";
-import { missedChances } from "../didTheySlip";
 import { openImport } from "./onlineGames";
-import { startSlips } from "./slipTraining";
 import { showMenu } from "./startMenu";
 import { pickGreeting, showScreen } from "./startScreens";
 import { icon } from "../icons";
@@ -128,10 +126,9 @@ interface Todays { label: string; why: string; run: () => void; from: "games" | 
 function todays(speeds: Speed[], any: boolean, screen: "welcome" | "train"): Todays {
   if (!any) return { label: "Bring in your games", why: "", run: openImport, from: "none" };
   const stats = speeds.map(statsFor);
-  const next = nextUp(stats.map((s) => ({ speed: s.speed, games: s.games.length, rows: s.rows, missed: s.games.filter((g) => missedChances(g) > 0).length })), loadTrains(), Date.now(), (o) => !!courseFor(o));
+  const next = nextUp(stats.map((s) => ({ speed: s.speed, games: s.games.length, rows: s.rows })), loadTrains(), Date.now(), (o) => !!courseFor(o));
   if (next) {
     return { label: "Today's training", why: next.why, from: "games", run: () => {
-      if (!next.row) return startSlips(() => { showMenu(); showScreen(screen); }, next.speed);
       const course = next.row.train ? undefined : courseFor(next.row.answer, screen);
       if (course) course();
       else trainIt(next.row, stats.find((s) => s.speed === next.speed)!, () => { showMenu(); showScreen(screen); }, screen === "train" ? "Back to Training" : "Back to Home");
