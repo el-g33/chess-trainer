@@ -28,6 +28,7 @@ import { QUEENS_GAMBIT } from "./stories/queens-gambit";
 import { RUY_LOPEZ } from "./stories/ruy-lopez";
 import { SCOTCH } from "./stories/scotch";
 import { ENGLISH } from "./stories/english";
+import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -40,7 +41,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -434,6 +435,24 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["eng-mgpush", "eng-mgwall"],
+  },
+  {
+    id: "anti-english",
+    title: "Anti-English",
+    user: "black",
+    opening: "Anti-English",
+    board: { fen: "r2q1rk1/ppp1bppp/1nn1b3/4p3/8/P1NP1NP1/1P2PPBP/R1BQ1RK1 w - - 0 1", arrows: ["e6c4", "e6b3"] },
+    chapters: [
+      { title: "The idea", sub: "Take the middle that White left alone", stories: ["ae-idea"] },
+      { title: "When White plays 1.c4, then 3.g3", sub: "Your score against each move after 3…d5", stories: ["ae-8a3", "ae-6e3", "ae-5nxd5", "ae-4bg2"] },
+      { title: "When White plays 1.c4, then 3.Nf3", sub: "Four knights, and five ways to go on", stories: ["ae-4e3", "ae-5nd5", "ae-4d4", "ae-4d3", "ae-4e4", "ae-4g3"] },
+      { title: "Other moves after 1.c4", sub: "Small moves, and an early queen", stories: ["ae-3e4", "ae-3e3", "ae-3d3", "ae-3a3", "ae-3d4", "ae-2g3", "ae-2e3", "ae-2e4", "ae-2d3", "ae-2d4", "ae-4qe3", "ae-2nf3", "ae-2b3"] },
+      { title: "When White plays 1.Nf3", sub: "The Réti, a gambit, and quiet set-ups", stories: ["ae-r2d4", "ae-r3bf4", "ae-r3e3", "ae-r2g3", "ae-r2e4", "ae-r2d3", "ae-r2b3", "ae-r2nc3", "ae-r3g3", "ae-r3cxd5", "ae-r3b3"] },
+      { title: "Tactics", sub: "Five to play, and one to avoid", stories: ["ae-qpin", "ae-knight", "ae-loose", "ae-smother", "ae-ng4", "ae-f7"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["ae-mgswap", "ae-mgroll"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["ae-mgswap", "ae-mgroll"],
   },
 ];
 

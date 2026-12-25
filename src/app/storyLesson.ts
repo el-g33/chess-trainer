@@ -386,7 +386,7 @@ function drawCourse() {
   const last = results();
   const next = nextStory(told, (id) => !!last[id]);
   const all = courseRecord(told, games);
-  const against = told.user === "black" ? ` against 1.${courseSection(told)}` : "";
+  const against = told.user === "black" && courseSection(told) !== "other" ? ` against 1.${courseSection(told)}` : "";
   const score = $("course-score");
   if (played(all)) {
     const bar = element("span", "course-bar");

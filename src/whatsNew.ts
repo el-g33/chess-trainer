@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.87",
+    items: [
+      { icon: "school", title: "New course: the Anti-English", text: "What to do as Black when White doesn't start with the king's or queen's pawn. 43 lessons: 1.c4 e5 against every common set-up (a Sicilian with colours swapped, four knights, small moves and an early queen), eleven lessons on 1.Nf3 with the Réti and a gambit that hopes for tricks, five tactics to play (one is mate with a single knight) and a trap to avoid, two plans for the middlegame, and games against the coach. Find it in Training, under Openings, As Black." },
+    ],
+  },
+  {
     version: "3.86",
     items: [
       { icon: "school", title: "New course: the English", text: "Start with the c-pawn, and aim a bishop down the long diagonal. 59 lessons: twelve replies after 1…e5 and 2…Nf6, nine other second moves (one threatens mate), the mirror with 1…c5, 1…Nf6 with a quick push to e4 and e5, thirteen lessons on other first moves, four tactics to play and a mate to avoid, two plans for the middlegame, and games against the coach. Find it in Training, under Openings." },
