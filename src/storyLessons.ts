@@ -27,6 +27,7 @@ import { ITALIAN } from "./stories/italian";
 import { QUEENS_GAMBIT } from "./stories/queens-gambit";
 import { RUY_LOPEZ } from "./stories/ruy-lopez";
 import { SCOTCH } from "./stories/scotch";
+import { ENGLISH } from "./stories/english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
 import { STORY_ANSWERS } from "./storyAnswers";
@@ -39,7 +40,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -414,6 +415,25 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["sco-mgstorm", "sco-mgpawns"],
+  },
+  {
+    id: "english",
+    title: "English",
+    user: "white",
+    opening: "English",
+    board: { fen: "r2q1rk1/ppp1bppp/1nn1b3/4p3/1P6/P1NP1NP1/4PPBP/R1BQ1RK1", arrows: ["g2b7", "b4b5"] },
+    chapters: [
+      { title: "The idea", sub: "Aim a bishop at the long diagonal", stories: ["eng-idea"] },
+      { title: "When Black plays 1…e5, then 2…Nf6", sub: "Your score against each move after 3.g3", stories: ["eng-5nxc3", "eng-5be6", "eng-5c6", "eng-3bc5", "eng-bc5c6", "eng-4ng4", "eng-3bb4", "eng-4bxc3", "eng-4bb4", "eng-4d6", "eng-3c6", "eng-3d6"] },
+      { title: "When Black plays 1…e5, then something else", sub: "Other second moves, and a mate to stop", stories: ["eng-2nc6", "eng-3f5", "eng-nc6bc5", "eng-3qf6", "eng-2d6", "eng-2bb4", "eng-3ba5", "eng-2f5", "eng-2c6"] },
+      { title: "When Black copies you", sub: "The mirror after 1…c5", stories: ["eng-1c5", "eng-6e6", "eng-3e5", "eng-3e6", "eng-c5nf6d5", "eng-c5nxc3", "eng-c5e6"] },
+      { title: "When Black plays 1…Nf6", sub: "Set-ups with g6, e6 or d5", stories: ["eng-1nf6", "eng-5d5", "eng-2e6", "eng-4d4", "eng-4ne4", "eng-3c5", "eng-mikbb4", "eng-mikd6", "eng-2d5", "eng-5qd5"] },
+      { title: "Other first moves", sub: "When Black plays something else on move one", stories: ["eng-1e6", "eng-4dxc4", "eng-1c6", "eng-3dxc4", "eng-4bg4", "eng-1d5", "eng-3qa5", "eng-2nf6", "eng-1g6", "eng-1d6", "eng-1b6", "eng-1f5", "eng-1nc6"] },
+      { title: "Tactics", sub: "Four to play, and one to avoid", stories: ["eng-qa4", "eng-fork", "eng-star", "eng-ne5", "eng-avoid"] },
+      { title: "The middlegame", sub: "Your plans once the pieces are out", stories: ["eng-mgpush", "eng-mgwall"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["eng-mgpush", "eng-mgwall"],
   },
 ];
 

@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.86",
+    items: [
+      { icon: "school", title: "New course: the English", text: "Start with the c-pawn, and aim a bishop down the long diagonal. 59 lessons: twelve replies after 1…e5 and 2…Nf6, nine other second moves (one threatens mate), the mirror with 1…c5, 1…Nf6 with a quick push to e4 and e5, thirteen lessons on other first moves, four tactics to play and a mate to avoid, two plans for the middlegame, and games against the coach. Find it in Training, under Openings." },
+    ],
+  },
+  {
     version: "3.85",
     items: [
       { icon: "school", title: "New course: the Scotch", text: "Open the middle on move three, and get free squares for your pieces. 52 lessons: 4…Bc5 and 4…Nf6 move by move, the swap on d4, ten other fourth moves such as the early 4…Qh4, what to do when Black doesn't take, four tactics to play (one is a mate with a queen given away), a mate on f2 to avoid, two plans for the middlegame, and games against the coach. Find it in Training, under Openings." },
