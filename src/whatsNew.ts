@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.90",
+    items: [
+      { icon: "school", title: "New course: the Alien Gambit", text: "White gives a knight on f7 against the Caro-Kann, to pull Black's king out. 41 lessons: every common answer to the gambit, what to do when Black doesn't kick your knight, the other lines of the Caro-Kann you'll meet, four more tactics, a plan for when there's no quick win, and games against the coach. It's a gamble, and the coach says so. Find it in Training, under Openings, As White." },
+    ],
+  },
+  {
     version: "3.89",
     items: [
       { icon: "school", title: "New course: the Stafford Gambit", text: "The gambit that gives Black a pawn's worth of traps after 1.e4 e5 2.Nf3 Nf6. 48 lessons: the famous mate with two bishops and a knight, what to do against every common answer (White's best ones too, so you know when to stay calm), what to play when White doesn't take the pawn, four more tactics, a plan for the middlegame, and games against the coach. It's a gamble, and the coach says so. Find it in Training, under Openings, As Black." },

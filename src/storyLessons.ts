@@ -30,6 +30,7 @@ import { SCOTCH } from "./stories/scotch";
 import { ENGLISH } from "./stories/english";
 import { NIMZO } from "./stories/nimzo-indian";
 import { STAFFORD } from "./stories/stafford";
+import { ALIEN } from "./stories/alien";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -43,7 +44,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -496,6 +497,26 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["st-mglong"],
+  },
+  {
+    id: "alien",
+    title: "Alien Gambit",
+    user: "white",
+    opening: "Alien Gambit",
+    board: { fen: "rnbq1b1r/pp2pkp1/2p2n1p/8/3P4/5N2/PPP2PPP/R1BQKB1R b KQ - 1 7", arrows: ["f3e5", "f1c4"] },
+    chapters: [
+      { title: "The idea", sub: "A knight for a king that can't hide", stories: ["al-idea"] },
+      { title: "When Black pins your knight", sub: "The most common answer, and a mistake", stories: ["al-bg4", "al-bg4kg8", "al-bg4kh7", "al-bg4qd4"] },
+      { title: "Black's best answers", sub: "Black hits the middle, or guards e5", stories: ["al-c5", "al-c5be6", "al-nbd7", "al-e6", "al-e6be7", "al-e6c5"] },
+      { title: "Other ways to defend", sub: "A bishop, a king or a pawn", stories: ["al-bf5", "al-bf5ke8", "al-be6", "al-be6g6", "al-kg8", "al-g6"] },
+      { title: "When Black doesn't kick your knight", sub: "No gambit yet, but plenty of traps", stories: ["al-5bf5", "al-5e6", "al-5qxd4", "al-5bg4", "al-5c5", "al-5nbd7", "al-5bd3bd6", "al-5g6", "al-5qa5"] },
+      { title: "Other fourth moves", sub: "The bishop comes out, or a knight blocks", stories: ["al-bf5main", "al-bf5nf6", "al-nd7", "al-nd7qa5", "al-g64"] },
+      { title: "When Black doesn't take on e4", sub: "Push on, and take room", stories: ["al-3e6", "al-3e6nf6", "al-3nf6", "al-3nfd7", "al-3g6"] },
+      { title: "Tactics", sub: "Three mates, and a double jump", stories: ["al-bd3mate", "al-ndf6", "al-bc4e6", "al-kg6"] },
+      { title: "The middlegame", sub: "Your plan when there's no quick win", stories: ["al-mg"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["al-mg"],
   },
 ];
 

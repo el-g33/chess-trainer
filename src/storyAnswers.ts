@@ -20,6 +20,7 @@ const FILES: Record<string, () => File> = {
   "anti-english": () => import("./stories/answers/anti-english"),
   "nimzo-indian": () => import("./stories/answers/nimzo-indian"),
   stafford: () => import("./stories/answers/stafford"),
+  alien: () => import("./stories/answers/alien"),
   english: () => import("./stories/answers/english"),
   scotch: () => import("./stories/answers/scotch"),
   "ruy-lopez": () => import("./stories/answers/ruy-lopez"),
