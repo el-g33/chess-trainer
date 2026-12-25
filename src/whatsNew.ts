@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.93",
+    items: [
+      { icon: "bulb", title: "The coach explains more slips", text: "In a game review, the coach now tells you why more of your slips were slips: what your move let them do, such as a pawn coming forward to hit your bishop, or what the better move would have done, such as hitting a piece or taking an open file. When there's no simple reason, it still just says there was a better move." },
+    ],
+  },
+  {
     version: "3.92",
     items: [
       { icon: "book", title: "Openings in any move order", text: "Your games now get the right opening name more often when the moves come in a different order, such as a Black Lion where White starts with the d-pawn. Some games move to another opening, so your opening scores may change a little." },
