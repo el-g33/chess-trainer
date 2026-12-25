@@ -457,6 +457,20 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Dutch", colour: "black", tier: 2, against: "d4",
+    plan: "Against 1.d4: ...f5, to keep White's e-pawn off e4. Then ...Nf6, ...g6, ...Bg7 and " +
+      "castle; play ...d6 and break with ...e5, and your pieces look at White's king. If " +
+      "White's knight comes to c3 at once, put a pawn on d5. Against 1.e4, play ...e5.",
+    systems: [
+      { when: ["e4"], label: "Open Game",
+        families: ["Italian Game", "Ruy Lopez", "Scotch Game", "Four Knights Game", "Three Knights Opening",
+          "King's Knight Opening", "King's Pawn Game", "Bishop's Opening", "Vienna Game", "Ponziani Opening"],
+        setup: [["P", ["e5"]], ["N", ["c6"]], ["N", ["f6"]], ["B", ["c5", "e7"]], ["P", ["d6"]], "O-O"] },
+      { when: null, label: "Dutch", families: ["Dutch Defense"],
+        setup: [["P", ["f5"]], ["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], "O-O", ["P", ["d6"]], ["P", ["e5"], "break"]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -897,6 +911,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],
+  "Dutch": [],
   "Reversed Sicilian": [],
   "English": [],
   "Scotch": [PHILIDOR, PETROV, LATVIAN],

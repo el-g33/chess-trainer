@@ -236,6 +236,8 @@ export function openingOfGame(played: SummaryGame, repertoire: MyRepertoire): Op
   if (game.colour === "white") return whiteOpeningOf(played.positions, firstMove(played)) ?? whiteOpeningOf(game.positions, first);
   // 1...d5 against 1.e4 is the Scandinavian, whatever comes next
   if (game.sans[0] === "e4" && game.sans[1] === "d5") return openingNamed("Scandinavian");
+  // ...and against 1.d4, the f-pawn's two steps in the first two moves make it a Dutch
+  if (game.sans[0] === "d4" && (game.sans[1] === "f5" || game.sans[3] === "f5")) return openingNamed("Dutch");
   const d5 = game.sans[0] === "d4" ? d5Opening(game) : undefined;
   const isD5 = (o: Opening) => o.name === "Slav" || o.name === "Queen's Gambit Declined";
   const fits = (o: Opening) => game.sans[0] !== "d4" || !isD5(o) || o.name === d5;

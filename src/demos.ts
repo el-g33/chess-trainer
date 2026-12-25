@@ -1474,6 +1474,44 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Dutch",
+    intro: "Against the d-pawn: keep White off e4 with the f-pawn, then play on the kingside.",
+    setup: "d4 f5",
+    lines: [
+      {
+        title: "Leningrad variation",
+        moves: "d4 f5 c4 Nf6 Nc3 g6 Nf3 Bg7 g3 O-O Bg2 d6 O-O Qe8 b3 e5",
+        notes: {
+          "1...f5": "The f-pawn guards e4 from the side.",
+          "3...g6": "The bishop goes to the long diagonal.",
+          "6...d6": "Getting the e-pawn's push ready.",
+          "7...Qe8": "The queen backs up the e-pawn, and can swing to the kingside.",
+          "8...e5": "Your big break.",
+        },
+        arrows: { "1...f5": ["f5e4"], "8...e5": ["e5d4"] },
+      },
+      {
+        title: "London variation",
+        about: "White brings the bishop to f4. Your set-up stays the same.",
+        moves: "d4 f5 Bf4 Nf6 e3 d6 Nf3 g6 Be2 Bg7 O-O O-O",
+        notes: {
+          "3...d6": "The bishop looks at a wall now.",
+          "6...O-O": "Next, chase the bishop from h5, or prepare the e-pawn.",
+        },
+      },
+      {
+        title: "Staunton Gambit",
+        about: "White gives the e-pawn for quick pieces. Take it.",
+        moves: "d4 f5 e4 fxe4 Nc3 Nf6 Bg5 g6 d5 Bg7 Qd4 O-O",
+        notes: {
+          "2...fxe4": "It's worth taking.",
+          "4...g6": "Your usual set-up helps here too.",
+          "6...O-O": "Your bishop looks at White's queen through the knight.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Nimzo-Indian",
     intro: "Develop the knight, then pin White's knight with your bishop so it can't help push the e-pawn.",
     setup: "d4 Nf6 c4 e6 Nc3 Bb4",

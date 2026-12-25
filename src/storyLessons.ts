@@ -36,6 +36,7 @@ import { VIENNA } from "./stories/vienna";
 import { FRENCH_ADVANCE } from "./stories/french-advance";
 import { ANTI_SCANDINAVIAN } from "./stories/anti-scandinavian";
 import { CARO_ADVANCE } from "./stories/caro-advance";
+import { DUTCH } from "./stories/dutch";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -49,7 +50,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -624,6 +625,24 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ac-mroom", "ac-mking", "ac-mbishop"],
+  },
+  {
+    id: "dutch",
+    title: "Dutch",
+    user: "black",
+    opening: "Dutch",
+    board: { fen: "rnbq1rk1/ppp1p1bp/3p1np1/5p2/2PP4/2N2NP1/PP2PPBP/R1BQ1RK1 b - - 0 7", arrows: ["e7e5"] },
+    chapters: [
+      { title: "The idea", sub: "Take e4 away, then play on the kingside", stories: ["du-idea"] },
+      { title: "The main lines", sub: "White plays the c-pawn, and the knight to c3", stories: ["du-g3e5", "du-g3d5", "du-g3re1", "du-e3", "du-bg5g7", "du-bg5early", "du-bf4", "du-h4", "du-nge2", "du-f3", "du-bg5c4"] },
+      { title: "When White develops quietly", sub: "The London, a knight first, and small moves", stories: ["du-g3early", "du-london", "du-londonnf3", "du-nf3bg5", "du-nf3e3", "du-e3early"] },
+      { title: "When the queen's knight comes first", sub: "White wants e4: put a pawn on d5", stories: ["du-nc3bf4", "du-nc3bg5", "du-nc3e4"] },
+      { title: "Gambits and surprises", sub: "The Staunton, an early bishop, and the g-pawn", stories: ["du-staunton", "du-stauntonbxf6", "du-stauntonf3", "du-bg5second", "du-g4", "du-h3"] },
+      { title: "Tactics", sub: "A mate to avoid, a fork, and a check", stories: ["du-tmate", "du-tfork", "du-tqa5"] },
+      { title: "The middlegame", sub: "The storm, the wall, and an open middle", stories: ["du-mstorm", "du-mstone", "du-mopen"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["du-mstorm", "du-mstone", "du-mopen"],
   },
 ];
 

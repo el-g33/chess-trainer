@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.100",
+    items: [
+      { icon: "school", title: "New course: the Dutch", text: "A fighting answer when White starts with the d-pawn: the f-pawn keeps White off e4, your bishop takes the long diagonal, and you play on the kingside. 33 lessons: the main lines, the London and other quiet setups, the Staunton Gambit and other surprises, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
+      { icon: "book", title: "The Dutch, by name", text: "Your Black games with the f-pawn's push are now counted as the Dutch in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.99",
     items: [
       { icon: "school", title: "New course: the Advance against the Caro-Kann", text: "How to meet the Caro-Kann as White: push past, develop calmly, and open the middle while Black's king is still there. 33 lessons: the main lines with the bishop on f5, the early c-pawn, every other common move, three tactics, three middlegame plans, and games against the coach. Find the Advance Caro-Kann in Training, under Openings, As White." },
