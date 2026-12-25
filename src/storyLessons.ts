@@ -486,7 +486,7 @@ export const COURSES: Course[] = [
     chapters: [
       { title: "The idea", sub: "A pawn for fast pieces and traps", stories: ["st-idea"] },
       { title: "When White plays 5.d3 and 6.Be2", sub: "The best answer, and how to attack it", stories: ["st-oo", "st-8c3", "st-8bxg4", "st-7c3", "st-7h3", "st-7bg5", "st-7nc3"] },
-      { title: "Other moves after 5.d3", sub: "The famous trap, and seven more", stories: ["st-6bg5", "st-7dxe4", "st-7be3", "st-6be3", "st-6h3", "st-6nc3", "st-7d4", "st-6c3", "st-6f3"] },
+      { title: "Other moves after 5.d3", sub: "The famous mate, and what else White tries", stories: ["st-6bg5", "st-7dxe4", "st-7be3", "st-6be3", "st-6h3", "st-6nc3", "st-7d4", "st-6c3", "st-6f3"] },
       { title: "When White plays 5.Nc3", sub: "Five ways for White to go on", stories: ["st-6bc4", "st-3h3", "st-6be2", "st-6d4", "st-6e5"] },
       { title: "Other fifth moves", sub: "Often your pawn comes straight back", stories: ["st-5e5", "st-5bc4", "st-bxf7", "st-5d4", "st-5f3", "st-5qe2", "st-5be2"] },
       { title: "When White doesn't swap on c6", sub: "Step back, hold on, or give a knight", stories: ["st-4nf3", "st-4d4", "st-4nc3", "st-4nxf7", "st-4nc4"] },
