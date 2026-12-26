@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.117",
+    items: [
+      { icon: "target", title: "Attackers and guards, counted", text: "In your game reviews the coach no longer calls a guarded pawn or piece \"free\". It counts both sides and tells you, for example \"it's attacked twice and guarded only once\", and says when nothing guards a piece at all. Rooks lined up behind each other both count." },
+    ],
+  },
+  {
     version: "3.116",
     items: [
       { icon: "target", title: "The idea behind the win", text: "When a move wins or loses a piece in your game reviews, the coach now names how: a fork, a pin, a skewer, a discovered attack or check, a guard being taken, or a piece with nowhere to go. It also says which pawn falls, not just that a pawn does. When none of these fits, the coach keeps its plain wording." },
