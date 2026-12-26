@@ -484,6 +484,21 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Philidor", colour: "black", tier: 2, against: "e4",
+    plan: "After 1.e4 e5 2.Nf3, guard the pawn with ...d6. When White plays d4, trade " +
+      "with ...exd4, then ...Nf6, ...Be7 and castle. Your target is e4: ...Re8 and ...Bf8 " +
+      "look at it, and ...Nxe4 with ...d5 is often a fork. Against 1.d4, play the " +
+      "Queen's Gambit Declined.",
+    systems: [
+      { when: ["e4"], label: "Philidor", families: ["Philidor Defense"],
+        setup: [["P", ["e5"]], ["P", ["d6"]], ["N", ["f6"]], ["B", ["e7", "f8"]], "O-O", ["R", ["e8"]]] },
+      { when: null, label: "Queen's Gambit Declined",
+        families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
+          "Réti Opening"],
+        setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -926,6 +941,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],
   "Dutch": [],
+  "Philidor": [],
   "Reversed Sicilian": [],
   "English": [],
   "Scotch": [PHILIDOR, PETROV, LATVIAN],

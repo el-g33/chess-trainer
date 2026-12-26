@@ -236,6 +236,9 @@ export function openingOfGame(played: SummaryGame, repertoire: MyRepertoire): Op
   if (game.colour === "white") return whiteOpeningOf(played.positions, firstMove(played)) ?? whiteOpeningOf(game.positions, first);
   // 1...d5 against 1.e4 is the Scandinavian, whatever comes next
   if (game.sans[0] === "e4" && game.sans[1] === "d5") return openingNamed("Scandinavian");
+  // 2...d6 after 1.e4 e5 2.Nf3 is the Philidor; with a knight on d7 behind the pawn on e5, it's the Black Lion's setup
+  const lion = () => game.positions.slice(0, 18).some((p) => goalMet(p, "black", ["N", ["d7"]]) && goalMet(p, "black", ["P", ["e5"]]));
+  if (game.sans.slice(0, 4).join(" ") === "e4 e5 Nf3 d6") return openingNamed(lion() ? "Black Lion" : "Philidor");
   // ...and against 1.d4, the f-pawn's two steps in the first two moves make it a Dutch
   if (game.sans[0] === "d4" && (game.sans[1] === "f5" || game.sans[3] === "f5")) return openingNamed("Dutch");
   const d5 = game.sans[0] === "d4" ? d5Opening(game) : undefined;

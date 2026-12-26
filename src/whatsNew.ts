@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.106",
+    items: [
+      { icon: "school", title: "New course: the Philidor", text: "A solid answer to 1.e4 and 2.Nf3: guard your e-pawn with the d-pawn, trade in the middle, and aim at White's e-pawn. 39 lessons: the main lines, the early bishop to c4 you'll meet most, every other common move, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
+      { icon: "book", title: "The Philidor, by name", text: "Your Black games that start 1.e4 e5 2.Nf3 d6 are now counted as the Philidor in your statistics (as the Black Lion if a knight comes to d7 behind your e-pawn). You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.105",
     items: [
       { icon: "school", title: "New course: White against the Pirc and the Modern", text: "How to meet 1...d6 and 1...g6 as White: put two pawns in the middle, bring the bishop and queen to one line, castle long, and go for Black's king. 44 lessons: the main lines after Black castles, the Modern, every other common move, three tactics, three middlegame plans, and games against the coach. Find the Anti-Pirc in Training, under Openings, As White." },

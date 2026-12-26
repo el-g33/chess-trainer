@@ -1515,6 +1515,47 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Philidor",
+    intro: "Guard the e-pawn with a pawn, trade in the middle, and aim at e4.",
+    setup: "e4 e5 Nf3 d6",
+    lines: [
+      {
+        title: "Main line",
+        moves: "e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 Bc4 O-O O-O Nxe4 Nxe4 d5 Bd3 dxe4 Bxe4 Nd7",
+        notes: {
+          "2...d6": "A small, solid move.",
+          "3...exd4": "Trade: now e4 is your target.",
+          "4...Nf6": "It hits e4.",
+          "7...Nxe4": "Give the knight for a moment.",
+          "8...d5": "The pawn hits the knight and the bishop.",
+          "10...Nd7": "White's strong middle is gone.",
+        },
+        arrows: { "4...Nf6": ["f6e4"], "8...d5": ["d5c4", "d5e4"] },
+      },
+      {
+        title: "4.Qxd4 variation",
+        about: "White's queen takes back.",
+        moves: "e4 e5 Nf3 d6 d4 exd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6",
+        notes: {
+          "4...Nc6": "A new piece, and it hits the queen.",
+          "5...Bd7": "Break the pin.",
+          "7...Nf6": "e4 is hit twice.",
+        },
+        arrows: { "7...Nf6": ["c6e4", "f6e4"] },
+      },
+      {
+        title: "3.Bc4 variation",
+        about: "White looks at f7.",
+        moves: "e4 e5 Nf3 d6 Bc4 Be7 O-O Nf6 d3 O-O h3 Nc6 Nc3 Na5",
+        notes: {
+          "3...Be7": "It keeps a knight out of g5.",
+          "5...O-O": "f7 has two guards.",
+          "7...Na5": "Chase White's best attacker.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Dutch",
     intro: "Against the d-pawn: keep White off e4 with the f-pawn, then play on the kingside.",
     setup: "d4 f5",
