@@ -354,7 +354,7 @@ export default async function run() {
   check("Playable: not when another reply is as good", playableReply(early, uci("e8a8"), wasLook, look(-120, "f1c4 h7h6 e1g1", -130)), undefined);
   check("Playable: not when it costs much more", playableReply(early, uci("e8a8"), look(-600, "d7e6 f1c4 e6c4 c1c4 e8c8"), isLook), undefined);
   const steps = playableSteps(early, uci("e8a8"), wasLook, isLook, reply1!);
-  check("Playable: the four steps", steps.map((s) => s.text), ["Playable: this is fine against most players.", "Bishop to c4 keeps your bishop off e6.",
+  check("Playable: the four steps", steps.map((s) => s.text), ["Playable: many players won't find the answer.", "Bishop to c4 keeps your bishop off e6.",
     "You'd still be ahead: one pawn, not two.", "Play bishop to e6 first, then castle."]);
   check("Playable: the better move meets their reply, in arrows", steps[3].arrows, [{ from: uci("f1c4").from, to: uci("f1c4").to, kind: "threat" }, { from: uci("e6c4").from, to: uci("e6c4").to, kind: "point" }]);
   check("Playable: what it costs", [costWords(20, -30), costWords(-110, -210), costWords(-20, -110), costWords(130, 80)], ["The game would be about level.", "You'd be about two pawns behind, not one.", "They'd be better, by about one pawn.", "You'd still be ahead, just by a little less."]);

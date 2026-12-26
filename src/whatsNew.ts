@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.114",
+    items: [
+      { icon: "target", title: "Playable: a new label for your moves", text: "Some small slips only matter if the other side finds one quiet reply. In your game reviews, these are now called Playable instead of Imprecise. The coach goes through them in four steps on the board: the verdict, their reply and what it does, what it costs you, and the better move. Use the arrows in the coach's bubble to step through. Your accuracy doesn't change. Prefer to be strict? In Settings, set Coach me on to the top move." },
+    ],
+  },
+  {
     version: "3.113",
     items: [
       { icon: "target", title: "Reasons that pass a second test", text: "When the coach explains a quiet move in your game reviews, it now checks whether a much worse move would have done the same job. If so, that isn't the real reason, and the coach looks for another one or just names the better move." },

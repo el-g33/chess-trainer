@@ -105,7 +105,7 @@ export function playableSteps(before: Chess, played: NormalMove, was: Evaluation
   const meets = !!piece && !isCastling(before, best) && theirTurn && attacks(piece, best.to, better.board.occupied).has(reply.to);
   const bestNamed = subject(before, best, you);
   return [
-    { text: "Playable: this is fine against most players.", arrows: [] },
+    { text: "Playable: many players won't find the answer.", arrows: [] },
     theirs,
     cost,
     {
