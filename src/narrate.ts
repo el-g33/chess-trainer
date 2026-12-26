@@ -14,6 +14,7 @@ import { positionalReason, reasonWords } from "./reasons";
 import { exchangeGain, forkOf, freeTake, materialWon, movePhrase, pieceAt, type Taken, type Won, pinWins, playLine, replyWins } from "./tactics";
 import type { Evaluation, Review } from "./review";
 import { leftWeak, missedChance, withWeak } from "./missedChance";
+import { asEvent, ideaOf, keyTake, withIdea } from "./winIdea";
 import { allowed, wouldHave } from "./whyWorse";
 
 const NAMES: Record<Role, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };
@@ -520,6 +521,18 @@ function lineWords(before: Chess, after: Chess, played: NormalMove | undefined, 
       return { kind: "loss", value, text: mine ? `That lets their pawn through to promote on ${on}: it starts with ${start}.`
         : `That lets your pawn through to promote on ${on}: start with ${start}.` };
     }
+    // (the idea they win it with, and which pawn, when it's one)
+    const key = keyTake(playedLine.lost, playedLine.won, lost);
+    const idea = key && ideaOf(before, `${makeUci(played)} ${afterEval.line}`, key.ply);
+    const pawn = key?.role === "pawn" && after.board.get(key.square)?.role === "pawn" && after.board.get(key.square)?.color === mover ? `${makeSquare(key.square)} pawn` : undefined;
+    const what = (whose: string) => (pawn ? `${whose} ${pawn}` : wonWords(lost, whose));
+    if (idea?.kind === "fork" && idea.on === reply.to) {
+      const by = `${mine ? "their" : "your"} ${NAMES[idea.by]} forks ${idea.hits[0] === idea.hits[1] ? `both ${idea.hits[0]}s` : idea.hits.map((h) => NAMES[h]).join(" and ")} on ${makeSquare(idea.on)}`;
+      return { kind: "loss", value, text: mine ? `That costs ${what("your")}: ${by}.` : `That lets you win ${what("their")}: ${by}.` };
+    }
+    if (idea) return { kind: "loss", value, text: mine ? `That costs ${what("your")} a few moves on: ${asEvent(idea, "your")}. It starts with ${start}.`
+      : `That lets you win ${what("their")}: ${asEvent(idea, "their")}. Start with ${start}.` };
+    if (pawn) return { kind: "loss", value, text: mine ? `That costs your ${pawn} a few moves on: it starts with ${start}.` : `That lets you win their ${pawn}: start with ${start}.` };
     return { kind: "loss", value, text: mine ? `That costs ${wonWords(lost, "your")} a few moves on: it starts with ${start}.`
       : `That lets you win ${wonWords(lost, "their")}: start with ${start}.` };
   }
@@ -529,6 +542,9 @@ function lineWords(before: Chess, after: Chess, played: NormalMove | undefined, 
     const value = won.role ? PIECE_VALUES[won.role] : won.exchange ? 2 : won.piece ? 3 : won.pawns ?? missed;
     const how = `${movePhrase(before, best, mine ? "your" : "their")}${checks(before, best) ? ", with check," : ""}`;
     // (a quiet first move, like castling, doesn't win anything itself: say what falls, and where, then how it starts)
+    const key = keyTake(bestLine.won, bestLine.lost, won);
+    const idea = key && ideaOf(before, beforeEval.line, key.ply);
+    const by = withIdea(idea);
     const quiet = !checks(before, best) && !before.board.get(best.to) && !(before.board.get(best.from)?.role === "pawn" && (best.from & 7) !== (best.to & 7));
     const role = won.role ?? (won.pawns === 1 ? "pawn" : undefined);
     const falls = quiet && role ? bestLine.won.find((t) => t.role === role && (won.square === undefined || t.square === won.square) && !retaken(t, bestLine.lost)) : undefined;
@@ -537,6 +553,8 @@ function lineWords(before: Chess, after: Chess, played: NormalMove | undefined, 
       const where = falls && stands && stands.role === role && stands.color !== mover ? `${mine ? "their" : "your"} ${NAMES[role!]} on ${makeSquare(falls.square)}`
         : wonWords(won, mine ? "their" : "your");
       const first = movePhrase(before, best, mine ? "your" : "their");
+      if (mine && idea?.kind === "trap" && key!.ply === 2 && key!.role !== "pawn") return { kind: "gain", value, text: `${cap(first)} would have trapped ${where}.` };
+      if (idea) return { kind: "gain", value, text: mine ? `You could have won ${where}${by}, starting with ${first}.` : `They missed a way to win ${where}${by}.` };
       return { kind: "gain", value, text: mine ? `You could have won ${where}, starting with ${first}.`
         : `They missed a way to win ${where}, starting with ${first}.` };
     }

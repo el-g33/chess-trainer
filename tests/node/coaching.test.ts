@@ -24,6 +24,7 @@ import { sidesteps } from "../../src/trades";
 import { afterMove } from "../../src/coach";
 import { future, lacksReason, lostBy, withFuture } from "../../src/futures";
 import { totals } from "../../src/ledger";
+import { asEvent, ideaOf, withIdea } from "../../src/winIdea";
 import { costWords, playableReply, playableSteps } from "../../src/playable";
 import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
@@ -404,5 +405,17 @@ export default async function run() {
   check("Futures: a swap is no loss", lostBy(future(pos("3rk3/5ppp/8/8/8/8/5PPP/3RK3 w - - 0 30"), "d1d8 e8d8 e1d2"), "black").length, 0);
   check("Futures: which words lack a reason", [none, "There was a better plan. Bishop to b4 puts your bishop on a better diagonal.", "The position asked for more than that. It was time to swap knights."].map(lacksReason), [true, true, false]);
   check("Ledger: level at the start", Object.values(totals(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), "white")).every((n) => Math.abs(n) < 1e-9), true);
+  // The idea that wins a piece, read off the moves
+  const how = (fen: string, line: string, ply: number) => withIdea(ideaOf(pos(fen), line, ply));
+  check("Idea: a fork, with the piece taken in it", how("r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "d5c7 e8d7 c7a8", 2), " with a fork of king and rook on c7");
+  check("Idea: a pin to the king", how("4k3/5ppp/8/4q3/8/8/5PPP/R5K1 w - - 0 30", "a1e1 h7h6 e1e5", 2), " by pinning it to the king");
+  check("Idea: a skewer", how("4r3/8/4k3/8/8/8/5PPP/R5K1 w - - 0 30", "a1e1 e6d6 e1e8", 2), " with a skewer through the king");
+  check("Idea: a discovered attack", how("3q2k1/5ppp/8/8/8/3B4/5PPP/3R2K1 w - - 0 30", "d3h7 g8h7 d1d8", 2), " with a discovered attack from the rook");
+  check("Idea: a discovered check, not a fork", how("4k3/8/8/q7/8/4N3/8/4R1K1 w - - 0 30", "e3c4 e8d8 c4a5", 2), " with a discovered check");
+  check("Idea: its guard is gone, so it falls", how("6k1/5ppp/2n5/4b3/8/5N2/5PPP/2R3K1 w - - 0 30", "c1c6 h7h6 f3e5", 2), " by taking the knight that guards it");
+  check("Idea: trapped", how("6k1/1p3ppp/2p5/n7/8/3P4/PP3PPP/6K1 w - - 0 30", "b2b4 g8f8 b4a5", 2), ", which has nowhere to go");
+  check("Idea: pinned when it was hit, though the king has moved", how("6k1/5ppp/4b3/8/8/3R4/5PPP/5K2 b - - 0 30", "e6c4 f1g1 c4d3", 2), " by pinning it to the king");
+  check("Idea: only a capture with nothing behind it", how("6k1/5ppp/8/3p4/8/8/5PPP/3R2K1 w - - 0 30", "d1d5", 0), "");
+  check("Idea: said as what happens to it", asEvent({ kind: "uncover", by: "queen", mover: "bishop" }, "your"), "a discovered attack from their queen");
   return { name: "Coaching reasons", checks, failures };
 }

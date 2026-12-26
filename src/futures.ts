@@ -16,6 +16,7 @@ import { type Item, type Term, items } from "./ledger";
 import { passed, subject } from "./quietMove";
 import { type Evaluation, winningChance } from "./review";
 import { exchangeGain, forkOf } from "./tactics";
+import { checksItself, ideaOf, otherwise, withIdea } from "./winIdea";
 
 export interface Look { score: Score; line?: string }
 export interface Looks {
@@ -151,12 +152,14 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     const [costs, gains] = [swapped(worse, you), swapped(good, them)];
     if (costs) give("falls", 1.2, `keeps your rook, which goes for a ${costs.role} otherwise`);
     else if (gains) give("wins", 1.2, `wins a rook for a ${gains.role}`);
-    else if (kept && VALUE[kept.role] >= (won ? VALUE[won.role] : 0)) give("falls", 1.2, `keeps your ${naming(kept)}, which falls otherwise`);
-    else if (won) give("wins", 1.2, `wins their ${naming(won)}`);
+    else if (kept && VALUE[kept.role] >= (won ? VALUE[won.role] : 0)) give("falls", kept.role === "pawn" ? 1 : 1.2, `keeps your ${naming(kept)}, ${otherwise(ideaOf(before, `${uci(played)} ${mine.line}`, kept.ply))}`);
+    else if (won) give("wins", won.role === "pawn" ? 1 : 1.2, `wins their ${naming(won)}${withIdea(ideaOf(before, `${uci(best)} ${better.line}`, won.ply))}`);
   }
   // about to do something
   const passes = threat && chance(threat) - chance(better);
-  if (threat && passes! >= 8) {
+  // (when you're well ahead the chances hardly move, so the score itself counts too)
+  const up = threat?.score.cp !== undefined && better.score.cp !== undefined ? sign * (threat.score.cp - better.score.cp) : 0;
+  if (threat && (passes! >= 8 || (passes! >= 4 && up >= 200))) {
     const start = turned(b, you);
     const f = future(start, threat.line);
     const first = f.moves[0];
@@ -166,10 +169,11 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     const could = first && before.isLegal(first) && (target ? exchangeGain(before, first) >= 1 : forkOf(before, first));
     if (first && !could && !(target && first.to === best.to) && !(same && chance(idle!) >= chance(threat) - 5)) {
       const prize = biggest(lostBy(f, them), balance(f, you));
-      const fork = forkOf(start, first);
+      const double = forkOf(start, first);
+      const fork = double && (!double.check || checksItself(afterMove(start, first), first.to)) ? double : undefined;
       const quick = prize && prize.ply <= 2;
       const what = mateFor(threat) ? "with checkmate to follow" : fork && fork.hits.length ? `${fork.check || fork.hits.length > 1 ? "forking" : "hitting"} ${bothOf([...(fork.check ? ["king"] : []), ...fork.hits.map((h) => h.role)])}` : balance(f, you) >= 1 && quick ? (prize.square === first.to ? "" : target ? undefined : `winning the ${naming(prize)}`) : undefined;
-      if (what !== undefined) give("threat", Math.min(1.1, passes! / 20 + 0.3), `threatens ${target ? `to take their ${target.role === "pawn" ? `${makeSquare(first.to)} pawn` : `${target.role} on ${makeSquare(first.to)}`}` : name(start, first, you)}${what && `, ${what}`}`);
+      if (what !== undefined) give("threat", fork && fork.hits.some((h) => VALUE[h.role] >= 5) ? 1.15 : Math.min(1.1, passes! / 20 + 0.3), `threatens ${target ? `to take their ${target.role === "pawn" ? `${makeSquare(first.to)} pawn` : `${target.role} on ${makeSquare(first.to)}`}` : name(start, first, you)}${what && `, ${what}`}`);
     }
   }
   // their answer no longer works
