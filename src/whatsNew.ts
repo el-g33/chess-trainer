@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.119",
+    items: [
+      { icon: "eye", title: "Reasons you can see", text: "In your game reviews, the reason behind many of your slips is now drawn on the board: a hanging piece, attackers and guards counted, forks, pins, pawn breaks, prophylactic moves, holes, and gaining a tempo. The coach names the idea; tap the words for the full sentence. When a better move is shown, you see your own move first." },
+      { icon: "target", title: "What the drawings mean", text: "Green is yours and red is theirs. A coloured square is the piece it's about, a dashed yellow line is a plan that gets stopped, yellow dots joined by a line are a pawn chain, and a dashed ring is a hole your pawns can no longer guard." },
+      { icon: "flag", title: "Backing up works better", text: "Back up now shares a text file, which phones are happier to send. If sharing isn't possible, the backup is saved to your Downloads, and the reminder goes away either way." },
+      { icon: "eye", title: "A streamlined look", text: "Analyse a game fits on one screen and shows how many games you have, one tap from the full list, for a better experience." },
+    ],
+  },
+  {
     version: "3.118",
     items: [
       { icon: "target", title: "A clearer coach for your slips", text: "In your game reviews the coach now explains each of your slips with one clear idea, always worded the same way: a piece left hanging, a fork you missed, a chance to win a piece, a tempo lost. Each idea is checked on the board before the coach says it." },
