@@ -41,8 +41,8 @@ const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, qu
 /** Centipawns each thing is worth, learnt from Stockfish's scores of 24,000 quiet positions. */
 export const WORTH: Partial<Record<Term, number>> = { bishopPair: 63, castled: 75, shield: 9, kingFile: -29, kingHeat: 5, minorRoom: 10.6, rookRoom: 6.7, atHome: -30, openFile: 30, outpost: 36, farPassed: 25, isolated: -15, doubled: -11, backward: -31, centre: 15, kingActive: 27 };
 
-interface Fall { side: Color; role: Role; square: number; ply: number; still: boolean } // (still: it never moved in the line)
-interface Future { moves: NormalMove[]; at: Chess[]; end: number; falls: Fall[] }
+export interface Fall { side: Color; role: Role; square: number; ply: number; still: boolean } // (still: it never moved in the line)
+export interface Future { moves: NormalMove[]; at: Chess[]; end: number; falls: Fall[] }
 
 /** A line played out to where things have settled: no capture about to happen, none just made. */
 export function future(from: Chess, line: string | undefined): Future {
@@ -80,8 +80,8 @@ export function lostBy(f: Future, side: Color): Fall[] {
   return mine;
 }
 /** A run of captures on one square: what `side` came out ahead, the piece it was about, and what it paid. */
-interface Haul { net: number; fall: Fall; paid?: Role }
-function hauls(f: Future, side: Color, until: number): Haul[] {
+export interface Haul { net: number; fall: Fall; paid?: Role }
+export function hauls(f: Future, side: Color, until: number): Haul[] {
   const out: Haul[] = [];
   const list = f.falls.filter((t) => t.ply < until);
   // (another capture can come in between, so a run needn't be move after move)
@@ -103,9 +103,9 @@ function hauls(f: Future, side: Color, until: number): Haul[] {
   return out.sort((a, b) => b.net - a.net || a.fall.ply - b.fall.ply);
 }
 /** What `you` are up in material after so many moves. */
-const worth = (f: Future, you: Color, ply: number) => f.falls.reduce((sum, t) => sum + (t.ply < ply ? (t.side === you ? -1 : 1) * VALUE[t.role] : 0), 0);
+export const worth = (f: Future, you: Color, ply: number) => f.falls.reduce((sum, t) => sum + (t.ply < ply ? (t.side === you ? -1 : 1) * VALUE[t.role] : 0), 0);
 /** The first moment the better future is ahead in material, with nothing being taken, and stays ahead for a while. */
-function settles(good: Future, worse: Future, you: Color): { ply: number; gap: number } | undefined {
+export function settles(good: Future, worse: Future, you: Color): { ply: number; gap: number } | undefined {
   const quiet = (f: Future, i: number) => i <= f.end && i < f.moves.length && !f.falls.some((t) => t.ply === i);
   const gapAt = (i: number) => (quiet(good, i) && quiet(worse, i) ? worth(good, you, i) - worth(worse, you, i) : undefined);
   for (let i = 1; i <= 8; i++) {
@@ -223,7 +223,7 @@ export function withFuture(text: string, before: Chess, played: NormalMove, best
 }
 
 /** Where each piece that gets taken in a line stood before it. */
-function fates(before: Chess, f: Future): (Fall & { from: number })[] {
+export function fates(before: Chess, f: Future): (Fall & { from: number })[] {
   const at = new Map<number, number>();
   for (const s of before.board.occupied) at.set(s, s);
   const out: (Fall & { from: number })[] = [];
@@ -635,7 +635,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
 }
 
 const uci = (m: NormalMove) => `${makeSquare(m.from)}${makeSquare(m.to)}${m.promotion ? { knight: "n", bishop: "b", rook: "r", queen: "q", pawn: "", king: "" }[m.promotion] : ""}`;
-function turned(position: Chess, side: Color): Chess {
+export function turned(position: Chess, side: Color): Chess {
   const copy = position.clone();
   copy.turn = side;
   copy.epSquare = undefined;
@@ -643,7 +643,7 @@ function turned(position: Chess, side: Color): Chess {
 }
 
 /** What a move of theirs is for, from your side: "chasing their knight" is "chasing your knight". */
-const theirs = (why: string) => why.replace(/^pushing your/, "pushing THEIR").replace(/their/g, "your").replace("THEIR", "their");
+export const theirs = (why: string) => why.replace(/^pushing your/, "pushing THEIR").replace(/their/g, "your").replace("THEIR", "their");
 /** ...and as what it would do: "which would chase your knight". */
 const would = (why: string) => theirs(why).replace(/^(chasing|hitting|taking|pushing|breaking|going)/, (w) => `which would ${{ chasing: "chase", hitting: "hit", taking: "take", pushing: "push", breaking: "break", going: "go" }[w]}`);
 /** What a move goes on to do to them: a fork, or a bigger piece hit (none when there's nothing plain). */
@@ -662,7 +662,7 @@ function takes(from: Chess, move: NormalMove): boolean {
   return !!target && target.color !== from.turn && exchangeGain(from, move) >= (target.role === "pawn" ? 1 : 0);
 }
 /** Could they simply take the piece that moved? */
-function losesPiece(from: Chess, move: NormalMove): boolean {
+export function losesPiece(from: Chess, move: NormalMove): boolean {
   const then = afterMove(from, move);
   return [...then.board[then.turn]].map((f) => ({ from: f, to: move.to })).some((m) => then.isLegal(m) && exchangeGain(then, m) >= 1);
 }

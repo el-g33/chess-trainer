@@ -53,6 +53,8 @@ npm run build          # production build into dist/ (+ offline copy)
   or only a soft one, which it replaces when it has something concrete (`lacksReason`, `strong`; queued in `moveReviews`, said by `withReason` in `coach.ts`);
   words that blame a move for something that falls whichever you play are put right (`misplaced`, `putRight`); nearly level and no reason: "a little more accurate";
   `src/ledger.ts` the things on the board it weighs, worth what `tools/fitLedger.ts` learnt from Stockfish's scores
+- `src/phrasebook.ts` the coach's phrasebook: every idea with its sentence (blanks for pieces and squares) and the check that must hold first;
+  not in the app yet (the owner reads it first)
 - `src/winIdea.ts` how a piece gets won in a line (fork, pin, skewer, discovered attack or check, guard taken, trapped, outnumbered, unguarded), read off the moves; used by
   `lineWords` in `narrate.ts` and by `futures.ts`
 - `src/trades.ts` what a trade did for the side that took back, and what a quiet move is for when it attacks nothing (used by `quietMove.ts`)

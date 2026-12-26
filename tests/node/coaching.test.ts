@@ -29,6 +29,7 @@ import { costWords, playableReply, playableSteps } from "../../src/playable";
 import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
+import { PHRASES, fits, phrase } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
 
@@ -449,6 +450,17 @@ export default async function run() {
   check("Futures: a stronger reason takes over from a soft one", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), { ...keeps, played: { ...keeps.played, score: { cp: -20 } } }), "Rook to a1 was better: it keeps your a3 pawn, which falls otherwise.");
   check("Futures: ...but one that explains too little of the slip is only added", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), keeps), `${softly} It also keeps your a3 pawn, which falls otherwise.`);
   check("Futures: ...and a soft one stays when there's none", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), {}), softly);
+  // The phrasebook: one sentence for each idea, said only when its check holds
+  const book = (fen: string, played: string, best: string, looks: Parameters<typeof phrase>[3]) => phrase(pos(fen), uci(played), uci(best), looks);
+  const score = (cp: number, line: string) => ({ score: { cp }, line });
+  check("Phrasebook: a piece left hanging", book("6k1/5ppp/8/8/7b/8/3N1PPP/r1N3K1 w - - 0 30", "h2h3", "d2b3", { played: score(-600, "a1c1 g1h2 g8f8 h2g1"), better: score(-100, "a1b1 g1f1 g8f8 f1g1") }).id, "hanging");
+  check("Phrasebook: a free piece", book("6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d5", { played: score(0, "d5b4 g1h2 g8f8 h2g1"), better: score(500, "g8f8 g1f1 f8e7 f1e2") }).words, "Their knight on d5 was free: your rook could take it.");
+  check("Phrasebook: a fork", book("r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7", { played: score(-200, "a8a1 g1h2 a1a2 h2g1"), better: score(300, "e8d7 c7a8 d7c8 g1f1 c8b8 f1e2") }).words, "Knight to c7 would have forked their king and rook.");
+  check("Phrasebook: checkmate missed", book("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1a8", {}).words, "Rook to a8 was checkmate.");
+  check("Phrasebook: checkmate allowed", book("r5k1/5ppp/8/8/8/8/3R1PPP/6K1 w - - 0 30", "d2d7", "h2h3", { played: { score: { mate: -1 }, line: "a8a1" }, better: score(0, "g8f8 g1h2") }).words, "That lets them checkmate you with rook to a1.");
+  check("Phrasebook: nothing to point at", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-40, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).id, "level");
+  check("Phrasebook: only its own sentences", [fits("threatens", "Pawn to e4 was better: it threatens to take their knight on d5."), fits("threatens", "Pawn to e4 was better: it looks nice."), fits("activity", "Knight to f4 was better: it gives your knights more room.")].join(), "true,false,true");
+  check("Phrasebook: every blank has a name", Object.values(PHRASES).every((p) => p.says && p.proof && !/\{\}/.test(p.says)), true);
   // More pieces on it than guard it
   const count = (fen: string, move: string) => outnumbered(pos(fen), uci(move));
   check("Count: a guard that is cheap still counts, and a swap is no win", count("r5k1/5ppp/2p5/3p4/8/2N5/5PPP/6K1 w - - 0 30", "c3d5"), undefined);
