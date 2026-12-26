@@ -541,6 +541,21 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["d5", "c4"]], ["N", ["f6"]], ["P", ["e5", "e6"]], ["B", ["d6", "c5", "e7"]], "O-O", ["N", ["c6", "d7"]]] },
     ],
   },
+  {
+    name: "Benoni", colour: "black", tier: 2, against: "d4",
+    plan: "Against 1.d4: ...Nf6 and ...c5. If White pushes to d5, hit it with ...e6 and trade, " +
+      "then play ...d6, ...g6, ...Bg7 and castle. Your rook goes to e8, a bishop or knight " +
+      "is traded for the knight on f3, and your queenside pawns run with ...a6 and ...b5. " +
+      "Against 1.e4, play ...e5.",
+    systems: [
+      { when: ["e4"], label: "Open Game",
+        families: ["Italian Game", "Ruy Lopez", "Scotch Game", "Four Knights Game", "Three Knights Opening",
+          "King's Knight Opening", "King's Pawn Game", "Bishop's Opening", "Vienna Game", "Ponziani Opening"],
+        setup: [["P", ["e5"]], ["N", ["c6"]], ["N", ["f6"]], ["B", ["c5", "e7"]], ["P", ["d6"]], "O-O"] },
+      { when: null, label: "Benoni", families: ["Benoni Defense"],
+        setup: [["N", ["f6"]], ["P", ["c5"]], ["P", ["d6"]], ["P", ["g6"]], ["B", ["g7"]], "O-O", ["R", ["e8"]], ["P", ["b5"], "break"]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -985,6 +1000,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Nimzo-Indian": [],
   "Dutch": [],
   "Queen's Gambit Accepted": [],
+  "Benoni": [],
   "Philidor": [],
   "Petroff": [],
   "Reversed Sicilian": [],

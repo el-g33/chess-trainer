@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.110",
+    items: [
+      { icon: "target", title: "New course: the Benoni", text: "A fighting answer to 1.d4: let White have the middle, then use the long diagonal, the open e-file and your queenside pawns. White is a little better with best play, but you always have a plan. 46 lessons: every common move for White, the London too, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
+      { icon: "book", title: "The Benoni, by name", text: "Your Black games against 1.d4 where your early c-pawn is pushed past and you hit back with the e-pawn are now counted as the Benoni in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+      { icon: "flag", title: "The opening library is complete", text: "Every opening in the app now has a full course: 34 of them. From here, new work goes into your game reviews." },
+    ],
+  },
+  {
     version: "3.109",
     items: [
       { icon: "school", title: "New course: the Queen's Gambit Accepted", text: "A simple, active answer to 1.d4 d5 2.c4: take the pawn, then hit back in the middle while White gets it back. 42 lessons: every common move for White, three tactics, three middlegame plans (playing against a lone pawn, the bishop on b7, and games without queens), and games against the coach. Find it in Training, under Openings, As Black." },

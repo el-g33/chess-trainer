@@ -41,6 +41,7 @@ import { KINGS_GAMBIT } from "./stories/kings-gambit";
 import { MIDDLEGAME } from "./stories/middlegame";
 import { DUTCH } from "./stories/dutch";
 import { QGA } from "./stories/queens-gambit-accepted";
+import { BENONI } from "./stories/benoni";
 import { PHILIDOR } from "./stories/philidor";
 import { PETROFF } from "./stories/petroff";
 import { ANTI_ENGLISH } from "./stories/anti-english";
@@ -56,7 +57,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...KINGS_GAMBIT, ...QGA, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...KINGS_GAMBIT, ...QGA, ...BENONI, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -713,6 +714,28 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["qa-mlone", "qa-mb7", "qa-mking"],
+  },
+  {
+    id: "benoni",
+    title: "Benoni",
+    user: "black",
+    opening: "Benoni",
+    board: { fen: "rnbqr1k1/pp3pbp/3p1np1/2pP4/4P3/2N2N2/PP2BPPP/R1BQ1RK1 w - - 3 10", arrows: ["e8e4", "g7b2"] },
+    chapters: [
+      { title: "The idea", sub: "Give White the middle, and take the diagonal", stories: ["bn-idea"] },
+      { title: "The main lines", sub: "White's pawn comes to e4, and the knight to f3", stories: ["bn-be2nd2", "bn-be2qc2", "bn-bd3", "bn-h3", "bn-bg5", "bn-bb5", "bn-bc4"] },
+      { title: "When White pushes the f-pawn", sub: "Two steps, or one", stories: ["bn-f4nf3", "bn-f4bb5", "bn-f4e5", "bn-f3be3", "bn-f3bg5"] },
+      { title: "Other seventh moves", sub: "A bishop out first, or a small pawn move", stories: ["bn-bg5early", "bn-bd3nge2", "bn-h3early", "bn-bf4"] },
+      { title: "When White waits with the e-pawn", sub: "The knight first, or a pin", stories: ["bn-g3", "bn-nf3bg5", "bn-nf3bf4", "bn-bg5six"] },
+      { title: "When White does something else in the middle", sub: "Trades on d5 and e6, and early surprises", stories: ["bn-nxd5", "bn-dxe6", "bn-dxe6bg5", "bn-bg5four", "bn-e4four", "bn-nf3four"] },
+      { title: "When White doesn't push past", sub: "You get a level game at once", stories: ["bn-dxc5", "bn-dxc5b4", "bn-nf3three", "bn-nf3threeb", "bn-e3", "bn-nc3"] },
+      { title: "Without the c-pawn", sub: "The king's knight at move two", stories: ["bn-kd5", "bn-knc3", "bn-ke3", "bn-kc3", "bn-kdxc5"] },
+      { title: "Against the London", sub: "The bishop left b2 alone", stories: ["bn-lone3", "bn-lond5"] },
+      { title: "Tactics", sub: "A check from a5, the long diagonal, and a scary knight", stories: ["bn-tqa5", "bn-tlong", "bn-td6"] },
+      { title: "The middlegame", sub: "Three plans, for the positions you'll have", stories: ["bn-mb5", "bn-me5", "bn-mexchange"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["bn-mb5", "bn-me5", "bn-mexchange"],
   },
   {
     id: "philidor",

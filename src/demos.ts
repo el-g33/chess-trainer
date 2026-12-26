@@ -1633,6 +1633,46 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Benoni",
+    intro: "Give White the middle, then use the long diagonal, the e-file and your queenside pawns.",
+    setup: "d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6",
+    lines: [
+      {
+        title: "Classical variation",
+        moves: "d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7 Be2 O-O O-O Re8 Nd2 Na6",
+        notes: {
+          "2...c5": "Hit d4 from the side.",
+          "3...e6": "Now hit the pawn on d5.",
+          "5...d6": "A firm wall.",
+          "7...Bg7": "The long road, all the way to b2.",
+          "9...Re8": "The e-file is open, and e4 is hit.",
+          "10...Na6": "On the way to c7, to help the b-pawn.",
+        },
+        arrows: { "2...c5": ["c5d4"], "9...Re8": ["e8e4"] },
+      },
+      {
+        title: "8.h3 variation",
+        about: "White stops the pin on g4. The b-pawn goes at once.",
+        moves: "d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7 h3 O-O Bd3 b5 Bxb5 Nxe4 Nxe4 Qa5+",
+        notes: {
+          "9...b5": "The knight on c3 has to guard e4.",
+          "10...Nxe4": "If the knight takes back, there's a check on a5.",
+          "11...Qa5+": "King and bishop are both hit.",
+        },
+        arrows: { "11...Qa5+": ["a5e1", "a5b5"] },
+      },
+      {
+        title: "4.dxe6 variation",
+        about: "White gives you the middle.",
+        moves: "d4 Nf6 c4 c5 d5 e6 dxe6 fxe6 Nc3 d5",
+        notes: {
+          "4...fxe6": "Take back towards the middle.",
+          "5...d5": "Two pawns side by side.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Queen's Gambit Accepted",
     intro: "Take on c4, then hit back in the middle while White collects the pawn.",
     setup: "d4 d5 c4 dxc4",

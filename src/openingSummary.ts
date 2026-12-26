@@ -247,6 +247,9 @@ export function openingOfGame(played: SummaryGame, repertoire: MyRepertoire): Op
   const taken = game.sans.indexOf("dxc4");
   if (game.sans[0] === "d4" && taken > 0 && taken < 8 && taken % 2 === 1 && ["c7", "e7", "g7"].every((square) => goalMet(game.positions[taken], "black", ["P", [square]])))
     return openingNamed("Queen's Gambit Accepted");
+  // An early c-pawn that White pushes past, then the e-pawn hitting it: the Benoni
+  const benoni = (from: number, to: number, black: string[]) => game.positions.slice(from, to).some((p) => goalMet(p, "white", ["P", ["d5"]]) && black.every((square) => goalMet(p, "black", ["P", [square]])));
+  if (game.sans[0] === "d4" && game.sans.slice(0, 4).includes("c5") && benoni(0, 9, ["c5"]) && benoni(0, 13, ["c5", "e6"])) return openingNamed("Benoni");
   const d5 = game.sans[0] === "d4" ? d5Opening(game) : undefined;
   const isD5 = (o: Opening) => o.name === "Slav" || o.name === "Queen's Gambit Declined";
   const fits = (o: Opening) => game.sans[0] !== "d4" || !isD5(o) || o.name === d5;

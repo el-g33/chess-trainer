@@ -23,6 +23,7 @@ const FILES: Record<string, () => File> = {
   stafford: () => import("./stories/answers/stafford"),
   petroff: () => import("./stories/answers/petroff"),
   philidor: () => import("./stories/answers/philidor"),
+  benoni: () => import("./stories/answers/benoni"),
   "queens-gambit-accepted": () => import("./stories/answers/queens-gambit-accepted"),
   dutch: () => import("./stories/answers/dutch"),
   "kings-gambit": () => import("./stories/answers/kings-gambit"),

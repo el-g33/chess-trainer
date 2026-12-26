@@ -254,6 +254,8 @@ export default async function run() {
     asWhite("e4 e5 Nc3 Nf6 f4 exf4") === "Vienna" && asWhite("e4 e5 Bc4 Nf6 f4 exf4") !== "King's Gambit" && asWhite("e4 c5 f4 Nc6") === undefined);
   expect("naming: the Queen's Gambit Accepted, not a Slav or a Declined that takes later", nameOf("d4 d5 c4 dxc4 e3 e5 Bxc4 exd4") === "Queen's Gambit Accepted" && nameOf("d4 d5 Nf3 Nf6 c4 dxc4 e3 e6") === "Queen's Gambit Accepted" &&
     nameOf("d4 d5 c4 c6 Nf3 dxc4 e3 b5") === "Slav" && nameOf("d4 d5 c4 e6 Nc3 dxc4 e4 c5") === "Queen's Gambit Declined");
+  expect("naming: the Benoni, not a King's Indian or a Queen's Gambit with an early c-pawn", nameOf("d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6") === "Benoni" && nameOf("d4 c5 d5 Nf6 c4 e6 Nc3 exd5") === "Benoni" &&
+    nameOf("d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 c5 d5 e6") !== "Benoni" && nameOf("d4 d5 c4 e6 Nc3 c5 cxd5 exd5") !== "Benoni");
   expect("naming: ...and listed with the first move it belongs to", sectionOf(played("d4 e6 e4 d5 e5 c5", "black", "win")) === "e4" && sectionOf(played("d4 Nf6 c4 g6 Nc3 d6 e4 Bg7", "black", "win")) === "d4");
   const lionCard = summary.cards.find((c) => c.name === "Black Lion");
   expect("my openings: your Black Lion games, as yours", lionCard?.section === "e4" && lionCard.mine && lionCard.games === 15 &&
