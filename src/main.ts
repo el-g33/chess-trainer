@@ -44,7 +44,7 @@ import { answerQuiz, startTask } from "./app/strategyCoach";
 import { startDemo, startDrill } from "./app/openingDemos";
 import { editorTap, startEditor, startLesson, startPuzzles } from "./app/train";
 import { refresh } from "./app/draw";
-import { type Stepper, installed } from "./app/coach";
+import { type Stepper, boardSaid, installed } from "./app/coach";
 import { setupBackGesture } from "./app/backNav";
 import { setupSidebar } from "./app/sidebar";
 import { buildMenu, showMenu } from "./app/startMenu";
@@ -415,7 +415,7 @@ export function shown(): Chess {
   const line = quizLinePositions();
   if (line && quiz?.lineStep) return line[quiz.lineStep];
   const plan = previewPlan();
-  return plan && preview ? plan.positions[preview.step] : base();
+  return plan && preview ? plan.positions[preview.step] : boardSaid()?.position ?? base();
 }
 
 /** The positions along a wrong guess played out (your move skipped, their guess, your answer...). */

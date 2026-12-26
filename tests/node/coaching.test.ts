@@ -22,6 +22,7 @@ import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
 import { sidesteps } from "../../src/trades";
 import { afterMove } from "../../src/coach";
+import { costWords, playableReply, playableSteps } from "../../src/playable";
 import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
@@ -346,6 +347,17 @@ export default async function run() {
   const early = pos("r3k3/pp1b2pp/2p5/5p2/8/8/P4PPP/2R1KB1R b Kq - 0 1");
   check("Quiet: a reason a worse move shares isn't the reason, and castling came a move too soon", quietWords(early, uci("e8a8"), look(-300, "d7e6 f1c4 e6c4 c1c4 e8c8"), look(-120, "f1c4 h7h6 e1g1", -290), undefined)?.words,
     "This lets them play bishop to c4, which covers e6, the square your bishop wanted. Right idea, wrong order: bishop to e6 first, then castle.");
+  // Playable: only a quiet reply makes it a slip, and the coach can say what that does
+  const [wasLook, isLook] = [look(-240, "d7e6 f1c4 e6c4 c1c4 e8c8"), look(-120, "f1c4 h7h6 e1g1", -290)];
+  const reply1 = playableReply(early, uci("e8a8"), wasLook, isLook);
+  check("Playable: what their one quiet reply does", reply1, "covers e6, the square your bishop wanted");
+  check("Playable: not when another reply is as good", playableReply(early, uci("e8a8"), wasLook, look(-120, "f1c4 h7h6 e1g1", -130)), undefined);
+  check("Playable: not when it costs much more", playableReply(early, uci("e8a8"), look(-600, "d7e6 f1c4 e6c4 c1c4 e8c8"), isLook), undefined);
+  const steps = playableSteps(early, uci("e8a8"), wasLook, isLook, reply1!);
+  check("Playable: the four steps", steps.map((s) => s.text), ["Playable: this is fine against most players.", "Bishop to c4 keeps your bishop off e6.",
+    "You'd still be ahead: one pawn, not two.", "Play bishop to e6 first, then castle."]);
+  check("Playable: the better move meets their reply, in arrows", steps[3].arrows, [{ from: uci("f1c4").from, to: uci("f1c4").to, kind: "threat" }, { from: uci("e6c4").from, to: uci("e6c4").to, kind: "point" }]);
+  check("Playable: what it costs", [costWords(20, -30), costWords(-110, -210), costWords(-20, -110), costWords(130, 80)], ["The game would be about level.", "You'd be about two pawns behind, not one.", "They'd be better, by about one pawn.", "You'd still be ahead, just by a little less."]);
   const castled = afterMove(early, uci("e8a8"));
   check("Quiet: clearing the way to castle is shared by every bishop move", [onlyAim(castled, uci("f1c4"), undefined, "black", { moves: [], all: true }), onlyAim(castled, uci("f1c4"), undefined, "black", { moves: [], all: false })],
     [undefined, "clears the way for them to castle"]);

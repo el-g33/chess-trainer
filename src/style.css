@@ -875,6 +875,7 @@ body.practice .bottom-buttons button {
 .r-good { color: #5e7a65; }
 .r-book { color: #6e5438; }
 .r-forced { color: #6b6f76; }
+.r-playable { color: #2f6e9e; }
 .r-inaccuracy { color: var(--r-inaccuracy); }
 .r-mistake { color: var(--r-mistake); }
 .r-miss,

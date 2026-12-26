@@ -19,6 +19,7 @@ export const RATING_STYLE: Record<string, [string, string, string]> = {
   Good: ["shield", "#6E9A80", "#5E7A65"], // Solid
   Book: ["book", "#9A7247", "#6E5438"], // Theory
   Forced: ["arrow", "#6F7683", "#6B6F76"], // Only move
+  Playable: ["waves", "#4F8FC0", "#2F6E9E"], // (a slip only a hard-to-find reply makes one)
   Inaccuracy: ["text:?!", "#E3A81B", "#8A6500"], // Imprecise
   Mistake: ["warning", "#EC7A1F", "#B4530A"],
   Miss: ["hourglass", "#C2457F", "#93305F"], // Missed chance
@@ -76,6 +77,8 @@ function symbolSvg(symbol: string, colour: string): string {
       return `<path d="M50 20 L75 30 V50 C75 67 64 77 50 83 C36 77 25 67 25 50 V30 Z" ${stroke(8)}/>`;
     case "book":
       return `<path d="M50 33 C42 27 30 26 23 29 V73 C30 70 42 71 50 77 C58 71 70 70 77 73 V29 C70 26 58 27 50 33 Z M50 33 V77" ${stroke(7)}/>`;
+    case "waves":
+      return `<path d="M24 40 C34 26 42 30 50 38 C58 46 66 50 76 36 M24 66 C34 52 42 56 50 64 C58 72 66 76 76 62" ${stroke(9)}/>`;
     case "arrow":
       return `<path d="M22 50 H72 M56 32 L76 50 L56 68" ${stroke(10)}/>`;
     case "warning":
@@ -93,7 +96,7 @@ export const BADGE_STYLE: "sticker" | "spark" = "sticker";
 // Sticker pop: each rating's mark, and how far its sticker is tipped (degrees)
 const STICKER: Record<string, [string, number]> = {
   Brilliant: ["text:!!", -8], Great: ["text:!", 6], Best: ["diamond", -4], Excellent: ["up", 7], Good: ["ring", -6],
-  Book: ["lines", 5], Forced: ["arrow", -7], Inaccuracy: ["text:?!", 4], Mistake: ["text:?", -5], Miss: ["slash", 8],
+  Book: ["lines", 5], Forced: ["arrow", -7], Playable: ["waves", 4], Inaccuracy: ["text:?!", 4], Mistake: ["text:?", -5], Miss: ["slash", 8],
   "Missed Win": ["slash", -3], Blunder: ["text:??", 6], Checkmate: ["text:#", -4],
 };
 
@@ -117,6 +120,8 @@ function stickerMark(mark: string): string {
       return `<path d="M24 32 H76 M24 50 H76 M24 68 H62" ${stroke(10)}/>`;
     case "arrow":
       return `<path d="M22 50 H74 M56 30 L78 50 L56 70" ${stroke(11)}/>`;
+    case "waves":
+      return `<path d="M24 40 C34 26 42 30 50 38 C58 46 66 50 76 36 M24 66 C34 52 42 56 50 64 C58 72 66 76 76 62" ${stroke(10)}/>`;
     case "slash":
       return `<circle cx="50" cy="50" r="25" ${stroke(9)}/><path d="M33 67 L67 33" ${stroke(9)}/>`;
   }

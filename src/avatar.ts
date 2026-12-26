@@ -277,6 +277,8 @@ export function moodForRating(rating: string | undefined): Mood {
     case "Book":
     case "Forced":
       return "happy";
+    case "Playable":
+      return "talk";
     case "Inaccuracy":
       return "think";
     case "Mistake":

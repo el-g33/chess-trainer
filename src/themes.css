@@ -286,6 +286,7 @@
 /* Move ratings, brighter so they read on the dark themes */
 :root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-excellent { color: #8fcf9f; }
 :root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-good { color: #b3c7b8; }
+:root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-playable { color: #8cc4ee; }
 :root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-book { color: #d4b48f; }
 :root[data-ui]:not(:is([data-ui="stone"], [data-ui="rose"], [data-ui="classic"])) .r-forced { color: #b4b8bf; }
 

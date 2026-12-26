@@ -204,6 +204,7 @@ export function pinnedBy(position: Chess, square: number): number | undefined {
 // ---------------------------------------------------------------------------
 
 const PRAISE: Record<string, string[]> = {
+  Playable: ["Playable: this is fine against most players."],
   Brilliant: ["A masterstroke! A sacrifice that really works.", "Wow, what a move! That sacrifice is spot on."],
   Great: ["The key move! That was the one to play.", "Key move: you found the one that holds."],
   Best: ["That's the best move.", "Spot on, that's the move.", "Perfect, that's the best move."],

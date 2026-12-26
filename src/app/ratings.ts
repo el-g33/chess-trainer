@@ -1,6 +1,7 @@
 // Ratings and opening information
 
 import { listener } from "./coach";
+import { coachFocusBox } from "./dom";
 import { watching } from "./matches";
 import { Chess } from "chessops/chess";
 import type { NormalMove } from "chessops/types";
@@ -10,6 +11,7 @@ import { winPercent } from "../accuracy";
 import { brilliantCandidates } from "../brilliant";
 import { type Score, afterMove as positionAfter } from "../coach";
 import { analyser, currentPly, evalOn, gameMoves, ratingsOn, reviewCache, shown } from "../main";
+import { playableReply } from "../playable";
 import { asksWhy, passed } from "../quietMove";
 import { type OpeningInfo, isStartPosition } from "../openings";
 import { type Review, addMisses, fenOf, isDrawnPosition, isSacrifice, reviewMove } from "../review";
@@ -101,7 +103,16 @@ export function moveReviews(): (Review | undefined)[] {
     const other = passed(game.positionAt(i));
     if (other && !analyser.isDeep(other)) deepNeeded.push(other);
   });
-  return reviews;
+  // ...and those only a hard-to-find reply makes slips are Playable (unless you're coached on the top move)
+  if (coachFocusBox.value === "everything") return reviews;
+  return reviews.map((review, i) => {
+    const before = game.positionAt(i);
+    if (review?.rating !== "Inaccuracy" || before.turn !== you) return review;
+    const after = game.positionAt(i + 1);
+    if (!analyser.isDeep(before) || !analyser.isDeep(after)) return review;
+    const does = playableReply(before, game.moves[i].move as NormalMove, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)));
+    return does ? { ...review, rating: "Playable", symbol: "" } : review;
+  });
 }
 
 /** The rating of the last analysis move (undefined until Stockfish has looked). */

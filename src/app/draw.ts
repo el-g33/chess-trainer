@@ -27,6 +27,7 @@ import { type Review, fenOf, formatScore, isDrawnPosition } from "../review";
 
 import {
   applyView, drawButtons, drawCoach, drawCoachFace, drawMoveStrip, drawTurn, listener, pointShapes, stepperShapes,
+  boardSaid,
 } from "./coach";
 import {
   $, coachPanel, demoPanel, evalBar, modeTitle, planModeRow, reviewArea, showDemoButton, undoButton,
@@ -267,6 +268,9 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
   } else if (plan && preview) {
     const step = plan.steps[preview.step - 1];
     last = [makeSquare(step.move.from) as Key, arrowEnd(plan.positions[preview.step - 1], step.move)];
+  } else if (boardSaid()) {
+    const said = boardSaid()!;
+    last = [makeSquare(said.last.from) as Key, arrowEnd(said.from, said.last)];
   } else if (analysis && analysis.line.length) {
     const played = analysis.line.moves[analysis.line.length - 1];
     last = [played.from as Key, played.to as Key];

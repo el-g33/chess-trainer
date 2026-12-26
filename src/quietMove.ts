@@ -282,13 +282,13 @@ export function betterPlan(before: Chess, played: NormalMove, was: Evaluation | 
 }
 
 /** The moves known to be worse than the best one: yours, the second best when it's clearly behind, and then all the others. */
-function worseThanBest(played: NormalMove, was: Evaluation, you: Color): Worse {
+export function worseThanBest(played: NormalMove, was: Evaluation, you: Color): Worse {
   const gap = was.secondScore ? winningChance(was.score, you) - winningChance(was.secondScore, you) : 0;
   return { moves: [played], all: gap >= 4 };
 }
 
 /** A move as the start of a sentence: "Pawn taking on d4", "Rook to e1". */
-const subject = (position: Chess, move: NormalMove, you: Color) =>
+export const subject = (position: Chess, move: NormalMove, you: Color) =>
   cap(takes(position, move) ? `${roleAt(position, move.from)} taking on ${makeSquare(move.to)}` : named(position, move, you));
 
 /** When the two questions don't settle it, and you took something: what the trade did for them, or which piece to take with. */

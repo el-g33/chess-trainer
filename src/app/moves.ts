@@ -12,7 +12,7 @@ import { icon } from "../icons";
 import { analysing, base, currentPly, freeBoard, ground, quizWaiting } from "../main";
 import { fenOf } from "../review";
 
-import { overlayOpen } from "./coach";
+import { boardSaid, overlayOpen } from "./coach";
 import { $, fenInput } from "./dom";
 import { refresh } from "./draw";
 import { afterMove, coachMyOpening, maybeOpponentMove } from "./matches";
@@ -37,6 +37,7 @@ export function clickPosition(): Chess {
 
 /** Can pieces be moved right now, and which side's? */
 export function movableColour(): Color | undefined {
+  if (boardSaid()) return undefined; // (the board shows what the coach is saying, not the game)
   if (busy || thinking || preview || menuOpen || quiz?.lineStep || demo || stepper || overlayOpen() || editor) return undefined;
   if (drill) {
     return drill.state === "playing" && !drill.waiting && viewPly === null && game.position.turn === drill.user ? drill.user : undefined;

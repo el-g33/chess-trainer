@@ -220,7 +220,7 @@ export function openingChoiceNote(ply: number, review: Review | undefined): stri
 }
 
 export const RATING_ORDER = ["Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Forced",
-  "Inaccuracy", "Mistake", "Miss", "Missed Win", "Blunder"];
+  "Playable", "Inaccuracy", "Mistake", "Miss", "Missed Win", "Blunder"];
 
 /** Stockfish's score for each position of the game (White's view), where known. */
 export function gameScores(): (Score | undefined)[] {

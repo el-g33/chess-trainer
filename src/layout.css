@@ -1059,6 +1059,7 @@ html body .board-area .board-controls {
 .count-chip.r-good, .grade-dot.r-good { color: #b3c7b8; }
 .count-chip.r-book, .grade-dot.r-book { color: #d4b48f; }
 .count-chip.r-forced, .grade-dot.r-forced { color: #b4b8bf; }
+.count-chip.r-playable, .grade-dot.r-playable { color: #8cc4ee; }
 .count-chip.r-inaccuracy, .grade-dot.r-inaccuracy { color: #f2c94c; }
 .count-chip.r-mistake, .grade-dot.r-mistake { color: #ff9f4a; }
 .count-chip.r-miss, .grade-dot.r-miss { color: #f08cbf; }
@@ -1510,6 +1511,7 @@ button.move.graded::before {
 .graded.r-best { --grade-dot: var(--r-best); }
 .graded.r-excellent { --grade-dot: #3f7a52; }
 .graded.r-good { --grade-dot: #8fa596; }
+.graded.r-playable { --grade-dot: #6aa9d8; }
 .move-strip button.notable:not(.cur),
 button.move.notable {
   background: color-mix(in srgb, currentColor 13%, transparent);

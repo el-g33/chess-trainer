@@ -29,6 +29,7 @@ import {
   HINT_TEXT, type Mode, analyser, base, bestLine, brilliantShown, coachAnalysis, coachLine, currentPly, gameMoves, insights,
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
+import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
@@ -103,6 +104,7 @@ export interface CoachSay {
   text: string;
   buttons: CoachButton[];
   arrows?: PointArrow[]; // what the words point out, on the board
+  steps?: PlayableStep[]; // said one at a time, each with its own board and arrows (in place of the text)
   key?: string; // a new key means "say it (again)"; by default the move and the words
 }
 
@@ -152,7 +154,7 @@ export function moveButton(ply: number, review: Review): CoachButton | null {
     return { ico: "hazard", label: "What went wrong", run, kind: `hazard ${danger.level}`, more: true };
   }
   if (review.rating === "Brilliant" || review.rating === "Great") return { ico: "star", label: "Why it works", run, kind: "sign star", more: true };
-  if (notTheBest(ply, review)) return { ico: "bulb", label: "See the best move", run: () => void showBestLine(ply), kind: "sign idea", more: true };
+  if (review.rating === "Playable" || notTheBest(ply, review)) return { ico: "bulb", label: "See the best move", run: () => void showBestLine(ply), kind: "sign idea", more: true };
   const played = game.moves[ply - 1].move;
   if (!after.isEnd() && (after.isCheck() || targetsOf(after, played.to).length)) return { ico: "setup", label: "What it sets up", run, kind: "sign setup", more: true };
   return null;
@@ -292,6 +294,10 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     // (a quiet slip: what they get to do)
     if (!arrows.length && reply?.best && /^(This doesn't stop their plan|This lets them (play|swap)|The trouble is their answer)/.test(text)) arrows = [{ from: reply.best.from, to: reply.best.to, kind: "threat" }];
   }
+  // (a slip only a hard-to-find reply makes one: gone through step by step, on the board)
+  const now = analyser.evals.get(fenOf(before));
+  const does = review.rating === "Playable" ? playableReply(before, played, now, reply) : undefined;
+  const steps = does && now && reply ? playableSteps(before, played, now, reply, does) : undefined;
   // the move's own button, a sign of what kind of move it was (none for a quiet one)
   const more = moveButton(ply, review);
   // (its card worked out while you read this, so it opens at once)
@@ -308,7 +314,8 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     // (the puzzle button in place of Strategy: the strip keeps its size, so the words keep their room)
     buttons.splice(0, buttons.length, { ico: "puzzle", label: "Try them now", run: practiseGameSlips, kind: "accent" }, more ?? STRATEGY);
   }
-  return { mood: moodForRating(review.rating), text, buttons, arrows };
+  const step = steps && !(saved?.plies.length && ply === game.length) ? { steps, text: steps.map((s) => s.text).join(" ") } : { text };
+  return { mood: moodForRating(review.rating), buttons, arrows, ...step };
 }
 
 /** What Stockfish says of the position had you passed (looked at for your quiet slips). */
@@ -321,7 +328,17 @@ export function passEval(before: Chess) {
 const POINTED = new Map([["Great", "The key move!"], ["Best", "Best move."], ["Excellent", "Strong."], ["Good", "Good move."], ["Book", "A known move."], ["Forced", "The only move."]]);
 
 let pointed: PointArrow[] = []; // the arrows of what the coach is saying now
-export const pointShapes = (): DrawShape[] => pointed.map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
+let saying: { steps: PlayableStep[]; ply: number } | undefined; // ...step by step
+
+/** The step the coach is at, when it goes through the move on the screen step by step. */
+function stepSaid(): PlayableStep | undefined {
+  if (!saying || saying.ply !== currentPly() || analysis || preview || stepper || quiz || !reviewing) return undefined;
+  return saying.steps[speech.stepOf?.[speech.index] ?? 0];
+}
+/** ...and its board, when it isn't the game's own. */
+export const boardSaid = () => stepSaid()?.board;
+
+export const pointShapes = (): DrawShape[] => (stepSaid()?.arrows ?? pointed).map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
 const POINT_BRUSH = { point: "point", threat: "pointThreat", idea: "idea" };
 
 /** An icon button that also shows its words, when the button asks for it. */
@@ -384,10 +401,11 @@ export function drawCoachFace(reviews: (Review | undefined)[]) {
   placeCoach(coachBelow());
   const say = coachSays(reviews);
   pointed = say.arrows ?? [];
+  saying = say.steps ? { steps: say.steps, ply: currentPly() } : undefined;
   setFace($("strip-face"), say.mood, 46);
   set.stripButtons(say.buttons);
   drawStripActions(true); // first, so the words are measured against the room the buttons leave
-  speak(say.text, say.key ?? `${currentPly()}:${say.text}`);
+  speak(say.text, say.key ?? `${currentPly()}:${say.text}`, say.steps?.map((s) => s.text));
   drawStripActions();
   drawStepper();
 }
@@ -400,17 +418,20 @@ export interface Speech {
   index: number;
   hold: number; // the timer before the next piece
   done: boolean; // every piece said (and read)
+  stepOf?: number[]; // the step each piece belongs to, when it goes step by step
 }
 
 export const stripTyper = new Typer($("strip-text"), () => pieceTyped());
 
 /** Say something in the bubble. Long words are cut into pieces that fit; each
  *  is typed out, stays up long enough to read, then the next one follows. */
-export function speak(text: string, key: string) {
+export function speak(text: string, key: string, steps?: string[]) {
   if (key === speech.key) return;
   clearTimeout(speech.hold);
   const box = $("strip-text");
-  set.speech({ key, pieces: splitToFit(text, (piece) => fitsIn(box, piece)), index: 0, hold: 0, done: false });
+  const fit = (words: string) => splitToFit(words, (piece) => fitsIn(box, piece));
+  const each = steps?.map(fit);
+  set.speech({ key, pieces: each?.flat() ?? fit(text), index: 0, hold: 0, done: false, ...(each ? { stepOf: each.flatMap((pieces, i) => pieces.map(() => i)) } : {}) });
   stripTyper.type(speech.pieces[0], true);
 }
 
@@ -428,7 +449,9 @@ export function pieceTyped() {
 }
 
 export function showPiece(index: number) {
+  const step = speech.stepOf?.[speech.index];
   speech.index = Math.max(0, Math.min(index, speech.pieces.length - 1));
+  if (step !== speech.stepOf?.[speech.index]) refresh(); // (its own board)
   stripTyper.type(speech.pieces[speech.index], true);
   drawStripActions();
 }
@@ -564,7 +587,7 @@ export function explainMove(ply: number, review: Review) {
   if (review.rating === "Brilliant") return void explainBrilliant(ply);
   if (review.rating === "Great") return void explainGreat(ply);
   if (WORTH_SHOWING.has(review.rating) && review.bestSan) return void explainSlip(ply, review);
-  if (notTheBest(ply, review)) return void showBestLine(ply);
+  if (review.rating === "Playable" || notTheBest(ply, review)) return void showBestLine(ply);
   void explainGoodMove(ply, review);
 }
 
@@ -1831,7 +1854,7 @@ export function applyView() {
 
 // -- Statistics: accuracy per phase, every grade counted, an estimated rating ---
 
-export const GRADES = ["Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Forced", "Inaccuracy", "Mistake", "Miss", "Missed Win", "Blunder"];
+export const GRADES = ["Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Forced", "Playable", "Inaccuracy", "Mistake", "Miss", "Missed Win", "Blunder"];
 
 export const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = "") => {
   const node = document.createElement(tag);
