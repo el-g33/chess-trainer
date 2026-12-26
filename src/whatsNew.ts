@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.118",
+    items: [
+      { icon: "target", title: "A clearer coach for your slips", text: "In your game reviews the coach now explains each of your slips with one clear idea, always worded the same way: a piece left hanging, a fork you missed, a chance to win a piece, a tempo lost. Each idea is checked on the board before the coach says it." },
+      { icon: "book", title: "Reasons for quiet moves, in chess terms", text: "When nothing is lost but another move was better, the coach looks for the reason a player would give: developing with tempo, a pawn break, a prophylactic move, a lasting weakness, or letting them free their position. If no reason holds up, it just says the other move was a little more accurate." },
+      { icon: "flag", title: "Their reply, on the board", text: "When a slip lets the other side do something, a red arrow shows the reply the coach is talking about." },
+    ],
+  },
+  {
     version: "3.117",
     items: [
       { icon: "target", title: "Attackers and guards, counted", text: "In your game reviews the coach no longer calls a guarded pawn or piece \"free\". It counts both sides and tells you, for example \"it's attacked twice and guarded only once\", and says when nothing guards a piece at all. Rooks lined up behind each other both count." },
