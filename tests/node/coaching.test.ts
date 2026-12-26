@@ -420,12 +420,17 @@ export default async function run() {
   // The other questions the futures are asked
   const says = (fen: string, played: string, best: string, looks: Parameters<typeof withFuture>[4], text = none) => withFuture(text, pos(fen), uci(played), uci(best), looks);
   check("Futures: checkmate on the spot", says("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 30", "g1f1", "d1d8", { played: see(500, "g8f8 f1e2") }), "Rook to d8 was better: it is checkmate.");
-  check("Futures: what a move prepares", says("6k1/5ppp/8/p7/8/8/PP3PPP/6K1 w - - 0 30", "g1f1", "a2a3", { played: see(0, "g8f8 f1e1"), better: see(70, "g8f8 b2b4"), threat: see(75, "b2b4 a5b4 a3b4") }), "Pawn to a3 was better: it prepares pawn to b4.");
+  check("Futures: what a move prepares", says("6k1/5ppp/8/p7/8/8/PP3PPP/6K1 w - - 0 30", "g1f1", "a2a3", { played: see(0, "g8f8 f1e1"), better: see(70, "g8f8 b2b4"), threat: see(75, "b2b4 a5b4 a3b4") }), "Pawn to a3 was better: it prepares pawn to b4, breaking against their a5 pawn.");
   check("Futures: ...not one that was safe all along", says("6k1/5ppp/8/8/8/8/PP3PPP/6K1 w - - 0 30", "g1f1", "a2a3", { played: see(0, "g8f8 f1e1"), better: see(70, "g8f8 b2b4"), threat: see(75, "b2b4 g8f8 b4b5") }), none);
   check("Futures: the piece it goes after", says("6k1/5ppp/6b1/8/8/5N2/5PPP/6K1 w - - 0 30", "g1f1", "f3h4", { played: see(-60, "g8f8 f1e1"), better: see(0, "g8f8 g1f1"), threat: see(70, "h4g6 h7g6 g1f1") }), "Knight to h4 was better: it goes after their bishop on g6.");
   const ahead = { played: see(-60, "d8b8 g1f1"), better: see(50, "d8b8 g1f1"), plan: see(-260, "b8b2 g1h2") };
   check("Futures: ready for what they're about to do", says("3r2k1/5ppp/8/8/8/4N3/1P3PPP/6K1 w - - 0 30", "h2h3", "e3d1", ahead), "Knight to d1 was better: it guards your b2 pawn, which rook to b8 goes after.");
   check("Futures: both take the same pawn, so it isn't the reason", says("6k1/5ppp/8/3p4/2P5/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c4d5", { played: see(100, "g8f8 g1f1"), better: see(180, "g8f8 g1f1") }), none);
+  check("Futures: the step it gets ready for", says("6k1/5ppp/6n1/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: see(-60, "g8f8 f1e1"), better: see(10, "g8f8 g1f1"), threat: see(60, "h4h5 g6e7 g1f1"), idle: see(0, "f1e2 g8f8") }), "Pawn to h4 was better: it gets ready for pawn to h5, chasing their knight.");
+  check("Futures: ...not when it does nothing you can point at", says("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: see(-60, "g8f8 f1e1"), better: see(10, "g8f8 g1f1"), threat: see(60, "h4h5 g8f8 g1f1"), idle: see(0, "f1e2 g8f8") }), none);
+  const chase = { played: see(-60, "g8f8 f1e1"), better: see(60, "g5h6 e4e5 f6d5") };
+  check("Futures: what a move that hits something gains", says("6k1/pp3pp1/5n2/6b1/4P3/8/5PPP/2B3K1 w - - 0 30", "g1f1", "h2h4", chase), "Pawn to h4 was better: it hits their bishop, and pawn to e5 comes next, chasing their knight.");
+  check("Futures: which pawn, when they trade at different moments", says("r5k1/5ppp/8/8/8/P7/5PPP/3R2K1 w - - 0 30", "g2g3", "g2g4", { played: see(-60, "a8a3 g1g2 g7g6 d1d7"), better: see(60, "g8f8 g1f1 f8e7 f1e2") }), "Pawn to g4 was better: it keeps your a3 pawn, which falls otherwise.");
   const softly = "Rook to a1 would have gone after their rook.";
   check("Futures: a stronger reason takes over from a soft one", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), { ...keeps, played: { ...keeps.played, score: { cp: -20 } } }), "Rook to a1 was better: it keeps your a3 pawn, which falls otherwise.");
   check("Futures: ...but not when it explains too little of the slip", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), keeps), softly);
