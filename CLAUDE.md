@@ -49,7 +49,8 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/playable.ts` Playable: your small slips that only one quiet reply troubles (nothing lost or missed, and the coach can say what the reply does),
   shown in four steps, each with its own board (`steps` in `coach.ts`); applied in `moveReviews` unless you're coached on the top move
 - `src/futures.ts` why any move is better than another, by comparing the two futures (what falls, what's threatened, what no longer works, what differs on
-  the board), asked only when the coach's own words give no reason (`lacksReason`; queued in `moveReviews`, said by `withReason` in `coach.ts`);
+  the board, what they're about to do next, what it prepares, what it goes after), each scored by how much of the slip it explains; asked when the coach's own words give no reason,
+  or only a soft one, which it replaces when it has something concrete (`lacksReason`, `strong`; queued in `moveReviews`, said by `withReason` in `coach.ts`);
   `src/ledger.ts` the things on the board it weighs, worth what `tools/fitLedger.ts` learnt from Stockfish's scores
 - `src/winIdea.ts` how a piece gets won in a line (fork, pin, skewer, discovered attack or check, guard taken, trapped, outnumbered, unguarded), read off the moves; used by
   `lineWords` in `narrate.ts` and by `futures.ts`
