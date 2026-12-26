@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.115",
+    items: [
+      { icon: "target", title: "Why the better move was better", text: "When the coach had no real reason for a better move in your game reviews, it now plays out both futures, after your move and after the better one, and tells you the difference: what falls, what it threatens, or which of their replies stops working. The reason can take a moment to appear. When nothing holds up on the board, the coach still says so plainly." },
+    ],
+  },
+  {
     version: "3.114",
     items: [
       { icon: "target", title: "Playable: a new label for your moves", text: "Some small slips only matter if the other side finds one quiet reply. In your game reviews, these are now called Playable instead of Imprecise. The coach goes through them in four steps on the board: the verdict, their reply and what it does, what it costs you, and the better move. Use the arrows in the coach's bubble to step through. Your accuracy doesn't change. Prefer to be strict? In Settings, set Coach me on to the top move." },
