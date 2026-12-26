@@ -462,6 +462,12 @@ export default async function run() {
   check("Phrasebook: nothing to point at", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-40, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).id, "level");
   check("Phrasebook: a big slip nothing explains says what it did to the game", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-300, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).words, "Pawn to h4 kept the game level. Now they're on top.");
   check("Phrasebook: developing a piece", book("4k3/5ppp/8/8/8/8/5PPP/4K1N1 w - - 0 30", "h2h3", "g1e2", { played: score(0, "e8e7 e1e2"), better: score(40, "e8e7 e1d2") }).words, "Knight to e2 was better: it develops your knight.");
+  // (a piece is named where it stands now; and one that costs next to nothing comes back later)
+  const late = (cp: number) => book("6k1/4pppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3b5", { played: score(cp, "e7e6 h2h3 e6d5 g1f1 g8f8 f1e2 f8e7 e2d3"), better: score(20, "g8f8 g1f1 f8e8 f1e2 e8d7 e2d3 d7c6 b5d4") });
+  check("Phrasebook: the piece you moved, where it is now", late(-300).words, "That loses your knight on d5 a few moves on, starting with pawn to e6.");
+  check("Phrasebook: ...but not when the score hardly drops", late(-50).id === "lostSoon", false);
+  check("Phrasebook: a piece they just take back forks nothing", book("r3k3/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d8", { played: score(-60, "g7g6 g1h2"), better: score(0, "e8d8 g1f1") }).id === "fork", false);
+  check("Phrasebook: no \"space in the centre\" in an endgame", book("6k1/5ppp/8/8/8/8/4PPPP/6K1 w - - 0 30", "h2h3", "e2e4", { played: score(-20, "g8f8 g1h2"), better: score(20, "g8f8 g1f1") }).id === "centre", false);
   // (in a review: from the two looks every slip has, before the others are in)
   const free = pos("6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30");
   const seen = (at: { cp: number; line: string; best: string }) => ({ score: { cp: at.cp }, line: at.line, best: uci(at.best) });

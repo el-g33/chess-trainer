@@ -380,7 +380,9 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
   const passes = threat && chance(threat) - chance(better);
   // (when you're well ahead the chances hardly move, so the score itself counts too)
   const up = threat?.score.cp !== undefined && better.score.cp !== undefined ? sign * (threat.score.cp - better.score.cp) : 0;
-  if (threat && (passes! >= 8 || (passes! >= 4 && up >= 150))) {
+  // (a piece they take straight back threatens nothing)
+  const back = !!before.board.get(best.to) && (better.line ?? "").split(" ")[0].slice(2, 4) === makeSquare(best.to);
+  if (threat && !back && (passes! >= 8 || (passes! >= 4 && up >= 150))) {
     const start = turned(b, you);
     const f = future(start, threat.line);
     const first = f.moves[0];
@@ -468,7 +470,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
   const onward = parseUci((threat?.line ?? "").split(" ")[0]) as NormalMove | undefined;
   if (onward && threat && !b.isCheck() && onward.from === best.to && passes! >= 2 && idle?.line?.split(" ")[0] !== uci(onward)) {
     const start = turned(b, you);
-    const why = start.isLegal(onward) && !before.isLegal({ from: best.from, to: onward.to }) && !losesPiece(start, onward) ? purpose(start, onward) : undefined;
+    const why = start.isLegal(onward) && !before.isLegal({ from: best.from, to: onward.to }) && !losesPiece(start, onward) && uci(onward) !== uci(played) ? purpose(start, onward) : undefined;
     if (why) give("next", 0.75, `gets ready for ${name(start, onward, you)}, ${why}`);
   }
   // it hits something, and the move that gains is worth having
@@ -502,7 +504,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     if (mover && !a.board.get(reply.to) && !isCastling(before, best) && attacks(mover, best.to, b.board.occupied).has(reply.to) && !attacks(before.board.get(best.from)!, best.from, before.board.occupied).has(reply.to)
       && (taker.role === "king" || (VALUE[mover.role] < VALUE[taker.role] || exchangeGain(turned(afterMove(turned(b, them), reply), you), { from: best.to, to: reply.to }) >= 1)) && turned(b, them).board.get(reply.from)?.role === taker.role) give("room", 0.65, `keeps their ${taker.role} out of ${makeSquare(reply.to)}`);
     // their answer comes with check only after yours
-    if (afterMove(a, reply).isCheck() && b.isLegal(reply) && !afterMove(b, reply).isCheck()) give("room", 0.6, `means ${name(a, reply, you)} doesn't come with check`);
+    if (afterMove(a, reply).isCheck() && b.isLegal(reply) && !afterMove(b, reply).isCheck()) give("room", 0.6, `means ${a.board.get(reply.to) ? `taking your ${a.board.get(reply.to)!.role === "pawn" ? `${makeSquare(reply.to)} pawn` : a.board.get(reply.to)!.role}` : name(a, reply, you)} won't come with check`);
   }
   // the square your other piece needs next, which yours sat on
   if (taking && answer && b.isLegal(taking) && answer.to === played.to && answer.from !== best.to && answer.from !== played.from && !isCastling(before, played) && !before.board.get(played.to)) {
@@ -554,7 +556,8 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
   if (threat && onward && !b.isCheck() && passes! >= 2 && down !== undefined && down <= 200 && !out.some((x) => x.kind !== "ledger" && x.share >= 0.6)) {
     const start = turned(b, you);
     const same = idle?.line?.split(" ")[0] === uci(onward);
-    const why = start.isLegal(onward) && !same && !losesPiece(start, onward) ? purpose(start, onward) : undefined;
+    // (not the very move you played)
+    const why = start.isLegal(onward) && !same && uci(onward) !== uci(played) && !losesPiece(start, onward) ? purpose(start, onward) : undefined;
     if (why) give("next", 0.6, `gets ready for ${name(start, onward, you)}, ${why}`);
   }
   // what a hit gains: the piece sent home, kept from what it did after yours, or just the time it takes to move
@@ -596,7 +599,8 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
   // their answer, which it takes away, and what that was for
   if (reply && a.isLegal(reply) && !isCastling(a, reply) && !a.board.get(reply.to) && !b.isLegal(reply) && !b.isCheck() && b.board.get(reply.from)?.color === them) {
     const why = purpose(a, reply);
-    if (why && !why.startsWith("where")) give("gain", 0.75, reply.to === best.to ? `gets there before their ${a.board.get(reply.from)!.role}, ${would(why)}` : `stops ${name(a, reply, you)}, ${would(why)}`);
+    // (stepping out of your check isn't a plan to stop)
+    if (why && !why.startsWith("where") && !a.isCheck()) give("gain", 0.75, reply.to === best.to ? `gets there before their ${a.board.get(reply.from)!.role}, ${would(why)}` : `stops ${name(a, reply, you)}, ${would(why)}`);
   }
   // it clears the way to castle
   if (taking && answer && b.isLegal(taking) && before.board.get(best.from)?.role !== "king") {
@@ -611,7 +615,8 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     if (other?.color === them && other.role === mark.role && !["pawn", "king"].includes(other.role) && attacks(other, onward.to, b.board.occupied).has(best.to)) {
       const count = (side: Color) => [...b.board[side]].reduce((sum, q) => sum + VALUE[b.board.get(q)!.role], 0);
       const reach = (at: Chess, q: number) => attacks(at.board.get(q)!, q, at.board.occupied).diff(at.board[at.board.get(q)!.color]).size();
-      if (count(you) - count(them) >= 2) give("gain", 0.75, `offers to trade ${mark.role}s, which suits you when you're ahead`);
+      // (ahead in pieces, and really better for it)
+      if (count(you) - count(them) >= 2 && chance(better) >= 60) give("gain", 0.75, `offers to trade ${mark.role}s, which suits you when you're ahead`);
       else if (reach(before, onward.to) >= reach(before, best.from) + 3) give("gain", 0.75, `offers your ${mark.role} for their more active one on ${makeSquare(onward.to)}`);
     }
   }
@@ -648,7 +653,7 @@ export function turned(position: Chess, side: Color): Chess {
 /** What a move of theirs is for, from your side: "chasing their knight" is "chasing your knight". */
 export const theirs = (why: string) => why.replace(/^pushing your/, "pushing THEIR").replace(/their/g, "your").replace("THEIR", "their");
 /** ...and as what it would do: "which would chase your knight". */
-const would = (why: string) => theirs(why).replace(/^(chasing|hitting|taking|pushing|breaking|going)/, (w) => `which would ${{ chasing: "chase", hitting: "hit", taking: "take", pushing: "push", breaking: "break", going: "go" }[w]}`);
+const would = (why: string) => theirs(why).replace(/^(chasing|hitting|taking|pushing|breaking|going|making)/, (w) => `which would ${{ chasing: "chase", hitting: "hit", taking: "take", pushing: "push", breaking: "break", going: "go", making: "make" }[w]}`);
 /** What a move goes on to do to them: a fork, or a bigger piece hit (none when there's nothing plain). */
 function strikes(from: Chess, move: NormalMove): string | undefined {
   if (losesPiece(from, move)) return undefined;
@@ -687,7 +692,7 @@ export function purpose(from: Chess, move: NormalMove): string | undefined {
   const theirPawns = [...then.board.pieces(them, "pawn")];
   const rank = (s: number) => (you === "white" ? s >> 3 : 7 - (s >> 3));
   if (piece.role === "pawn") {
-    if (!theirPawns.some((q) => Math.abs((q & 7) - file) <= 1 && rank(q) > rank(move.to)) && rank(move.to) >= 4) return "pushing your passed pawn";
+    if (!theirPawns.some((q) => Math.abs((q & 7) - file) <= 1 && rank(q) > rank(move.to)) && rank(move.to) >= 4) return rank(move.to) === 7 ? "making a new queen" : "pushing your passed pawn";
     if (fresh.length) return `breaking against their ${makeSquare(fresh[0].s)} pawn`;
   }
   if (piece.role === "rook" && file !== (move.from & 7) && ![...then.board.pawn].some((q) => (q & 7) === file)) return `taking the open ${"abcdefgh"[file]}-file`;

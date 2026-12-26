@@ -18,6 +18,7 @@ export type Idea =
   | { kind: "uncover"; by: Role; mover: Role }
   | { kind: "check" } // the piece moves, another one checks, and it takes with time to spare
   | { kind: "guard"; guard: Role }
+  | { kind: "held"; role: Role } // it can't move, for a pin that was there already
   | { kind: "trap"; role: Role }
   | { kind: "count"; attackers: number; guards: number } // more pieces on it than guard it
   | { kind: "loose" }; // nothing guards it
@@ -149,6 +150,7 @@ function tacticOf(from: Chess, line: string, ply: number): Idea | undefined {
       const won = Math.max(0, exchangeGain(then, away));
       return ![...next.board[winner]].some((f) => next.isLegal({ from: f, to }) && exchangeGain(next, { from: f, to }) > won);
     });
+    if (!safe && then.ctx().blockers.has(take.to)) return { kind: "held", role: prize.role };
     if (!safe) return { kind: "trap", role: prize.role };
   }
   return undefined;
@@ -185,6 +187,7 @@ export function asEvent(idea: Idea, whose: string): string {
     case "uncover": return `a discovered attack from ${whose === "your" ? "their" : "your"} ${idea.by}`;
     case "check": return "a discovered check";
     case "guard": return `the ${idea.guard} that guards it gets taken`;
+    case "held": return `it's pinned to ${whose} king`;
     case "trap": return "it has nowhere to go";
     case "count": return `it ends up ${countWords(idea)}`;
     case "loose": return "nothing guards it";
@@ -200,6 +203,7 @@ export function otherwise(idea: Idea | undefined): string {
     case "uncover": return "which falls to a discovered attack otherwise";
     case "check": return "which falls to a discovered check otherwise";
     case "guard": return "which loses its guard otherwise";
+    case "held": return "which is pinned and falls otherwise";
     case "trap": return "which gets trapped otherwise";
     case "count": return `which ends up ${countWords(idea)} otherwise`;
     default: return "which falls otherwise";
@@ -215,6 +219,7 @@ export function withIdea(idea: Idea | undefined): string {
     case "uncover": return ` with a discovered attack from the ${idea.by}`;
     case "check": return " with a discovered check";
     case "guard": return ` by taking the ${idea.guard} that guards it`;
+    case "held": return ", which is pinned to the king";
     case "trap": return ", which has nowhere to go";
     case "count": return `, which ends up ${countWords(idea)}`;
     case "loose": return ", which nothing guards";

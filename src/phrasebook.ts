@@ -34,7 +34,9 @@ export const PHRASES = {
     "That loses the exchange: your rook for their {paid}.",
   ] },
   forked: { group: "lost", title: "You allowed a fork", says: "That allows {move}, forking your {hits}.", proof: "In Stockfish's line that move hits both pieces, and the same piece then takes one." },
-  pinned: { group: "lost", title: "You allowed a pin", says: "That allows {move}, pinning your {piece} to your king.", proof: "The piece can't move without exposing the king, and the line then takes it." },
+  pinned: { group: "lost", title: "You allowed a pin", says: "That allows {move}, pinning your {piece} to your king.", proof: "The piece can't move without exposing the king, and the line then takes it.", or: [
+    "That allows {move}, going after your {piece}, which is pinned to your king.",
+  ] },
   skewered: { group: "lost", title: "You allowed a skewer", says: "That allows {move}, skewering your {front} and the {piece} behind it.", proof: "The piece in front has to move, and the line takes the one behind." },
   discovered: { group: "lost", title: "You allowed a discovered attack", says: "That allows {move}, a discovered attack on your {thing}.", proof: "One piece moves away, and the piece behind it takes yours." },
   guardTaken: { group: "lost", title: "They can remove the defender", says: "They can remove the defender: take the {guard} that guards your {thing}, then win it.", proof: "The line takes the guard first and then the piece, which was safe until then." },
@@ -53,7 +55,9 @@ export const PHRASES = {
     "{Move} would have won the exchange: their rook for your {paid}.",
   ] },
   fork: { group: "missed", title: "You missed a fork", says: "{Move} would have forked their {hits}.", proof: "The move hits both, and in Stockfish's line the same piece then takes one." },
-  pin: { group: "missed", title: "You missed a pin", says: "{Move} would have pinned their {piece} to their king, and won it.", proof: "The piece can't move without exposing the king, and the line then takes it." },
+  pin: { group: "missed", title: "You missed a pin", says: "{Move} would have pinned their {piece} to their king, and won it.", proof: "The piece can't move without exposing the king, and the line then takes it.", or: [
+    "{Move} would have won their {piece}, which is pinned to their king.",
+  ] },
   skewer: { group: "missed", title: "You missed a skewer", says: "{Move} would have skewered their {front} and the {piece} behind it.", proof: "The piece in front has to move, and the line takes the one behind." },
   discovery: { group: "missed", title: "You missed a discovered attack", says: "{Move} would have been a discovered attack on their {thing}.", proof: "One piece moves away, and the piece behind it takes theirs." },
   takeGuard: { group: "missed", title: "You could remove the defender", says: "You could have removed the defender: the {guard} that guards their {thing}.", proof: "The line takes the guard first and then the piece, which was safe until then." },
@@ -120,7 +124,7 @@ export const PHRASES = {
     "{Move} was better: it offers to trade {pieces}.",
   ] },
   safer: { group: "quiet", title: "It gets a piece out of trouble", says: "{Move} was better: it guards your {thing}, which they're after.", proof: "They're going after the piece, and the better move guards it, moves it away or keeps theirs out.", or: [
-    "{Move} was better: it means {reply} doesn't come with check.",
+    "{Move} was better: it means {reply} won't come with check.",
     "{Move} was better: it means taking your {thing} would lose {prize}.",
     "{Move} was better: it leaves {square} free for your {piece}, to guard the {thing}.",
     "{Move} was better: it leaves {square} free for your {piece}, which needs it after {reply}.",
@@ -274,6 +278,12 @@ function cases(before: Chess, f: Future, other: Future, line: string, side: "you
     .filter((c) => c.from !== undefined && !gone.some((t) => t.from === c.from));
 }
 
+/** Did the score drop by anything like a piece? (With one side already winning by a mile, it needn't.) */
+function costsPiece({ better, played }: Looks): boolean {
+  const [was, is] = [better?.score.cp, played?.score.cp];
+  return was === undefined || is === undefined || Math.min(Math.abs(was), Math.abs(is)) >= 400 || Math.abs(was - is) >= 120;
+}
+
 /** The easy ideas: mate, or something that falls in one line and not in the other. */
 export function easy(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, plain = false): Said | undefined {
   const you = before.turn;
@@ -300,11 +310,13 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
   const when = settles(good, worse, you) ?? (plain && ends >= 1 ? { ply: 8, gap: ends } : undefined);
   const share = (net: number) => (down === undefined ? 1 : Math.min(1.2, (100 * net) / Math.max(down, 60)));
   const until = when ? when.ply : 3;
+  // (a piece that costs far less than a piece is worth comes back later in the line: that's a trade, not a loss)
+  const real = (h: Haul) => h.net < 2.5 || h.fall.ply <= 1 || costsPiece(looks);
   const least = plain && (down === undefined || down >= 150) ? 0.2 : 0.3;
   const list = [
     ...(down !== undefined && down < 50 ? [] : cases(before, worse, good, uci(played) + " " + (mine.line ?? ""), "you", until)).map((c) => ({ ...c, side: "you" as const })),
     ...(down !== undefined && down < 50 ? [] : cases(before, good, worse, uci(best) + " " + (better.line ?? ""), "them", until)).map((c) => ({ ...c, side: "them" as const })),
-  ].filter((c) => (when ? c.haul.net <= when.gap + 1 : false) && share(c.haul.net) >= least);
+  ].filter((c) => (when ? c.haul.net <= when.gap + 1 : false) && share(c.haul.net) >= least && real(c.haul));
   // what's taken on the spot, even when the line goes on to give something else back
   const now = (f: Future, other: Future, text: string, side: "you" | "them", take: NormalMove | undefined, ply: 0 | 1, net: number) => {
     const fall = f.falls.find((t) => t.ply === ply);
@@ -334,6 +346,9 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
   // (the most first; then what happens first)
   list.sort((x, y) => y.haul.net - x.haul.net || x.haul.fall.ply - y.haul.fall.ply);
   for (const c of list) {
+    // (a piece that only comes back for one already gone isn't won, or lost)
+    const { fall, net } = c.haul;
+    if (net >= 2.5 && fall.ply > 1 && (c.side === "you" ? -1 : 1) * worth(c.f, you, fall.ply + 1) < 1) continue;
     const said = c.side === "you" ? lost(before, played, c) : missed(before, best, c);
     if (said) return { ...said, share: share(c.haul.net) };
   }
@@ -342,7 +357,8 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
 
 function lost(before: Chess, played: NormalMove, { haul: { fall, paid }, from, f, line }: Case): Omit<Said, "share"> | undefined {
   const say = (id: PhraseId, blanks: Record<string, string>) => ({ id, words: fill(id, blanks) });
-  const it = thing(fall.role, from!);
+  // (the piece you moved is named where it stands now)
+  const it = thing(fall.role, from === played.from && !isCastling(before, played) ? played.to : from!);
   const a = f.at[1];
   if (paid && fall.role === "rook") return fall.ply <= 2 ? { id: "badSwap", words: `That loses the exchange: your rook for their ${paid}.` } : { id: "swapSoon", words: `That loses the exchange a few moves on, starting with ${called(a, f.moves[1])}: your rook for a ${paid}.` };
   if (paid) return fall.ply <= 2 ? say("badSwap", { piece: fall.role, paid }) : say("swapSoon", { piece: fall.role, paid, move: called(a, f.moves[1]) });
@@ -398,6 +414,7 @@ function tactic(how: Tactic | undefined, f: Future, fall: Fall, whose: "your" | 
   switch (how.kind) {
     case "fork": return say(mine ? "forked" : "fork", { move, hits: pair(how.hits) });
     case "pin": return say(mine ? "pinned" : "pin", { move, piece: fall.role });
+    case "held": return mine ? { id: "pinned", words: `That allows ${move}, going after your ${fall.role}, which is pinned to your king.` } : { id: "pin", words: `${cap(move)} would have won their ${fall.role}, which is pinned to their king.` };
     case "skewer": return say(mine ? "skewered" : "skewer", { move, front: how.front, piece: fall.role });
     case "uncover": case "check": return say(mine ? "discovered" : "discovery", { move, thing: square });
     case "guard": return say(mine ? "guardTaken" : "takeGuard", { guard: how.guard, thing: square });
@@ -424,7 +441,7 @@ function habitOf(before: Chess, played: NormalMove, best: NormalMove, move: stri
   if (role === "pawn" && !before.board.get(best.to)) {
     const met = [...now].find((s) => b.board.get(s)!.role === "pawn");
     if (met !== undefined) return say("breaks", { move, pawn: thing("pawn", met) });
-    if ([27, 28, 35, 36].includes(best.to)) return say("centre", { move });
+    if ([27, 28, 35, 36].includes(best.to) && before.board.occupied.diff(before.board.pawn).size() > 8) return say("centre", { move });
   }
   if (role === "rook" && (best.from & 7) !== (best.to & 7) && ![...b.board.pawn].some((q) => (q & 7) === (best.to & 7))) return say("file", { move, file: "abcdefgh"[best.to & 7] });
   const far = (s: number) => Math.max(Math.abs((s & 7) - 3.5), Math.abs((s >> 3) - 3.5));
@@ -472,7 +489,8 @@ function atOnce(r: Reason, before: Chess, played: NormalMove, best: NormalMove, 
       const can = (p: Chess | undefined) => !!p && [...p.board.rook.intersect(p.board[opposite(you)])].some((s) => p.isLegal({ from: p.board.kingOf(opposite(you))!, to: s }));
       return can(a) && !can(b);
     }
-    case "bishopPair": return mine ? takes(worse, you, "bishop", 3) && !takes(good, you, "bishop", 3) : takes(good, opposite(you), "bishop", 2) && !takes(worse, opposite(you), "bishop", 2);
+    // (kept: by the bishop itself, or because their reply isn't there any more)
+    case "bishopPair": return mine ? takes(worse, you, "bishop", 3) && !takes(good, you, "bishop", 3) && (before.board.get(best.from)!.role === "bishop" || !worse.moves[1] || !b.isLegal(worse.moves[1])) : takes(good, opposite(you), "bishop", 2) && !takes(worse, opposite(you), "bishop", 2);
     case "kingActive": return before.board.get(best.from)!.role === "king";
     case "openFile": return before.board.get(best.from)!.role === "rook" && mine;
     case "outpost": { const to = /([a-h][1-8])/.exec(r.words)?.[1]; return !!to && good.moves.some((m, i) => (i === 0 || i === 2) && makeSquare(m.to) === to); }
@@ -482,6 +500,15 @@ function atOnce(r: Reason, before: Chess, played: NormalMove, best: NormalMove, 
     case "isolated": case "backward": case "doubled": case "shield":
       // (theirs: only when the better move, or what it takes, does it)
       if (/^(leaves them|gives them|leaves their)/.test(r.words)) return before.board.get(best.from)!.role === "pawn" || !!before.board.get(best.to) || (good.falls[0]?.ply ?? 9) <= 2;
+      // (a weak pawn you're spared: by a pawn next to it, or by what's taken at once)
+      if (/^spares you an? /.test(r.words)) {
+        const spot = /on ([a-h])[1-8]/.exec(r.words)?.[1];
+        const near = (m: NormalMove) => before.board.get(m.from)!.role === "pawn" && !!spot && [m.from, m.to].some((s) => Math.abs((s & 7) - "abcdefgh".indexOf(spot)) <= 1);
+        // (it was on its own already)
+        const file = "abcdefgh".indexOf(spot ?? "");
+        if (/isolated/.test(r.words) && ![...before.board.pieces(you, "pawn")].some((q) => Math.abs((q & 7) - file) === 1)) return false;
+        if (!near(played) && !near(best)) return (worse.falls[0]?.ply ?? 9) <= 1 || (good.falls[0]?.ply ?? 9) <= 1;
+      }
       return before.board.get(played.from)!.role === "pawn" || before.board.get(best.from)!.role === "pawn" || (worse.falls[0]?.ply ?? 9) <= 1 || (good.falls[0]?.ply ?? 9) <= 1;
     case "farPassed": return [before.board.get(best.from)!.role].includes("pawn") || !mine;
     default: return false;
@@ -600,20 +627,38 @@ function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks,
   const taken = easy(before, played, best, looks, true);
   if (taken) return taken;
   const count = why.find((r) => r.kind === "wins" || r.kind === "falls");
-  if (count && count.share >= 0.5) {
+  if (count && count.share >= 0.5 && (costsPiece(looks) || !/knight|bishop|rook|queen|piece/.test(count.words) || / for a (knight|bishop|rook)/.test(count.words))) {
     const what = /^(?:wins|doesn't cost you|keeps) (.*?)(?: a few moves on| with .*| by .*|, .*)?$/.exec(count.words)?.[1];
     // (the one the better move takes at once)
     const took = before.board.get(best.to);
     const here = !!what && !!took && what.includes(thing(took.role, best.to));
     if (here && exchangeGain(before, best) >= VALUE[took.role]) return { id: "free", words: fill("free", { thing: thing(took.role, best.to), taker: before.board.get(best.from)!.role }), share: count.share };
-    if (what && !here && count.kind === "wins") return { id: "winSoon", words: fill("winSoon", { move, thing: what }), share: count.share };
-    if (what && !here && legal) return { id: "lostSoon", words: fill("lostSoon", { thing: what, move: called(a, legal) }), share: count.share };
+    // (a rook that goes for a bishop or a knight)
+    const paid = /your rook.*, which goes for a (knight|bishop) otherwise/.exec(count.words)?.[1];
+    if (paid && legal) return { id: "swapSoon", words: `That loses the exchange a few moves on, starting with ${called(a, legal)}: your rook for a ${paid}.`, share: count.share };
+    // (not a piece you only get back for one of yours)
+    const named = /^their (knight|bishop|rook|queen)/.exec(what ?? "")?.[1];
+    const line = future(before, `${uci(best)} ${looks.better?.line ?? ""}`);
+    const got = named && line.falls.find((t) => t.side !== before.turn && t.role === named);
+    const even = !!got && worth(line, before.turn, got.ply + 1) < 1;
+    if (what && !here && !even && count.kind === "wins") return { id: "winSoon", words: fill("winSoon", { move, thing: what }), share: count.share };
+    if (what && !here && count.kind === "falls" && legal) return { id: "lostSoon", words: fill("lostSoon", { thing: what, move: called(a, legal) }), share: count.share };
   }
   const [good, worse] = [future(before, `${uci(best)} ${looks.better?.line ?? ""}`), future(before, `${uci(played)} ${looks.played?.line ?? ""}`)];
   // a pawn that chases a piece says more than what the board looks like later, or a next step with no point to name
   const chase = chased(before, best);
   const bare = (r: Reason) => r.kind === "prepares" && !r.words.includes(",");
   let later: Said | undefined;
+  // a fork that's there on the board, though Stockfish's line goes another way
+  // (a piece they simply take back forks nothing)
+  const b = good.at[1];
+  const fork = [...b.board[b.turn]].some((from) => b.isLegal({ from, to: best.to }) && exchangeGain(b, { from, to: best.to }) >= (before.board.get(best.from)!.role === "pawn" && !before.board.get(best.to) ? 1 : 0)) ? undefined : forkOf(before, best);
+  const forks = (): Said => {
+    const hits: string[] = [...(fork!.check ? ["king"] : []), ...fork!.hits.map((h) => h.role)].slice(0, 2);
+    return { id: "fork", words: fill("fork", { move, hits: pair(hits as Role[]) }), share: 0.5 };
+  };
+  // (of two pieces: nothing quiet says more)
+  if (fork && fork.hits.filter((h) => h.role !== "pawn").length + (fork.check ? 1 : 0) > 1) return forks();
   for (const r of why) {
     if (!atOnce(r, before, played, best, good, worse)) continue;
     const id = quietId(r);
@@ -626,11 +671,12 @@ function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks,
     return { id, words, share: r.share };
   }
   if (chase) return { id: "tempo", words: `${cap(move)} was better: it gains a tempo by chasing their ${chase}.`, share: 0.6 };
-  // a fork that's there on the board, though Stockfish's line goes another way
-  const fork = forkOf(before, best);
-  if (fork) {
-    const hits: string[] = [...(fork.check ? ["king"] : []), ...fork.hits.map((h) => h.role)].slice(0, 2);
-    return { id: "fork", words: fill("fork", { move, hits: pair(hits as Role[]) }), share: 0.5 };
+  if (fork) return forks();
+  // trading the big pieces when you're winning
+  const swapped = good.moves[1];
+  const big = before.board.get(best.from)!.role;
+  if (swapped?.to === best.to && ["queen", "rook"].includes(big) && b.board.get(swapped.from)?.role === big && !before.board.get(best.to) && good.moves[2]?.to === best.to && winningChance(looks.better!.score, before.turn) >= 75) {
+    return { id: "swap", words: `${cap(move)} was better: it offers to trade ${big}s, which suits you when you're ahead.`, share: 0.5 };
   }
   // the one that falls whichever you play
   for (const { fall } of hauls(worse, opposite(before.turn), 4)) {
@@ -648,7 +694,8 @@ function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks,
     if (window(before, a, best, theirBest)) return { id: "window", words: fill("window", { move, reply: called(a, theirBest) }), share: 0.5 };
   }
   const more = found(old, move, ["weakness", "pins", "noCastle", "guards"]);
-  if (more) return { ...more, share: 0.5 };
+  // (a pawn they take at once isn't a weakness that lasts)
+  if (more && !(legal?.to === played.to && /doubles your/.test(more.words))) return { ...more, share: 0.5 };
   if (legal && !isCastling(a, legal) && (looks.better?.line ?? "").split(" ")[0] !== uci(legal)) {
     const aim = purpose(a, legal);
     if (aim) return { id: "letsThem", words: fill("letsThem", { reply: called(a, legal), aim: theirs(aim) }), share: 0.5 };
