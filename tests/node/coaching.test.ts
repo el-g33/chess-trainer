@@ -22,6 +22,8 @@ import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
 import { sidesteps } from "../../src/trades";
 import { afterMove } from "../../src/coach";
+import { future, lacksReason, lostBy, withFuture } from "../../src/futures";
+import { totals } from "../../src/ledger";
 import { costWords, playableReply, playableSteps } from "../../src/playable";
 import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
@@ -387,5 +389,20 @@ export default async function run() {
   check("Sidestep: there first", step("4k3/8/2p5/8/2P5/8/8/4K3 b - - 0 1", "e8e7", "c6c5 e1e2", "c4c5"), "gets there before their c-pawn can");
   check("Sidestep: your move stopped it too", step("4k3/8/2p5/8/2P5/8/8/4K3 b - - 0 1", "c6c5", "c6c5 e1e2", "c4c5"), undefined);
   check("Plan: nothing to say, so nothing said", plan2("4k3/8/8/8/8/8/P7/4K3 w - - 0 1", "e1d1", "e1f1 e8e7"), undefined);
+  // The two futures: the reason comes from what Stockfish answers, and only when the board bears it out
+  const none = "Playable, but there was a better move.";
+  const see = (cp: number, line: string) => ({ score: { cp }, line });
+  const loose = pos("6k1/5ppp/8/8/4n3/8/5PPP/3Q2K1 w - - 0 30");
+  const threat = { played: see(300, "e4f6 d1d8"), better: see(480, "e4f6 d5a8 f6e8"), threat: see(900, "d5e4 g7g6 e4e8"), idle: see(480, "d1d5 e4f6") };
+  check("Futures: what the better move threatens", withFuture(none, loose, uci("h2h3"), uci("d1d5"), threat), "Queen to d5 was better: it threatens to take their knight on e4.");
+  check("Futures: words with a reason are left alone", withFuture("You left your g4 pawn hanging.", loose, uci("h2h3"), uci("d1d5"), threat), "You left your g4 pawn hanging.");
+  check("Futures: no reason, so none invented", withFuture(none, loose, uci("h2h3"), uci("g1f1"), { played: see(300, "e4f6 d1d8"), better: see(400, "e4f6 d1d8") }), none);
+  const guardA = pos("r5k1/5ppp/8/8/8/P7/5PPP/3R2K1 w - - 0 30");
+  const keeps = { played: see(-150, "a8a3 g1g2 g7g6 d1d7"), better: see(80, "g8f8 g1f1 f8e7 f1e2") };
+  check("Futures: what falls otherwise", withFuture(none, guardA, uci("g2g3"), uci("d1a1"), keeps), "Rook to a1 was better: it keeps your a3 pawn, which falls otherwise.");
+  check("Futures: not when the score disagrees", withFuture(none, guardA, uci("g2g3"), uci("d1a1"), { played: see(50, "a8a3 g1g2 g7g6 d1d7"), better: see(95, "g8f8 g1f1 f8e7 f1e2") }), none);
+  check("Futures: a swap is no loss", lostBy(future(pos("3rk3/5ppp/8/8/8/8/5PPP/3RK3 w - - 0 30"), "d1d8 e8d8 e1d2"), "black").length, 0);
+  check("Futures: which words lack a reason", [none, "There was a better plan. Bishop to b4 puts your bishop on a better diagonal.", "The position asked for more than that. It was time to swap knights."].map(lacksReason), [true, true, false]);
+  check("Ledger: level at the start", Object.values(totals(pos("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), "white")).every((n) => Math.abs(n) < 1e-9), true);
   return { name: "Coaching reasons", checks, failures };
 }

@@ -1,7 +1,7 @@
 // The coach: the review spoken by a cartoon face (a strip above the board on
 // phones; a feed of earlier moves and a speech bubble on desktops)
 
-import { passed } from "../quietMove";
+import { asksWhy, passed } from "../quietMove";
 import { SPEED_PICTURES, type Speed, speedOf } from "../howYouDo";
 import { getItem, roomy, setItem } from "../store";
 import type { DrawShape } from "@lichess-org/chessground/draw";
@@ -29,6 +29,7 @@ import {
   HINT_TEXT, type Mode, analyser, base, bestLine, brilliantShown, coachAnalysis, coachLine, currentPly, gameMoves, insights,
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
+import { lacksReason, looksAt, withFuture } from "../futures";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
@@ -280,6 +281,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
   let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
+  if (asksWhy(review.rating)) text = withReason(text, before, after, game.moves[ply - 1].move as NormalMove);
   // a good move's main point (or what a slip of yours allows), in words and in arrows
   let arrows: PointArrow[] = [];
   const played = game.moves[ply - 1].move as NormalMove;
@@ -322,6 +324,13 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
 export function passEval(before: Chess) {
   const other = passed(before);
   return other && analyser.evals.get(fenOf(other));
+}
+
+/** The coach's words on your slip, with the reason from comparing the two futures when they had none. */
+export function withReason(text: string, before: Chess, after: Chess, played: NormalMove): string {
+  const best = analyser.evals.get(fenOf(before))?.best;
+  if (!best || watching() || listener() !== before.turn || !lacksReason(text)) return text;
+  return withFuture(text, before, played, best, looksAt(before, played, best, analyser.evals.get(fenOf(after))?.best, (p) => analyser.evals.get(fenOf(p))));
 }
 
 /** Good moves, whose main point is worth saying (a masterstroke has its own words). */
@@ -952,7 +961,7 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
     before, after, played: played as NormalMove, review, viewer, stale,
     beforeEval: analyser.evals.get(fenOf(before)), afterEval: analyser.evals.get(fenOf(after)),
     book: !!openingInfo()[ply - 1]?.book, lastMove: ply >= 2 ? game.moves[ply - 2].move as NormalMove : undefined, basics,
-    said: verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before)),
+    said: withReason(verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before)), before, after, played as NormalMove),
     listen: watching() ? null : listener(),
   });
   if (story.error && !card.dry) {

@@ -11,6 +11,8 @@ import { winPercent } from "../accuracy";
 import { brilliantCandidates } from "../brilliant";
 import { type Score, afterMove as positionAfter } from "../coach";
 import { analyser, currentPly, evalOn, gameMoves, ratingsOn, reviewCache, shown } from "../main";
+import { lacksReason, questions } from "../futures";
+import { verdict } from "../narrate";
 import { playableReply } from "../playable";
 import { asksWhy, passed } from "../quietMove";
 import { type OpeningInfo, isStartPosition } from "../openings";
@@ -72,6 +74,9 @@ export function bigDrop(before: Chess, after: Chess): boolean {
   return drop >= BIG_DROP;
 }
 
+/** Your slips the coach's own words give no reason for (worked out once each). */
+const unexplained = new Map<string, boolean>();
+
 /** A rating for every move of the game (undefined while Stockfish hasn't
  *  finished, and when ratings are off). */
 export function moveReviews(): (Review | undefined)[] {
@@ -101,7 +106,19 @@ export function moveReviews(): (Review | undefined)[] {
   reviews.forEach((review, i) => {
     if (!review || !asksWhy(review.rating) || game.positionAt(i).turn !== you) return;
     const other = passed(game.positionAt(i));
-    if (other && !analyser.isDeep(other)) deepNeeded.push(other);
+    if (other && !analyser.isDeep(other)) return void deepNeeded.push(other);
+    // ...and when the coach still has no reason, the two futures are compared
+    const [before, after] = [game.positionAt(i), game.positionAt(i + 1)];
+    const move = game.moves[i].move as NormalMove;
+    const [was, is] = [analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after))];
+    if (!was?.best || !analyser.isDeep(before) || !analyser.isDeep(after)) return;
+    const key = `${fenOf(before)} ${makeUci(move)} ${makeUci(was.best)} ${review.rating}`;
+    let ask = unexplained.get(key);
+    if (ask === undefined) {
+      ask = lacksReason(verdict(review, before, after, is, you, i + 1, false, was, i > 0 ? game.positionAt(i - 1) : undefined, other && analyser.evals.get(fenOf(other))));
+      unexplained.set(key, ask);
+    }
+    if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) deepNeeded.push(position);
   });
   // ...and those only a hard-to-find reply makes slips are Playable (unless you're coached on the top move)
   if (coachFocusBox.value === "everything") return reviews;

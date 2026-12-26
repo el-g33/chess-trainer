@@ -1,5 +1,6 @@
 // Matches against Stockfish
 
+import { questions } from "../futures";
 import { passed } from "../quietMove";
 import type { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
@@ -522,6 +523,9 @@ export function keepAnalysisOf(of: Game, from: Analyser, key: string) {
     const other = passed(position); // (had you passed: asked for your quiet slips)
     if (other) fens.add(fenOf(other));
     const found = from.evals.get(fenOf(position));
+    // (the two futures of a slip nothing simpler explains)
+    const played = ply < of.length ? of.moves[ply].move as NormalMove : undefined;
+    if (found?.best && played && position.isLegal(found.best)) for (const p of Object.values(questions(position, played, found.best, from.evals.get(fenOf(of.positionAt(ply + 1)))?.best))) if (p && from.evals.has(fenOf(p))) fens.add(fenOf(p));
     for (const move of [found?.best, found?.second]) if (move && position.isLegal(move)) fens.add(fenOf(positionAfter(position, move)));
   }
   all[key] = from.save(fens);
