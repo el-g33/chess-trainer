@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.105",
+    items: [
+      { icon: "school", title: "New course: White against the Pirc and the Modern", text: "How to meet 1...d6 and 1...g6 as White: put two pawns in the middle, bring the bishop and queen to one line, castle long, and go for Black's king. 44 lessons: the main lines after Black castles, the Modern, every other common move, three tactics, three middlegame plans, and games against the coach. Find the Anti-Pirc in Training, under Openings, As White." },
+      { icon: "book", title: "The Anti-Pirc, by name", text: "Your White games against the Pirc and the Modern, with two pawns in the middle, the knight on c3 and the bishop on e3, are now counted as the Anti-Pirc in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.104",
     items: [
       { icon: "target", title: "When they slip, do you punish it?", text: "How you play (tap an accuracy figure on Home, then How you play) now counts the chances your opponents gave you, how many you took, and which kinds you miss most: checkmates, free pieces, forks, other tactics and quieter chances. Tap a kind to see the games where you missed one." },

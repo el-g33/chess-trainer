@@ -36,6 +36,7 @@ import { VIENNA } from "./stories/vienna";
 import { FRENCH_ADVANCE } from "./stories/french-advance";
 import { ANTI_SCANDINAVIAN } from "./stories/anti-scandinavian";
 import { CARO_ADVANCE } from "./stories/caro-advance";
+import { ANTI_PIRC } from "./stories/anti-pirc";
 import { MIDDLEGAME } from "./stories/middlegame";
 import { DUTCH } from "./stories/dutch";
 import { ANTI_ENGLISH } from "./stories/anti-english";
@@ -51,7 +52,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -626,6 +627,27 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ac-mroom", "ac-mking", "ac-mbishop"],
+  },
+  {
+    id: "anti-pirc",
+    title: "Anti-Pirc",
+    user: "white",
+    opening: "Anti-Pirc",
+    board: { fen: "rnbq1rk1/ppp1ppbp/3p1np1/8/3PP3/2N1B3/PPPQ1PPP/2KR1BNR b - - 5 7", arrows: ["e3h6", "h2h4"] },
+    chapters: [
+      { title: "The idea", sub: "Three pieces, castle long, then attack", stories: ["pm-idea"] },
+      { title: "When Black castles", sub: "The main line: kings on opposite sides", stories: ["pm-nc6", "pm-nbd7", "pm-c6", "pm-re8", "pm-ng4"] },
+      { title: "When Black waits to castle", sub: "The same setup, with small changes", stories: ["pm-ng4early", "pm-nc6early", "pm-c6early", "pm-nbd7early", "pm-h6"] },
+      { title: "The Modern: the knight stays home", sub: "The bishop comes to g7 first", stories: ["pm-ma6", "pm-mc6", "pm-mnc6", "pm-mnd7", "pm-me5", "pm-me6"] },
+      { title: "The Modern: other third moves", sub: "No small move with the d-pawn", stories: ["pm-mc5", "pm-mc6d5", "pm-me6ne7", "pm-mb6", "pm-mnf6"] },
+      { title: "After the g-pawn: other second moves", sub: "The knight or the d-pawn first", stories: ["pm-g6nf6", "pm-g6d5"] },
+      { title: "After the d-pawn: other second moves", sub: "Black turns to the middle, or waits", stories: ["pm-e5exd4", "pm-e5nc6", "pm-e5f6", "pm-nd7", "pm-e6", "pm-secondc6", "pm-c5", "pm-c5qa5", "pm-nc6second"] },
+      { title: "Other third moves", sub: "The knight is out, but no bishop on g7", stories: ["pm-pe5", "pm-pnbd7", "pm-pc6", "pm-pnc6", "pm-pbg4"] },
+      { title: "Tactics", sub: "A trapped knight, a mate, and taking in passing", stories: ["pm-tnh5", "pm-tmate", "pm-tdrop"] },
+      { title: "The middlegame", sub: "Three plans, for the positions you'll have", stories: ["pm-mstorm", "pm-mclosed", "pm-mcentre"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["pm-mstorm", "pm-mclosed", "pm-mcentre"],
   },
   {
     id: "dutch",

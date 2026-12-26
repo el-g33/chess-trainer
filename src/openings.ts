@@ -471,6 +471,19 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["f5"]], ["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], "O-O", ["P", ["d6"]], ["P", ["e5"], "break"]] },
     ],
   },
+  {
+    name: "Anti-Pirc", colour: "white", tier: 2,
+    plan: "Against the Pirc and the Modern (1...d6 or 1...g6), play d4, Nc3, Be3 and Qd2, " +
+      "castle long, and hold e4 with f3. Then swap off the bishop on g7 with Bh6, and send " +
+      "the h-pawn at Black's king. If Black hits d4 with ...e5, push past to d5. Against " +
+      "anything else, play the Italian.",
+    systems: [
+      { when: ["e4 d6", "e4 g6"], label: "Anti-Pirc", families: ["Pirc Defense", "Modern Defense"],
+        setup: [["P", ["e4"]], ["P", ["d4", "d5"]], ["N", ["c3"]], ["B", ["e3", "h6"]], ["Q", ["d2", "h6"]], "castled", ["P", ["f3"]]] },
+      { when: null, label: "Italian", families: ["Italian Game"],
+        setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -908,6 +921,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Advance French": [],
   "Anti-Scandinavian": [],
   "Advance Caro-Kann": [],
+  "Anti-Pirc": [],
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],

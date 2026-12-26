@@ -1090,6 +1090,47 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Anti-Pirc",
+    intro: "Against the Pirc and the Modern: three pieces, castle long, then attack.",
+    setup: "e4 d6 d4 Nf6 Nc3 g6 Be3",
+    lines: [
+      {
+        title: "...Nc6 variation",
+        moves: "e4 d6 d4 Nf6 Nc3 g6 Be3 Bg7 Qd2 O-O O-O-O Nc6 f3 e5 d5 Ne7 g4",
+        notes: {
+          "4.Be3": "The bishop first, then the queen behind it.",
+          "5.Qd2": "Together they look at h6.",
+          "6.O-O-O": "Kings on opposite sides: your pawns can run.",
+          "7.f3": "Hold e4, and keep a knight out of g4.",
+          "8.d5": "Push past, and shut the middle.",
+          "9.g4": "The middle is shut, so play on the side.",
+        },
+        arrows: { "5.Qd2": ["e3h6"], "8.d5": ["d5c6"] },
+      },
+      {
+        title: "Modern Defence",
+        about: "Black keeps the knight at home.",
+        moves: "e4 g6 d4 Bg7 Nc3 d6 Be3 a6 Qd2 b5 f3 Nd7 h4",
+        notes: {
+          "5.Qd2": "The same setup.",
+          "6.f3": "Hold e4 before Black's b-pawn hits your knight.",
+          "7.h4": "No knight on f6 to stop the h-pawn.",
+        },
+        arrows: { "7.h4": ["h4h5"] },
+      },
+      {
+        title: "2...e5 variation",
+        about: "Black wants a share of the middle.",
+        moves: "e4 d6 d4 e5 Nf3 exd4 Nxd4 Nf6 Nc3 Be7 Bf4",
+        notes: {
+          "3.Nf3": "Guard d4, and hit e5.",
+          "4.Nxd4": "A strong square for the knight.",
+          "6.Bf4": "Next the queen moves, and you castle long.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Advance Caro-Kann",
     intro: "Against the Caro-Kann: push past, develop calmly, and open the middle first.",
     setup: "e4 c6 d4 d5 e5",
