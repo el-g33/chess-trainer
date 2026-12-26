@@ -13,6 +13,7 @@ export const RELEASES: Release[] = [
   {
     version: "3.112",
     items: [
+      { icon: "book", title: "Lesson arrows like your reviews", text: "Arrows in the opening and middlegame lessons now match your game reviews: a knight's arrow bends in an L, green is what your piece does, red is what theirs does, and yellow is what's planned." },
       { icon: "target", title: "Even fewer vague answers", text: "In your game reviews, the coach can now say when a better quiet move gets a piece out of a pawn's way in time, avoids a swap, stops a pawn push or gets there first, ties one of their pieces to guard duty, or brings a knight in from the edge." },
     ],
   },
