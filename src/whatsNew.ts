@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.113",
+    items: [
+      { icon: "target", title: "Reasons that pass a second test", text: "When the coach explains a quiet move in your game reviews, it now checks whether a much worse move would have done the same job. If so, that isn't the real reason, and the coach looks for another one or just names the better move." },
+      { icon: "flag", title: "Right idea, wrong order", text: "The coach now spots more moves you played one move too soon, castling included. It tells you which move had to come first, and when their reply takes the square your piece wanted." },
+    ],
+  },
+  {
     version: "3.112",
     items: [
       { icon: "book", title: "Lesson arrows like your reviews", text: "Arrows in the opening and middlegame lessons now match your game reviews: a knight's arrow bends in an L, green is what your piece does, red is what theirs does, and yellow is what's planned." },
