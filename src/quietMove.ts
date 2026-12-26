@@ -287,7 +287,7 @@ function asked(before: Chess, played: NormalMove, was: Evaluation | undefined, i
     const what = `${named(after, reply, you)}${theirs ? `, which ${theirs}` : ""}`;
     const arrows: PointArrow[] = isCastling(after, reply) ? [] : [{ from: reply.from, to: reply.to, kind: "threat" }];
     if (cause === "plan" && (theirs || takes(after, reply))) return { cause, arrows, words: `This doesn't stop their plan${swap ? ` to ${swap}` : `: ${what}`}.${first ? ` ${first}` : ""}` };
-    if (cause === "allows") return { cause, arrows, words: `${swap ? `This lets them ${swap}` : theirs ? `This lets them play ${what}` : `The trouble is their answer: ${what}`}.${first ? ` ${first}` : ""}` };
+    if (cause === "allows") return { cause, arrows, words: `${swap ? `This lets them ${swap}` : theirs ? `This lets them ${isCastling(after, reply) ? what.replace(/^castling/, "castle") : `play ${what}`}` : `The trouble is their answer: ${what}`}.${first ? ` ${first}` : ""}` };
   }
   if (takes(before, played)) return undefined;
   return { cause, arrows: [], words: `${IDLE[before.fullmoves % IDLE.length]} ${better ?? `The move was ${named(before, best, you)}.`}` };

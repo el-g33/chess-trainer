@@ -12,6 +12,7 @@ import { makeFen } from "chessops/fen";
 import { makeSan, parseSan } from "chessops/san";
 
 import { DEMOS } from "../demos";
+import { bendKnightArrows, ground as board } from "../main";
 import { play, soundForMove } from "../sounds";
 import {
   type Ask, type Beat, COURSES, aboutOf, courseOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseSection, courseStories,
@@ -169,6 +170,14 @@ function guidePicture(opening: string): Pictured {
   return { id: `guide-${opening}`, user, board: { fen: makeFen(position.toSetup()), arrows: [] } };
 }
 
+/** A lesson's arrows, as a review draws them: green for what your piece does, red for theirs, yellow for what's planned, a knight's in an L. */
+function drawArrows(on: Api, does: string[] = [], plans: string[] = []) {
+  on.state.drawable.brushes = board.state.drawable.brushes; // (the same colours, colour-blind friendly ones too)
+  const arrow = (brush: string) => (uci: string): DrawShape => ({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush });
+  const theirs = (uci: string) => (on.state.pieces.get(uci.slice(0, 2) as Key) ?? on.state.pieces.get(uci.slice(2, 4) as Key))?.color === (on.state.orientation === "white" ? "black" : "white");
+  on.setAutoShapes(bendKnightArrows([...does.map((uci) => arrow(theirs(uci) ? "pointThreat" : "point")(uci)), ...plans.map(arrow("idea"))], on));
+}
+
 type Pictured = Pick<Course, "id" | "user" | "board">;
 const thumbs = new Map<string, { board: HTMLElement; ground: Api }>();
 /** A small picture of an opening's setup (made once for each place it's shown in). */
@@ -178,7 +187,7 @@ function thumb(which: Pictured, place: string): HTMLElement {
   if (!made) {
     const board = element("span", "");
     made = { board, ground: Chessground(board, { viewOnly: true, coordinates: false, fen: which.board.fen, orientation: which.user }) };
-    if (place === "now") made.ground.setAutoShapes(which.board.arrows.map((uci) => ({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush: "green" })));
+    if (place === "now") drawArrows(made.ground, which.board.arrows);
     thumbs.set(key, made);
   }
   const { board, ground } = made;
@@ -431,7 +440,7 @@ export function openCourse(which: Course) {
   board.className = `story-board course-board ${themeBox.value}`;
   courseGround ??= Chessground(board, { viewOnly: true, coordinates: false });
   courseGround.set({ fen: which.board.fen, orientation: which.user });
-  courseGround.setAutoShapes(which.board.arrows.map((uci) => ({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush: "green" })));
+  drawArrows(courseGround, which.board.arrows);
   requestAnimationFrame(() => courseGround?.redrawAll());
 }
 
@@ -616,7 +625,6 @@ function bubble(words: string, ask = false) {
 
 type Marks = { arrows?: string[]; plan?: string[]; look?: string[]; bad?: string[] };
 function show(marks: Marks = {}, last?: [string, string]) {
-  const arrow = (brush: string) => (uci: string): DrawShape => ({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush });
   const custom = new Map<Key, string>();
   for (const square of marks.look ?? []) custom.set(square as Key, "story-look");
   for (const square of marks.bad ?? []) custom.set(square as Key, "story-bad");
@@ -627,7 +635,7 @@ function show(marks: Marks = {}, last?: [string, string]) {
     highlight: { lastMove: true, check: true, custom },
     movable: { color: undefined, dests: new Map() },
   });
-  ground!.setAutoShapes([...(marks.arrows ?? []).map(arrow("green")), ...(marks.plan ?? []).map(arrow("blue"))]);
+  drawArrows(ground!, marks.arrows, marks.plan);
 }
 
 let lastMove: [string, string] | undefined;

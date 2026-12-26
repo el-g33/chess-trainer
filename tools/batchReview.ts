@@ -18,11 +18,12 @@ import type { Game } from "../src/game";
 import { betterCard, justAsGood } from "../src/better";
 import { verdict, whyMove } from "../src/narrate";
 import { readPgn } from "../src/pgn";
+import { passed } from "../src/quietMove";
 import { recaptureReason } from "../src/reasons";
 import { type Evaluation, type Review, fenOf } from "../src/review";
 import { rateGame as rate } from "../src/rateGame";
 
-const rateGame = async (game: Game, analyser: Analyser) => (await rate(game, analyser, 4))!;
+const rateGame = async (game: Game, analyser: Analyser, you: Color) => (await rate(game, analyser, 4, () => false, you))!;
 
 const HARSH = new Set(["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win"]);
 const SHOWN = new Set(["Inaccuracy", "Mistake", "Miss", "Missed Win", "Blunder"]);
@@ -100,8 +101,8 @@ export async function reviewGame(raw: ChesscomGame, username: string, analyser: 
     const dropped = new Set(saved.evals.filter(([, e]) => e.best && !e.line).map(([fen]) => fen));
     analyser.restore({ ...saved, evals: saved.evals.filter(([fen]) => !dropped.has(fen)), deep: saved.deep.filter((fen) => !dropped.has(fen)) });
   }
-  const reviews = await rateGame(game, analyser);
   const user: Color = raw.white.username.toLowerCase() === (raw.sampleUser ?? username).toLowerCase() ? "white" : "black";
+  const reviews = await rateGame(game, analyser, user);
   const moments: Moment[] = [];
   reviews.forEach((review, i) => {
     if (!review) return;
@@ -112,10 +113,13 @@ export async function reviewGame(raw: ChesscomGame, username: string, analyser: 
     const card = cardFor(review, before, played);
     const beforeEval: Evaluation | undefined = analyser.evals.get(fenOf(before));
     const afterEval: Evaluation | undefined = analyser.evals.get(fenOf(after));
+    const prior = i > 0 ? game.positionAt(i - 1) : undefined;
+    const other = passed(before); // (had you passed: asked for your quiet slips)
+    const pass = other ? analyser.evals.get(fenOf(other)) : undefined;
     // (said as the app says it in a review, from your side)
-    const bubble = verdict(review, before, after, afterEval, user, ply, false, beforeEval);
+    const bubble = verdict(review, before, after, afterEval, user, ply, false, beforeEval, prior, pass);
     // (and as the coach would say it to whoever played it: more moves to check the words on)
-    const toMover = before.turn === user ? bubble : verdict(review, before, after, afterEval, before.turn, ply, false, beforeEval);
+    const toMover = before.turn === user ? bubble : verdict(review, before, after, afterEval, before.turn, ply, false, beforeEval, prior, pass);
     const number = `${Math.ceil(ply / 2)}${ply % 2 ? "." : "..."}`;
     const best = beforeEval?.best;
     const recapture = best ? recaptureReason(before, played, best) : undefined;
