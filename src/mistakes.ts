@@ -62,6 +62,17 @@ function saveAll(list: Mistake[]) {
 /** A saved position's id: the position (without the move counters) and the better move. */
 export const mistakeId = (fen: string, best: string) => `${fen.split(" ").slice(0, 4).join(" ")} ${best}`;
 
+const samePosition = (a: string, b: string) => a.split(" ").slice(0, 4).join(" ") === b.split(" ").slice(0, 4).join(" ");
+
+/** Which of these positions to practise now, at most `most`: the ones waiting longest, then new
+ *  ones, then those not due yet; never one you've mastered. (Only these need adding.) */
+export function pickToPractise<T extends { fen: string }>(positions: T[], list: Mistake[], most: number, day = today()): T[] {
+  return positions.map((p) => ({ p, kept: list.find((m) => samePosition(m.fen, p.fen)) }))
+    .filter(({ kept }) => !kept || kept.stage < MASTERED)
+    .sort((a, b) => (a.kept?.due ?? day) - (b.kept?.due ?? day) || (a.kept?.stage ?? 0) - (b.kept?.stage ?? 0))
+    .slice(0, most).map(({ p }) => p);
+}
+
 /** Add positions. One already there stays as it is - or, when a deeper look
  *  found a different best move for it, takes the new move and keeps its
  *  progress (never the same position twice). Returns how many are new. */

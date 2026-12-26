@@ -3,7 +3,7 @@
 // you games and positions from your own games, each against a clock at your
 // pace, then how you did by idea. The ones you miss go into Your mistakes.
 
-import { type Mistake, MASTERED, addMistakes, loadMistakes, mistakeId, today } from "../mistakes";
+import { type Mistake, MASTERED, addMistakes, loadMistakes, mistakeId, pickToPractise } from "../mistakes";
 import type { Theme } from "../plan";
 import { nearRating } from "../puzzleLevel";
 import {
@@ -179,11 +179,11 @@ export interface OwnPosition {
  *  ones due first, then new ones) and puzzles on the same idea, 10 in all, untimed. */
 export async function startTrain(speed: string, train: { key: string; name: string; themes: string[]; cue: string; puzzleCue: string; take: boolean },
   positions: OwnPosition[], size: number, ownMost: number, back: () => void, label = "Back to your stats") {
-  addMistakes(positions.map((m) => ({ ...m, kind: train.take ? "miss" as const : "mistake" as const, source: "one of your games" })));
-  const ids = new Set(positions.map((m) => mistakeId(m.fen, m.best)));
-  const day = today();
-  const own = loadMistakes().filter((m) => ids.has(m.id) && m.stage < MASTERED)
-    .sort((a, b) => Number(b.due <= day) - Number(a.due <= day) || a.due - b.due || a.stage - b.stage).slice(0, ownMost);
+  // (only the ones in this set join Your mistakes, not every position it could have used)
+  const chosen = pickToPractise(positions, loadMistakes(), ownMost);
+  addMistakes(chosen.map((m) => ({ ...m, kind: train.take ? "miss" as const : "mistake" as const, source: "one of your games" })));
+  const kept = new Map(loadMistakes().map((m) => [m.id, m]));
+  const own = chosen.flatMap((m) => kept.get(mistakeId(m.fen, m.best)) ?? []);
   const seen = loadSeen();
   const puzzles = pickPuzzles(train.themes, size - own.length, await themed(), puzzleRating(loadTrains()), seen, false);
   keepSeen(seen);

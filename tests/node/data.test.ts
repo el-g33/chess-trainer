@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 // What the app keeps on the device: your mistakes and their schedule, the
 // Your progress summary, and backups (made, read back, added and replaced).
-import { addMistakes, dueMistakes, loadMistakes, MASTERED, recordAttempt, saveLines, today } from "../../src/mistakes";
+import { addMistakes, dueMistakes, loadMistakes, MASTERED, recordAttempt, saveLines, today, pickToPractise } from "../../src/mistakes";
 import { picture, saveSummary } from "../../src/progress";
 import { makeBackup, readBackup, restoreBackup } from "../../src/backup";
 import { RELEASES, newSinceLastVisit } from "../../src/whatsNew";
@@ -580,6 +580,14 @@ export default async function run() {
     const rows = chanceRows(lot);
     expect("chances: forks you missed can be trained: take it", rows.length === 1 && rows[0].train?.take === true && rows[0].train.positions.length === 3 && chanceRows([with_(7, "quiet", false)]).length === 0);
     expect("chances: ...and Today's training says so", nextUp([{ speed: "Blitz", games: 6, rows }], [], Date.now())?.why === "You missed a fork in 3 of your last 6 blitz games");
+  }
+  // A practice set takes a few of your positions, and only those join Your mistakes
+  {
+    const at = (n: number) => ({ fen: `8/8/8/8/8/8/8/${n}K${7 - n} w - - 0 1` });
+    const kept = (n: number, due: number, stage: number) => ({ ...at(n), due, stage }) as unknown as Parameters<typeof pickToPractise>[1][number];
+    const picked = pickToPractise([at(1), at(2), at(3), at(4), at(5)], [kept(2, 105, 2), kept(3, 90, 1), kept(4, 80, 5)], 3, 100);
+    expect("practice sets: overdue first, then new, then the rest; never a mastered one", picked.map((p) => p.fen[14]).join("") === "315", picked.map((p) => p.fen[14]).join(""));
+    expect("practice sets: ...those not due only when there's room", pickToPractise([at(2), at(1)], [kept(2, 105, 2)], 1, 100)[0].fen === at(1).fen);
   }
   // What you've chosen to work on
   {

@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.104",
+    items: [
+      { icon: "target", title: "When they slip, do you punish it?", text: "How you play (tap an accuracy figure on Home, then How you play) now counts the chances your opponents gave you, how many you took, and which kinds you miss most: checkmates, free pieces, forks, other tactics and quieter chances. Tap a kind to see the games where you missed one." },
+      { icon: "flag", title: "Work on this", text: "Choose one thing to work on: any opening, or your middlegames or endgames. Tap \"Work on this\" in Training. Today's training then takes turns between your choice and what your games show, and How you play tells you how it's going since you started. Tap it again to stop, or choose something else to swap." },
+      { icon: "puzzle", title: "Practice for the chances you miss", text: "Today's training can now bring you the forks, checkmates and other tactics you missed in your own games, mixed with puzzles on the same idea." },
+      { icon: "target", title: "Your mistakes grows more slowly", text: "A practice set used to put every matching position from your games into Your mistakes. Now only the ones in the set are added." },
+    ],
+  },
+  {
     version: "3.103",
     items: [
       { icon: "school", title: "Three middlegame lessons you play", text: "What to do when nothing is happening: Improve your worst piece, Stop their plan, and Choose the right pawn push. The coach talks you through a moving board, you find the moves that matter, and a wrong one gets its own explanation. At the end you can play on from there against the coach. Find them in Training, under Middlegame, Principles: they're marked \"You play\", and take the place of three reading lessons." },
