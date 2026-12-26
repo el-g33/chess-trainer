@@ -231,7 +231,7 @@ export function slipArrow(after: Chess, reply: NormalMove | undefined, words: st
   const victim = after.board.get(reply.to);
   const named = victim?.role ?? "";
   const takes = !!victim && (new RegExp(`(left your (\\w\\d )?${named} hanging|drops your ${named}|win your ${named}|loses your ${named})`).test(words)
-    || (named === "pawn" && /a free pawn/.test(words)));
+    || (named === "pawn" && /a free pawn|That drops your \w\d pawn/.test(words)));
   const goes = /^(That lets their|Careful: that lets them)/.test(words) && new RegExp(`\\b${makeSquare(reply.to)}\\b`).test(words);
   return takes || goes ? [{ from: reply.from, to: reply.to, kind: "threat" }] : [];
 }

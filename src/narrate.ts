@@ -14,7 +14,7 @@ import { positionalReason, reasonWords } from "./reasons";
 import { exchangeGain, forkOf, freeTake, materialWon, movePhrase, pieceAt, type Taken, type Won, pinWins, playLine, replyWins } from "./tactics";
 import type { Evaluation, Review } from "./review";
 import { leftWeak, missedChance, withWeak } from "./missedChance";
-import { asEvent, ideaOf, keyTake, withIdea } from "./winIdea";
+import { asEvent, countWords, ideaOf, keyTake, outnumbered, withIdea } from "./winIdea";
 import { allowed, wouldHave } from "./whyWorse";
 
 const NAMES: Record<Role, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };
@@ -354,7 +354,11 @@ export function verdict(review: Review, before: Chess, after: Chess,
   const victim = reply ? after.board.get(reply.to) : undefined;
   const lost = reply && played ? replyWins(before, played, after, reply) : 0;
   if (reply && victim && victim.color === mover && lost >= Math.min(3, PIECE_VALUES[victim.role])) {
-    if (lost >= PIECE_VALUES[victim.role] && PIECE_VALUES[victim.role] >= 3) {
+    // (guarded, but not often enough: not "free")
+    const count = reply.to !== played?.to ? outnumbered(after, reply) : undefined;
+    const what = victim.role === "pawn" ? `${makeSquare(reply.to)} pawn` : NAMES[victim.role];
+    if (count && lost >= PIECE_VALUES[victim.role]) said.push({ value: lost, text: mine ? `That drops your ${what}: it's ${countWords(count)}.` : `Their ${what} is ${countWords(count)}: you can win it!` });
+    else if (lost >= PIECE_VALUES[victim.role] && PIECE_VALUES[victim.role] >= 3) {
       said.push({ value: lost, text: mine ? pick([`Careful: that drops your ${NAMES[victim.role]}.`, `Oops, that lets ${them} win your ${NAMES[victim.role]}.`], seed)
         : `That lets you win their ${NAMES[victim.role]}!` });
     } else if (lost >= 2) said.push({ value: lost, text: mine ? `That lets ${them} win material.` : "That lets you win material!" });
@@ -378,8 +382,9 @@ export function verdict(review: Review, before: Chess, after: Chess,
       : `They missed a fork on ${makeSquare(fork.to)}.` });
   } else if (free && exchangeGain(before, best!) > tookToo) {
     const what = pieceAt(free.victim, free.square);
-    said.push({ value: exchangeGain(before, best!), best: true, text: mine ? (free.free ? `Their ${what} was free: your ${NAMES[free.taker]} could take it.` : `Your ${NAMES[free.taker]} could win their ${what}.`)
-      : `They missed that your ${what} was ${free.free ? "free" : "loose"}.` });
+    const count = free.free ? outnumbered(before, best!) : undefined;
+    said.push({ value: exchangeGain(before, best!), best: true, text: mine ? (count ? `Their ${what} was ${countWords(count)}: your ${NAMES[free.taker]} could take it.` : free.free ? `Their ${what} was free: your ${NAMES[free.taker]} could take it.` : `Your ${NAMES[free.taker]} could win their ${what}.`)
+      : `They missed that your ${what} was ${count ? countWords(count) : free.free ? "free" : "loose"}.` });
   }
   // (what you allowed comes first when it's worth as much - unless the piece they
   // take was already under attack: then both sides had a piece to take, and taking first was the point)

@@ -3,9 +3,9 @@
 // goes: the forking piece takes it, the pinned piece is the one taken. When
 // none does, it says nothing. Pure.
 
-import { attacks, between } from "chessops/attacks";
+import { attacks, between, ray } from "chessops/attacks";
 import type { Chess } from "chessops/chess";
-import type { NormalMove, Role } from "chessops/types";
+import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, opposite, parseUci } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
@@ -18,7 +18,9 @@ export type Idea =
   | { kind: "uncover"; by: Role; mover: Role }
   | { kind: "check" } // the piece moves, another one checks, and it takes with time to spare
   | { kind: "guard"; guard: Role }
-  | { kind: "trap"; role: Role };
+  | { kind: "trap"; role: Role }
+  | { kind: "count"; attackers: number; guards: number } // more pieces on it than guard it
+  | { kind: "loose" }; // nothing guards it
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
 const SLIDERS: Role[] = ["bishop", "rook", "queen"];
@@ -43,8 +45,49 @@ export function checksItself(position: Chess, square: number): boolean {
   return !!piece && king !== undefined && attacks(piece, square, position.board.occupied).has(king);
 }
 
+/** How many of `side`'s pieces bear on a square, those lined up behind each other too, but not one pinned to its king. */
+function bearing(position: Chess, side: Color, square: number): number {
+  const king = position.board.kingOf(side);
+  const blockers = turned(position, side).ctx().blockers;
+  let occupied = position.board.occupied;
+  let count = 0;
+  for (;;) {
+    const next = [...position.board[side].intersect(occupied)].filter((s) => s !== square && attacks(position.board.get(s)!, s, occupied).has(square)
+      && !(king !== undefined && s !== king && blockers.has(s) && !ray(king, s).has(square)));
+    if (!next.length) return count;
+    count += next.length;
+    for (const s of next) occupied = occupied.without(s);
+  }
+}
+
+/** This capture wins because more pieces are on the square than guard it: how many of each.
+ *  (Not when something cheap takes something dear: that wins however well it's guarded.) */
+export function outnumbered(position: Chess, take: NormalMove): { attackers: number; guards: number } | undefined {
+  const prize = position.board.get(take.to);
+  const taker = position.board.get(take.from);
+  if (!prize || !taker || prize.color === taker.color || VALUE[taker.role] < VALUE[prize.role] || exchangeGain(position, take) < 1) return undefined;
+  const attackers = bearing(position, taker.color, take.to);
+  const guards = bearing(position, prize.color, take.to);
+  return guards >= 1 && attackers > guards ? { attackers, guards } : undefined;
+}
+
 /** The idea by which the capture at `ply` of the line wins its piece. */
 export function ideaOf(from: Chess, line: string, ply: number): Idea | undefined {
+  const tactic = tacticOf(from, line, ply);
+  if (tactic || ply < 1) return tactic;
+  const { at, moves } = walk(from, line);
+  const take = moves[ply];
+  // (not taking back: that's the end of a swap)
+  if (!take || moves[ply - 1].to === take.to) return undefined;
+  const count = outnumbered(at[ply], take);
+  if (count) return { kind: "count", ...count };
+  // left alone: unguarded now, and all the way there
+  const prize = at[ply].board.get(take.to);
+  const alone = prize && at.slice(1, ply + 1).every((p) => p.board.get(take.to)?.role === prize.role && p.board.get(take.to)?.color === prize.color && !bearing(p, prize.color, take.to));
+  return alone ? { kind: "loose" } : undefined;
+}
+
+function tacticOf(from: Chess, line: string, ply: number): Idea | undefined {
   const { at, moves } = walk(from, line);
   const take = moves[ply];
   if (!take) return undefined;
@@ -118,6 +161,10 @@ function turned(position: Chess, side: Chess["turn"]): Chess {
   return copy;
 }
 
+const TIMES = ["", "once", "twice", "three times", "four times", "five times"];
+/** "attacked twice and guarded only once" */
+export const countWords = ({ attackers, guards }: { attackers: number; guards: number }) => `attacked ${TIMES[attackers] ?? `${attackers} times`} and guarded only ${TIMES[guards] ?? `${guards} times`}`;
+
 const both = ([a, b]: Role[]) => (a === b ? `two ${a}s` : `${a} and ${b}`);
 
 /** The capture a line is about: the piece won, a rook given up for less, or the one pawn. */
@@ -139,6 +186,8 @@ export function asEvent(idea: Idea, whose: string): string {
     case "check": return "a discovered check";
     case "guard": return `the ${idea.guard} that guards it gets taken`;
     case "trap": return "it has nowhere to go";
+    case "count": return `it ends up ${countWords(idea)}`;
+    case "loose": return "nothing guards it";
   }
 }
 
@@ -152,6 +201,7 @@ export function otherwise(idea: Idea | undefined): string {
     case "check": return "which falls to a discovered check otherwise";
     case "guard": return "which loses its guard otherwise";
     case "trap": return "which gets trapped otherwise";
+    case "count": return `which ends up ${countWords(idea)} otherwise`;
     default: return "which falls otherwise";
   }
 }
@@ -166,6 +216,8 @@ export function withIdea(idea: Idea | undefined): string {
     case "check": return " with a discovered check";
     case "guard": return ` by taking the ${idea.guard} that guards it`;
     case "trap": return ", which has nowhere to go";
+    case "count": return `, which ends up ${countWords(idea)}`;
+    case "loose": return ", which nothing guards";
     default: return "";
   }
 }

@@ -24,7 +24,7 @@ import { sidesteps } from "../../src/trades";
 import { afterMove } from "../../src/coach";
 import { future, lacksReason, lostBy, withFuture } from "../../src/futures";
 import { totals } from "../../src/ledger";
-import { asEvent, ideaOf, withIdea } from "../../src/winIdea";
+import { asEvent, countWords, ideaOf, outnumbered, withIdea } from "../../src/winIdea";
 import { costWords, playableReply, playableSteps } from "../../src/playable";
 import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
@@ -417,5 +417,15 @@ export default async function run() {
   check("Idea: pinned when it was hit, though the king has moved", how("6k1/5ppp/4b3/8/8/3R4/5PPP/5K2 b - - 0 30", "e6c4 f1g1 c4d3", 2), " by pinning it to the king");
   check("Idea: only a capture with nothing behind it", how("6k1/5ppp/8/3p4/8/8/5PPP/3R2K1 w - - 0 30", "d1d5", 0), "");
   check("Idea: said as what happens to it", asEvent({ kind: "uncover", by: "queen", mover: "bishop" }, "your"), "a discovered attack from their queen");
+  // More pieces on it than guard it
+  const count = (fen: string, move: string) => outnumbered(pos(fen), uci(move));
+  check("Count: a guard that is cheap still counts, and a swap is no win", count("r5k1/5ppp/2p5/3p4/8/2N5/5PPP/6K1 w - - 0 30", "c3d5"), undefined);
+  check("Count: a rook behind a rook counts too", count("3r2k1/5ppp/8/3p4/8/8/3R1PPP/3R2K1 w - - 0 30", "d2d5"), { attackers: 2, guards: 1 });
+  check("Count: as many guards as attackers", count("3rr1k1/3q1ppp/8/3p4/8/8/3R1PPP/3R2K1 w - - 0 30", "d2d5"), undefined);
+  check("Count: nothing guards it, so it's just free", count("6k1/5ppp/8/3p4/8/8/3R1PPP/3R2K1 w - - 0 30", "d2d5"), undefined);
+  check("Count: something cheap taking something dear isn't about numbers", count("3r2k1/5ppp/8/3n4/2P5/8/3R1PPP/3R2K1 w - - 0 30", "c4d5"), undefined);
+  check("Count: in words", countWords({ attackers: 3, guards: 2 }), "attacked three times and guarded only twice");
+  check("Idea: outnumbered by the time it's taken", how("3r2k1/5ppp/8/3p4/8/8/3R1PPP/R5K1 w - - 0 30", "a1d1 g8f8 d2d5", 2), ", which ends up attacked twice and guarded only once");
+  check("Idea: nothing guards it", how("6k1/5ppp/8/p7/8/8/5PPP/R5K1 w - - 0 30", "g1f1 h7h6 a1a5", 2), ", which nothing guards");
   return { name: "Coaching reasons", checks, failures };
 }
