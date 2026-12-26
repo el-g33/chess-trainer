@@ -239,6 +239,8 @@ export function openingOfGame(played: SummaryGame, repertoire: MyRepertoire): Op
   // 2...d6 after 1.e4 e5 2.Nf3 is the Philidor; with a knight on d7 behind the pawn on e5, it's the Black Lion's setup
   const lion = () => game.positions.slice(0, 18).some((p) => goalMet(p, "black", ["N", ["d7"]]) && goalMet(p, "black", ["P", ["e5"]]));
   if (game.sans.slice(0, 4).join(" ") === "e4 e5 Nf3 d6") return openingNamed(lion() ? "Black Lion" : "Philidor");
+  // 2...Nf6 there is the Petroff, unless it goes on as a Stafford Gambit or a Four Knights (a knight to c6 next)
+  if (game.sans.slice(0, 4).join(" ") === "e4 e5 Nf3 Nf6" && !(game.sans[5] === "Nc6" && ["Nxe5", "Nc3"].includes(game.sans[4]))) return openingNamed("Petroff");
   // ...and against 1.d4, the f-pawn's two steps in the first two moves make it a Dutch
   if (game.sans[0] === "d4" && (game.sans[1] === "f5" || game.sans[3] === "f5")) return openingNamed("Dutch");
   const d5 = game.sans[0] === "d4" ? d5Opening(game) : undefined;

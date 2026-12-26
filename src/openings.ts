@@ -499,6 +499,20 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
     ],
   },
+  {
+    name: "Petroff", colour: "black", tier: 2, against: "e4",
+    plan: "After 1.e4 e5 2.Nf3, hit back with ...Nf6. If White takes on e5, chase the knight " +
+      "with ...d6 before you take on e4, then hold your knight with ...d5, play ...Bd6 and " +
+      "castle. The game is level and open. Against 1.d4, play the Queen's Gambit Declined.",
+    systems: [
+      { when: ["e4"], label: "Petroff", families: ["Petrov's Defense", "Russian Game"],
+        setup: [["P", ["e5"]], ["N", ["f6", "e4"]], ["P", ["d6", "d5"]], ["B", ["d6", "e7"]], "O-O"] },
+      { when: null, label: "Queen's Gambit Declined",
+        families: ["Queen's Gambit Declined", "Queen's Pawn Game", "English Opening", "Zukertort Opening",
+          "Réti Opening"],
+        setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -942,6 +956,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Nimzo-Indian": [],
   "Dutch": [],
   "Philidor": [],
+  "Petroff": [],
   "Reversed Sicilian": [],
   "English": [],
   "Scotch": [PHILIDOR, PETROV, LATVIAN],

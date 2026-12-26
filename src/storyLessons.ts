@@ -40,6 +40,7 @@ import { ANTI_PIRC } from "./stories/anti-pirc";
 import { MIDDLEGAME } from "./stories/middlegame";
 import { DUTCH } from "./stories/dutch";
 import { PHILIDOR } from "./stories/philidor";
+import { PETROFF } from "./stories/petroff";
 import { ANTI_ENGLISH } from "./stories/anti-english";
 import { QGD } from "./stories/qgd";
 import { SCANDINAVIAN } from "./stories/scandinavian";
@@ -53,7 +54,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -687,6 +688,26 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["ph-me4", "ph-mrace", "ph-mtrade"],
+  },
+  {
+    id: "petroff",
+    title: "Petroff",
+    user: "black",
+    opening: "Petroff",
+    board: { fen: "rnbq1rk1/ppp2ppp/3b4/3p4/3Pn3/3B1N2/PPP2PPP/RNBQ1RK1 w - - 6 8", arrows: ["d5e4"] },
+    chapters: [
+      { title: "The idea", sub: "Hit back, and don't rush to take", stories: ["pt-idea"] },
+      { title: "The main line", sub: "Your knight in the middle, and a pawn that holds it", stories: ["pt-c4", "pt-re1", "pt-onc3", "pt-nbd2", "pt-bd3c4", "pt-qe2late", "pt-nc3bb4"] },
+      { title: "Other fifth moves", sub: "White hits your knight in another way", stories: ["pt-qe2", "pt-qe2nc3", "pt-nc3be3", "pt-nc3bc4", "pt-nc3b", "pt-d3d4", "pt-d3bg5", "pt-d3be2", "pt-bc4", "pt-bd3", "pt-5c4"] },
+      { title: "Other fourth moves", sub: "A knight for two pawns, and two retreats", stories: ["pt-nxf7d4", "pt-nxf7bc4", "pt-nc4", "pt-nd3"] },
+      { title: "When White opens the middle at move three", sub: "Two pawns are offered: take the right one", stories: ["pt-d4dxe5", "pt-d4bd3", "pt-d4nxe5"] },
+      { title: "When the bishop comes to c4 at move three", sub: "Take on e4, then hit the bishop", stories: ["pt-3bc4", "pt-3bc4oo", "pt-3bc4d3", "pt-3bc4qe2", "pt-3bc4nc3", "pt-3bc4bxf7"] },
+      { title: "When White guards the pawn", sub: "A knight to c3, or a shy pawn", stories: ["pt-3nc3bc4", "pt-3nc3bb5", "pt-3nc3d4", "pt-3d3"] },
+      { title: "Tactics", sub: "A double hit, a pinned knight, and a free piece", stories: ["pt-tqg5", "pt-tc3", "pt-tpiece"] },
+      { title: "The middlegame", sub: "Three plans, for the positions you'll have", stories: ["pt-mfile", "pt-mrace", "pt-mqueenless"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["pt-mfile", "pt-mrace", "pt-mqueenless"],
   },
 ];
 

@@ -1515,6 +1515,44 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Petroff",
+    intro: "White hits your e-pawn: hit White's. A level, open game.",
+    setup: "e4 e5 Nf3 Nf6",
+    lines: [
+      {
+        title: "Main line",
+        moves: "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Bd6 O-O O-O c4 c6",
+        notes: {
+          "2...Nf6": "Don't guard: hit back.",
+          "3...d6": "Chase the knight first. Taking on e4 at once loses to the queen on e2.",
+          "4...Nxe4": "Now it's safe.",
+          "5...d5": "A guard for your knight.",
+          "8...c6": "Hold d5, and the knight keeps its square.",
+        },
+        arrows: { "2...Nf6": ["f6e4"], "5...d5": ["d5e4"] },
+      },
+      {
+        title: "5.Qe2 variation",
+        about: "White's queen lines up with your king.",
+        moves: "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 Qe2 Qe7 d3 Nf6 Bg5 Nc6",
+        notes: {
+          "5...Qe7": "Block the file, so the knight can move.",
+          "6...Nf6": "Step back.",
+        },
+      },
+      {
+        title: "3.d4 variation",
+        about: "White opens the middle at once.",
+        moves: "e4 e5 Nf3 Nf6 d4 Nxe4 Bd3 d5 Nxe5 Nd7 Nxd7 Bxd7 O-O Bd6",
+        notes: {
+          "3...Nxe4": "Take with the knight.",
+          "4...d5": "Hold it.",
+          "5...Nd7": "Ask White's knight.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Philidor",
     intro: "Guard the e-pawn with a pawn, trade in the middle, and aim at e4.",
     setup: "e4 e5 Nf3 d6",

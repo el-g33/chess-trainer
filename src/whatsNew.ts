@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.107",
+    items: [
+      { icon: "school", title: "New course: the Petroff", text: "White hits your e-pawn, and you hit back: 1.e4 e5 2.Nf3 Nf6. A level, open game where your pieces have easy squares. 42 lessons: the main lines, the knight sacrifice on f7, every other common move, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
+      { icon: "book", title: "The Petroff, by name", text: "Your Black games that start 1.e4 e5 2.Nf3 Nf6 are now counted as the Petroff in your statistics (not the Stafford Gambit, and not games where both sides bring out all the knights). You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.106",
     items: [
       { icon: "school", title: "New course: the Philidor", text: "A solid answer to 1.e4 and 2.Nf3: guard your e-pawn with the d-pawn, trade in the middle, and aim at White's e-pawn. 39 lessons: the main lines, the early bishop to c4 you'll meet most, every other common move, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
