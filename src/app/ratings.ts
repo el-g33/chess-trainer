@@ -11,7 +11,7 @@ import { winPercent } from "../accuracy";
 import { brilliantCandidates } from "../brilliant";
 import { type Score, afterMove as positionAfter } from "../coach";
 import { analyser, currentPly, evalOn, gameMoves, ratingsOn, reviewCache, shown } from "../main";
-import { lacksReason, questions } from "../futures";
+import { lacksReason, misplaced, questions } from "../futures";
 import { verdict } from "../narrate";
 import { playableReply } from "../playable";
 import { asksWhy, passed } from "../quietMove";
@@ -115,7 +115,9 @@ export function moveReviews(): (Review | undefined)[] {
     const key = `${fenOf(before)} ${makeUci(move)} ${makeUci(was.best)} ${review.rating}`;
     let ask = unexplained.get(key);
     if (ask === undefined) {
-      ask = lacksReason(verdict(review, before, after, is, you, i + 1, false, was, i > 0 ? game.positionAt(i - 1) : undefined, other && analyser.evals.get(fenOf(other))));
+      const words = verdict(review, before, after, is, you, i + 1, false, was, i > 0 ? game.positionAt(i - 1) : undefined, other && analyser.evals.get(fenOf(other)));
+      // (or when what they blame falls after the better move too)
+      ask = lacksReason(words) || !!misplaced(words, before, move, was.best, was.line?.split(" ").slice(1).join(" "), is?.line);
       unexplained.set(key, ask);
     }
     if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) deepNeeded.push(position);

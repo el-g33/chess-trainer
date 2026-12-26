@@ -29,7 +29,7 @@ import {
   HINT_TEXT, type Mode, analyser, base, bestLine, brilliantShown, coachAnalysis, coachLine, currentPly, gameMoves, insights,
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
-import { lacksReason, looksAt, withFuture } from "../futures";
+import { looksAt, withFuture } from "../futures";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
@@ -329,7 +329,7 @@ export function passEval(before: Chess) {
 /** The coach's words on your slip, with the reason from comparing the two futures when they had none. */
 export function withReason(text: string, before: Chess, after: Chess, played: NormalMove): string {
   const best = analyser.evals.get(fenOf(before))?.best;
-  if (!best || watching() || listener() !== before.turn || !lacksReason(text)) return text;
+  if (!best || watching() || listener() !== before.turn) return text;
   return withFuture(text, before, played, best, looksAt(before, played, best, analyser.evals.get(fenOf(after))?.best, (p) => analyser.evals.get(fenOf(p))));
 }
 

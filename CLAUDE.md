@@ -51,6 +51,7 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/futures.ts` why any move is better than another, by comparing the two futures (what falls, what's threatened, what no longer works, what differs on
   the board, what they're about to do next, what it prepares, what it goes after, the step it needs to come first for), each scored by how much of the slip it explains; asked when the coach's own words give no reason,
   or only a soft one, which it replaces when it has something concrete (`lacksReason`, `strong`; queued in `moveReviews`, said by `withReason` in `coach.ts`);
+  words that blame a move for something that falls whichever you play are put right (`misplaced`, `putRight`); nearly level and no reason: "a little more accurate";
   `src/ledger.ts` the things on the board it weighs, worth what `tools/fitLedger.ts` learnt from Stockfish's scores
 - `src/winIdea.ts` how a piece gets won in a line (fork, pin, skewer, discovered attack or check, guard taken, trapped, outnumbered, unguarded), read off the moves; used by
   `lineWords` in `narrate.ts` and by `futures.ts`
