@@ -14,7 +14,9 @@ import { afterMove, isCastling } from "./coach";
 import type { Score } from "./coach";
 import { type PointArrow, mainPoint } from "./pointArrows";
 import { type Evaluation, winningChance } from "./review";
+import { recaptureReason } from "./reasons";
 import { exchangeGain } from "./tactics";
+import { quietAim, takeGains } from "./trades";
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
 const FILES = "abcdefgh";
@@ -81,7 +83,11 @@ export function named(position: Chess, move: NormalMove, you: Color): string {
 }
 
 /** What a move does, as a phrase: "hits your bishop". `line`: the best play from `position`, this move first. */
-export function aim(position: Chess, move: NormalMove, line: string | undefined, you: Color, deep = true): string | undefined {
+export function aim(position: Chess, move: NormalMove, line: string | undefined, you: Color): string | undefined {
+  return aimAt(position, move, line, you) ?? quietAim(position, move, line, you);
+}
+
+function aimAt(position: Chess, move: NormalMove, line: string | undefined, you: Color, deep = true): string | undefined {
   const side = position.turn;
   const them = opposite(side);
   const [mine, theirs] = side === you ? ["your", "their"] : ["their", "your"];
@@ -166,7 +172,7 @@ export function aim(position: Chess, move: NormalMove, line: string | undefined,
   }
   // on its way somewhere better
   if (deep && own && role !== "pawn" && role !== "king" && moves[2]?.from === to && at[2] && !takes(at[2], moves[2])) {
-    const then = aim(at[2], moves[2], line?.split(" ").slice(2).join(" "), you, false);
+    const then = aimAt(at[2], moves[2], line?.split(" ").slice(2).join(" "), you, false);
     if (then) return `heads for ${makeSquare(moves[2].to)}, where it ${then.replace(/, where .*/, "")}`;
   }
   // it opens a line for another piece, or shuts one of the other side's in (by two squares more than a step)
@@ -217,6 +223,47 @@ const plain = (words: string) => words.replace(/\bswaps\b/, "swap").replace(/\bd
  *  would have done, when the coach already has that in words. */
 export function quietWords(before: Chess, played: NormalMove, was: Evaluation | undefined, is: Evaluation | undefined, pass: Evaluation | undefined,
   instead?: string): Quiet | undefined {
+  const found = asked(before, played, was, is, pass, instead) ?? tradeFacts(before, played, was, is, instead);
+  // (no longer than the coach's bubble: the reason matters more than the better move, which is on the board)
+  return found && found.words.length > 146 ? { ...found, words: `${found.words.split(". ")[0]}.` } : found;
+}
+
+/** The last thing to say, when nothing else holds: what the better move is for. */
+export function betterPlan(before: Chess, played: NormalMove, was: Evaluation | undefined): string | undefined {
+  const best = was?.best;
+  const why = best && !same(best, played) ? aim(before, best, was.line, before.turn) : undefined;
+  if (!best || !why) return undefined;
+  const lead = takes(before, played) ? "That trade could wait." : "There was a better plan.";
+  return `${lead} ${why.startsWith("swaps") ? `It was time to ${plain(why)}.` : `${subject(before, best, before.turn)} ${why}.`}`;
+}
+
+/** A move as the start of a sentence: "Pawn taking on d4", "Rook to e1". */
+const subject = (position: Chess, move: NormalMove, you: Color) =>
+  cap(takes(position, move) ? `${roleAt(position, move.from)} taking on ${makeSquare(move.to)}` : named(position, move, you));
+
+/** When the two questions don't settle it, and you took something: what the trade did for them, or which piece to take with. */
+function tradeFacts(before: Chess, played: NormalMove, was: Evaluation | undefined, is: Evaluation | undefined, instead?: string): Quiet | undefined {
+  const you = before.turn;
+  const best = was?.best;
+  if (!best || !is || same(best, played) || winningChance(was.score, you) - winningChance(is.score, you) < 4) return undefined;
+  const quiet = (words: string): Quiet => ({ cause: "harm", words, arrows: [] });
+  const why = instead ? undefined : aim(before, best, was.line, you);
+  const better = instead ?? (why?.startsWith("swaps") ? `It was time to ${plain(why)}.` : why ? `${subject(before, best, you)} ${why}.` : undefined);
+  if (!takes(before, played)) return undefined;
+  if (best.to === played.to) {
+    const choice = recaptureReason(before, played, best);
+    const gain = choice?.develops ? "brings out a new piece" : takeGains(before, best, was.line, you) ?? (choice?.frees ? `gives your ${choice.frees.role} more room` : choice?.queenHome ? "keeps your queen out of reach" : undefined);
+    return gain ? quiet(`Better to take with the ${roleAt(before, best.from)}: it ${gain}.`) : undefined;
+  }
+  const after = afterMove(before, played);
+  const back = is.best;
+  if (!back || back.to !== played.to || !after.isLegal(back)) return undefined;
+  const gain = takeGains(after, back, is.line, you);
+  return gain ? quiet(`That trade helps them: it ${gain}.${better ? ` ${better}` : ""}`) : undefined;
+}
+
+function asked(before: Chess, played: NormalMove, was: Evaluation | undefined, is: Evaluation | undefined, pass: Evaluation | undefined,
+  instead?: string): Quiet | undefined {
   const you = before.turn;
   const best = was?.best;
   if (!best || !is || same(best, played)) return undefined;
@@ -227,7 +274,7 @@ export function quietWords(before: Chess, played: NormalMove, was: Evaluation | 
   if (instead?.startsWith("Right idea")) return cause === "wasted" ? { cause, words: instead, arrows: [] } : undefined;
   const after = afterMove(before, played);
   const why = instead ? undefined : aim(before, best, was.line, you);
-  const better = instead ?? (why?.startsWith("swaps") ? `It was time to ${plain(why)}.` : why ? `${cap(named(before, best, you))} ${why}.` : undefined);
+  const better = instead ?? (why?.startsWith("swaps") ? `It was time to ${plain(why)}.` : why ? `${subject(before, best, you)} ${why}.` : undefined);
   const reply = is.best;
   if (cause !== "wasted") {
     // (only taking back: the trade is the story, not their answer)

@@ -20,7 +20,7 @@ import { positionalReason, reasonWords, recaptureReason } from "../../src/reason
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
-import { asksWhy, causeOf, passed, quietWords } from "../../src/quietMove";
+import { asksWhy, betterPlan, causeOf, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 
@@ -311,15 +311,15 @@ export default async function run() {
     "Bishop to f5 would have gone after their knight on e4.");
   check("Missed: checkmate threatened", chance("r1b1k1r1/p7/2pp4/4pPq1/P6b/B2P1P2/2P1K3/R2Q1B2 b q - 0 24", "g5f5", "g5g3 e2d2 g3f4 d2c3 a8b8")?.text,
     "Queen to g3 would have threatened checkmate on f2.");
-  check("Missed: the order", chance("6k1/2p2ppp/1p2pn2/2q2n2/8/2P2QP1/P4PBP/3rR1K1 w - - 0 20", "e1d1", "f3a8 c5f8 e1d1 f8a8 g2a8")?.text,
+  check("Missed: the order", chance("6k1/2q2ppp/4p3/8/8/5Q2/5PPP/3rR1K1 w - - 0 30", "e1d1", "f3a8 c7d8 e1d1 d8a8")?.text,
     "Right idea, wrong order: the check on a8 first, then your move.");
   check("Missed: the queen drawn out", chance("r1bqkb1r/ppp1pppp/2n2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 1 4", "b1c3", "c4d5 d8d5 b1c3 d5a5 c1d2")?.text,
     "Pawn taking on d5 would have drawn their queen to d5, for your knight to chase.");
-  check("Missed: a file for the rook", chance("r1bqk2r/pp2bp2/2pp4/4p1pp/2P1PPn1/2NP1QP1/PP2N1BP/R4RK1 w kq - 0 14", "h2h3", "f4e5 g4e5 f3f2 c8e6 d3d4", 8)?.text,
+  check("Missed: a file for the rook", chance("r3k2r/pp3ppp/3p2n1/4p3/5P2/3P4/PPP3PP/R4RK1 w kq - 0 18", "h2h3", "f4e5 g6e5 a1e1 e8g8 d3d4", 8)?.text,
     "Pawn taking on e5 would have opened the f-file for your rook.");
   check("Missed: behind the passed pawn", chance("8/2pn4/3r1k1p/5p2/P1B5/8/5PPP/4R1K1 w - - 2 29", "g2g3", "e1a1 d7e5 c4f1 c7c5 a4a5 f5f4 a5a6")?.text,
     "Rook to a1 would have got behind your a-pawn, to help it run.");
-  check("Missed: nothing to say", chance("R5k1/1p3p2/3bpq1p/1p1p1pr1/3P4/2P2Q1P/1P3PP1/4R1K1 b - - 1 28", "g8h7", "g8g7 e1a1 g5g6 g1f1 b5b4"), undefined);
+  check("Missed: nothing to say", chance("6k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 1 28", "h7h6", "g7g6 e1a1 g8g7 g1f1 g7f6"), undefined);
   // (what their last move left weak: the queen leaves her knight, or a piece goes where it can be hit)
   const guard = leftWeak(pos("3qk3/8/8/3n4/8/8/4P3/4K1Q1 b - - 0 1"), pos("4k2q/8/8/3n4/8/8/4P3/4K1Q1 w - - 1 2"), uci("e2e4"), 35);
   check("Left weak: stopped guarding", withWeak("Pawn to e4 would have hit their knight.", guard, "pawn to e4 would have hit it"),
@@ -336,11 +336,27 @@ export default async function run() {
   check("Quiet: which slips are asked about", ["Inaccuracy", "Mistake", "Miss", "Blunder", "Good"].map(asksWhy), [true, true, true, false, false]);
   check("Quiet: no passing in check", passed(pos("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1")), undefined);
   const look = (cp: number, line: string, second?: number) => ({ score: { cp }, best: uci(line.split(" ")[0]), line, ...(second === undefined ? {} : { secondScore: { cp: second } }) }) as unknown as Evaluation;
-  const open9 = pos("1r3rk1/2q2ppp/p1nbpn2/1p1p3b/2pP4/1PN1PNPP/P1PB1PBK/3RQR2 w - - 6 16");
-  const plan = quietWords(open9, uci("d2c1"), look(-100, "b3c4 b5c4 d1a1 b8b2 e1c1"), look(-300, "b5b4 c3e2 h5g6 b3c4 d5c4", -290), look(-310, "b5b4 c3a4"));
+  const open9 = pos("6k1/5ppp/8/1p6/2p5/2N5/3B1PPP/6K1 w - - 6 26");
+  const plan = quietWords(open9, uci("d2c1"), look(-100, "g1f1 b5b4 c3e4 c4c3"), look(-300, "b5b4 c3e2 c4c3 g1f1", -290), look(-310, "b5b4 c3a4"));
   check("Quiet: their plan, in words and an arrow", [plan?.words, plan?.arrows], ["This doesn't stop their plan: pawn to b4, which chases your knight away.", [{ from: uci("b5b4").from, to: uci("b5b4").to, kind: "threat" }]]);
-  const rook = pos("r2q2k1/pp5p/2pb1rp1/3p1p2/3P4/3Q1P2/PPP1N1PP/R4RK1 b - - 1 16");
-  check("Quiet: nothing done, and what the better move does", quietWords(rook, uci("d8d7"), look(-200, "f6e6 a1d1 d8c7 g2g3 a8e8"), look(-60, "a1e1 a8e8 e2c1", -50), look(-70, "d3e3 d8f8"))?.words,
-    "That gets you no further, and there was something better to do. Rook to e6 takes the open e-file.");
+  const rook = pos("5rk1/pp4pp/3b4/3p4/3P4/3B4/PP4PP/5RK1 b - - 1 26");
+  check("Quiet: nothing done, and what the better move does", quietWords(rook, uci("g8h8"), look(-200, "f8e8 g1f2 g7g6"), look(-60, "f1e1 f8c8 g2g3", -50), look(-70, "g2g3 f8c8"))?.words,
+    "The position asked for more than that. Rook to e8 takes the open e-file.");
+  // Trades that helped them, the wrong piece taking, and what a better quiet move is for
+  const said = (fen: string, played: string, best: string, reply: string) => quietWords(pos(fen), uci(played), look(pos(fen).turn === "white" ? 100 : -100, best), look(pos(fen).turn === "white" ? -100 : 100, reply), undefined)?.words;
+  check("Trade: it gives them the open file", said("2r3k1/5ppp/4p3/3p4/8/4P3/5PPP/2R2RK1 b - - 1 24", "c8c1", "e6e5 c1c8", "f1c1 g8f8"),
+    "That trade helps them: it gives them the open c-file.");
+  check("Trade: it brings a piece out", said("rn2k3/pp3ppp/2p5/3P4/8/2N5/PP3PPP/4K1N1 w - - 0 15", "d5c6", "g1f3 c6d5 c3d5", "b8c6 g1f3"),
+    "That trade helps them: it brings their knight into play. Knight to f3 brings your knight into play.");
+  check("Trade: the pawn that takes back hits something", said("4k3/ppp2ppp/8/3p4/2n5/3Q4/3N1PPP/4K3 w - - 0 22", "d2c4", "d2f3 c4d6 f3e5", "d5c4 d3e2"),
+    "That trade helps them: it leaves a pawn hitting your queen. Knight to f3 keeps their knight out of e5, where it could hit your queen.");
+  check("Trade: the rook should take", said("7k/6pp/4b3/8/8/1Q6/5PPP/4R1K1 w - - 0 21", "b3e6", "e1e6 g7g6", "g7g6 e6e7"),
+    "Better to take with the rook: it gives you the open e-file.");
+  const plan2 = (fen: string, played: string, best: string) => betterPlan(pos(fen), uci(played), look(0, best));
+  check("Plan: behind the pawn that goes next", plan2("6k1/5ppp/8/8/8/4B3/2P2PPP/3R2K1 w - - 0 22", "h2h3", "d1c1 g8f8 c2c4"),
+    "There was a better plan. Rook to c1 gets behind your c-pawn, ready to push it to c4.");
+  check("Plan: a pawn that challenges theirs", plan2("6k1/5p2/7p/6p1/8/8/5PPP/6K1 w - - 0 31", "g1f1", "h2h4 g5g4 g1f1"),
+    "There was a better plan. Pawn to h4 challenges their g5 pawn.");
+  check("Plan: nothing to say, so nothing said", plan2("4k3/8/8/8/8/8/P7/4K3 w - - 0 1", "e1d1", "e1f1 e8e7"), undefined);
   return { name: "Coaching reasons", checks, failures };
 }

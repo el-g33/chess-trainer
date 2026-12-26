@@ -9,7 +9,7 @@ import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, makeUci, opposite } from "chessops/util";
 
 import { PIECE_VALUES } from "./coach";
-import { asksWhy, quietWords } from "./quietMove";
+import { asksWhy, betterPlan, quietWords } from "./quietMove";
 import { positionalReason, reasonWords } from "./reasons";
 import { exchangeGain, forkOf, freeTake, materialWon, movePhrase, pieceAt, type Taken, type Won, pinWins, playLine, replyWins } from "./tactics";
 import type { Evaluation, Review } from "./review";
@@ -444,6 +444,8 @@ export function verdict(review: Review, before: Chess, after: Chess,
   if (reason) return reasonWords(reason, mover, you);
   if (instead) return instead;
   if (chanceText) return chanceText;
+  const plan = mine && played && review.rating !== "Blunder" ? betterPlan(before, played, beforeEval) : undefined;
+  if (plan) return plan;
   const generic: Record<string, string[]> = {
     Inaccuracy: ["Not bad, but there was something stronger.", "Playable, but there was a better move."],
     Mistake: ["Hmm, that hands over the advantage.", "That's a mistake: there was a much better move."],
