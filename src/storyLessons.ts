@@ -40,6 +40,7 @@ import { ANTI_PIRC } from "./stories/anti-pirc";
 import { KINGS_GAMBIT } from "./stories/kings-gambit";
 import { MIDDLEGAME } from "./stories/middlegame";
 import { DUTCH } from "./stories/dutch";
+import { QGA } from "./stories/queens-gambit-accepted";
 import { PHILIDOR } from "./stories/philidor";
 import { PETROFF } from "./stories/petroff";
 import { ANTI_ENGLISH } from "./stories/anti-english";
@@ -55,7 +56,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...KINGS_GAMBIT, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...KINGS_GAMBIT, ...QGA, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -692,6 +693,26 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["du-mstorm", "du-mstone", "du-mopen"],
+  },
+  {
+    id: "queens-gambit-accepted",
+    title: "Queen's Gambit Accepted",
+    user: "black",
+    opening: "Queen's Gambit Accepted",
+    board: { fen: "r1bq1rk1/ppp2ppp/2nb1n2/8/2BP4/2N2N2/PP3PPP/R1BQ1RK1 w - - 5 9", arrows: ["c6d4"] },
+    chapters: [
+      { title: "The idea", sub: "Take the pawn, then hit back in the middle", stories: ["qa-idea"] },
+      { title: "When White's e-pawn takes one step", sub: "Your e-pawn hits d4, and White gets a lone pawn", stories: ["qa-e3nf3", "qa-e3bg5", "qa-e3h3", "qa-e3nc3", "qa-e3qb3", "qa-e3qxd4", "qa-e3nf3early", "qa-e3d5", "qa-e3dxe5"] },
+      { title: "When White's e-pawn takes two steps", sub: "The same answer, with more to win", stories: ["qa-e4d5", "qa-e4nf3", "qa-e4nxd4", "qa-e4qxd4", "qa-e4dxe5", "qa-e4bxc4", "qa-e4nc3"] },
+      { title: "When the queen's knight comes first", sub: "The same answer again", stories: ["qa-nc3d5", "qa-nc3dxe5", "qa-nc3nf3", "qa-nc3e3", "qa-nc3e4"] },
+      { title: "When the king's knight comes first: the classical game", sub: "It stops your e-pawn, so the c-pawn does the work", stories: ["qa-mainnc3", "qa-maina4", "qa-maindxc5", "qa-mainqe2", "qa-main6nc3"] },
+      { title: "When the king's knight comes first: other fourth moves", sub: "White waits to take on c4, so you can hold it", stories: ["qa-nf3nc3", "qa-nf3nc3a4", "qa-nf3g3", "qa-nf3bg5", "qa-nf3qa4"] },
+      { title: "Other third moves", sub: "A check, and slow moves", stories: ["qa-qa4", "qa-bg5", "qa-bf4", "qa-g3"] },
+      { title: "Tactics", sub: "A knight on d3, a busy knight, and a free pawn", stories: ["qa-tdxe5", "qa-tb5", "qa-td4"] },
+      { title: "The middlegame", sub: "Three plans, for the positions you'll have", stories: ["qa-mlone", "qa-mb7", "qa-mking"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["qa-mlone", "qa-mb7", "qa-mking"],
   },
   {
     id: "philidor",

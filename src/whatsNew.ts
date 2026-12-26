@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.109",
+    items: [
+      { icon: "school", title: "New course: the Queen's Gambit Accepted", text: "A simple, active answer to 1.d4 d5 2.c4: take the pawn, then hit back in the middle while White gets it back. 42 lessons: every common move for White, three tactics, three middlegame plans (playing against a lone pawn, the bishop on b7, and games without queens), and games against the coach. Find it in Training, under Openings, As Black." },
+      { icon: "book", title: "The Queen's Gambit Accepted, by name", text: "Your Black games where you take on c4 before backing up d5 are now counted as the Queen's Gambit Accepted in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.108",
     items: [
       { icon: "target", title: "New course: the King's Gambit", text: "The boldest opening for White: 1.e4 e5 2.f4 gives a pawn for the middle and an open road at Black's king. With perfect play Black is fine, but it's hard to find at the board. 48 lessons: every common answer, taking or not, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },

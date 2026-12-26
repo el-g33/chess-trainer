@@ -526,6 +526,21 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
     ],
   },
+  {
+    name: "Queen's Gambit Accepted", colour: "black", tier: 2, against: "d4",
+    plan: "After 1.d4 d5 2.c4, take the pawn. Don't try to keep it: use the time to hit back " +
+      "with ...e5. If White's knight on f3 stops that, play ...Nf6, ...e6 and ...c5, then " +
+      "...a6 and ...b5 with the bishop on b7. White often gets a lone pawn on d4: put your " +
+      "pieces in front of it. Against 1.e4, play ...e5.",
+    systems: [
+      { when: ["e4"], label: "Open Game",
+        families: ["Italian Game", "Ruy Lopez", "Scotch Game", "Four Knights Game", "Three Knights Opening",
+          "King's Knight Opening", "King's Pawn Game", "Bishop's Opening", "Vienna Game", "Ponziani Opening"],
+        setup: [["P", ["e5"]], ["N", ["c6"]], ["N", ["f6"]], ["B", ["c5", "e7"]], ["P", ["d6"]], "O-O"] },
+      { when: null, label: "Queen's Gambit Accepted", families: ["Queen's Gambit Accepted"],
+        setup: [["P", ["d5", "c4"]], ["N", ["f6"]], ["P", ["e5", "e6"]], ["B", ["d6", "c5", "e7"]], "O-O", ["N", ["c6", "d7"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -969,6 +984,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],
   "Dutch": [],
+  "Queen's Gambit Accepted": [],
   "Philidor": [],
   "Petroff": [],
   "Reversed Sicilian": [],

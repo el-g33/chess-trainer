@@ -243,6 +243,10 @@ export function openingOfGame(played: SummaryGame, repertoire: MyRepertoire): Op
   if (game.sans.slice(0, 4).join(" ") === "e4 e5 Nf3 Nf6" && !(game.sans[5] === "Nc6" && ["Nxe5", "Nc3"].includes(game.sans[4]))) return openingNamed("Petroff");
   // ...and against 1.d4, the f-pawn's two steps in the first two moves make it a Dutch
   if (game.sans[0] === "d4" && (game.sans[1] === "f5" || game.sans[3] === "f5")) return openingNamed("Dutch");
+  // The d-pawn taking on c4 before a pawn backs it up: the Queen's Gambit Accepted
+  const taken = game.sans.indexOf("dxc4");
+  if (game.sans[0] === "d4" && taken > 0 && taken < 8 && taken % 2 === 1 && ["c7", "e7", "g7"].every((square) => goalMet(game.positions[taken], "black", ["P", [square]])))
+    return openingNamed("Queen's Gambit Accepted");
   const d5 = game.sans[0] === "d4" ? d5Opening(game) : undefined;
   const isD5 = (o: Opening) => o.name === "Slav" || o.name === "Queen's Gambit Declined";
   const fits = (o: Opening) => game.sans[0] !== "d4" || !isD5(o) || o.name === d5;

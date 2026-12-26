@@ -1633,6 +1633,46 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Queen's Gambit Accepted",
+    intro: "Take on c4, then hit back in the middle while White collects the pawn.",
+    setup: "d4 d5 c4 dxc4",
+    lines: [
+      {
+        title: "3.e3 variation",
+        moves: "d4 d5 c4 dxc4 e3 e5 Bxc4 exd4 exd4 Nf6 Nf3 Bd6 O-O O-O Nc3 Nc6",
+        notes: {
+          "2...dxc4": "Take it: not to keep it, but to gain time.",
+          "3...e5": "Hit d4 while White collects the pawn.",
+          "4...exd4": "White is left with a lone pawn on d4.",
+          "6...Bd6": "The bishop looks at White's king.",
+          "8...Nc6": "Hit the lone pawn.",
+        },
+        arrows: { "3...e5": ["e5d4"], "8...Nc6": ["c6d4"] },
+      },
+      {
+        title: "Classical variation",
+        about: "White's knight stops your e-pawn, so the c-pawn hits d4.",
+        moves: "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6 Nc3 b5 Bb3 Bb7",
+        notes: {
+          "5...c5": "Your break against d4.",
+          "6...a6": "Getting the b-pawn ready.",
+          "7...b5": "It hits the bishop.",
+          "8...Bb7": "The longest road on the board.",
+        },
+      },
+      {
+        title: "3.e4 variation",
+        about: "White wants the whole middle.",
+        moves: "d4 d5 c4 dxc4 e4 e5 Nf3 exd4 Bxc4 Nc6 O-O Be6",
+        notes: {
+          "3...e5": "The same answer.",
+          "5...Nc6": "Hold the pawn on d4.",
+          "6...Be6": "Face the bishop that looks at f7.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Dutch",
     intro: "Against the d-pawn: keep White off e4 with the f-pawn, then play on the kingside.",
     setup: "d4 f5",
