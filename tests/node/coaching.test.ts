@@ -406,7 +406,7 @@ export default async function run() {
   check("Futures: a swap is no loss", lostBy(future(pos("3rk3/5ppp/8/8/8/8/5PPP/3RK3 w - - 0 30"), "d1d8 e8d8 e1d2"), "black").length, 0);
   // Words that blame a move for something that falls whichever you play
   check("Wrong cause: it falls only after yours, so the words stay", withFuture("You left your a7 pawn hanging.", pos("6k1/p4ppp/8/3r4/8/8/5PPP/R5K1 b - - 0 30"), uci("g8f8"), uci("d5a5"), { played: see(120, "a1a7 h7h6 h2h3"), better: see(-100, "a1b1 h7h6 h2h3") }), "You left your a7 pawn hanging.");
-  check("Wrong cause: ...and what the better move gets for it", withFuture("You left your a7 pawn hanging.", pos("6k1/p4ppp/8/3r4/8/8/1P3PPP/R5K1 b - - 0 30"), uci("h7h6"), uci("d5d2"), { played: see(150, "a1a7 d5d2 g1f1 g7g6 f1e1 d2c2"), better: see(0, "a1a7 d2b2 h2h3 h7h6 g1h2 g7g6") }), "Your a7 pawn falls either way, but rook to d2 gets their b2 pawn for it.");
+  check("Wrong cause: ...and what the better move gets for it", withFuture("You left your a7 pawn hanging.", pos("6k1/p4ppp/8/3r4/8/8/1P3PPP/R5K1 b - - 0 30"), uci("h7h6"), uci("d5d2"), { played: see(150, "a1a7 d5d2 g1f1 g7g6 f1e1 d2c2"), better: see(0, "a1a7 d2b2 h2h3 h7h6 g1h2 g7g6") }), "Your a7 pawn falls either way, but rook to d2 wins their b2 pawn back, so you lose nothing overall.");
   check("Wrong cause: ...or just that, when they're nearly level", withFuture("You left your a7 pawn hanging.", pos("6k1/p4ppp/8/3r4/8/8/1P3PPP/R5K1 b - - 0 30"), uci("h7h6"), uci("g7g6"), { played: see(150, "a1a7 d5d2 g1f1 g7g6 f1e1 d2c2"), better: see(110, "a1a7 h7h6 h2h3 h6h5 g1h2 h5h4") }), "Your a7 pawn falls either way, but pawn to g6 was a little more accurate.");
   check("Wrong cause: both take it, so it's about which piece does", withFuture("Your pawn taking on d5 would have won their knight.", pos("3q2k1/5ppp/4p3/3N4/8/8/5PPP/6K1 b - - 0 30"), uci("d8d5"), uci("e6d5"), { played: see(-600, "h2h3 h7h6"), better: see(-900, "h2h3 h7h6") }), "Better to take with the pawn.");
   const kingWalk = { played: see(0, "g8f8 h2h3"), better: see(150, "g8f8 f1e2 f8e7 e2d3 e7d7 d3d4") };
@@ -438,10 +438,14 @@ export default async function run() {
   check("Futures: ...not when it does nothing you can point at", says("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: see(-60, "g8f8 f1e1"), better: see(10, "g8f8 g1f1"), threat: see(60, "h4h5 g8f8 g1f1"), idle: see(0, "f1e2 g8f8") }), "Pawn to h4 was a little more accurate.");
   const chase = { played: see(-60, "g8f8 f1e1"), better: see(60, "g5h6 e4e5 f6d5") };
   check("Futures: what a move that hits something gains", says("6k1/pp3pp1/5n2/6b1/4P3/8/5PPP/2B3K1 w - - 0 30", "g1f1", "h2h4", chase), "Pawn to h4 was better: it hits their bishop, and pawn to e5 comes next, chasing their knight.");
+  // What hitting a piece gets you
+  const hits = "Pawn to d5 would have hit their knight.";
+  check("Gain: the piece it hits goes home", says("6k1/5ppp/2n5/8/3P4/8/5PPP/6K1 w - - 0 30", "h2h3", "d4d5", { played: see(0, "g8f8 g1f1"), better: see(90, "c6b8 g1f1") }, hits), "Pawn to d5 was better: it chases their knight back to b8.");
+  check("Gain: nothing made up when it just steps aside", says("6k1/5ppp/2n5/8/3P4/8/5PPP/6K1 w - - 0 30", "h2h3", "d4d5", { played: see(0, "g8f8 g1f1"), better: see(90, "c6e5 g1f1") }, hits), hits);
   check("Futures: which pawn, when they trade at different moments", says("r5k1/5ppp/8/8/8/P7/5PPP/3R2K1 w - - 0 30", "g2g3", "g2g4", { played: see(-60, "a8a3 g1g2 g7g6 d1d7"), better: see(60, "g8f8 g1f1 f8e7 f1e2") }), "Pawn to g4 was better: it keeps your a3 pawn, which falls otherwise.");
   const softly = "Rook to a1 would have gone after their rook.";
   check("Futures: a stronger reason takes over from a soft one", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), { ...keeps, played: { ...keeps.played, score: { cp: -20 } } }), "Rook to a1 was better: it keeps your a3 pawn, which falls otherwise.");
-  check("Futures: ...but not when it explains too little of the slip", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), keeps), softly);
+  check("Futures: ...but one that explains too little of the slip is only added", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), keeps), `${softly} It also keeps your a3 pawn, which falls otherwise.`);
   check("Futures: ...and a soft one stays when there's none", withFuture(softly, guardA, uci("g2g3"), uci("d1a1"), {}), softly);
   // More pieces on it than guard it
   const count = (fen: string, move: string) => outnumbered(pos(fen), uci(move));

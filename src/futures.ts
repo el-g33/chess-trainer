@@ -10,6 +10,7 @@
 //   next          what is the step after it, that it needs to come first? (and what a gained move buys)
 //   taken         why can't they just take it? (what you play if they do)
 //   room          what it leaves free, gets away, or keeps them out of
+//   gain          what hitting, swapping or bringing out a piece gets you (time won, a piece sent home, a square denied)
 //   ledger        nothing falls: which thing on the board differs most, by what Stockfish's scores say it's worth
 // Each answer says how much of the slip it explains; the biggest one is the reason. Pure.
 
@@ -34,7 +35,7 @@ export interface Looks {
   meets?: Look; // after the better move, and their answer to yours
   plan?: Look; // after your move and their answer, and you pass
 }
-export interface Reason { kind: "mate" | "falls" | "wins" | "threat" | "prevents" | "plan" | "prepares" | "chases" | "next" | "taken" | "room" | "ledger"; words: string; share: number; term?: Term }
+export interface Reason { kind: "mate" | "falls" | "wins" | "threat" | "prevents" | "plan" | "prepares" | "chases" | "next" | "taken" | "room" | "gain" | "ledger"; words: string; share: number; term?: Term }
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 /** Centipawns each thing is worth, learnt from Stockfish's scores of 24,000 quiet positions. */
@@ -163,7 +164,7 @@ const EMPTY = /^The move was |something better to do\.$|a moment to act\.$|asked
 const THIN = /better (diagonal|square)\.$|comes with check\.$|starts a walk .*\.$|into play\.$/;
 /** A true but soft reason: said unless the futures give one that wins or saves something. */
 const SOFT = /could have gone there first|would have (hit|challenged|taken the open|taken space|gone after|brought|had a home|kept|got) |(offers to swap|goes after|first, then|opens the way for|takes the open|makes room for|backs up|in from the edge|offered to swap) ?/;
-const strong = (r: Reason) => (r.kind === "next" || r.kind === "prepares") ? r.share >= 0.7 : r.share >= 0.8 && (r.kind === "threat" ? /, (forking|winning|with checkmate)/.test(r.words) : ["mate", "falls", "wins", "prevents", "plan"].includes(r.kind) && !/^(stops|doesn't) /.test(r.words));
+const strong = (r: Reason) => ["next", "prepares", "taken", "gain"].includes(r.kind) ? r.share >= 0.7 : r.share >= (r.kind === "wins" || r.kind === "falls" ? 0.6 : 0.8) && (r.kind === "threat" ? /, (forking|winning|with checkmate)/.test(r.words) : ["mate", "falls", "wins", "prevents", "plan"].includes(r.kind) && !/^(stops|doesn't) /.test(r.words));
 /** The things on the board plain enough to be the whole reason, when nothing falls. */
 const SURE = new Set<Term>(["kingActive", "openFile", "bishopPair", "outpost"]);
 const sentences = (text: string) => text.split(/(?<=\.) (?=[A-Z])/);
@@ -183,7 +184,27 @@ export function withFuture(text: string, before: Chess, played: NormalMove, best
   const said = sentences(text);
   // (what differs on the board, when nothing falls, only fills a gap: it doesn't replace a small reason)
   const soft = !EMPTY.test(said[said.length - 1]) && !THIN.test(said[said.length - 1]);
-  const top = reasons(before, played, best, looks).find((r) => soft ? strong(r) : (r.kind !== "ledger" ? true : EMPTY.test(said[said.length - 1]) && r.share >= 0.5 && SURE.has(r.term!)));
+  const order = /^Right idea, wrong order: (.*) first, then your move\.$/.exec(said[said.length - 1]);
+  if (order) {
+    const why = reasons(before, played, best, looks).find((r) => r.kind !== "ledger" && r.share >= 0.6 && !/^doesn't |^stops [^,]*$/.test(r.words));
+    const words = why && `Right idea, wrong order: ${order[1]} first, because it ${why.words}.`;
+    return words && words.length <= 146 ? [...said.slice(0, -1), words].join(" ") : text;
+  }
+  // (their plan has been said already: no need to say it's stopped)
+  const planned = /their plan: |lets them play /.test(text);
+  const top = reasons(before, played, best, looks).filter((r) => !(planned && /^(stops|gets there) /.test(r.words))).find((r) => soft ? strong(r) : (r.kind !== "ledger" ? true : EMPTY.test(said[said.length - 1]) && r.share >= 0.5 && SURE.has(r.term!)));
+  // (a small reason stays, with something you can point at added to it)
+  if (!top && soft && !/^(That trade|This lets|This doesn't|Your own)/.test(said[said.length - 1]) && /^(?:.* would have |Castling )|(goes after|offers to swap|opens the way|makes room)/.test(said[said.length - 1])) {
+    const last = said[said.length - 1];
+    const more = reasons(before, played, best, looks).find((r) => (r.kind === "wins" || r.kind === "falls" ? r.share >= 0.4 : r.kind === "ledger" ? r.share >= 0.7 && ["bishopPair", "openFile", "outpost"].includes(r.term!) : ["prepares", "next", "room", "taken", "gain"].includes(r.kind)) && !/^(stops|prepares) [^,]*$/.test(r.words) && !(/makes room for/.test(last) && r.kind === "prepares") && !(/behind your/.test(last) && /behind your/.test(r.words)) && !(/kept (the queens|their)/.test(last) && r.kind === "room"));
+    if (more && !planned) {
+      // (the same thing said twice: once is enough)
+      const spot = / their ([a-h][1-8]) pawn/.exec(more.words)?.[1];
+      const words = spot && last.includes(spot) ? `${subject(before, best, before.turn)} was better: it ${more.words}.` : `${last} It also ${more.words.replace(/^doesn't cost you/, "saves you")}.`;
+      const all = [...said.slice(0, -1).filter((s) => !EMPTY.test(s) && !THIN.test(s)), words].join(" ");
+      return all.length <= 146 ? all : words.length <= 146 ? words : text;
+    }
+  }
   if (!top) {
     // (nothing to add but which piece should take)
     const [role, other] = [before.board.get(best.from)?.role, before.board.get(played.from)?.role];
@@ -260,7 +281,7 @@ function putRight(wrong: Wrong, before: Chess, played: NormalMove, best: NormalM
     ? good.falls.find((t) => t.side !== you && t.ply > 0 && t.ply <= fall.ply + 5 && t.ply < end && VALUE[t.role] >= VALUE[fall.role] - 0.5
       && !worse.falls.some((w) => w.side !== you && w.square === t.square && w.role === t.role)
       && !good.falls.some((u) => u.side === you && u.ply !== fall.ply && Math.abs(u.ply - t.ply) <= 1)) : undefined;
-  if (back) return `${start} gets their ${naming(back)} for it.`;
+  if (back) return `${start} wins their ${naming(back)} back, so you lose nothing overall.`;
   const top = all.find((x) => x.kind !== "falls");
   const words = top && `${start} was better: it ${top.words}.`;
   if (words && words.length <= 146) return words;
@@ -507,7 +528,18 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     let steps = 0;
     good.moves.forEach((m, ply) => { if (ply > 0 && ply % 2 === 0 && ply <= 6 && m.from === at) { at = m.to; steps++; } });
     const middle = (s: number) => Math.max(Math.abs((s & 7) - 3.5), Math.abs((s >> 3) - 3.5));
-    if (steps >= 2 && middle(at) < middle(best.from) && middle(at) < middle(played.from === best.from ? played.to : best.from)) give("room", 0.65, `starts your king's walk to ${makeSquare(at)}`);
+    if (steps >= 2 && at !== best.to && middle(at) < middle(best.from) && middle(at) < middle(played.from === best.from ? played.to : best.from)) give("room", 0.65, `starts your king's walk to ${makeSquare(at)}`);
+  }
+  // a pawn that goes on up the board, or gets taken back by a piece in the middle
+  if (!isCastling(before, best) && b.board.get(best.to)?.role === "pawn" && taking && answer && b.isLegal(taking) && !isCastling(b, taking)) {
+    const then = afterMove(b, taking);
+    if (then.isLegal(answer) && !isCastling(then, answer)) {
+      const target = then.board.get(answer.to);
+      const why = answer.from === best.to && !target && !losesPiece(then, answer) ? purpose(then, answer) : undefined;
+      if (why) give("gain", 0.75, `gets ready to push on to ${makeSquare(answer.to)}, ${why}`);
+      const piece = then.board.get(answer.from)!.role;
+      if (taking.to === best.to && answer.to === best.to && ["knight", "bishop"].includes(piece) && [26, 27, 28, 29, 34, 35, 36, 37].includes(best.to)) give("gain", 0.65, `brings your ${piece} to ${makeSquare(best.to)}, in the middle, if they take`);
+    }
   }
   // the next move, when nothing else says it
   // (too small a thing to be why a big slip is one)
@@ -516,6 +548,64 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     const same = idle?.line?.split(" ")[0] === uci(onward);
     const why = start.isLegal(onward) && !same && !losesPiece(start, onward) ? purpose(start, onward) : undefined;
     if (why) give("next", 0.6, `gets ready for ${name(start, onward, you)}, ${why}`);
+  }
+  // what a hit gains: the piece sent home, kept from what it did after yours, or just the time it takes to move
+  const mark = isCastling(before, best) ? undefined : b.board.get(best.to);
+  if (mark && taking && b.isLegal(taking) && !b.isCheck() && !isCastling(b, taking)) {
+    const now = attacks(mark, best.to, b.board.occupied);
+    const was = attacks(before.board.get(best.from)!, best.from, before.board.occupied);
+    const struck = (from: number) => {
+      const target = b.board.get(from);
+      return target?.color === them && target.role !== "pawn" && target.role !== "king" && before.board.get(best.to)?.color !== them && now.has(from) && !was.has(from) && exchangeGain(turned(b, you), { from: best.to, to: from }) >= 1 ? target.role : undefined;
+    };
+    const role = struck(taking.from);
+    const back = you === "white" ? 7 : 0;
+    // (what it did instead, after your move)
+    const did = reply && struck(reply.from) && a.isLegal(reply) && !isCastling(a, reply) ? struck(reply.from) : undefined;
+    if (did && reply) {
+      const target = a.board.get(reply.to);
+      const why = target ? undefined : purpose(a, reply);
+      const can = !(b.isLegal(reply) && b.board.get(reply.to)?.role === target?.role && uci(reply) === uci(taking));
+      const does = target?.color === you ? `can take your ${target.role === "pawn" ? `${makeSquare(reply.to)} pawn` : target.role}` : afterMove(a, reply).isCheck() ? `can go to ${makeSquare(reply.to)} with check` : why ? `can go to ${makeSquare(reply.to)}, ${theirs(why)}` : undefined;
+      if (can && does) give("gain", 0.8, `hits their ${did} before it ${does}`);
+    }
+    if (role && !b.board.get(taking.to)) {
+      const reach = attacks(b.board.get(taking.from)!, taking.to, afterMove(b, taking).board.occupied).size();
+      if (taking.to >> 3 === back && taking.from >> 3 !== back) give("gain", 0.75, `chases their ${role} back to ${makeSquare(taking.to)}`);
+      else if (role === "knight" && reach <= 4) give("gain", 0.75, `drives their knight to the edge, on ${makeSquare(taking.to)}`);
+      else if (answer && !afterMove(b, taking).isCheck()) {
+        // (time for something: a piece brought out, a capture, or a move with a point)
+        const then = afterMove(b, taking);
+        const piece = then.isLegal(answer) ? then.board.get(answer.from) : undefined;
+        const castles = piece && isCastling(then, answer);
+        const out = piece && ["knight", "bishop"].includes(piece.role) && answer.from >> 3 === 7 - back;
+        const point = piece && !castles && !losesPiece(then, answer) ? purpose(then, answer) : undefined;
+        if (piece && then.board.get(answer.to) && !castles) give("gain", 0.7, `gains time: their ${role} has to move, and then your ${name(then, answer, you)}`);
+        else if (castles || out || point) give("gain", 0.7, `gains time: their ${role} has to move, and then ${name(then, answer, you)} comes next${point ? `, ${point}` : ""}`);
+      }
+    }
+  }
+  // their answer, which it takes away, and what that was for
+  if (reply && a.isLegal(reply) && !isCastling(a, reply) && !a.board.get(reply.to) && !b.isLegal(reply) && !b.isCheck() && b.board.get(reply.from)?.color === them) {
+    const why = purpose(a, reply);
+    if (why && !why.startsWith("where")) give("gain", 0.75, reply.to === best.to ? `gets there before their ${a.board.get(reply.from)!.role}, ${would(why)}` : `stops ${name(a, reply, you)}, ${would(why)}`);
+  }
+  // it clears the way to castle
+  if (taking && answer && b.isLegal(taking) && before.board.get(best.from)?.role !== "king") {
+    const then = afterMove(b, taking);
+    const side = then.isLegal(answer) && isCastling(then, answer) ? (answer.to & 7) > 4 : undefined;
+    const path = side === undefined ? [] : (side ? [5, 6] : [1, 2, 3]).map((f) => f + (you === "white" ? 0 : 56));
+    if (path.includes(best.from)) give("gain", 0.75, "clears the way to castle, which comes next");
+  }
+  // a swap that suits you
+  if (threat && onward && onward.from === best.to && mark && !b.isCheck()) {
+    const other = b.board.get(onward.to);
+    if (other?.color === them && other.role === mark.role && !["pawn", "king"].includes(other.role) && attacks(other, onward.to, b.board.occupied).has(best.to)) {
+      const count = (side: Color) => [...b.board[side]].reduce((sum, q) => sum + VALUE[b.board.get(q)!.role], 0);
+      const reach = (at: Chess, q: number) => attacks(at.board.get(q)!, q, at.board.occupied).diff(at.board[at.board.get(q)!.color]).size();
+      if (count(you) - count(them) >= 2) give("gain", 0.75, `offers to swap ${mark.role}s, which suits you when you're ahead`);
+      else if (reach(before, onward.to) >= reach(before, best.from) + 3) give("gain", 0.75, `offers your ${mark.role} for their more active one on ${makeSquare(onward.to)}`);
+    }
   }
   // a rook behind a pawn that wants to run
   if (threat && before.board.get(best.from)?.role === "rook" && (best.from & 7) !== (best.to & 7)) {
@@ -544,6 +634,10 @@ function turned(position: Chess, side: Color): Chess {
   return copy;
 }
 
+/** What a move of theirs is for, from your side: "chasing their knight" is "chasing your knight". */
+const theirs = (why: string) => why.replace(/^pushing your/, "pushing THEIR").replace(/their/g, "your").replace("THEIR", "their");
+/** ...and as what it would do: "which would chase your knight". */
+const would = (why: string) => theirs(why).replace(/^(chasing|hitting|taking|pushing|breaking|going)/, (w) => `which would ${{ chasing: "chase", hitting: "hit", taking: "take", pushing: "push", breaking: "break", going: "go" }[w]}`);
 /** What a move goes on to do to them: a fork, or a bigger piece hit (none when there's nothing plain). */
 function strikes(from: Chess, move: NormalMove): string | undefined {
   if (losesPiece(from, move)) return undefined;

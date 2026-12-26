@@ -210,8 +210,8 @@ function aimAt(position: Chess, move: NormalMove, line: string | undefined, you:
       if (chased !== undefined) return `gets ready to chase ${theirs} ${roleAt(at[3], chased)} with ${makeSquare(next.to)} next`;
     }
     // (made room for a piece: the line uses it)
-    const uses = own ? moves.slice(2).find((m, i) => i % 2 === 0 && m.from !== to && roleAt(at[i + 2], m.from) !== "pawn" && between(m.from, m.to).has(move.from)) : undefined;
-    if (uses) return `opens the way for ${mine} ${roleAt(at[2], uses.from) ?? roleAt(position, uses.from)}`;
+    const later = own ? moves.slice(2).findIndex((m, i) => i % 2 === 0 && m.from !== to && roleAt(at[i + 2], m.from) !== "pawn" && between(m.from, m.to).has(move.from)) : -1;
+    if (later >= 0) return `opens the way for ${mine} ${roleAt(at[later + 2], moves[later + 2].from)}`;
     if (rel(side, to) >= 4 && fileOf(to) >= 2 && fileOf(to) <= 5) return "takes space in the centre";
   }
   // on its way somewhere better
