@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.112",
+    items: [
+      { icon: "target", title: "Even fewer vague answers", text: "In your game reviews, the coach can now say when a better quiet move gets a piece out of a pawn's way in time, avoids a swap, stops a pawn push or gets there first, ties one of their pieces to guard duty, or brings a knight in from the edge." },
+    ],
+  },
+  {
     version: "3.111",
     items: [
       { icon: "target", title: "More reasons for quiet moves", text: "In your game reviews, the coach now explains trades that help the other side (they get an open file, or a new piece comes out), says when another piece should have taken, and tells you what the better quiet move was for: getting a rook behind a pawn, or challenging one of theirs. When there's no clear reason on the board, it still doesn't make one up." },
