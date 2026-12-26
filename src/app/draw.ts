@@ -270,7 +270,7 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
     last = [makeSquare(step.move.from) as Key, arrowEnd(plan.positions[preview.step - 1], step.move)];
   } else if (boardSaid()) {
     const said = boardSaid()!;
-    last = [makeSquare(said.last.from) as Key, arrowEnd(said.from, said.last)];
+    last = said.last && said.from ? [makeSquare(said.last.from) as Key, arrowEnd(said.from, said.last)] : undefined;
   } else if (analysis && analysis.line.length) {
     const played = analysis.line.moves[analysis.line.length - 1];
     last = [played.from as Key, played.to as Key];

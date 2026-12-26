@@ -492,6 +492,8 @@ export default async function run() {
   };
   check("Drawing: a hanging piece", drew("hanging", "You left your knight on d5 hanging: their rook can take it.", "3r2k1/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5e3", "d8d5"), "Hanging piece (played): square d5, bad d8-d5");
   check("Drawing: attackers and guards counted", drew("outnumbered", "Your d4 pawn is attacked twice and guarded only once, so they can win it.", "3r2k1/3r1ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d4d5", "d7d4"), "Attacked 2, guarded 1 (played): square d4, bad d7-d4, bad d8-d4, good d1-d4");
+  check("Drawing: a free piece, on the board as you had it", drew("free", "Their knight on d5 was free: your rook could take it.", "6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d5"), "Free piece (before): square d5, good d1-d5");
+  check("Drawing: a piece of theirs with too few guards", drew("weakSpot", "Their d5 pawn was attacked twice and guarded only once, so you could win it.", "3r2k1/5ppp/8/3p4/8/8/3R1PPP/3R2K1 w - - 0 30", "h2h3", "d2d5"), "Attacked 2, guarded 1 (before): square d5, good d2-d5, good d1-d5, bad d8-d5");
   check("Drawing: a fork", drew("fork", "Knight to c7 would have forked their king and rook.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), "Fork (better): good c7-e8, ring e8, good c7-a8, ring a8");
   check("Drawing: ...not when the words name something it doesn't hit", drew("fork", "Knight to c7 would have forked their king and queen.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), undefined);
   check("Drawing: a pin", drew("pins", "Bishop to b5 was better: it pins their knight to the king.", "4k3/5ppp/2n5/8/8/8/5PPP/4KB2 w - - 0 30", "h2h3", "f1b5"), "Pin (better): square c6, good b5-c6, dashed good c6-e8, ring e8");

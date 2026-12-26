@@ -344,8 +344,9 @@ function saysSlip(old: string, review: Review, before: Chess, played: NormalMove
 function drawnSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
   const picture = now?.best && drawingOf(slip, before, played, now.best, reply?.best);
   if (!picture) return undefined;
-  const better = picture.on === "better";
-  const step = { arrows: [], ...(better ? { board: { position: positionAfter(before, now!.best!), last: now!.best!, from: before } } : {}) };
+  const better = picture.on !== "played";
+  const board = picture.on === "better" ? { position: positionAfter(before, now!.best!), last: now!.best!, from: before } : { position: before };
+  const step = { arrows: [], ...(better ? { board } : {}) };
   return [
     { text: picture.title, ...step, drawing: { marks: picture.marks, tag: better ? "Better move" : "Your move" } },
     { text, ...step, drawing: { marks: picture.marks } },

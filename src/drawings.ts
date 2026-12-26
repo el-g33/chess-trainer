@@ -24,7 +24,7 @@ export type Mark =
   | { kind: "stop"; at: number }; // a cross where a plan ends
 export interface Drawing {
   title: string; // the idea's name, all the bubble says at first
-  on: "played" | "better"; // the board it's drawn on: after your move, or after the better one
+  on: "played" | "better" | "before"; // the board it's drawn on: after your move, after the better one, or as you had it to play (what you could take)
   marks: Mark[];
 }
 
@@ -95,6 +95,18 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       return {
         title: `Attacked ${attack.length}, guarded ${guard.length}`, on: "played",
         marks: [square(answer.to, "bad"), ...(every ? [...attack.map((s) => arrow(s, answer.to, "bad", { thin: true })), ...guard.map((s) => arrow(s, answer.to, "good", { thin: true }))] : [arrow(answer.from, answer.to, "bad")])],
+      };
+    }
+    case "free": case "weakSpot": {
+      // what you could take, still standing there
+      const prize = before.board.get(best.to);
+      if (!prize || !words.includes(prize.role === "pawn" ? `${makeSquare(best.to)} pawn` : `${prize.role} on ${makeSquare(best.to)}`)) return undefined;
+      if (id === "free") return { title: prize.role === "pawn" ? "Free pawn" : "Free piece", on: "before", marks: [square(best.to, "good"), arrow(best.from, best.to, "good")] };
+      const [attack, guard] = [bearers(before, you, best.to), bearers(before, them, best.to)];
+      const every = attack.length + guard.length <= MOST_ARROWS;
+      return {
+        title: `Attacked ${attack.length}, guarded ${guard.length}`, on: "before",
+        marks: [square(best.to, "good"), ...(every ? [...attack.map((s) => arrow(s, best.to, "good", { thin: true })), ...guard.map((s) => arrow(s, best.to, "bad", { thin: true }))] : [arrow(best.from, best.to, "good")])],
       };
     }
     case "fork": {

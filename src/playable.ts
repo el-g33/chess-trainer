@@ -20,7 +20,7 @@ import { forkOf, freeTake } from "./tactics";
 
 export interface PlayableStep {
   text: string;
-  board?: { position: Chess; last: NormalMove; from: Chess }; // (none: the game's own position)
+  board?: { position: Chess; last?: NormalMove; from?: Chess }; // (none: the game's own position)
   arrows: PointArrow[];
   drawing?: { marks: Mark[]; tag?: string }; // the reason, drawn (tag: whose move the board shows); it stays until you tap
 }
