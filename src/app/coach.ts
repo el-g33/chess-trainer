@@ -29,7 +29,9 @@ import {
   HINT_TEXT, type Mode, analyser, base, bestLine, brilliantShown, coachAnalysis, coachLine, currentPly, gameMoves, insights,
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
-import { showsReply, slipSays } from "../phrasebook";
+import { drawingOf } from "../drawings";
+import { markShapes } from "./drawMarks";
+import { type Said, showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
@@ -321,7 +323,8 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     // (the puzzle button in place of Strategy: the strip keeps its size, so the words keep their room)
     buttons.splice(0, buttons.length, { ico: "puzzle", label: "Try them now", run: practiseGameSlips, kind: "accent" }, more ?? STRATEGY);
   }
-  const step = steps && !(saved?.plies.length && ply === game.length) ? { steps, text: steps.map((s) => s.text).join(" ") } : { text };
+  const drawn = slip && !steps && reviewing && !(saved?.plies.length && ply === game.length) ? drawnSteps(slip, text, before, played, now, reply) : undefined;
+  const step = (drawn ?? steps) && !(saved?.plies.length && ply === game.length) ? { steps: (drawn ?? steps)!, text: (drawn ?? steps)!.map((s) => s.text).join(" ") } : { text };
   return { mood: moodForRating(review.rating), buttons, arrows, ...step };
 }
 
@@ -337,6 +340,18 @@ function saysSlip(old: string, review: Review, before: Chess, played: NormalMove
   return slipSays(review.rating, before, played, analyser.evals.get(fenOf(before)), (p) => analyser.evals.get(fenOf(p)), old);
 }
 
+/** The reason drawn on the board, only its name in the bubble; then, a tap away, the sentence. */
+function drawnSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
+  const picture = now?.best && drawingOf(slip, before, played, now.best, reply?.best);
+  if (!picture) return undefined;
+  const better = picture.on === "better";
+  const step = { arrows: [], ...(better ? { board: { position: positionAfter(before, now!.best!), last: now!.best!, from: before } } : {}) };
+  return [
+    { text: picture.title, ...step, drawing: { marks: picture.marks, tag: better ? "Better move" : "Your move" } },
+    { text, ...step, drawing: { marks: picture.marks } },
+  ];
+}
+
 /** Good moves, whose main point is worth saying (a masterstroke has its own words). */
 const POINTED = new Map([["Great", "The key move!"], ["Best", "Best move."], ["Excellent", "Strong."], ["Good", "Good move."], ["Book", "A known move."], ["Forced", "The only move."]]);
 
@@ -349,9 +364,35 @@ function stepSaid(): PlayableStep | undefined {
   return saying.steps[speech.stepOf?.[speech.index] ?? 0];
 }
 /** ...and its board, when it isn't the game's own. */
-export const boardSaid = () => stepSaid()?.board;
+export const boardSaid = () => (playedFirst() ? undefined : stepSaid()?.board);
 
-export const pointShapes = (): DrawShape[] => (stepSaid()?.arrows ?? pointed).map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
+/** A better move drawn: your own move is seen on the board first, for a moment. */
+const PLAYED_MS = 900;
+let seen = { move: "", yet: false };
+function playedFirst(): boolean {
+  const step = stepSaid();
+  if (!step?.drawing || !step.board) return false;
+  const move = `${gameKey()}:${currentPly()}`;
+  if (seen.move !== move) {
+    const now = { move, yet: false };
+    seen = now;
+    window.setTimeout(() => {
+      if (seen !== now) return;
+      now.yet = true;
+      refresh();
+    }, PLAYED_MS);
+  }
+  return !seen.yet;
+}
+/** Is the board showing another move in place of the one played? (its badge belongs to the one played) */
+export const insteadShown = () => !!stepSaid()?.drawing && !!boardSaid();
+
+export const pointShapes = (): DrawShape[] => {
+  if (playedFirst()) return [];
+  const step = stepSaid();
+  if (step?.drawing) return markShapes(step.drawing.marks);
+  return (step?.arrows ?? pointed).map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
+};
 const POINT_BRUSH = { point: "point", threat: "pointThreat", idea: "idea" };
 
 /** An icon button that also shows its words, when the button asks for it. */
@@ -415,10 +456,12 @@ export function drawCoachFace(reviews: (Review | undefined)[]) {
   const say = coachSays(reviews);
   pointed = say.arrows ?? [];
   saying = say.steps ? { steps: say.steps, ply: currentPly() } : undefined;
+  if (!saying) seen = { move: "", yet: false }; // (come back to: your move is seen first again)
   setFace($("strip-face"), say.mood, 46);
   set.stripButtons(say.buttons);
   drawStripActions(true); // first, so the words are measured against the room the buttons leave
   speak(say.text, say.key ?? `${currentPly()}:${say.text}`, say.steps?.map((s) => s.text));
+  drawTag();
   drawStripActions();
   drawStepper();
 }
@@ -436,6 +479,21 @@ export interface Speech {
 
 export const stripTyper = new Typer($("strip-text"), () => pieceTyped());
 
+/** Naming the idea that's drawn: whose move the board shows, above the name. */
+const tagSaid = () => stepSaid()?.drawing?.tag;
+function drawTag() {
+  const text = $("strip-text");
+  const tag = tagSaid();
+  if (tag) text.dataset.tag = tag;
+  else delete text.dataset.tag;
+  text.classList.toggle("theirs", tag === "Your move");
+}
+/** A tap on the bubble: the whole sentence at once, or the words behind a drawing. */
+export function tapBubble() {
+  if (tagSaid()) showPiece(speech.index + 1);
+  else stripTyper.finish();
+}
+
 /** Say something in the bubble. Long words are cut into pieces that fit; each
  *  is typed out, stays up long enough to read, then the next one follows. */
 export function speak(text: string, key: string, steps?: string[]) {
@@ -451,6 +509,7 @@ export function speak(text: string, key: string, steps?: string[]) {
 export function pieceTyped() {
   const current = speech;
   clearTimeout(current.hold);
+  if (tagSaid()) return; // (the drawing stays until you ask for the words)
   current.hold = window.setTimeout(() => {
     if (speech !== current) return;
     if (current.index + 1 < current.pieces.length) showPiece(current.index + 1);
@@ -465,6 +524,7 @@ export function showPiece(index: number) {
   const step = speech.stepOf?.[speech.index];
   speech.index = Math.max(0, Math.min(index, speech.pieces.length - 1));
   if (step !== speech.stepOf?.[speech.index]) refresh(); // (its own board)
+  drawTag();
   stripTyper.type(speech.pieces[speech.index], true);
   drawStripActions();
 }
@@ -2647,13 +2707,18 @@ export function drawDataCounts() {
 export async function backUp() {
   const { name, text } = makeBackup();
   const file = new File([text], name, { type: "application/json" });
+  // (phones share only the kinds of file they know, and .json isn't one: the same words as a text file)
+  const shared = new File([text], name.replace(/\.json$/, ".txt"), { type: "text/plain" });
   const phone = matchMedia("(pointer: coarse)").matches;
-  if (phone && navigator.canShare?.({ files: [file] })) {
+  if (phone && navigator.canShare?.({ files: [shared] })) {
     try {
-      await navigator.share({ files: [file], title: "Chess Trainer backup" });
+      await navigator.share({ files: [shared], title: "Chess Trainer backup" });
       noteBackup();
     } catch (error) {
-      if ((error as Error).name !== "AbortError") void message("Back up", "Sharing didn't work here, so the file is downloading instead.").then(() => download(file));
+      if ((error as Error).name === "AbortError") return; // (closed without choosing where)
+      await message("Back up", "Your phone's share menu didn't open. Tap OK to save the backup to your Downloads folder instead.");
+      download(file);
+      noteBackup();
     }
   } else {
     download(file);

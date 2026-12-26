@@ -27,7 +27,7 @@ import { type Review, fenOf, formatScore, isDrawnPosition } from "../review";
 
 import {
   applyView, drawButtons, drawCoach, drawCoachFace, drawMoveStrip, drawTurn, listener, pointShapes, stepperShapes,
-  boardSaid,
+  boardSaid, insteadShown,
 } from "./coach";
 import {
   $, coachPanel, demoPanel, evalBar, modeTitle, planModeRow, reviewArea, showDemoButton, undoButton,
@@ -174,7 +174,7 @@ export function arrowShapes(): DrawShape[] {
 
 /** The rating badge on the piece that made the move being reviewed. */
 export function badgeShapes(reviews: (Review | undefined)[], info: OpeningInfo[]): DrawShape[] {
-  if (preview || !ratingsOn()) return [];
+  if (preview || !ratingsOn() || insteadShown()) return [];
   let rating: string;
   let square: string;
   if (analysis) {
@@ -226,7 +226,7 @@ function drawShapes() {
 /** On a reviewed move: its badge, the arrows you asked for, else the coach's main point. */
 function reviewShapes(reviews: (Review | undefined)[], info: OpeningInfo[]): DrawShape[] {
   const asked = [...arrowShapes(), ...replayShapes()];
-  return [...badgeShapes(reviews, info), ...(asked.length || preview ? asked : pointShapes())];
+  return [...(asked.length || preview ? asked : pointShapes()), ...badgeShapes(reviews, info)]; // (the badge on top)
 }
 
 export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) {
@@ -349,7 +349,9 @@ export function drawEvalBar() {
     [fraction, label] = [0.5, "½"];
   } else {
     // (while Stockfish is still looking: its score so far, so the bar moves at once)
-    const score = analyser.evals.get(fenOf(position))?.score ?? analyser.earlyScore(fenOf(position));
+    // (a best move the coach is showing: worth what the position before it is)
+    const from = boardSaid()?.from;
+    const score = analyser.evals.get(fenOf(position))?.score ?? (from && analyser.evals.get(fenOf(from))?.score) ?? analyser.earlyScore(fenOf(position));
     if (score?.mate !== undefined) {
       [fraction, label] = [score.mate > 0 ? 1 : 0, `M${Math.abs(score.mate)}`];
     } else if (score) {

@@ -162,7 +162,7 @@
             <h2>Analyse a game</h2>
             <span class="setup-gap"></span>
           </div>
-          <!-- Your latest games (from here, Lichess and chess.com): tap one to review it -->
+          <!-- How many games you have (from here, Lichess and chess.com): tap to choose one to review -->
           <div id="your-games" class="your-games">
             <div class="your-games-head">
               <b>Your games</b>
@@ -170,8 +170,7 @@
             </div>
             <p id="your-games-note" class="stats-note"></p>
             <p id="your-games-empty" class="setup-note">Play a game here, or get yours from Lichess.</p>
-            <div class="your-games-list history-list"></div>
-            <button type="button" class="link-button your-games-all" id="your-games-all">See all games ›</button>
+            <button type="button" class="your-games-all" id="your-games-all"><span><b id="your-games-count"></b><small id="your-games-last"></small></span><span data-ico="next"></span></button>
           </div>
           <p class="setup-label">Or paste a game (PGN), or open a .pgn file</p>
           <textarea id="pgn-text" rows="8" spellcheck="false" placeholder='[White "..."]&#10;[Black "..."]&#10;&#10;1. e4 e5 2. Nf3 Nc6 ...'></textarea>
@@ -821,7 +820,7 @@
               <button type="button" id="data-restore"><span data-ico="upload" data-ico-size="18"></span> Restore</button>
             </div>
             <p class="setup-note">Everything stays on this device. A backup is one small file you can keep in Drive, email to yourself, or move to another device.</p>
-            <input type="file" id="data-file" accept=".json,application/json" hidden />
+            <input type="file" id="data-file" accept=".json,.txt,application/json,text/plain" hidden />
           </div>
         </div>
         </div>

@@ -47,16 +47,17 @@ export function checksItself(position: Chess, square: number): boolean {
 }
 
 /** How many of `side`'s pieces bear on a square, those lined up behind each other too, but not one pinned to its king. */
-function bearing(position: Chess, side: Color, square: number): number {
+const bearing = (position: Chess, side: Color, square: number) => bearers(position, side, square).length;
+export function bearers(position: Chess, side: Color, square: number): number[] {
   const king = position.board.kingOf(side);
   const blockers = turned(position, side).ctx().blockers;
   let occupied = position.board.occupied;
-  let count = 0;
+  const found: number[] = [];
   for (;;) {
     const next = [...position.board[side].intersect(occupied)].filter((s) => s !== square && attacks(position.board.get(s)!, s, occupied).has(square)
       && !(king !== undefined && s !== king && blockers.has(s) && !ray(king, s).has(square)));
-    if (!next.length) return count;
-    count += next.length;
+    if (!next.length) return found;
+    found.push(...next);
     for (const s of next) occupied = occupied.without(s);
   }
 }

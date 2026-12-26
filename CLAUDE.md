@@ -56,6 +56,8 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/phrasebook.ts` the coach's phrasebook: every idea with its sentence (blanks for pieces and squares) and the check that must hold first;
   all the coach's words on your own slips in a review come from it (`slipSays`; what `verdict` says is only used where an idea matches it, `found`).
   Say things the way players do: tempo, pawn break, outpost, prophylactic, the exchange, backward pawn; each only when the board shows it
+- `src/drawings.ts` reasons you can see: the phrasebook's idea drawn on the board (worked out again from the position; no drawing when it doesn't
+  agree with the sentence), drawn by `src/app/drawMarks.ts`; the bubble names the idea and whose move it is, a tap gives the sentence (`drawnSteps` in `coach.ts`)
 - `src/winIdea.ts` how a piece gets won in a line (fork, pin, skewer, discovered attack or check, guard taken, trapped, outnumbered, unguarded), read off the moves; used by
   `lineWords` in `narrate.ts` and by `futures.ts`
 - `src/trades.ts` what a trade did for the side that took back, and what a quiet move is for when it attacks nothing (used by `quietMove.ts`)

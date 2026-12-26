@@ -15,12 +15,14 @@ import { wrongOrder } from "./missedChance";
 import { type PointArrow, mainPoint } from "./pointArrows";
 import { onlyAim, subject, worseThanBest } from "./quietMove";
 import { type Evaluation, isDrawnPosition, winningChance } from "./review";
+import type { Mark } from "./drawings";
 import { forkOf, freeTake } from "./tactics";
 
 export interface PlayableStep {
   text: string;
   board?: { position: Chess; last: NormalMove; from: Chess }; // (none: the game's own position)
   arrows: PointArrow[];
+  drawing?: { marks: Mark[]; tag?: string }; // the reason, drawn (tag: whose move the board shows); it stays until you tap
 }
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };

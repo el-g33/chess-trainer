@@ -82,7 +82,7 @@ export const PLAY_TOUR: TourStep[] = [
 // The Analyse a game screen (a menu screen): how a game gets in
 export const REVIEW_SETUP_TOUR: TourStep[] = [
   { target: "#your-games", title: "Your games",
-    text: "Games you play here land in this list. Tap one and we'll go through it together." },
+    text: "Games you play here are kept for you. Tap to see them all, then choose one and we'll go through it together." },
   { target: "#your-games-get", title: "Get my games",
     text: "Play on Lichess? Add your username once, and this brings in your latest games to review." },
   { target: "#pgn-text", title: "Paste a game",

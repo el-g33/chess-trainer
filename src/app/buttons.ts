@@ -12,7 +12,7 @@ import { tourOpen } from "../tour";
 
 import {
   backUp, checkForUpdates, closeOverlay, closeStepper, onHome, onNewGame, openMore, overlay, toggleModesMenu,
-  overlayOpen, restartIntoUpdate, restoreFromFile, setHistoryFrom, stepTo, stepTyper, stripTyper,
+  overlayOpen, restartIntoUpdate, restoreFromFile, setHistoryFrom, stepTo, stepTyper, tapBubble,
 } from "./coach";
 import { drawLookRows } from "./lookPickers";
 import { addPgnToHistory, openProfile, setupOnlineGames } from "./onlineGames";
@@ -229,7 +229,7 @@ export function wireButtons() {
     saveSettings();
   });
   // Tap the coach's bubble: the whole sentence at once
-  $("strip-text").addEventListener("click", () => stripTyper.finish());
+  $("strip-text").addEventListener("click", tapBubble);
   $("step-text").addEventListener("click", () => stepTyper.finish());
   $("level-check-start").addEventListener("click", () => void startLevelCheck());
   $("level-check-skip").addEventListener("click", () => {

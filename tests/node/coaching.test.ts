@@ -30,7 +30,8 @@ import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../..
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 import { splitToFit } from "../../src/talk";
-import { PHRASES, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
+import { chainFrom, drawingOf } from "../../src/drawings";
+import { PHRASES, type PhraseId, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
 
@@ -484,6 +485,23 @@ export default async function run() {
   check("Bubble: ...and a list stays as it was", pages("You need three things here now: a rook, two bishops and a queen."), "You need three things here now: | a rook, two bishops and a queen.");
   check("Phrasebook: only its own sentences", [fits("threatens", "Pawn to e4 was better: it threatens to take their knight on d5."), fits("threatens", "Pawn to e4 was better: it looks nice."), fits("activity", "Knight to f4 was better: it makes your knights more active.")].join(), "true,false,true");
   check("Phrasebook: every blank has a name", Object.values(PHRASES).every((p) => p.says && p.proof && !/\{\}/.test(p.says)), true);
+  // The reason, drawn: worked out from the board, and nothing drawn that the words don't say
+  const drew = (id: PhraseId, words: string, fen: string, played: string, best: string, reply?: string) => {
+    const it = drawingOf({ id, words, share: 1 }, pos(fen), uci(played), uci(best), reply ? uci(reply) : undefined);
+    return it && `${it.title} (${it.on}): ${it.marks.map((m) => (m.kind === "arrow" ? `${m.dashed ? "dashed " : ""}${m.tone} ${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((s) => makeSquare(s)).join("-")}`)).join(", ")}`;
+  };
+  check("Drawing: a hanging piece", drew("hanging", "You left your knight on d5 hanging: their rook can take it.", "3r2k1/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5e3", "d8d5"), "Hanging piece (played): square d5, bad d8-d5");
+  check("Drawing: attackers and guards counted", drew("outnumbered", "Your d4 pawn is attacked twice and guarded only once, so they can win it.", "3r2k1/3r1ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d4d5", "d7d4"), "Attacked 2, guarded 1 (played): square d4, bad d7-d4, bad d8-d4, good d1-d4");
+  check("Drawing: a fork", drew("fork", "Knight to c7 would have forked their king and rook.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), "Fork (better): good c7-e8, ring e8, good c7-a8, ring a8");
+  check("Drawing: ...not when the words name something it doesn't hit", drew("fork", "Knight to c7 would have forked their king and queen.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), undefined);
+  check("Drawing: a pin", drew("pins", "Bishop to b5 was better: it pins their knight to the king.", "4k3/5ppp/2n5/8/8/8/5PPP/4KB2 w - - 0 30", "h2h3", "f1b5"), "Pin (better): square c6, good b5-c6, dashed good c6-e8, ring e8");
+  check("Drawing: ...not with something else in between", drew("pins", "Bishop to b5 was better: it pins their knight to the king.", "4k3/3p1ppp/2n5/8/8/8/5PPP/4KB2 w - - 0 30", "h2h3", "f1b5"), undefined);
+  check("Drawing: a pawn break, and the chain it hits", drew("breaks", "Pawn to c4 was better: it's the pawn break, challenging their d5 pawn.", "4k3/1p3ppp/2p5/3p4/8/8/2P2PPP/4K3 w - - 0 30", "h2h3", "c2c4"), "Pawn break (better): chain d5-c6-b7, good c4-d5");
+  check("Drawing: ...the longest way back", chainFrom(pos("4k3/5p2/2p1p3/3p4/8/8/8/4K3 w - - 0 30"), 35).map(makeSquare).join("-"), "d5-e6-f7");
+  check("Drawing: a plan stopped", drew("blocksIt", "Pawn to a4 was the prophylactic move: it stops pawn to b5, which would chase your bishop on c4.", "4k3/1p3ppp/8/8/2B5/8/P4PPP/4K3 w - - 0 30", "h2h3", "a2a4", "b7b5"), "Prophylactic move (better): square c4, dashed plan b5-c4, dashed plan b7-b5, stop b5");
+  check("Drawing: a hole", drew("weakness", "That leaves a hole on e3: no pawn of yours can ever guard it now.", "4k3/5ppp/8/8/8/3P4/5PPP/4K3 w - - 0 30", "f2f4", "h2h3"), "Hole on e3 (played): ring e3");
+  check("Drawing: they develop with tempo", drew("letTempo", "That lets them develop with tempo: knight to c6 hits your queen.", "rn2k3/5ppp/8/8/8/8/3Q1PPP/4K3 w - - 0 12", "d2d4", "h2h3", "b8c6"), "They gain a tempo (played): square d4, bad b8-c6, piece c6, bad c6-d4");
+  check("Drawing: nothing to show, nothing drawn", drew("level", "Pawn to h4 was a little more accurate.", "6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", "g8f8"), undefined);
   // More pieces on it than guard it
   const count = (fen: string, move: string) => outnumbered(pos(fen), uci(move));
   check("Count: a guard that is cheap still counts, and a swap is no win", count("r5k1/5ppp/2p5/3p4/8/2N5/5PPP/6K1 w - - 0 30", "c3d5"), undefined);

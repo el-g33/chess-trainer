@@ -4,7 +4,7 @@
 import { OnlineError, SOURCE_NAMES, type OnlineGame, type Source, type Wanted, chesscomMonthUrl, fetchChesscom, fetchLichess, fromPgnFile, youIn } from "../online";
 import { type PgnGame, readPgn } from "../pgn";
 
-import { type SavedGame, drawDataCounts, historyRow, loadHistory, saveHistory, setHistoryFrom, filterHistory } from "./coach";
+import { type SavedGame, drawDataCounts, loadHistory, saveHistory, setHistoryFrom, filterHistory, shortDate } from "./coach";
 import { syncDropdowns } from "../dropdown";
 import { checkNewGames } from "./newGames";
 import { $, chesscomUserBox, lichessUserBox, menu, profileDialog } from "./dom";
@@ -287,14 +287,11 @@ export function setupOnlineGames() {
       "Games from Chess.com: use Import PGN in Game history, which makes the download link for a month of your games.") + independent;
 }
 
-/** The Analyse a game screen: your three latest games, to review with a tap. */
+/** The Analyse a game screen: how many games you have, and the way to them. */
 export function drawYourGames() {
-  const box = $("your-games");
-  const all = loadHistory();
-  const games = all.slice(0, 3);
-  const places = new Set(all.map((g) => g.source ?? "app")).size;
-  const list = box.querySelector<HTMLElement>(".your-games-list")!;
-  list.replaceChildren(...games.map((saved) => historyRow(saved, places > 1)));
+  const games = loadHistory();
+  $("your-games-count").textContent = `${games.length.toLocaleString("en-GB")} ${games.length === 1 ? "game" : "games"}`;
+  $("your-games-last").textContent = games.length ? `Latest: ${shortDate(games[0].date)}. Choose one to review` : "";
   $("your-games-empty").hidden = games.length > 0;
   $("your-games-all").hidden = !games.length;
   const get = $<HTMLButtonElement>("your-games-get");

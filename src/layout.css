@@ -1267,7 +1267,12 @@ html body .board-area .board-controls {
   white-space: nowrap;
 }
 
-/* Analyse a game: your latest games, above the paste box */
+/* Analyse a game: how many games you have, above the paste box (all of it fits on the screen: the box takes what's left) */
+@media (max-width: 700px) {
+  .screen[data-screen="analysis"] #pgn-text { flex: 1 1 60px; min-height: 60px; max-height: 260px; resize: none; }
+  .screen[data-screen="analysis"] > :not(#pgn-text) { flex-shrink: 0; }
+}
+.screen[data-screen="analysis"] .pgn-status:empty { display: none; }
 .your-games {
   display: flex;
   flex-direction: column;
@@ -1285,7 +1290,20 @@ html body .board-area .board-controls {
   display: none;
 }
 .your-games-all {
-  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+}
+.your-games-all b {
+  display: block;
+  font-size: 1.1rem;
+}
+.your-games-all small {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 /* Settings: your usernames */
@@ -2836,6 +2854,15 @@ button.stats-info {
   min-height: 0;
   padding: 5px 12px;
 }
+.backup-note button.round.soft {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: inherit; /* (dark on the light note, in every theme) */
+}
 
 /* Training: openings added lately (until their lesson is opened) */
 .new-dot {
@@ -2879,6 +2906,21 @@ body.cb-arrows cg-container svg.cg-shapes line[stroke="#B26B00" i] {
 #strip-text,
 #step-text {
   cursor: pointer;
+}
+
+/* The reason is drawn on the board: only its name here, with whose move it is above it */
+#strip-text[data-tag] {
+  font-weight: 700;
+}
+#strip-text[data-tag]::before {
+  content: attr(data-tag);
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--good, #3ecf8e);
+}
+#strip-text.theirs[data-tag]::before {
+  color: var(--bad, #ff7b7b);
 }
 
 /* Phones on their side (and small tablets in landscape): the board and its
