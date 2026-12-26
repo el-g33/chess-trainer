@@ -29,7 +29,8 @@ import { costWords, playableReply, playableSteps } from "../../src/playable";
 import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
-import { PHRASES, fits, phrase } from "../../src/phrasebook";
+import { splitToFit } from "../../src/talk";
+import { PHRASES, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
 
@@ -195,7 +196,7 @@ export default async function run() {
   // the queen out early, with the king still at home: the knight first
   check("Better order", compare("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "d1h5", "g1f3",
     ev(22, "g1f3", "g1f3 b8c6 d2d4 e5d4", 16), ev(-28, "b8c6", "b8c6 f1c4 g7g6 h5d1", -23)), { tier: "order", texts: [
-    "best: Your king is still in the centre, so your knight to f3 comes first: it brings a new piece out. Your queen to h5 can wait.",
+    "best: Your king is still in the centre, so your knight to f3 comes first: it develops your knight. Your queen to h5 can wait.",
   ] });
   // taking back with the knight instead of the pawn that frees the bishop
   check("Right piece to take back with", compare("r1bqk1nr/pp2bppp/2Pp4/nB2p3/4P3/5N2/PPP2PPP/RNBQK2R b KQkq - 0 7", "a5c6", "b7c6",
@@ -372,7 +373,7 @@ export default async function run() {
   check("Trade: it gives them the open file", said("2r3k1/5ppp/4p3/3p4/8/4P3/5PPP/2R2RK1 b - - 1 24", "c8c1", "e6e5 c1c8", "f1c1 g8f8"),
     "That trade helps them: it gives them the open c-file.");
   check("Trade: it brings a piece out", said("rn2k3/pp3ppp/2p5/3P4/8/2N5/PP3PPP/4K1N1 w - - 0 15", "d5c6", "g1f3 c6d5 c3d5", "b8c6 g1f3"),
-    "That trade helps them: it brings their knight into play. Knight to f3 brings your knight into play.");
+    "That trade helps them: it develops their knight. Knight to f3 develops your knight.");
   check("Trade: the pawn that takes back hits something", said("4k3/ppp2ppp/8/3p4/2n5/3Q4/3N1PPP/4K3 w - - 0 22", "d2c4", "d2f3 c4d6 f3e5", "d5c4 d3e2"),
     "That trade helps them: it leaves a pawn hitting your queen. Knight to f3 keeps their knight out of e5, where it could hit your queen.");
   check("Trade: the rook should take", said("7k/6pp/4b3/8/8/1Q6/5PPP/4R1K1 w - - 0 21", "b3e6", "e1e6 g7g6", "g7g6 e6e7"),
@@ -459,7 +460,23 @@ export default async function run() {
   check("Phrasebook: checkmate missed", book("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1a8", {}).words, "Rook to a8 was checkmate.");
   check("Phrasebook: checkmate allowed", book("r5k1/5ppp/8/8/8/8/3R1PPP/6K1 w - - 0 30", "d2d7", "h2h3", { played: { score: { mate: -1 }, line: "a8a1" }, better: score(0, "g8f8 g1h2") }).words, "That lets them checkmate you with rook to a1.");
   check("Phrasebook: nothing to point at", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-40, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).id, "level");
-  check("Phrasebook: only its own sentences", [fits("threatens", "Pawn to e4 was better: it threatens to take their knight on d5."), fits("threatens", "Pawn to e4 was better: it looks nice."), fits("activity", "Knight to f4 was better: it gives your knights more room.")].join(), "true,false,true");
+  check("Phrasebook: a big slip nothing explains says what it did to the game", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-300, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).words, "Pawn to h4 kept the game level. Now they're on top.");
+  check("Phrasebook: developing a piece", book("4k3/5ppp/8/8/8/8/5PPP/4K1N1 w - - 0 30", "h2h3", "g1e2", { played: score(0, "e8e7 e1e2"), better: score(40, "e8e7 e1d2") }).words, "Knight to e2 was better: it develops your knight.");
+  // (in a review: from the two looks every slip has, before the others are in)
+  const free = pos("6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30");
+  const seen = (at: { cp: number; line: string; best: string }) => ({ score: { cp: at.cp }, line: at.line, best: uci(at.best) });
+  const is = seen({ cp: 0, line: "d5b4 g1h2 g8f8 h2g1", best: "d5b4" });
+  const was = seen({ cp: 500, line: "d1d5 g8f8 g1f1 f8e7 f1e2", best: "d1d5" });
+  const inReview = (rating: string) => slipSays(rating, free, uci("h2h3"), was, (p) => (p.turn === "black" && p.board.get(35)?.role === "knight" ? is : undefined), "");
+  check("Phrasebook: in a review", `${inReview("Mistake")?.words} ${wantsLooks(inReview("Mistake")!)} ${showsReply(inReview("Mistake")!)}`, "Their knight on d5 was free: your rook could take it. false false");
+  check("Phrasebook: ...only for a slip", inReview("Good"), undefined);
+  // the terms players use: tempo, prophylaxis, a pawn break in time
+  check("Phrasebook: develops with tempo", book("4k3/8/8/3q4/8/8/5PPP/4K1N1 w - - 0 12".replace("4K1N1", "1N2K3"), "h2h3", "b1c3", { played: score(-900, "e8e7 e1e2"), better: score(-840, "d5a5 e1e2") }).words, "Knight to c3 was better: it develops your knight with tempo, hitting their queen.");
+  check("Phrasebook: a pawn that chases a piece gains a tempo", book("4k3/8/8/3n4/8/8/2P2PPP/4K3 w - - 0 25", "h2h3", "c2c4", { played: score(-200, "e8e7 e1e2"), better: score(-140, "d5f6 e1e2") }).words, "Pawn to c4 was better: it gains a tempo by chasing their knight.");
+  const pages = (text: string) => splitToFit(text, (p) => p.length <= 50).join(" | ");
+  check("Bubble: a reason cut in two reads as two sentences", pages("Pawn to e5 was better: it threatens to take their knight on f6."), "Pawn to e5 was better. | It threatens to take their knight on f6.");
+  check("Bubble: ...and a list stays as it was", pages("You need three things here now: a rook, two bishops and a queen."), "You need three things here now: | a rook, two bishops and a queen.");
+  check("Phrasebook: only its own sentences", [fits("threatens", "Pawn to e4 was better: it threatens to take their knight on d5."), fits("threatens", "Pawn to e4 was better: it looks nice."), fits("activity", "Knight to f4 was better: it makes your knights more active.")].join(), "true,false,true");
   check("Phrasebook: every blank has a name", Object.values(PHRASES).every((p) => p.says && p.proof && !/\{\}/.test(p.says)), true);
   // More pieces on it than guard it
   const count = (fen: string, move: string) => outnumbered(pos(fen), uci(move));

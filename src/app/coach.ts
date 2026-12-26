@@ -1,7 +1,7 @@
 // The coach: the review spoken by a cartoon face (a strip above the board on
 // phones; a feed of earlier moves and a speech bubble on desktops)
 
-import { asksWhy, passed } from "../quietMove";
+import { passed } from "../quietMove";
 import { SPEED_PICTURES, type Speed, speedOf } from "../howYouDo";
 import { getItem, roomy, setItem } from "../store";
 import type { DrawShape } from "@lichess-org/chessground/draw";
@@ -29,7 +29,7 @@ import {
   HINT_TEXT, type Mode, analyser, base, bestLine, brilliantShown, coachAnalysis, coachLine, currentPly, gameMoves, insights,
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
-import { looksAt, withFuture } from "../futures";
+import { showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
@@ -259,7 +259,9 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     const line = analysis.line;
     const before = line.positionAt(line.length - 1);
     const after = line.positionAt(line.length);
-    return { mood: moodForRating(review.rating), text: verdict(review, before, after, analyser.evals.get(fenOf(after)), before.turn, line.length), buttons: [] };
+    const old = verdict(review, before, after, analyser.evals.get(fenOf(after)), before.turn, line.length);
+    const slip = slipSays(review.rating, before, line.moves[line.length - 1].move as NormalMove, analyser.evals.get(fenOf(before)), (p) => analyser.evals.get(fenOf(p)), old);
+    return { mood: moodForRating(review.rating), text: slip?.words ?? old, buttons: [] };
   }
   if (explore) return exploreSays(reviews);
   if (findingAt !== null && reviewing && currentPly() === findingAt - 1 && !analysis) {
@@ -281,7 +283,8 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
   let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
-  if (asksWhy(review.rating)) text = withReason(text, before, after, game.moves[ply - 1].move as NormalMove);
+  const slip = saysSlip(text, review, before, game.moves[ply - 1].move as NormalMove);
+  if (slip) text = slip.words;
   // a good move's main point (or what a slip of yours allows), in words and in arrows
   let arrows: PointArrow[] = [];
   const played = game.moves[ply - 1].move as NormalMove;
@@ -292,9 +295,11 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     if (point) text = `${POINTED.get(review.rating)} ${point.words}`;
     arrows = point?.arrows ?? [];
   } else if (!watching() && listener() === before.turn) {
-    arrows = slipArrow(after, reply?.best, text);
+    // (their reply in red, when it's what the words are about)
+    if (slip) arrows = reply?.best && showsReply(slip) ? [{ from: reply.best.from, to: reply.best.to, kind: "threat" }] : [];
+    else arrows = slipArrow(after, reply?.best, text);
     // (a quiet slip: what they get to do)
-    if (!arrows.length && reply?.best && /^(This doesn't stop their plan|This lets them (play|swap)|The trouble is their answer)/.test(text)) arrows = [{ from: reply.best.from, to: reply.best.to, kind: "threat" }];
+    if (!slip && !arrows.length && reply?.best && /^(This doesn't stop their plan|This lets them (play|swap)|The trouble is their answer)/.test(text)) arrows = [{ from: reply.best.from, to: reply.best.to, kind: "threat" }];
   }
   // (a slip only a hard-to-find reply makes one: gone through step by step, on the board)
   const now = analyser.evals.get(fenOf(before));
@@ -326,11 +331,10 @@ export function passEval(before: Chess) {
   return other && analyser.evals.get(fenOf(other));
 }
 
-/** The coach's words on your slip, with the reason from comparing the two futures when they had none. */
-export function withReason(text: string, before: Chess, after: Chess, played: NormalMove): string {
-  const best = analyser.evals.get(fenOf(before))?.best;
-  if (!best || watching() || listener() !== before.turn) return text;
-  return withFuture(text, before, played, best, looksAt(before, played, best, analyser.evals.get(fenOf(after))?.best, (p) => analyser.evals.get(fenOf(p))));
+/** The phrasebook's words on your own slip (`old`: what the other checks said). */
+function saysSlip(old: string, review: Review, before: Chess, played: NormalMove) {
+  if (watching() || listener() !== before.turn) return undefined;
+  return slipSays(review.rating, before, played, analyser.evals.get(fenOf(before)), (p) => analyser.evals.get(fenOf(p)), old);
 }
 
 /** Good moves, whose main point is worth saying (a masterstroke has its own words). */
@@ -957,11 +961,13 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
   if (!theirSlip) card.extra = { ico: "target", label: "Find it yourself", kind: "accent", labelled: true, run: () => findItYourself(ply) };
   if (!card.dry) moveSound(makeSan(before, played), before.turn);
   const basics = fundamentalsOn() && !theirSlip ? fundamentalEvents(reviews()).find((event) => event.ply === ply) : undefined;
+  const old = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
+  const said = saysSlip(old, review, before, played as NormalMove)?.words ?? old;
   const story = await slipStory({
     before, after, played: played as NormalMove, review, viewer, stale,
     beforeEval: analyser.evals.get(fenOf(before)), afterEval: analyser.evals.get(fenOf(after)),
     book: !!openingInfo()[ply - 1]?.book, lastMove: ply >= 2 ? game.moves[ply - 2].move as NormalMove : undefined, basics,
-    said: withReason(verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before)), before, after, played as NormalMove),
+    said,
     listen: watching() ? null : listener(),
   });
   if (story.error && !card.dry) {

@@ -163,7 +163,7 @@ export function wouldHave(before: Chess, played: NormalMove, best: NormalMove, b
     // both take back: what the better choice gains
     const choice = recaptureReason(before, played, best);
     if (choice?.frees && choice.frees.role !== role) return `The ${role} could have taken, freeing your ${choice.frees.role}.`;
-    if (choice?.develops) return `Taking with the ${role} would have brought out a new piece.`;
+    if (choice?.develops) return `Taking with the ${role} would have developed it.`;
     // a knight for a bishop
     if (role === "knight" && cost <= SMALL && roleAt(before, to) === "bishop" && answerable?.to === to && !takes(before, played)) return `Your knight could have had their bishop on ${makeSquare(to)}.`;
     // ahead, and a plain trade was there
@@ -207,7 +207,7 @@ export function wouldHave(before: Chess, played: NormalMove, best: NormalMove, b
       return `${how} taken the open ${FILES[fileOf(to)]}-file.`;
     }
     const minor = (r: Role | undefined, from: number) => (r === "knight" || r === "bishop") && rel(mover, from) === 0;
-    if (cost <= SMALL && before.fullmoves <= 12 && minor(role, best.from) && !minor(sameAs, played.from) && !takes(before, played) && !isCastling(before, played)) return `${how} brought out a new piece.`;
+    if (cost <= SMALL && before.fullmoves <= 12 && minor(role, best.from) && !minor(sameAs, played.from) && !takes(before, played) && !isCastling(before, played)) return `${how} developed your ${role}.`;
   } else {
     const queens = before.board.queen.size();
     const middle = (s: number) => Math.max(Math.abs(fileOf(s) - 3.5), Math.abs((s >> 3) - 3.5));

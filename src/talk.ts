@@ -27,6 +27,9 @@ function sentences(text: string): string[] {
     .filter(Boolean);
 }
 
+/** What follows a colon and can stand as a sentence. */
+const WHOLE = /^(it('s)? |(no|your|their|\w+ to [a-h][1-8]|\w+ taking on [a-h][1-8]) .*\b(can|could|hits|comes)\b)/;
+
 /** Cut text into pieces that each fit: sentence by sentence, a long sentence
  *  at its punctuation (or a space) nearest the middle, then neighbours that
  *  fit together are put back together. */
@@ -51,8 +54,11 @@ export function splitToFit(text: string, fits: (piece: string) => boolean): stri
       pieces.push(piece);
       return;
     }
-    add(piece.slice(0, cut).trim(), depth + 1);
-    add(piece.slice(cut).trim(), depth + 1);
+    let [head, tail] = [piece.slice(0, cut).trim(), piece.slice(cut).trim()];
+    // ("...was better: it threatens" on two pages: two sentences, so each reads on its own)
+    if (head.endsWith(":") && WHOLE.test(tail)) [head, tail] = [`${head.slice(0, -1)}.`, tail.charAt(0).toUpperCase() + tail.slice(1)];
+    add(head, depth + 1);
+    add(tail, depth + 1);
   };
   for (const sentence of sentences(text)) add(sentence);
   const joined: string[] = [];

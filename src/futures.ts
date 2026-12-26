@@ -161,9 +161,9 @@ export function questions(before: Chess, played: NormalMove, best: NormalMove, r
 
 /** Sentences that give no reason, or one true of many moves: the futures are asked instead. */
 const EMPTY = /^The move was |something better to do\.$|a moment to act\.$|asked for more than that\.$|there was a (much )?better move\.$|something stronger\.$|hands over the advantage\.$|was the way to punish it\.$|^There was a better plan\.$|^The trouble is their answer: [^,]*\.$/;
-const THIN = /better (diagonal|square)\.$|comes with check\.$|starts a walk .*\.$|into play\.$/;
+const THIN = /better (diagonal|square)\.$|comes with check\.$|starts a walk .*\.$|into play\.$| develops (your|their) \w+\.$/;
 /** A true but soft reason: said unless the futures give one that wins or saves something. */
-const SOFT = /could have gone there first|would have (hit|challenged|taken the open|taken space|gone after|brought|had a home|kept|got) |(offers to swap|goes after|first, then|opens the way for|takes the open|makes room for|backs up|in from the edge|offered to swap) ?/;
+const SOFT = /could have gone there first|would have (hit|challenged|taken the open|taken space|gone after|brought|developed|had a home|kept|got) |(offers to (?:swap|trade)|goes after|first, then|opens the way for|takes the open|makes room for|backs up|in from the edge|offered to swap) ?/;
 const strong = (r: Reason) => ["next", "prepares", "taken", "gain"].includes(r.kind) ? r.share >= 0.7 : r.share >= (r.kind === "wins" || r.kind === "falls" ? 0.6 : 0.8) && (r.kind === "threat" ? /, (forking|winning|with checkmate)/.test(r.words) : ["mate", "falls", "wins", "prevents", "plan"].includes(r.kind) && !/^(stops|doesn't) /.test(r.words));
 /** The things on the board plain enough to be the whole reason, when nothing falls. */
 const SURE = new Set<Term>(["kingActive", "openFile", "bishopPair", "outpost"]);
@@ -194,7 +194,7 @@ export function withFuture(text: string, before: Chess, played: NormalMove, best
   const planned = /their plan: |lets them play /.test(text);
   const top = reasons(before, played, best, looks).filter((r) => !(planned && /^(stops|gets there) /.test(r.words))).find((r) => soft ? strong(r) : (r.kind !== "ledger" ? true : EMPTY.test(said[said.length - 1]) && r.share >= 0.5 && SURE.has(r.term!)));
   // (a small reason stays, with something you can point at added to it)
-  if (!top && soft && !/^(That trade|This lets|This doesn't|Your own)/.test(said[said.length - 1]) && /^(?:.* would have |Castling )|(goes after|offers to swap|opens the way|makes room)/.test(said[said.length - 1])) {
+  if (!top && soft && !/^(That trade|This lets|This doesn't|Your own)/.test(said[said.length - 1]) && /^(?:.* would have |Castling )|(goes after|offers to (?:swap|trade)|opens the way|makes room)/.test(said[said.length - 1])) {
     const last = said[said.length - 1];
     const more = reasons(before, played, best, looks).find((r) => (r.kind === "wins" || r.kind === "falls" ? r.share >= 0.4 : r.kind === "ledger" ? r.share >= 0.7 && ["bishopPair", "openFile", "outpost"].includes(r.term!) : ["prepares", "next", "room", "taken", "gain"].includes(r.kind)) && !/^(stops|prepares) [^,]*$/.test(r.words) && !(/makes room for/.test(last) && r.kind === "prepares") && !(/behind your/.test(last) && /behind your/.test(r.words)) && !(/kept (the queens|their)/.test(last) && r.kind === "room"));
     if (more && !planned) {
@@ -387,7 +387,9 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     const same = idle?.line?.split(" ")[0] === threat.line?.split(" ")[0];
     // (new: not a capture that was there already, nor just taking back)
     const target = first && start.board.get(first.to);
-    const could = first && before.isLegal(first) && (target ? exchangeGain(before, first) >= 1 : forkOf(before, first));
+    // (nor a take you had all along, by another piece at the same price)
+    const all = first && target && first.from !== best.to && before.isLegal(first) && before.board.get(first.to)?.role === target.role && exchangeGain(before, first) >= exchangeGain(start, first) && !(b.board.get(best.to) && attacks(b.board.get(best.to)!, best.to, b.board.occupied).has(first.to)) && !mateFor(threat);
+    const could = all || (first && before.isLegal(first) && (target ? exchangeGain(before, first) >= 1 : forkOf(before, first)));
     // (two of the same looking at each other: an offer to swap)
     const swap = first && target && first.from === best.to && target.role === start.board.get(first.from)?.role && target.role !== "pawn" && attacks(target, first.to, start.board.occupied).has(first.from);
     if (first && !could && !swap && !(target && first.to === best.to) && !(same && chance(idle!) >= chance(threat) - 5)) {
@@ -407,7 +409,8 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     const loot = a.board.get(reply.to);
     // ("taking your c5 pawn", not "pawn takes your c5 pawn")
     const said = loot ? `taking your ${loot.role === "pawn" ? `${makeSquare(reply.to)} pawn` : loot.role}` : name(a, reply, you);
-    if (!b.isLegal(reply)) { if (!b.isCheck() && b.board.get(reply.from)?.color === them) give("prevents", 0.7, `stops ${loot ? `their ${a.board.get(reply.from)!.role} ` : ""}${said}`); }
+    // (stepping out of your check isn't a plan to stop)
+    if (!b.isLegal(reply)) { if (!b.isCheck() && !a.isCheck() && b.board.get(reply.from)?.color === them) give("prevents", 0.7, `stops ${loot ? `their ${a.board.get(reply.from)!.role} ` : ""}${said}`); }
     // (when doing nothing loses as much, it's the threat, not the answer)
     else if (meets && chance(meets) - chance(better) >= 5 && !(threat && chance(threat) >= chance(meets) - 5 && passes! >= 25)) {
       const f = future(afterMove(b, reply), meets.line);
@@ -415,7 +418,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
       const same = f.falls[0]?.ply === 0 && f.falls[0].side === them && f.falls[0].square === reply.to && VALUE[f.falls[0].role] <= gain + 1 ? f.falls[0] : undefined;
       const prize = same ?? biggest(lostBy(f, them), gain);
       if (mateFor(meets)) give("prevents", 1.1, `means ${said} would walk into checkmate`);
-      else if (gain >= 1 && prize) give("prevents", 1, `means ${said} would lose ${prize.role === "pawn" ? `the ${naming(prize)}` : `${prize.role === "queen" ? "the" : "a"} ${prize.role}`}`);
+      else if (gain >= 1 && prize) give("prevents", 1, `means ${said} would lose ${prize.role === "pawn" ? (prize.square === reply.to && a.board.get(reply.from)!.role === "pawn" && prize === same ? "the pawn" : `the ${naming(prize)}`) : `${prize.role === "queen" ? "the" : "a"} ${prize.role}`}`);
     }
   }
   // what they're about to do after their answer, when the better move is ready for it
@@ -454,7 +457,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     const next = parseUci((threat.line ?? "").split(" ")[0]) as NormalMove | undefined;
     const target = next && start.isLegal(next) ? start.board.get(next.to) : undefined;
     const mover = next && start.board.get(next.from);
-    if (next && mover && target?.color === them && target.role !== "pawn" && next.from === best.to && exchangeGain(start, next) >= 0 && next.to !== best.to && !before.isLegal({ from: best.from, to: next.to })) give("chases", 0.65, target.role === mover.role ? `offers to swap ${mover.role}s` : `goes after their ${target.role} on ${makeSquare(next.to)}`);
+    if (next && mover && target?.color === them && target.role !== "pawn" && next.from === best.to && exchangeGain(start, next) >= 0 && next.to !== best.to && !before.isLegal({ from: best.from, to: next.to })) give("chases", 0.65, target.role === mover.role ? `offers to trade ${mover.role}s` : `goes after their ${target.role} on ${makeSquare(next.to)}`);
     else if (next && mover && !target && !isCastling(start, next)) {
       const then = afterMove(start, next);
       const big = [...attacks(mover, next.to, then.board.occupied).intersect(then.board[them])].map((s) => ({ s, role: then.board.get(s)!.role })).filter((x) => x.role !== "king" && VALUE[x.role] > VALUE[mover.role] && VALUE[x.role] >= 5 && !attacks(mover, next.from, start.board.occupied).has(x.s))[0];
@@ -543,7 +546,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
       const why = answer.from === best.to && !target && !losesPiece(then, answer) ? purpose(then, answer) : undefined;
       if (why) give("gain", 0.75, `gets ready to push on to ${makeSquare(answer.to)}, ${why}`);
       const piece = then.board.get(answer.from)!.role;
-      if (taking.to === best.to && answer.to === best.to && ["knight", "bishop"].includes(piece) && [26, 27, 28, 29, 34, 35, 36, 37].includes(best.to)) give("gain", 0.65, `brings your ${piece} to ${makeSquare(best.to)}, in the middle, if they take`);
+      if (taking.to === best.to && answer.to === best.to && ["knight", "bishop"].includes(piece) && [26, 27, 28, 29, 34, 35, 36, 37].includes(best.to)) give("gain", 0.65, `brings your ${piece} to ${makeSquare(best.to)}, in the centre, if they take`);
     }
   }
   // the next move, when nothing else says it
@@ -577,7 +580,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     if (role && !b.board.get(taking.to)) {
       const reach = attacks(b.board.get(taking.from)!, taking.to, afterMove(b, taking).board.occupied).size();
       if (taking.to >> 3 === back && taking.from >> 3 !== back) give("gain", 0.75, `chases their ${role} back to ${makeSquare(taking.to)}`);
-      else if (role === "knight" && reach <= 4) give("gain", 0.75, `drives their knight to the edge, on ${makeSquare(taking.to)}`);
+      else if (role === "knight" && reach <= 4) give("gain", 0.75, `drives their knight to the rim, on ${makeSquare(taking.to)}`);
       else if (answer && !afterMove(b, taking).isCheck()) {
         // (time for something: a piece brought out, a capture, or a move with a point)
         const then = afterMove(b, taking);
@@ -585,8 +588,8 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
         const castles = piece && isCastling(then, answer);
         const out = piece && ["knight", "bishop"].includes(piece.role) && answer.from >> 3 === 7 - back;
         const point = piece && !castles && !losesPiece(then, answer) ? purpose(then, answer) : undefined;
-        if (piece && then.board.get(answer.to) && !castles) give("gain", 0.7, `gains time: their ${role} has to move, and then your ${name(then, answer, you)}`);
-        else if (castles || out || point) give("gain", 0.7, `gains time: their ${role} has to move, and then ${name(then, answer, you)} comes next${point ? `, ${point}` : ""}`);
+        if (piece && then.board.get(answer.to) && !castles) give("gain", 0.7, `gains a tempo: their ${role} has to move, and then your ${name(then, answer, you)}`);
+        else if (castles || out || point) give("gain", 0.7, `gains a tempo: their ${role} has to move, and then ${name(then, answer, you)} comes next${point ? `, ${point}` : ""}`);
       }
     }
   }
@@ -608,7 +611,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     if (other?.color === them && other.role === mark.role && !["pawn", "king"].includes(other.role) && attacks(other, onward.to, b.board.occupied).has(best.to)) {
       const count = (side: Color) => [...b.board[side]].reduce((sum, q) => sum + VALUE[b.board.get(q)!.role], 0);
       const reach = (at: Chess, q: number) => attacks(at.board.get(q)!, q, at.board.occupied).diff(at.board[at.board.get(q)!.color]).size();
-      if (count(you) - count(them) >= 2) give("gain", 0.75, `offers to swap ${mark.role}s, which suits you when you're ahead`);
+      if (count(you) - count(them) >= 2) give("gain", 0.75, `offers to trade ${mark.role}s, which suits you when you're ahead`);
       else if (reach(before, onward.to) >= reach(before, best.from) + 3) give("gain", 0.75, `offers your ${mark.role} for their more active one on ${makeSquare(onward.to)}`);
     }
   }
@@ -688,7 +691,7 @@ export function purpose(from: Chess, move: NormalMove): string | undefined {
     if (fresh.length) return `breaking against their ${makeSquare(fresh[0].s)} pawn`;
   }
   if (piece.role === "rook" && file !== (move.from & 7) && ![...then.board.pawn].some((q) => (q & 7) === file)) return `taking the open ${"abcdefgh"[file]}-file`;
-  if (piece.role === "knight" && items(then, you).some((i) => i.term === "outpost" && i.square === move.to)) return "where no pawn can chase it";
+  if (piece.role === "knight" && items(then, you).some((i) => i.term === "outpost" && i.square === move.to)) return "an outpost no pawn can chase it from";
   const loose = fresh.find((x) => x.role === "pawn" && exchangeGain(turned(then, you), { from: move.to, to: x.s }) >= 1);
   return loose ? `going after their ${makeSquare(loose.s)} pawn` : undefined;
 }
@@ -729,16 +732,19 @@ function say(d: Difference): string | undefined {
   const role = (at: Chess, s: number | undefined) => (s === undefined ? undefined : at.board.get(s)?.role);
   const file = (s: number) => "abcdefgh"[s & 7];
   switch (d.term) {
-    case "castled": return mine ? "gets your king safe in time" : "keeps their king in the middle";
+    case "castled": return mine ? "gets your king safe in time" : "keeps their king in the centre";
     case "shield": return mine ? "keeps the pawns in front of your king" : "leaves their king with fewer pawns in front";
     case "kingFile": return mine ? "keeps the files by your king closed" : "opens a file towards their king";
     case "kingHeat": return mine ? "brings more pieces at their king" : "keeps their pieces away from your king";
-    case "bishopPair": return mine ? "keeps your two bishops" : "takes away their two bishops";
-    case "atHome": return mine ? (minus !== undefined ? `gets your ${role(d.otherwise, minus)} off the back row` : undefined) : (plus !== undefined ? `keeps their ${role(d.at, plus)} at home` : undefined);
+    case "bishopPair": return mine ? "keeps your bishop pair" : "takes away their bishop pair";
+    case "atHome": return mine ? (minus !== undefined ? `gets your ${role(d.otherwise, minus)} off the back rank` : undefined) : (plus !== undefined ? `keeps their ${role(d.at, plus)} at home` : undefined);
     case "openFile": return mine ? (plus !== undefined ? `gets your rook the ${file(plus)}-file` : undefined) : (minus !== undefined ? `keeps their rook off the ${file(minus)}-file` : undefined);
-    case "outpost": return mine ? (plus !== undefined ? `gets your ${role(d.at, plus)} to ${makeSquare(plus)}, where no pawn can chase it` : undefined) : (minus !== undefined ? `keeps their ${role(d.otherwise, minus)} out of ${makeSquare(minus)}` : undefined);
+    case "outpost": return mine ? (plus !== undefined ? `gets your ${role(d.at, plus)} to ${makeSquare(plus)}, an outpost no pawn can chase it from` : undefined) : (minus !== undefined ? `keeps their ${role(d.otherwise, minus)} out of ${makeSquare(minus)}` : undefined);
     case "farPassed": return mine ? "lets your passed pawn run" : "holds up their passed pawn";
-    case "isolated": case "backward": return mine ? (minus !== undefined ? `spares you a weak pawn on ${makeSquare(minus)}` : undefined) : (plus !== undefined ? `leaves them a weak pawn on ${makeSquare(plus)}` : undefined);
+    case "isolated": case "backward": {
+      const kind = d.term === "isolated" ? "an isolated" : "a backward";
+      return mine ? (minus !== undefined ? `spares you ${kind} pawn on ${makeSquare(minus)}` : undefined) : (plus !== undefined ? `leaves them ${kind} pawn on ${makeSquare(plus)}` : undefined);
+    }
     case "doubled": return mine ? "spares you doubled pawns" : "leaves them with doubled pawns";
     case "centre": return mine ? "keeps your pawns in the centre" : "stops them building a pawn centre";
     case "kingActive": return mine ? "brings your king into the game" : "keeps their king out of the game";
@@ -749,7 +755,7 @@ function say(d: Difference): string | undefined {
       const top = [...g.keys()].filter((k) => b.has(k)).map((k) => ({ k, by: (g.get(k)! - b.get(k)!) * (mine ? 1 : -1) })).sort((x, y) => y.by - x.by)[0];
       if (!top || top.by < 3) return undefined;
       const which = top.k.replace(/\d/, "");
-      return mine ? `gives your ${which}${which === "knight" || which === "rook" ? "s" : ""} more room` : `keeps ${my} ${which}${which === "knight" || which === "rook" ? "s" : ""} short of squares`;
+      return mine ? `makes your ${which}${which === "knight" || which === "rook" ? "s" : ""} more active` : `keeps ${my} ${which}${which === "knight" || which === "rook" ? "s" : ""} passive`;
     }
     default: return undefined;
   }

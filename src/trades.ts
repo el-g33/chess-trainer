@@ -82,7 +82,7 @@ export function takeGains(position: Chess, move: NormalMove, line: string | unde
   const pawn = move.from + (side === "white" ? -8 : 8);
   const push = later.find((m) => m.from === pawn && fileOf(m.to) === fileOf(pawn));
   if (push && roleAt(position, pawn) === "pawn" && position.board.get(pawn)?.color === side) return `lets ${mine} ${FILES[fileOf(pawn)]}-pawn go to ${makeSquare(push.to)}`;
-  if (minor(role) && rel(side, move.from) === 0 && position.fullmoves <= 20) return `brings ${mine} ${role} into play`;
+  if (minor(role) && rel(side, move.from) === 0 && position.fullmoves <= 20) return `develops ${mine} ${role}`;
   if (role === "queen" || role === "rook" || minor(role)) {
     const was = seenBy(position, move.from);
     // something it goes at from there, and takes in the line or could at once

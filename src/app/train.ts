@@ -21,6 +21,7 @@ import { LESSONS, type Lesson, type LessonPhase, type TrainPhase } from "../less
 import { LEVELS, shortName } from "../levels";
 import { analyser, base, coachAnalysis, currentPly, ground } from "../main";
 import { controlledSquares, moveInWords, narrateMove, quietIdea, ratingWords, verdict } from "../narrate";
+import { slipSays } from "../phrasebook";
 import { readPgn, today } from "../pgn";
 import { type Review, fenOf } from "../review";
 import { play } from "../sounds";
@@ -798,8 +799,10 @@ export function exploreSays(reviews: (Review | undefined)[]): CoachSay {
   }
   const review = reviews[ply - 1];
   if (!review) return { mood: "think", text: "Let me check that move…", buttons };
-  const said = verdict(review, game.positionAt(ply - 1), position, analyser.evals.get(fenOf(position)), user, ply, false, analyser.evals.get(fenOf(game.positionAt(ply - 1))),
+  const old = verdict(review, game.positionAt(ply - 1), position, analyser.evals.get(fenOf(position)), user, ply, false, analyser.evals.get(fenOf(game.positionAt(ply - 1))),
     ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(game.positionAt(ply - 1)));
+  const slip = theirs ? slipSays(review.rating, game.positionAt(ply - 1), game.moves[ply - 1].move as NormalMove, analyser.evals.get(fenOf(game.positionAt(ply - 1))), (p) => analyser.evals.get(fenOf(p)), old) : undefined;
+  const said = slip?.words ?? old;
   let text: string;
   if (over) text = said;
   else if (theirs) text = thinking ? `${said} They're thinking...` : waiting ? `${said} Now their move: play it, or let them reply.` : `${said} They're replying...`;

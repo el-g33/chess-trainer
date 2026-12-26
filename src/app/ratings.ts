@@ -11,8 +11,8 @@ import { winPercent } from "../accuracy";
 import { brilliantCandidates } from "../brilliant";
 import { type Score, afterMove as positionAfter } from "../coach";
 import { analyser, currentPly, evalOn, gameMoves, ratingsOn, reviewCache, shown } from "../main";
-import { lacksReason, misplaced, questions } from "../futures";
-import { verdict } from "../narrate";
+import { questions } from "../futures";
+import { slipSays, wantsLooks } from "../phrasebook";
 import { playableReply } from "../playable";
 import { asksWhy, passed } from "../quietMove";
 import { type OpeningInfo, isStartPosition } from "../openings";
@@ -101,13 +101,12 @@ export function moveReviews(): (Review | undefined)[] {
       deepNeeded.push(game.positionAt(i), game.positionAt(i + 1));
     }
   });
-  // Your own quiet slips: what if you'd passed? (It tells the coach why the move was marked down.)
+  // Your own slips: when nothing simply falls, what if you'd passed, and what if they had? (It tells the coach why the move was marked down.)
   const you = watching() ? undefined : listener();
   reviews.forEach((review, i) => {
-    if (!review || !asksWhy(review.rating) || game.positionAt(i).turn !== you) return;
-    const other = passed(game.positionAt(i));
+    if (!review || !HARSH.has(review.rating) || game.positionAt(i).turn !== you) return;
+    const other = asksWhy(review.rating) ? passed(game.positionAt(i)) : undefined;
     if (other && !analyser.isDeep(other)) return void deepNeeded.push(other);
-    // ...and when the coach still has no reason, the two futures are compared
     const [before, after] = [game.positionAt(i), game.positionAt(i + 1)];
     const move = game.moves[i].move as NormalMove;
     const [was, is] = [analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after))];
@@ -115,9 +114,10 @@ export function moveReviews(): (Review | undefined)[] {
     const key = `${fenOf(before)} ${makeUci(move)} ${makeUci(was.best)} ${review.rating}`;
     let ask = unexplained.get(key);
     if (ask === undefined) {
-      const words = verdict(review, before, after, is, you, i + 1, false, was, i > 0 ? game.positionAt(i - 1) : undefined, other && analyser.evals.get(fenOf(other)));
-      // (or when what they blame falls after the better move too)
-      ask = lacksReason(words) || !!misplaced(words, before, move, was.best, was.line?.split(" ").slice(1).join(" "), is?.line);
+      // (from the two looks alone, so the answer can't change once the others are in)
+      const known = [before, after].map(fenOf);
+      const said = slipSays(review.rating, before, move, was, (p) => (known.includes(fenOf(p)) ? analyser.evals.get(fenOf(p)) : undefined), "");
+      ask = !!said && wantsLooks(said);
       unexplained.set(key, ask);
     }
     if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) deepNeeded.push(position);

@@ -31,7 +31,7 @@ export const LESSONS: Record<LessonPhase, Lesson[]> = {
       "steps": [
         {
           "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-          "text": "The opening has three jobs: take the centre, bring your pieces out, and get your king safe. The centre comes first: the four squares in the middle.",
+          "text": "The opening has three jobs: take the centre, develop your pieces (bring them out), and get your king safe. The centre comes first: the four squares in the middle.",
           "squares": [
             [
               "d4",
@@ -287,7 +287,7 @@ export const LESSONS: Record<LessonPhase, Lesson[]> = {
       "steps": [
         {
           "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
-          "text": "Every move in the opening counts. A move that doesn't bring out a new piece, or fight for the centre, is a move your opponent gets for free."
+          "text": "Every move in the opening counts. A move that doesn't develop a piece, or fight for the centre, is a move your opponent gets for free."
         },
         {
           "fen": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2",
@@ -307,7 +307,7 @@ export const LESSONS: Record<LessonPhase, Lesson[]> = {
         },
         {
           "fen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5",
-          "text": "But the queen is easy to chase. Each time it moves away, Black brings out a new piece with tempo.",
+          "text": "But the queen is easy to chase. Each time it moves away, Black develops a piece with tempo.",
           "squares": [
             [
               "f3",
@@ -329,7 +329,7 @@ export const LESSONS: Record<LessonPhase, Lesson[]> = {
         },
         {
           "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
-          "text": "Moving a piece again is fine when it wins something or stops a threat. Otherwise, bring out a new one. Here White can castle, or bring out the other knight.",
+          "text": "Moving a piece again is fine when it wins something or stops a threat. Otherwise, develop a new one. Here White can castle, or develop the other knight.",
           "arrows": [
             [
               "e1",

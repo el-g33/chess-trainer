@@ -106,7 +106,7 @@ export function whyLess(before: Chess, move: NormalMove, best: NormalMove, viewe
   if (knights + bishops < 2) return "";
   const named = [knights ? (knights === 2 ? "two knights" : "knight") : "", bishops ? (bishops === 2 ? "two bishops" : "bishop") : ""].filter(Boolean).join(" and ");
   const home = `${your} ${named} are still at home`;
-  if (piece.role === "pawn") return `That pawn move doesn't bring out a piece, and ${home}.`;
+  if (piece.role === "pawn") return `That pawn move doesn't develop a piece, and ${home}.`;
   if (piece.role === "queen") return `${cap(your)} queen comes out while ${home}.`;
   if ((piece.role === "knight" || piece.role === "bishop") && !atHome(move.from, piece.role)) return `That moves ${your} ${piece.role} again while ${home}.`;
   if (piece.role === "king") return `That moves ${your} king while ${home}.`;
@@ -130,7 +130,7 @@ export function recaptureWords(choice: NonNullable<ReturnType<typeof recaptureRe
   const lead = viewer === null ? "The better move was" : mine ? "Your better option was" : "Their better option was";
   const your = viewer === null ? `${colourName(mover)}'s` : mine ? "your" : "their";
   const parts: string[] = [];
-  if (choice.develops) parts.push("brings out a new piece");
+  if (choice.develops) parts.push(`develops ${your} ${choice.role}`);
   if (choice.frees) parts.push(`frees ${your} ${choice.frees.role} on ${makeSquare(choice.frees.square)}`);
   let why = parts.length ? `It ${parts.join(" and ")}` : "";
   if (choice.queenHome) why += why ? `, and ${your} queen stays at home, where it can't be chased` : `${cap(your)} queen stays at home, where it can't be chased`;
@@ -257,7 +257,7 @@ export function betterCard(before: Chess, played: NormalMove, best: NormalMove, 
       const ready = positionAfter(before, best);
       const clear = (files: number[]) => files.every((file) => !ready.board.get(home * 8 + file));
       const castle = clear([5, 6]) || clear([1, 2, 3]);
-      return { tier: "order", pages: [{ text: `${cap(you)} king is still in the centre, so ${bestMove} comes first: it ${castle ? "gets you ready to castle" : "brings a new piece out"}. ${cap(movePhrase(before, played, you))} can wait.${only}`, show: "best" }] };
+      return { tier: "order", pages: [{ text: `${cap(you)} king is still in the centre, so ${bestMove} comes first: it ${castle ? "gets you ready to castle" : `develops your ${before.board.get(best.from)!.role}`}. ${cap(movePhrase(before, played, you))} can wait.${only}`, show: "best" }] };
     }
     return plain(accurate);
   }

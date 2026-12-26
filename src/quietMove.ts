@@ -210,7 +210,7 @@ function aimAt(position: Chess, move: NormalMove, line: string | undefined, you:
       if (chased !== undefined) return `gets ready to chase ${theirs} ${roleAt(at[3], chased)} with ${makeSquare(next.to)} next`;
     }
     // (made room for a piece: the line uses it)
-    const later = own ? moves.slice(2).findIndex((m, i) => i % 2 === 0 && m.from !== to && roleAt(at[i + 2], m.from) !== "pawn" && between(m.from, m.to).has(move.from)) : -1;
+    const later = own ? moves.slice(2).findIndex((m, i) => i % 2 === 0 && m.from !== to && ["bishop", "rook", "queen"].includes(roleAt(at[i + 2], m.from) ?? "") && between(m.from, m.to).has(move.from)) : -1;
     if (later >= 0) return `opens the way for ${mine} ${roleAt(at[later + 2], moves[later + 2].from)}`;
     if (rel(side, to) >= 4 && fileOf(to) >= 2 && fileOf(to) <= 5) return "takes space in the centre";
   }
@@ -232,7 +232,7 @@ function aimAt(position: Chess, move: NormalMove, line: string | undefined, you:
   if (["bishop", "rook", "knight", "queen"].includes(role)) {
     const [before, now] = [reach(position, move.from), reach(after, to)];
     if (now >= before + 4 && now >= before * 1.6) return role === "bishop" ? `puts ${mine} bishop on a better diagonal` : `puts ${mine} ${role} on a better square`;
-    if ((role === "bishop" || role === "knight") && rel(side, move.from) === 0 && position.fullmoves <= 20 && now >= before + 2) return `brings ${mine} ${role} into play`;
+    if ((role === "bishop" || role === "knight") && rel(side, move.from) === 0 && position.fullmoves <= 20 && now >= before + 2) return `develops ${mine} ${role}`;
   }
   return undefined;
 }
@@ -302,7 +302,7 @@ function tradeFacts(before: Chess, played: NormalMove, was: Evaluation | undefin
   if (!takes(before, played)) return undefined;
   if (best.to === played.to) {
     const choice = recaptureReason(before, played, best);
-    const gain = choice?.develops ? "brings out a new piece" : takeGains(before, best, was.line, you) ?? (choice?.frees ? `gives your ${choice.frees.role} more room` : choice?.queenHome ? "keeps your queen out of reach" : undefined);
+    const gain = choice?.develops ? `develops your ${choice.role}` : takeGains(before, best, was.line, you) ?? (choice?.frees ? `gives your ${choice.frees.role} more room` : choice?.queenHome ? "keeps your queen out of reach" : undefined);
     return gain ? quiet(`Better to take with the ${roleAt(before, best.from)}: it ${gain}.`) : undefined;
   }
   const after = afterMove(before, played);

@@ -247,14 +247,14 @@ export function reasonWords(reason: Reason, mover: Color, listener: Color | null
       return that(`That leaves ${your} ${named} isolated.`, `They've left their ${named} isolated.`);
     }
     case "doubled": return that(`That doubles ${your} pawns on the ${file}-file.`, `They've doubled their pawns on the ${file}-file.`);
-    case "backward": return that(`That leaves ${your} ${square} pawn behind its neighbours.`, `They've left their ${square} pawn behind its neighbours.`);
+    case "backward": return that(`That leaves ${your} ${square} pawn backward.`, `They've left their ${square} pawn backward.`);
     case "centre-hole": {
       const none = listener === null ? `no ${who} pawn` : "no pawn of yours";
-      return that(`That gives up ${square}: ${none} can ever guard it now.`, `They've given up ${square}: no pawn of theirs can ever guard it now.`);
+      return that(`That leaves a hole on ${square}: ${none} can ever guard it now.`, `They've left a hole on ${square}: no pawn of theirs can ever guard it now.`);
     }
     case "early-queen": return that(`That brings ${your} queen out early.`, "They've brought their queen out early.");
     case "king-centre": return that(`That leaves ${your} king in the centre.`, "They've left their king in the centre.");
-    case "same-piece": return that(`That moves ${your} ${reason.role} again while other pieces wait at home.`, `They've moved their ${reason.role} again while other pieces wait at home.`);
+    case "same-piece": return that(`That moves ${your} ${reason.role} again before the others are developed.`, `They've moved their ${reason.role} again before the others are developed.`);
     case "blocks-pawn": return that(`That blocks ${your} ${file}-pawn.`, `They've blocked their ${file}-pawn.`);
     case "rim": return that(`That puts ${your} knight on the edge.`, "They've put their knight on the edge.");
     case "passive": {
@@ -276,7 +276,7 @@ export const REASON_LESSON: Record<ReasonKind, string> = {
   "centre-hole": "A square no pawn can chase them from is a perfect home for their pieces.",
   "early-queen": "Their pieces can chase it, gaining time as they come out.",
   "king-centre": "Castle early: the centre can open fast, and the king is safest tucked away.",
-  "same-piece": "In the opening, bring out a new piece with each move.",
+  "same-piece": "In the opening, develop a new piece with each move.",
   "blocks-pawn": "With a centre pawn stuck, the pieces behind it have less room.",
   rim: "A knight on the edge reaches only half as many squares.",
   passive: "Pieces are strongest where they reach the most squares.",
