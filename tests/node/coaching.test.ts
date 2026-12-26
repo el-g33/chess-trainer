@@ -438,6 +438,8 @@ export default async function run() {
   check("Futures: ...not when it does nothing you can point at", says("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: see(-60, "g8f8 f1e1"), better: see(10, "g8f8 g1f1"), threat: see(60, "h4h5 g8f8 g1f1"), idle: see(0, "f1e2 g8f8") }), "Pawn to h4 was a little more accurate.");
   const chase = { played: see(-60, "g8f8 f1e1"), better: see(60, "g5h6 e4e5 f6d5") };
   check("Futures: what a move that hits something gains", says("6k1/pp3pp1/5n2/6b1/4P3/8/5PPP/2B3K1 w - - 0 30", "g1f1", "h2h4", chase), "Pawn to h4 was better: it hits their bishop, and pawn to e5 comes next, chasing their knight.");
+  // A pawn about to queen, and an answer that takes something
+  check("Futures: a pawn taken before it queens", says("6k1/8/8/8/8/4N3/p7/2N3K1 w - - 0 50", "e3d5", "c1a2", { played: see(-600, "a2a1q g1f2"), better: see(300, "g8f7 g1f2") }), "Knight taking on a2 was better: it takes their a2 pawn before it can queen.");
   // What hitting a piece gets you
   const hits = "Pawn to d5 would have hit their knight.";
   check("Gain: the piece it hits goes home", says("6k1/5ppp/2n5/8/3P4/8/5PPP/6K1 w - - 0 30", "h2h3", "d4d5", { played: see(0, "g8f8 g1f1"), better: see(90, "c6b8 g1f1") }, hits), "Pawn to d5 was better: it chases their knight back to b8.");
