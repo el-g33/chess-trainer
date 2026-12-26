@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.108",
+    items: [
+      { icon: "target", title: "New course: the King's Gambit", text: "The boldest opening for White: 1.e4 e5 2.f4 gives a pawn for the middle and an open road at Black's king. With perfect play Black is fine, but it's hard to find at the board. 48 lessons: every common answer, taking or not, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As White." },
+      { icon: "book", title: "The King's Gambit, by name", text: "Your White games with 1.e4 e5 2.f4 are now counted as the King's Gambit in your statistics. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.107",
     items: [
       { icon: "school", title: "New course: the Petroff", text: "White hits your e-pawn, and you hit back: 1.e4 e5 2.Nf3 Nf6. A level, open game where your pieces have easy squares. 42 lessons: the main lines, the knight sacrifice on f7, every other common move, three tactics, three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },

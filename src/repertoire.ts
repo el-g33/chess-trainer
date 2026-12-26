@@ -292,6 +292,7 @@ const SIGNATURES: Record<string, Goal[]> = {
   Alapin: [["P", ["e4"]], ["P", ["c3"]]],
   Vienna: [["P", ["e4"]], ["N", ["c3"]]],
   "Advance Caro-Kann": [["P", ["e4"]], ["P", ["d4"]], ["P", ["e5"]]],
+  "King's Gambit": [["P", ["e4"]], ["P", ["f4"]]],
   "Anti-Pirc": [["P", ["e4"]], ["P", ["d4"]], ["N", ["c3"]], ["B", ["e3"]]],
   "Anti-Scandinavian": [["P", ["e4"]], ["P", ["d5"]]],
   "Advance French": [["P", ["e4"]], ["P", ["d4"]], ["P", ["e5"]]],
@@ -327,17 +328,19 @@ export function whiteOpeningOf(positions: Chess[], firstMove: string | null): Op
     return !!out && theirs(["P", ["e5"]], 4) && !goalMet(out, "white", ["N", ["f3"]]) && !goalMet(out, "white", ["P", ["d4"]]);
   };
   const isVienna = vienna();
+  // The King's Gambit: against 1...e5, the f-pawn at move two (its games often look like an Italian later on)
+  const isKingsGambit = !!positions[3] && goalMet(positions[3], "white", ["P", ["f4"]]) && goalMet(positions[3], "white", ["P", ["e4"]]) && goalMet(positions[2], "black", ["P", ["e5"]]);
   // The Advance: White pushes to e5 past a black pawn on d5, with ...e6 or ...c6 behind it, before the queen's knight is out
   const advance = (held: string) => {
     const pushed = positions.slice(0, 10).find((p) => goalMet(p, "white", ["P", ["e5"]]));
     return !!pushed && goalMet(pushed, "white", ["P", ["d4"]]) && goalMet(pushed, "black", ["P", ["d5"]]) && goalMet(pushed, "black", ["P", [held]]) &&
       !goalMet(pushed, "white", ["N", ["c3"]]) && !goalMet(pushed, "white", ["N", ["d2"]]);
   };
-  const own: Record<string, () => boolean> = { Vienna: () => isVienna, Alapin: alapin, "Advance French": () => advance("e6"), "Advance Caro-Kann": () => advance("c6") && !advance("e6"),
+  const own: Record<string, () => boolean> = { Vienna: () => isVienna, "King's Gambit": () => isKingsGambit, Alapin: alapin, "Advance French": () => advance("e6"), "Advance Caro-Kann": () => advance("c6") && !advance("e6"),
     // (against 1...d6 and 1...g6 only: the same setup is common against the Sicilian)
     "Anti-Pirc": () => goalMet(positions[2], "black", ["P", ["d6", "g6"]]),
     "Anti-Scandinavian": () => goalMet(positions[2], "black", ["P", ["d5"]]) && !!positions[3] && goalMet(positions[3], "white", ["P", ["d5"]]) };
-  const fits = (name: string) => (own[name] ? own[name]() : !isVienna && openGame(name));
+  const fits = (name: string) => (own[name] ? own[name]() : !isVienna && !isKingsGambit && openGame(name));
   let best: { opening: Opening; fit: number } | undefined;
   for (const opening of REPERTOIRE.filter((o) => o.colour === "white" && !o.gambit)) {
     const signature = SIGNATURES[opening.name];

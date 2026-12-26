@@ -37,6 +37,7 @@ import { FRENCH_ADVANCE } from "./stories/french-advance";
 import { ANTI_SCANDINAVIAN } from "./stories/anti-scandinavian";
 import { CARO_ADVANCE } from "./stories/caro-advance";
 import { ANTI_PIRC } from "./stories/anti-pirc";
+import { KINGS_GAMBIT } from "./stories/kings-gambit";
 import { MIDDLEGAME } from "./stories/middlegame";
 import { DUTCH } from "./stories/dutch";
 import { PHILIDOR } from "./stories/philidor";
@@ -54,7 +55,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...KINGS_GAMBIT, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -650,6 +651,29 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["pm-mstorm", "pm-mclosed", "pm-mcentre"],
+  },
+  {
+    id: "kings-gambit",
+    title: "King's Gambit",
+    user: "white",
+    opening: "King's Gambit",
+    board: { fen: "rnbqkbnr/ppp2ppp/3p4/8/3PPp2/5N2/PPP3PP/RNBQKB1R b KQkq - 0 4", arrows: ["c1f4", "f3h4"] },
+    chapters: [
+      { title: "The idea", sub: "A pawn, for open lines at Black's king", stories: ["kg-idea"] },
+      { title: "When Black takes, then brings the knight", sub: "The most common answer", stories: ["kg-nc6d5", "kg-nc6d6", "kg-nc6nf6", "kg-nc6g5", "kg-nc6bb4"] },
+      { title: "When Black takes, then moves the d-pawn one step", sub: "It guards e5, and shuts a bishop in", stories: ["kg-d6bg4", "kg-d6g5", "kg-d6nf6"] },
+      { title: "When Black takes, then moves the d-pawn two steps", sub: "Black opens the middle as well", stories: ["kg-d5qxd5", "kg-d5qd8", "kg-d5nf6", "kg-d5bg4"] },
+      { title: "When Black takes, and guards with the g-pawn", sub: "Hit the chain at once with your h-pawn", stories: ["kg-g5g4ng", "kg-g5h5", "kg-g5nf6", "kg-g5f6", "kg-g5h6", "kg-g5be7"] },
+      { title: "When Black takes, then hits e4", sub: "Chase the knight around the board", stories: ["kg-nf6nd5", "kg-nf6nh5", "kg-nf6qe7", "kg-nf6ng4", "kg-nf6ne4"] },
+      { title: "When Black takes: everything else", sub: "A check on h4, and slow moves", stories: ["kg-be7", "kg-be7nf6", "kg-h6", "kg-bc5", "kg-qf6"] },
+      { title: "When Black doesn't take: the d-pawn", sub: "It holds e5, and Black waits", stories: ["kg-dd6", "kg-dbg4", "kg-dexf4"] },
+      { title: "When Black doesn't take: the knight", sub: "It holds e5 from c6", stories: ["kg-dnc6exf4", "kg-dbc5nc6", "kg-dnc6nf6"] },
+      { title: "When Black doesn't take: hitting back", sub: "A bishop, a pawn in the middle, or an early queen", stories: ["kg-dbc5", "kg-falk", "kg-dqxd5", "kg-dexf4d5", "kg-dnf6", "kg-dqh4", "kg-dqf6"] },
+      { title: "Tactics", sub: "A check on h5, a loose rook, and three things at once", stories: ["kg-tf6", "kg-trook", "kg-tking"] },
+      { title: "The middlegame", sub: "The f-file, castling long, and the two pawns", stories: ["kg-mfile", "kg-mlong", "kg-mcentre"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["kg-mfile", "kg-mlong", "kg-mcentre"],
   },
   {
     id: "dutch",

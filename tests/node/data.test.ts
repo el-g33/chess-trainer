@@ -250,6 +250,8 @@ export default async function run() {
     nameOf("e4 e5 Nf3 d6 d4 Nf6 Nc3 Nbd7 Bc4 Be7") === "Black Lion" && nameOf("e4 e5 Nf3 Nc6 Bb5 d6") !== "Philidor");
   expect("naming: the Petroff, not a Stafford Gambit or a Four Knights", nameOf("e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4") === "Petroff" && nameOf("e4 e5 Nf3 Nf6 d4 Nxe4 Bd3 d5") === "Petroff" &&
     nameOf("e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6") !== "Petroff" && nameOf("e4 e5 Nf3 Nf6 Nc3 Nc6 Bc4 Bc5") !== "Petroff");
+  expect("naming: the King's Gambit, not a Vienna or an Italian", asWhite("e4 e5 f4 exf4 Nf3 d6 Bc4 Nf6") === "King's Gambit" && asWhite("e4 e5 f4 d5 exd5 e4 d3") === "King's Gambit" &&
+    asWhite("e4 e5 Nc3 Nf6 f4 exf4") === "Vienna" && asWhite("e4 e5 Bc4 Nf6 f4 exf4") !== "King's Gambit" && asWhite("e4 c5 f4 Nc6") === undefined);
   expect("naming: ...and listed with the first move it belongs to", sectionOf(played("d4 e6 e4 d5 e5 c5", "black", "win")) === "e4" && sectionOf(played("d4 Nf6 c4 g6 Nc3 d6 e4 Bg7", "black", "win")) === "d4");
   const lionCard = summary.cards.find((c) => c.name === "Black Lion");
   expect("my openings: your Black Lion games, as yours", lionCard?.section === "e4" && lionCard.mine && lionCard.games === 15 &&

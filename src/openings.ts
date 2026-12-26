@@ -513,6 +513,19 @@ export const REPERTOIRE: Opening[] = [
         setup: [["P", ["d5"]], ["P", ["e6"]], ["N", ["f6"]], ["B", ["e7"]], "O-O", ["N", ["d7"]]] },
     ],
   },
+  {
+    name: "King's Gambit", colour: "white", tier: 2,
+    plan: "Against 1...e5, play f4. If Black takes, bring the knight to f3 (it covers the " +
+      "queen check on h4), take the middle with d4, and win the pawn back with Bxf4. Then " +
+      "castle and use the open f-file. If Black doesn't take, cover h4 before you take on " +
+      "e5. Against anything else, play the Italian.",
+    systems: [
+      { when: ["e4 e5"], label: "King's Gambit", families: ["King's Gambit"],
+        setup: [["P", ["e4", "e5"]], ["P", ["f4"]], ["N", ["f3"]], ["P", ["d4"]], ["B", ["f4"]], ["N", ["c3"]], "castled"] },
+      { when: null, label: "Italian", families: ["Italian Game"],
+        setup: [["P", ["e4"]], ["N", ["f3"]], ["B", ["c4"]], "O-O", ["P", ["d3"]], ["P", ["c3"]]] },
+    ],
+  },
   // ---- Added with fix 5 ----
   {
     name: "French", colour: "black", tier: 2, against: "e4",
@@ -951,6 +964,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Anti-Scandinavian": [],
   "Advance Caro-Kann": [],
   "Anti-Pirc": [],
+  "King's Gambit": [],
   "French": [FRENCH_ADVANCE, FRENCH_EXCHANGE],
   "Scandinavian": [SCANDINAVIAN_TAKE],
   "Nimzo-Indian": [],

@@ -1090,6 +1090,45 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "King's Gambit",
+    intro: "A pawn for the middle and the open f-file.",
+    setup: "e4 e5 f4",
+    lines: [
+      {
+        title: "King's Gambit Accepted",
+        moves: "e4 e5 f4 exf4 Nf3 d6 d4 Nf6 Nc3 Be7 Bxf4 O-O Bd3",
+        notes: {
+          "2.f4": "Pull Black's e-pawn away.",
+          "3.Nf3": "This covers the queen check on h4.",
+          "4.d4": "Two pawns in the middle, and the bishop looks at f4.",
+          "6.Bxf4": "The pawn is back.",
+          "7.Bd3": "Castle next: your rook gets the open file.",
+        },
+        arrows: { "2.f4": ["f4e5"], "3.Nf3": ["f3h4"], "4.d4": ["c1f4"] },
+      },
+      {
+        title: "3...g5 variation",
+        about: "Black holds on to the pawn.",
+        moves: "e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5 d6 Nxg4",
+        notes: {
+          "4.h4": "Hit the chain before it settles.",
+          "5.Ne5": "Forward, with an eye on g4 and f7.",
+          "6.Nxg4": "Level in pawns again.",
+        },
+      },
+      {
+        title: "Falkbeer Countergambit",
+        about: "Black hits back in the middle.",
+        moves: "e4 e5 f4 d5 exd5 e4 d3 Nf6 dxe4 Nxe4 Nf3",
+        notes: {
+          "3.exd5": "This pawn, not the f-pawn: the queen must not get to h4.",
+          "4.d3": "Break the pawn on e4 at once.",
+          "6.Nf3": "h4 is covered.",
+        },
+      },
+    ],
+  },
+  {
     opening: "Anti-Pirc",
     intro: "Against the Pirc and the Modern: three pieces, castle long, then attack.",
     setup: "e4 d6 d4 Nf6 Nc3 g6 Be3",
