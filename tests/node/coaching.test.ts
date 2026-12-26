@@ -20,6 +20,7 @@ import { positionalReason, reasonWords, recaptureReason } from "../../src/reason
 import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
+import { sidesteps } from "../../src/trades";
 import { asksWhy, betterPlan, causeOf, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
@@ -357,6 +358,14 @@ export default async function run() {
     "There was a better plan. Rook to c1 gets behind your c-pawn, ready to push it to c4.");
   check("Plan: a pawn that challenges theirs", plan2("6k1/5p2/7p/6p1/8/8/5PPP/6K1 w - - 0 31", "g1f1", "h2h4 g5g4 g1f1"),
     "There was a better plan. Pawn to h4 challenges their g5 pawn.");
+  check("Plan: an only guard, tied down", plan2("1r4k1/q4ppp/8/8/8/4P3/2Q2PPP/6K1 w - - 0 31", "h2h3", "c2b2 g7g6"),
+    "There was a better plan. Queen to b2 ties their queen to guarding the rook on b8.");
+  const step = (fen: string, played: string, line: string, wanted: string) => sidesteps(pos(fen), uci(played), uci(line.split(" ")[0]), line, uci(wanted));
+  check("Sidestep: before a pawn chases it", step("4k3/8/8/4n3/8/8/5P2/4K3 b - - 0 1", "e8e7", "e5c6 e1e2", "f2f4"), "moves out of the way before their f-pawn can chase it");
+  check("Sidestep: kept from a swap", step("4k3/8/8/8/4n3/2B5/8/4K3 w - - 0 1", "e1e2", "c3d4 e8e7", "e4c3"), "keeps your bishop from being swapped for their knight");
+  check("Sidestep: a push stopped", step("4k3/8/8/1p6/2p5/1P6/8/4K3 w - - 0 1", "e1e2", "b3c4 b5c4", "b5b4"), "stops their pawn coming to b4");
+  check("Sidestep: there first", step("4k3/8/2p5/8/2P5/8/8/4K3 b - - 0 1", "e8e7", "c6c5 e1e2", "c4c5"), "gets there before their c-pawn can");
+  check("Sidestep: your move stopped it too", step("4k3/8/2p5/8/2P5/8/8/4K3 b - - 0 1", "c6c5", "c6c5 e1e2", "c4c5"), undefined);
   check("Plan: nothing to say, so nothing said", plan2("4k3/8/8/8/8/8/P7/4K3 w - - 0 1", "e1d1", "e1f1 e8e7"), undefined);
   return { name: "Coaching reasons", checks, failures };
 }

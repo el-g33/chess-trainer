@@ -66,11 +66,22 @@ export function takeGains(position: Chess, move: NormalMove, line: string | unde
       if (s === move.to || !ranged(roleAt(after, s)) || reach(after, s) < reach(position, s) + 3) continue;
       if (later.some((m) => m.from === s) || rel(side, s) === 0) return `opens the way for ${mine} ${roleAt(after, s)}`;
     }
+    // its next step hits a piece
+    const step = moves[2];
+    const at3 = walk(position, line, 3).at[3];
+    if (step && at3 && step.from === move.to && fileOf(step.to) === fileOf(move.to)) {
+      const chased = [...pawnAttacks(side, step.to).intersect(at3.board[them])].find((s) => minor(roleAt(at3, s)) || roleAt(at3, s) === "rook" || roleAt(at3, s) === "queen");
+      if (chased !== undefined) return `gets a pawn ready to chase ${theirs} ${roleAt(at3, chased)} from ${makeSquare(step.to)}`;
+    }
     if ([3, 4].includes(fileOf(move.to)) && [3, 4].includes(rel(side, move.to)) && ![3, 4].includes(file)) return `puts a pawn in the centre`;
     return undefined;
   }
   if ((role === "rook" || role === "queen") && !pawnsOn(after, fileOf(move.to)) && after.board.rooksAndQueens().intersect(after.board[side]).size() > 0
     && ![...after.board.rooksAndQueens().intersect(after.board[them])].some((s) => fileOf(s) === fileOf(move.to))) return `gives ${side === you ? "you" : "them"} the open ${FILES[fileOf(move.to)]}-file`;
+  // it was standing in front of a pawn that goes next
+  const pawn = move.from + (side === "white" ? -8 : 8);
+  const push = later.find((m) => m.from === pawn && fileOf(m.to) === fileOf(pawn));
+  if (push && roleAt(position, pawn) === "pawn" && position.board.get(pawn)?.color === side) return `lets ${mine} ${FILES[fileOf(pawn)]}-pawn go to ${makeSquare(push.to)}`;
   if (minor(role) && rel(side, move.from) === 0 && position.fullmoves <= 20) return `brings ${mine} ${role} into play`;
   if (role === "queen" || role === "rook" || minor(role)) {
     const was = seenBy(position, move.from);
@@ -126,6 +137,7 @@ export function quietAim(position: Chess, move: NormalMove, line: string | undef
     return undefined;
   }
   if (role === "king") {
+    if (rel(side, to) === 0 && rel(side, move.from) > 0 && [2, 3, 4, 5].includes(fileOf(move.from)) && [0, 1, 2, 6, 7].includes(fileOf(to)) && position.board.queen.size() === 2) return `takes ${mine} king back to safety`;
     const steps = later.filter((m, i) => m.from === (i ? later[i - 1].to : to) && rel(side, m.to) > rel(side, move.from));
     return own && rel(side, to) > rel(side, move.from) && rel(side, move.from) >= 2 && steps.length ? `starts a walk into ${side === you ? "their" : "your"} side of the board` : undefined;
   }
@@ -142,10 +154,50 @@ export function quietAim(position: Chess, move: NormalMove, line: string | undef
     const push = later.find((m, i) => roleAt(at[2 * (i + 1)], m.from) === "pawn" && fileOf(m.from) === fileOf(m.to) && fileOf(m.from) === fileOf(to) && rel(side, to) < rel(side, m.from));
     if (push) return `gets behind ${mine} ${FILES[fileOf(to)]}-pawn, ready to push it to ${makeSquare(push.to)}`;
   }
+  // it goes at a piece with one guard, and that guard is tied to it
+  for (const s of fresh.intersect(after.board[them])) {
+    const guards = after.kingAttackers(s, them, after.board.occupied);
+    const guard = guards.first();
+    if (["pawn", "king"].includes(roleAt(after, s)!) || guards.size() !== 1 || guard === undefined || ["pawn", "king"].includes(roleAt(after, guard)!)) continue;
+    return `ties ${theirs} ${roleAt(after, guard)} to guarding the ${roleAt(after, s)} on ${makeSquare(s)}`;
+  }
+  // a check next, from a better square
+  if (own && moves[2]?.from === to && at[3]?.isCheck() && !position.board.get(moves[2].to)) return `gets ready to check on ${makeSquare(moves[2].to)}`;
+  if (role === "knight" && [0, 7].includes(fileOf(move.from)) && fileOf(to) >= 2 && fileOf(to) <= 5 && reach(after, to) >= reach(position, move.from) + 3) return `brings ${mine} knight in from the edge`;
   // round their king: two of the squares next to it, with another piece already looking there
   const king = after.board.kingOf(them)!;
   const ring = attacks({ role: "king", color: them }, king, after.board.occupied);
   const helper = [...after.board[side]].some((s) => s !== to && !["pawn", "king"].includes(roleAt(after, s)!) && seenBy(after, s).intersect(ring).nonEmpty());
   if (helper && seen.intersect(ring).size() >= 2 && was.intersect(ring).size() < 2) return `joins in against ${theirs} king`;
   return undefined;
+}
+
+/** What the better move does about `wanted`, their move had you passed: gets out of its way, or stops it (your own move, `played`, didn't). */
+export function sidesteps(before: Chess, played: NormalMove, best: NormalMove, line: string | undefined, wanted: NormalMove | undefined): string | undefined {
+  if (!wanted) return undefined;
+  const them = opposite(before.turn);
+  const theirs = roleAt(before, wanted.from);
+  const mover = roleAt(before, best.from)!;
+  if (before.board.get(wanted.from)?.color !== them || !theirs) return undefined;
+  const quiet = !before.board.get(best.to) && !(mover === "pawn" && fileOf(best.from) !== fileOf(best.to));
+  if (quiet && wanted.to === best.from) {
+    if (!minor(mover) || !minor(theirs) || afterMove(before, best).kingAttackers(best.to, them, before.board.occupied.without(best.from).with(best.to)).has(wanted.from)) return undefined;
+    return `keeps your ${mover} from being swapped for their ${theirs}`;
+  }
+  if (before.board.get(wanted.to)) return undefined;
+  if (quiet && theirs === "pawn" && mover !== "pawn" && mover !== "king" && pawnAttacks(them, wanted.to).has(best.from) && !pawnAttacks(them, wanted.to).has(best.to)) {
+    return `moves out of the way before their ${FILES[fileOf(wanted.from)]}-pawn can chase it`;
+  }
+  // stopped: they can't go there any more (after a trade, once they've taken back)
+  const { moves, at } = walk(before, line, 2);
+  if (moves[0]?.from !== best.from || moves[0].to !== best.to) return undefined;
+  const could = (position: Chess) => {
+    const copy = position.clone();
+    copy.turn = them;
+    copy.epSquare = undefined;
+    return copy.board.get(wanted.from)?.role === theirs && copy.board.get(wanted.from)?.color === them && copy.isLegal(wanted);
+  };
+  const then = quiet ? at[1] : moves[1]?.to === best.to ? at[2] : undefined;
+  if (!then || theirs !== "pawn" || at[1].isCheck() || could(then) || !could(afterMove(before, played))) return undefined;
+  return best.to === wanted.to ? `gets there before their ${FILES[fileOf(wanted.from)]}-pawn can` : `stops their pawn coming to ${makeSquare(wanted.to)}`;
 }

@@ -444,7 +444,7 @@ export function verdict(review: Review, before: Chess, after: Chess,
   if (reason) return reasonWords(reason, mover, you);
   if (instead) return instead;
   if (chanceText) return chanceText;
-  const plan = mine && played && review.rating !== "Blunder" ? betterPlan(before, played, beforeEval) : undefined;
+  const plan = mine && played && review.rating !== "Blunder" ? betterPlan(before, played, beforeEval, pass) : undefined;
   if (plan) return plan;
   const generic: Record<string, string[]> = {
     Inaccuracy: ["Not bad, but there was something stronger.", "Playable, but there was a better move."],

@@ -16,7 +16,7 @@ import { type PointArrow, mainPoint } from "./pointArrows";
 import { type Evaluation, winningChance } from "./review";
 import { recaptureReason } from "./reasons";
 import { exchangeGain } from "./tactics";
-import { quietAim, takeGains } from "./trades";
+import { quietAim, sidesteps, takeGains } from "./trades";
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
 const FILES = "abcdefgh";
@@ -229,9 +229,9 @@ export function quietWords(before: Chess, played: NormalMove, was: Evaluation | 
 }
 
 /** The last thing to say, when nothing else holds: what the better move is for. */
-export function betterPlan(before: Chess, played: NormalMove, was: Evaluation | undefined): string | undefined {
+export function betterPlan(before: Chess, played: NormalMove, was: Evaluation | undefined, pass?: Evaluation): string | undefined {
   const best = was?.best;
-  const why = best && !same(best, played) ? aim(before, best, was.line, before.turn) : undefined;
+  const why = best && !same(best, played) ? aim(before, best, was.line, before.turn) ?? sidesteps(before, played, best, was.line, pass?.best) : undefined;
   if (!best || !why) return undefined;
   const lead = takes(before, played) ? "That trade could wait." : "There was a better plan.";
   return `${lead} ${why.startsWith("swaps") ? `It was time to ${plain(why)}.` : `${subject(before, best, before.turn)} ${why}.`}`;
@@ -273,7 +273,7 @@ function asked(before: Chess, played: NormalMove, was: Evaluation | undefined, i
   // (it says it all already)
   if (instead?.startsWith("Right idea")) return cause === "wasted" ? { cause, words: instead, arrows: [] } : undefined;
   const after = afterMove(before, played);
-  const why = instead ? undefined : aim(before, best, was.line, you);
+  const why = instead ? undefined : aim(before, best, was.line, you) ?? sidesteps(before, played, best, was.line, pass?.best);
   const better = instead ?? (why?.startsWith("swaps") ? `It was time to ${plain(why)}.` : why ? `${subject(before, best, you)} ${why}.` : undefined);
   const reply = is.best;
   if (cause !== "wasted") {
@@ -282,7 +282,8 @@ function asked(before: Chess, played: NormalMove, was: Evaluation | undefined, i
     const theirs = aim(after, reply, is.line, you);
     const swap = theirs?.startsWith("swaps") ? plain(theirs) : undefined;
     // (both sides wanted the square)
-    const first = best.to === reply.to && !takes(before, best) && !takes(after, reply) ? `Your own ${roleAt(before, best.from)} could have gone there first.` : better;
+    const first = best.to === reply.to && !takes(before, best) && !takes(after, reply) ? `Your own ${roleAt(before, best.from)} could have gone there first.`
+      : swap && why?.includes("being swapped") ? `${subject(before, best, you)} would have avoided it.` : better;
     const what = `${named(after, reply, you)}${theirs ? `, which ${theirs}` : ""}`;
     const arrows: PointArrow[] = isCastling(after, reply) ? [] : [{ from: reply.from, to: reply.to, kind: "threat" }];
     if (cause === "plan" && (theirs || takes(after, reply))) return { cause, arrows, words: `This doesn't stop their plan${swap ? ` to ${swap}` : `: ${what}`}.${first ? ` ${first}` : ""}` };
