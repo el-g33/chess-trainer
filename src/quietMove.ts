@@ -13,6 +13,7 @@ import { makeSquare, opposite, parseUci } from "chessops/util";
 import { afterMove, isCastling } from "./coach";
 import type { Score } from "./coach";
 import { type PointArrow, mainPoint } from "./pointArrows";
+import { wrongOrder } from "./missedChance";
 import { type Evaluation, winningChance } from "./review";
 import { recaptureReason } from "./reasons";
 import { exchangeGain } from "./tactics";
@@ -85,6 +86,49 @@ export function named(position: Chess, move: NormalMove, you: Color): string {
 /** What a move does, as a phrase: "hits your bishop". `line`: the best play from `position`, this move first. */
 export function aim(position: Chess, move: NormalMove, line: string | undefined, you: Color): string | undefined {
   return aimAt(position, move, line, you) ?? quietAim(position, move, line, you);
+}
+
+/** Moves known to be worse than the one a reason is about: these, or (when only one move does) every other one. */
+interface Worse { moves: NormalMove[]; all: boolean }
+
+/** What a move does that no worse move does as well. A bishop that lets them castle from c4 lets them castle from e2 too:
+ *  when e2 is much worse, castling is true, but it isn't why. `wanted`: where the other side's piece was headed. */
+export function onlyAim(position: Chess, move: NormalMove, line: string | undefined, you: Color, worse: Worse, wanted?: NormalMove): string | undefined {
+  const jobs = (m: NormalMove, its: string | undefined) => [wanted && coversWanted(position, m, wanted, you), aimAt(position, m, its, you), quietAim(position, m, its, you)].filter((job): job is string => !!job);
+  const mine = jobs(move, line);
+  if (!mine.length) return undefined;
+  const others = worse.all ? [...position.allDests()].flatMap(([from, dests]) => [...dests].map((to) => ({ from, to }))) : worse.moves.filter((m) => position.isLegal(m));
+  // (one that loses something more is worse for that, whatever else it does)
+  const cost = drops(position, move);
+  const theirs = new Set(others.filter((m) => !same(m, move) && drops(position, m) <= cost).flatMap((m) => jobs(m, `${makeSquare(m.from)}${makeSquare(m.to)}`)));
+  return mine.find((job) => !theirs.has(job));
+}
+
+/** The most the other side can win by taking something straight after a move, beyond what the move took. */
+function drops(position: Chess, move: NormalMove): number {
+  const after = afterMove(position, move);
+  const most = Math.max(0, ...[...after.allDests()].flatMap(([from, dests]) => [...dests.intersect(after.board[position.turn])].map((to) => exchangeGain(after, { from, to }))));
+  return most - (isCastling(position, move) ? 0 : Math.max(0, exchangeGain(position, move)));
+}
+
+/** Can the piece just be taken where it lands? */
+function losesItself(position: Chess, move: NormalMove): boolean {
+  if (isCastling(position, move)) return false;
+  const after = afterMove(position, move);
+  const won = Math.max(0, exchangeGain(position, move));
+  return [...after.board[after.turn]].some((from) => after.isLegal({ from, to: move.to }) && exchangeGain(after, { from, to: move.to }) > won);
+}
+
+/** It guards the square the other side's piece wanted, and couldn't be lost on before. */
+function coversWanted(position: Chess, move: NormalMove, wanted: NormalMove, you: Color): string | undefined {
+  const them = opposite(position.turn);
+  const piece = position.board.get(wanted.from);
+  if (isCastling(position, move) || piece?.color !== them || piece.role === "king" || position.board.get(wanted.to) || move.to === wanted.to) return undefined;
+  const now = turned(position, them);
+  const then = afterMove(position, move);
+  if (now.isCheck() || !now.isLegal(wanted) || then.isCheck() || !then.isLegal(wanted) || losesItself(now, wanted)) return undefined;
+  if (!(exchangeGain(afterMove(then, wanted), { from: move.to, to: wanted.to }) > 0) || !attacks(then.board.get(move.to)!, move.to, afterMove(then, wanted).board.occupied).has(wanted.to)) return undefined;
+  return `covers ${makeSquare(wanted.to)}, the square ${them === you ? "your" : "their"} ${piece.role} wanted`;
 }
 
 function aimAt(position: Chess, move: NormalMove, line: string | undefined, you: Color, deep = true): string | undefined {
@@ -231,10 +275,16 @@ export function quietWords(before: Chess, played: NormalMove, was: Evaluation | 
 /** The last thing to say, when nothing else holds: what the better move is for. */
 export function betterPlan(before: Chess, played: NormalMove, was: Evaluation | undefined, pass?: Evaluation): string | undefined {
   const best = was?.best;
-  const why = best && !same(best, played) ? aim(before, best, was.line, before.turn) ?? sidesteps(before, played, best, was.line, pass?.best) : undefined;
+  const why = best && !same(best, played) ? onlyAim(before, best, was!.line, before.turn, worseThanBest(played, was!, before.turn)) ?? sidesteps(before, played, best, was.line, pass?.best) : undefined;
   if (!best || !why) return undefined;
   const lead = takes(before, played) ? "That trade could wait." : "There was a better plan.";
   return `${lead} ${why.startsWith("swaps") ? `It was time to ${plain(why)}.` : `${subject(before, best, before.turn)} ${why}.`}`;
+}
+
+/** The moves known to be worse than the best one: yours, the second best when it's clearly behind, and then all the others. */
+function worseThanBest(played: NormalMove, was: Evaluation, you: Color): Worse {
+  const gap = was.secondScore ? winningChance(was.score, you) - winningChance(was.secondScore, you) : 0;
+  return { moves: [played], all: gap >= 4 };
 }
 
 /** A move as the start of a sentence: "Pawn taking on d4", "Rook to e1". */
@@ -247,7 +297,7 @@ function tradeFacts(before: Chess, played: NormalMove, was: Evaluation | undefin
   const best = was?.best;
   if (!best || !is || same(best, played) || winningChance(was.score, you) - winningChance(is.score, you) < 4) return undefined;
   const quiet = (words: string): Quiet => ({ cause: "harm", words, arrows: [] });
-  const why = instead ? undefined : aim(before, best, was.line, you);
+  const why = instead ? undefined : onlyAim(before, best, was.line, you, worseThanBest(played, was, you));
   const better = instead ?? (why?.startsWith("swaps") ? `It was time to ${plain(why)}.` : why ? `${subject(before, best, you)} ${why}.` : undefined);
   if (!takes(before, played)) return undefined;
   if (best.to === played.to) {
@@ -271,23 +321,27 @@ function asked(before: Chess, played: NormalMove, was: Evaluation | undefined, i
   const cause = causeOf({ best: chance(was.score), played: chance(is.score), ...(is.secondScore ? { without: chance(is.secondScore) } : {}), ...(pass ? { passed: chance(pass.score) } : {}) }, is.best, pass?.best);
   if (!cause || cause === "harm") return undefined;
   // (it says it all already)
-  if (instead?.startsWith("Right idea")) return cause === "wasted" ? { cause, words: instead, arrows: [] } : undefined;
+  const order = instead?.startsWith("Right idea");
+  if (order && cause === "wasted") return { cause, words: instead!, arrows: [] };
   const after = afterMove(before, played);
-  const why = instead ? undefined : aim(before, best, was.line, you) ?? sidesteps(before, played, best, was.line, pass?.best);
+  const why = instead ? undefined : onlyAim(before, best, was.line, you, worseThanBest(played, was, you)) ?? sidesteps(before, played, best, was.line, pass?.best);
   const better = instead ?? (why?.startsWith("swaps") ? `It was time to ${plain(why)}.` : why ? `${subject(before, best, you)} ${why}.` : undefined);
   const reply = is.best;
   if (cause !== "wasted") {
     // (only taking back: the trade is the story, not their answer)
     if (!reply || !after.isLegal(reply) || reply.to === played.to) return undefined;
-    const theirs = aim(after, reply, is.line, you);
+    const [a, b] = [chance(is.score), is.secondScore ? chance(is.secondScore) : chance(is.score)];
+    const theirs = onlyAim(after, reply, is.line, you, { moves: [], all: b - a >= 0.6 * (chance(was.score) - a) }, best);
+    if (order && !theirs) return undefined;
     const swap = theirs?.startsWith("swaps") ? plain(theirs) : undefined;
     // (both sides wanted the square)
-    const first = best.to === reply.to && !takes(before, best) && !takes(after, reply) ? `Your own ${roleAt(before, best.from)} could have gone there first.`
+    const first = theirs?.startsWith("covers") ? wrongOrder(before, played, best, was.line) ?? `${subject(before, best, you)} had to come first.`
+      : best.to === reply.to && !takes(before, best) && !takes(after, reply) ? `Your own ${roleAt(before, best.from)} could have gone there first.`
       : swap && why?.includes("being swapped") ? `${subject(before, best, you)} would have avoided it.` : better;
     const what = `${named(after, reply, you)}${theirs ? `, which ${theirs}` : ""}`;
     const arrows: PointArrow[] = isCastling(after, reply) ? [] : [{ from: reply.from, to: reply.to, kind: "threat" }];
     if (cause === "plan" && (theirs || takes(after, reply))) return { cause, arrows, words: `This doesn't stop their plan${swap ? ` to ${swap}` : `: ${what}`}.${first ? ` ${first}` : ""}` };
-    if (cause === "allows") return { cause, arrows, words: `${swap ? `This lets them ${swap}` : theirs ? `This lets them ${isCastling(after, reply) ? what.replace(/^castling/, "castle") : `play ${what}`}` : `The trouble is their answer: ${what}`}.${first ? ` ${first}` : ""}` };
+    if (cause === "allows") return { cause, arrows, words: `${swap ? `This lets them ${swap}` : theirs ? `This lets ${takes(after, reply) ? `their ${what.replace(" takes ", " take ")}` : `them ${isCastling(after, reply) ? what.replace(/^castling/, "castle") : `play ${what}`}`}` : `The trouble is their answer: ${what}`}.${first ? ` ${first}` : ""}` };
   }
   if (takes(before, played)) return undefined;
   return { cause, arrows: [], words: `${IDLE[before.fullmoves % IDLE.length]} ${better ?? `The move was ${named(before, best, you)}.`}` };

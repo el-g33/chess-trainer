@@ -79,6 +79,20 @@ function threats(position: Chess, side: Color): Threat[] {
 
 const sameThreat = (a: Threat, b: Threat) => a.kind === b.kind && a.target === b.target;
 
+/** The right moves in the wrong order: the best line plays your move next, or once the piece that went first has been swapped off. */
+export function wrongOrder(before: Chess, played: NormalMove, best: NormalMove, bestLine: string | undefined): string | undefined {
+  const { moves, at } = playable(before, bestLine, 7);
+  if (!same(moves[0], best) || isCastling(before, best)) return undefined;
+  const swapped = moves.length > 4 && isTake(at[2], moves[2]) && moves[3].to === moves[2].to;
+  // (castling is written as the king taking its rook, or going two squares)
+  const yours = (i: number) => same(moves[i], played) || (isCastling(before, played) && moves[i]?.from === played.from && isCastling(at[i], moves[i]) && (moves[i].to > moves[i].from) === (played.to > played.from));
+  const later = yours(2) ? 2 : swapped && yours(4) ? 4 : 0;
+  if (!later || roleAt(at[later], played.from) !== roleAt(before, played.from) || (!isCastling(before, played) && before.board.get(played.to)?.role !== at[later].board.get(played.to)?.role)) return undefined;
+  const phrase = cap(movePhrase(before, best, "").trim());
+  const first = at[1].isCheck() ? `The check on ${makeSquare(best.to)} first` : `${phrase} first`;
+  return `Right idea, wrong order: ${first.charAt(0).toLowerCase()}${first.slice(1)}, then ${isCastling(before, played) ? "castle" : "your move"}.`;
+}
+
 /** What the better move would have done that yours doesn't. `reply`: their best answer to the move you played. */
 export function missedChance(before: Chess, played: NormalMove, best: NormalMove, bestLine: string | undefined,
   reply: NormalMove | undefined, cost: number): Chance | undefined {
@@ -107,11 +121,8 @@ export function missedChance(before: Chess, played: NormalMove, best: NormalMove
     if (pawns(before) === 1 && pawns(at[2]) === 2) return { text: `${how} swapped ${role}s and doubled their pawns.` };
   }
 
-  // the right moves in the wrong order
-  if (same(moves[2], played) && roleAt(at[2], moves[2].from) === roleAt(before, played.from) && before.board.get(played.to)?.role === at[2].board.get(played.to)?.role) {
-    const first = better.isCheck() ? `The check on ${makeSquare(best.to)} first` : `${phrase} first`;
-    return { text: `Right idea, wrong order: ${first.charAt(0).toLowerCase()}${first.slice(1)}, then your move.` };
-  }
+  const order = wrongOrder(before, played, best, bestLine);
+  if (order) return { text: order };
 
   // a threat: they'd have had to deal with it, or it gets carried out
   if (!better.isCheck()) {

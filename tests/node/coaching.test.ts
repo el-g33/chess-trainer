@@ -21,7 +21,8 @@ import type { Evaluation, Review } from "../../src/review";
 import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
 import { sidesteps } from "../../src/trades";
-import { asksWhy, betterPlan, causeOf, passed, quietWords } from "../../src/quietMove";
+import { afterMove } from "../../src/coach";
+import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 
@@ -341,6 +342,13 @@ export default async function run() {
   const plan = quietWords(open9, uci("d2c1"), look(-100, "g1f1 b5b4 c3e4 c4c3"), look(-300, "b5b4 c3e2 c4c3 g1f1", -290), look(-310, "b5b4 c3a4"));
   check("Quiet: their plan, in words and an arrow", [plan?.words, plan?.arrows], ["This doesn't stop their plan: pawn to b4, which chases your knight away.", [{ from: uci("b5b4").from, to: uci("b5b4").to, kind: "threat" }]]);
   const rook = pos("5rk1/pp4pp/3b4/3p4/3P4/3B4/PP4PP/5RK1 b - - 1 26");
+  // (castling is possible after the bishop goes anywhere: what only c4 does is cover e6)
+  const early = pos("r3k3/pp1b2pp/2p5/5p2/8/8/P4PPP/2R1KB1R b Kq - 0 1");
+  check("Quiet: a reason a worse move shares isn't the reason, and castling came a move too soon", quietWords(early, uci("e8a8"), look(-300, "d7e6 f1c4 e6c4 c1c4 e8c8"), look(-120, "f1c4 h7h6 e1g1", -290), undefined)?.words,
+    "This lets them play bishop to c4, which covers e6, the square your bishop wanted. Right idea, wrong order: bishop to e6 first, then castle.");
+  const castled = afterMove(early, uci("e8a8"));
+  check("Quiet: clearing the way to castle is shared by every bishop move", [onlyAim(castled, uci("f1c4"), undefined, "black", { moves: [], all: true }), onlyAim(castled, uci("f1c4"), undefined, "black", { moves: [], all: false })],
+    [undefined, "clears the way for them to castle"]);
   check("Quiet: nothing done, and what the better move does", quietWords(rook, uci("g8h8"), look(-200, "f8e8 g1f2 g7g6"), look(-60, "f1e1 f8c8 g2g3", -50), look(-70, "g2g3 f8c8"))?.words,
     "The position asked for more than that. Rook to e8 takes the open e-file.");
   // Trades that helped them, the wrong piece taking, and what a better quiet move is for
