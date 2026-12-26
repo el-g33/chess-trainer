@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.116",
+    items: [
+      { icon: "target", title: "The idea behind the win", text: "When a move wins or loses a piece in your game reviews, the coach now names how: a fork, a pin, a skewer, a discovered attack or check, a guard being taken, or a piece with nowhere to go. It also says which pawn falls, not just that a pawn does. When none of these fits, the coach keeps its plain wording." },
+    ],
+  },
+  {
     version: "3.115",
     items: [
       { icon: "target", title: "Why the better move was better", text: "When the coach had no real reason for a better move in your game reviews, it now plays out both futures, after your move and after the better one, and tells you the difference: what falls, what it threatens, or which of their replies stops working. The reason can take a moment to appear. When nothing holds up on the board, the coach still says so plainly." },
