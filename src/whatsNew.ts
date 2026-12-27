@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.121",
+    items: [
+      { icon: "eye", title: "A few moves later", text: "When a slip only costs you a piece later on, or a better move would have won one, your game review now plays the moves out. A ring stays on the piece to watch. Tap the words for the next move, and once more at the end for the full sentence." },
+      { icon: "target", title: "The biggest loss first", text: "When a pawn falls on the way to losing a piece, the coach now talks about the piece, and names the fork that wins it." },
+    ],
+  },
+  {
     version: "3.120",
     items: [
       { icon: "eye", title: "Free pieces, drawn on the board", text: "When you miss a free piece or pawn, your game review now goes back to the board as you had it: the piece on a green square, and a green arrow from the piece that could take it. Tap the words for the full sentence." },
