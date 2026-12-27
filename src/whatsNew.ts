@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.122",
+    items: [
+      { icon: "eye", title: "Threats, drawn on the board", text: "When a better move would have made a threat, your game review now shows it: a green arrow to the piece it goes after, and both pieces when it's a fork. When your move lets them attack something, a red arrow shows what they hit. Tap the words for the full sentence." },
+      { icon: "target", title: "Given up, not lost", text: "When a knight or bishop is given up on purpose for more than a pawn, the coach no longer says you lose it." },
+    ],
+  },
+  {
     version: "3.121",
     items: [
       { icon: "eye", title: "A few moves later", text: "When a slip only costs you a piece later on, or a better move would have won one, your game review now plays the moves out. A ring stays on the piece to watch. Tap the words for the next move, and once more at the end for the full sentence." },
