@@ -13,7 +13,7 @@ import { normalizeMove, type Chess } from "chessops/chess";
 import type { NormalMove } from "chessops/types";
 import { makeSquare, makeUci, parseUci } from "chessops/util";
 
-import type { Score } from "./coach";
+import { afterMove, type Score } from "./coach";
 import { Engine, type AnalysisLine } from "./engine";
 import { usesFull, type EngineUse } from "./fullEngine";
 import { fenOf, isDrawnPosition, winningChance, type Evaluation } from "./review";
@@ -72,13 +72,18 @@ type Job =
 export interface SavedAnalysis {
   evals: [string, Evaluation][];
   deep: string[];
+  judged?: string[]; // (none: kept by an older version)
   poisoned: string[];
   full?: boolean; // every look by full-strength Stockfish
 }
 
 export class Analyser {
   readonly evals = new Map<string, Evaluation>();
-  private readonly deepDone = new Set<string>();
+  // Two kinds of closer look, kept apart so it doesn't matter which comes first:
+  private readonly deepDone = new Set<string>(); // the position's own
+  private readonly judged = new Set<string>(); // "fen uci": the move played, searched from the position before it
+  private readonly fair = new Map<string, Score>(); // what that said, by the position after it
+  private readonly older = new Set<string>(); // (kept by versions that didn't tell them apart)
   private readonly engines: Engine[] = [];
   private readonly claimed = new Set<string>(); // positions a copy of Stockfish is working on
   private readonly busy = new Set<Engine>(); // the copies working right now
@@ -118,7 +123,7 @@ export class Analyser {
    *  can disagree enough to turn a good move into an "inaccuracy".) */
   requestDeepMoves(moves: DeepMove[]) {
     // (both positions: one may have had its own second look while the other hasn't)
-    this.deepMoves = moves.filter((m) => !m.after.isEnd() && !isDrawnPosition(m.after) && !(this.deepDone.has(fenOf(m.before)) && this.deepDone.has(fenOf(m.after))));
+    this.deepMoves = moves.filter((m) => !m.after.isEnd() && !isDrawnPosition(m.after) && !this.isJudged(m.before, m.move));
     this.start();
   }
 
@@ -137,6 +142,9 @@ export class Analyser {
     this.generation++;
     this.evals.clear();
     this.deepDone.clear();
+    this.judged.clear();
+    this.fair.clear();
+    this.older.clear();
     this.poisoned.clear();
     this.looks = { full: 0, lite: 0 };
     this.onUpdate();
@@ -157,6 +165,7 @@ export class Analyser {
     return {
       evals: [...this.evals].filter(([fen]) => fens.has(fen)),
       deep: [...this.deepDone].filter((fen) => fens.has(fen)),
+      judged: [...this.judged].filter((key) => fens.has(key.slice(0, key.lastIndexOf(" ")))),
       poisoned: [...this.poisoned].filter((key) => fens.has(key.slice(0, key.lastIndexOf(" ")))),
       ...(this.fullStrength ? { full: true } : {}),
     };
@@ -167,6 +176,9 @@ export class Analyser {
     // (a result with no best move is unfinished: Stockfish looks again)
     for (const [fen, evaluation] of saved.evals) if (evaluation.best) this.evals.set(fen, evaluation);
     for (const fen of saved.deep) this.deepDone.add(fen);
+    for (const key of saved.judged ?? []) this.judged.add(key);
+    if (!saved.judged) for (const fen of saved.deep) this.older.add(fen);
+    for (const [fen, evaluation] of saved.evals) if (evaluation.own) this.fair.set(fen, evaluation.score);
     for (const key of saved.poisoned) this.poisoned.add(key);
     if (saved.evals.length) this.looks[saved.full ? "full" : "lite"]++;
   }
@@ -185,6 +197,24 @@ export class Analyser {
   /** Has this position had its second, longer look? */
   isDeep(position: Chess): boolean {
     return this.deepDone.has(fenOf(position)) || position.isEnd() || isDrawnPosition(position);
+  }
+
+  /** Has this move had its closer look, and the position it was played from? */
+  isJudged(before: Chess, move: NormalMove): boolean {
+    const fen = fenOf(before);
+    return this.deepDone.has(fen) && (this.judged.has(`${fen} ${makeUci(move)}`) || (this.older.has(fen) && this.older.has(fenOf(afterMove(before, move)))));
+  }
+
+  /** What Stockfish found for a position a move is played from: its own score. */
+  from(position: Chess): Evaluation | undefined {
+    const found = this.evals.get(fenOf(position));
+    return found?.own ? { ...found, score: found.own } : found;
+  }
+
+  /** Keep a position's own look (the score of the move that led to it stays, once that's had its closer look). */
+  private keep(fen: string, found: Evaluation) {
+    const fair = this.fair.get(fen);
+    this.evals.set(fen, fair ? { ...found, score: fair, own: found.score } : found);
   }
 
   /** How many of the wanted positions are scored. */
@@ -260,7 +290,7 @@ export class Analyser {
     }
     for (const move of this.deepMoves) {
       const fens = [fenOf(move.before), fenOf(move.after)];
-      if (!(this.deepDone.has(fens[0]) && this.deepDone.has(fens[1])) && free(fens)) return { kind: "move", move, fens };
+      if (!this.isJudged(move.before, move.move) && free(fens)) return { kind: "move", move, fens };
     }
     for (const position of this.deepWanted) {
       const fen = fenOf(position);
@@ -323,7 +353,7 @@ export class Analyser {
         }
       } : undefined);
       if (this.early?.fen === fen) this.early = null;
-      if (live() && (!this.evals.has(fen) || !this.deepDone.has(fen))) this.evals.set(fen, toEvaluation(job.position, lines));
+      if (live() && (!this.evals.has(fen) || !this.deepDone.has(fen))) this.keep(fen, toEvaluation(job.position, lines));
       return;
     }
     if (job.kind === "deep") {
@@ -331,7 +361,7 @@ export class Analyser {
       await engine.newGame();
       const lines = await engine.analyse(fen, deep.time, 2, undefined, deep.depth);
       if (!live()) return;
-      this.evals.set(fen, toEvaluation(job.position, lines));
+      this.keep(fen, toEvaluation(job.position, lines));
       this.deepDone.add(fen);
       return;
     }
@@ -341,7 +371,7 @@ export class Analyser {
       await engine.newGame();
       const lines = await engine.analyse(beforeFen, deep.time, 2, undefined, deep.depth);
       if (!live()) return;
-      this.evals.set(beforeFen, toEvaluation(pending.before, lines));
+      this.keep(beforeFen, toEvaluation(pending.before, lines));
       this.deepDone.add(beforeFen);
     }
     // the played move, searched from the same position for the same time
@@ -354,10 +384,15 @@ export class Analyser {
       await engine.newGame();
       previous = toEvaluation(pending.after, await engine.analyse(afterFen, deep.time, 2, undefined, deep.depth));
       if (!live()) return;
+      this.deepDone.add(afterFen);
     }
-    if (played) this.evals.set(afterFen, { ...(previous ?? { best: undefined }), score: lineScore(pending.before, played) });
+    if (played) {
+      const score = lineScore(pending.before, played);
+      this.fair.set(afterFen, score);
+      this.evals.set(afterFen, previous ? { ...previous, score, own: previous.own ?? previous.score } : { best: undefined, score });
+    }
     // A piece offered up: what happens if they take it?
-    if (pending.offered !== undefined && previous) {
+    if (pending.offered !== undefined && played) {
       const takes: string[] = [];
       for (const [from, dests] of pending.after.allDests()) {
         if (!dests.has(pending.offered)) continue;
@@ -370,13 +405,13 @@ export class Analyser {
         const [taking] = await engine.analyse(afterFen, poison.time, 1, takes, poison.depth);
         if (!live()) return;
         const taker = pending.after.turn;
-        const best = winningChance(previous.score, taker);
+        const best = winningChance(lineScore(pending.before, played), taker);
         if (taking && best - winningChance(lineScore(pending.after, taking), taker) >= POISON_DROP) {
           this.poisoned.add(`${beforeFen} ${makeUci(pending.move)}`);
         }
       }
     }
-    this.deepDone.add(afterFen);
+    this.judged.add(`${beforeFen} ${makeUci(pending.move)}`);
   }
 }
 

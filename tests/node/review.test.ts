@@ -8,8 +8,9 @@ import type { NormalMove } from "chessops/types";
 import { parseUci } from "chessops/util";
 
 import type { Score } from "../../src/coach";
+import { Analyser, type DeepMove } from "../../src/analyser";
 import { Game } from "../../src/game";
-import { addMisses, reviewMove, type Evaluation } from "../../src/review";
+import { addMisses, fenOf, reviewMove, type Evaluation } from "../../src/review";
 import cases from "../review-cases.json";
 
 interface CaseEval {
@@ -47,5 +48,38 @@ export default async function run({ update }: { update: boolean }) {
     const want = golden[g]?.[m];
     if (line !== want) failures.push(`Game ${g + 1}, move ${m + 1}:\nWANT: ${want}\nGOT:  ${line}`);
   }));
+  // Two suspicious moves in a row share a position: the same results whichever has its closer look first
+  const looked = await Promise.all([[0, 1, 2], [2, 1, 0], [1, 2, 0]].map(closerLooks));
+  looked.forEach((result, i) => {
+    checks++;
+    if (result !== looked[0]) failures.push(`Closer looks in another order (${i}):\nWANT: ${looked[0]}\nGOT:  ${result}`);
+  });
   return { name: "Move ratings (known-good)", checks, failures };
+}
+
+/** Three moves' closer looks in this order, by a made-up Stockfish: what's kept, and the ratings. */
+async function closerLooks(order: number[]): Promise<string> {
+  const game = new Game();
+  for (const uci of ["g2g4", "f7f6", "a2a3"]) game.play(parseUci(uci) as NormalMove);
+  // (a quick look, a closer one and the look at the move that led there never quite agree)
+  const quick = [30, 60, 150, 40], own = [30, 150, 260, 90], played = [-160, 210, 20];
+  const best = ["d2d4", "d7d5", "e2e4", "e7e5"], first = ["e2e4", "e7e5", "d2d4", "d7d5"];
+  const ply = (fen: string) => [0, 1, 2, 3].findIndex((p) => fenOf(game.positionAt(p)) === fen);
+  const engine = {
+    newGame: async () => {},
+    analyse: async (fen: string, _time: number, _lines: number, only?: string[], depth = 0) => {
+      const p = ply(fen);
+      return [{ cp: only ? played[p] : depth < 16 ? quick[p] : own[p], pv: [only ? only[0] : depth < 16 ? first[p] : best[p]] }];
+    },
+  };
+  const analyser = new Analyser(() => {});
+  const work = (job: object) => (analyser as unknown as { do(engine: object, job: object): Promise<void> }).do(engine, job);
+  for (let p = 0; p <= 3; p++) await work({ kind: "eval", position: game.positionAt(p), fens: [fenOf(game.positionAt(p))] });
+  for (const i of order) {
+    const move: DeepMove = { before: game.positionAt(i), move: game.moves[i].move as NormalMove, after: game.positionAt(i + 1) };
+    await work({ kind: "move", move, fens: [fenOf(move.before), fenOf(move.after)] });
+  }
+  const kept = [0, 1, 2, 3].map((p) => analyser.evals.get(fenOf(game.positionAt(p))));
+  const rated = game.moves.map((m, i) => reviewMove(game.positionAt(i), m.move as NormalMove, analyser.evals));
+  return JSON.stringify([kept, rated.map((r) => [r?.rating, r?.loss])]);
 }

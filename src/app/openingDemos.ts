@@ -42,7 +42,7 @@ import { gameKey, jumpToGrade, jumpToMove, keepAnalysis, restoreAnalysis, savedA
 import { goTo } from "./moves";
 import { gameScores, ratingClass } from "./playerBars";
 import { message } from "./popups";
-import { openingInfo } from "./ratings";
+import { labelsLeft, openingInfo } from "./ratings";
 import { moveSound, showMenu } from "./startMenu";
 import { hideMenu, listFor, resetBoard, showScreen } from "./startScreens";
 import {
@@ -1354,7 +1354,7 @@ export function slipKind(ply: number, review: Review): SlipKind {
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
   const mover = before.turn;
-  const beforeEval = analyser.evals.get(fenOf(before));
+  const beforeEval = analyser.from(before);
   const afterEval = analyser.evals.get(fenOf(after));
   const mateFor = (score: Score | undefined, side: Color) =>
     score?.mate !== undefined && (side === "white" ? score.mate > 0 : score.mate < 0);
@@ -1549,7 +1549,7 @@ export function stopDeeper() {
 export function checkDeeper(list: (Review | undefined)[]) {
   if (!deepening || deepening.done) return;
   const { done, total } = analyser.progress();
-  if (done < total || deepNeeded.length || deepMoves.length || !list.every(Boolean)) return;
+  if (done < total || labelsLeft() || deepNeeded.length || deepMoves.length || !list.every(Boolean)) return;
   const graded = withBook(list);
   deepening.done = true;
   deepening.changes = graded.flatMap((review, i) => {

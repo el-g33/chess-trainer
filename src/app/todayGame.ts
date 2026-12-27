@@ -313,7 +313,7 @@ const moveWordsAt = (ply: number) => wordsOf(game.positionAt(ply - 1), game.move
 /** The better move before your move at this ply, in words (the review's, else the background check's). */
 function betterAt(ply: number): string | undefined {
   const before = game.positionAt(ply - 1);
-  const best = analyser.evals.get(fenOf(before))?.best ?? (() => {
+  const best = analyser.from(before)?.best ?? (() => {
     const uci = walk && loadChecks()[walk.saved.id]?.best[ply - 1];
     return uci ? parseUciSafe(uci) : undefined;
   })();
@@ -432,7 +432,7 @@ function fixIt(w: Walk) {
   const turned = w.turned!;
   const ply = turned - 1; // the position before your move
   const before = game.positionAt(ply);
-  const best = analyser.evals.get(fenOf(before))?.best;
+  const best = analyser.from(before)?.best;
   const played = game.moves[ply]?.move;
   markDone(w.speed, w.item.theme, w.saved.id, w.rule ?? "");
   walk = null;

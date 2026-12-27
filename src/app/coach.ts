@@ -145,7 +145,7 @@ export function moveButton(ply: number, review: Review): CoachButton | null {
   const theirs = viewer !== null && game.moverOf(ply) !== viewer;
   const run = () => openMore();
   if (WORTH_SHOWING.has(review.rating) && review.bestSan) {
-    const danger = dangerAfter(review, before, after, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer);
+    const danger = dangerAfter(review, before, after, analyser.from(before), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer);
     if (theirs) {
       // they missed a chance against you: you got away with it (no gift in that)
       if (review.rating === "Miss" || review.rating === "Missed Win") return { ico: "shield", label: "What you got away with", run, kind: "sign escape", more: true };
@@ -265,7 +265,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     const before = line.positionAt(line.length - 1);
     const after = line.positionAt(line.length);
     const old = verdict(review, before, after, analyser.evals.get(fenOf(after)), before.turn, line.length);
-    const slip = slipSays(review.rating, before, line.moves[line.length - 1].move as NormalMove, analyser.evals.get(fenOf(before)), (p) => analyser.evals.get(fenOf(p)), old);
+    const slip = slipSays(review.rating, before, line.moves[line.length - 1].move as NormalMove, analyser.from(before), (p) => analyser.evals.get(fenOf(p)), old);
     return { mood: moodForRating(review.rating), text: slip?.words ?? old, buttons: [] };
   }
   if (explore) return exploreSays(reviews);
@@ -290,7 +290,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   if (reviewing && whyPending(ply)) return { mood: moodForRating(review.rating), text: "Let me see why…", buttons: [STRATEGY], key: `why:${ply}` };
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
-  let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
+  let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.from(before), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
   const slip = saysSlip(text, review, before, game.moves[ply - 1].move as NormalMove);
   if (slip) text = slip.words;
   // a good move's main point (or what a slip of yours allows), in words and in arrows
@@ -310,7 +310,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     if (!slip && !arrows.length && reply?.best && /^(This doesn't stop their plan|This lets them (play|swap)|The trouble is their answer)/.test(text)) arrows = [{ from: reply.best.from, to: reply.best.to, kind: "threat" }];
   }
   // (a slip only a hard-to-find reply makes one: gone through step by step, on the board)
-  const now = analyser.evals.get(fenOf(before));
+  const now = analyser.from(before);
   const does = review.rating === "Playable" ? playableReply(before, played, now, reply) : undefined;
   const steps = does && now && reply ? playableSteps(before, played, now, reply, does) : undefined;
   // the move's own button, a sign of what kind of move it was (none for a quiet one)
@@ -343,7 +343,7 @@ export function passEval(before: Chess) {
 /** The phrasebook's words on your own slip (`old`: what the other checks said). */
 function saysSlip(old: string, review: Review, before: Chess, played: NormalMove) {
   if (watching() || listener() !== before.turn) return undefined;
-  return slipSays(review.rating, before, played, analyser.evals.get(fenOf(before)), (p) => analyser.evals.get(fenOf(p)), old);
+  return slipSays(review.rating, before, played, analyser.from(before), (p) => analyser.evals.get(fenOf(p)), old);
 }
 
 /** The reason drawn on the board, only its name in the bubble; then, a tap away, the sentence. */
@@ -1067,13 +1067,13 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
   const theirSlip = !mine && viewer !== null;
   if (theirSlip && (review.rating === "Miss" || review.rating === "Missed Win")) return void explainEscape(ply, review, stale);
   // their slip that gives you nothing concrete: what they missed, not a chance for you
-  if (theirSlip && !dangerAfter(review, before, after, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer)) {
+  if (theirSlip && !dangerAfter(review, before, after, analyser.from(before), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer)) {
     return void explainEscape(ply, review, stale);
   }
   // taken back with the wrong piece, and nothing lost by it: straight to the better piece, and why
   const bestMove = parseSan(before, review.bestSan!) as NormalMove | undefined;
   if (!theirSlip && bestMove && recaptureReason(before, played as NormalMove, bestMove)
-    && !dangerAfter(review, before, after, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer)) {
+    && !dangerAfter(review, before, after, analyser.from(before), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, viewer)) {
     return void showBestLine(ply, true);
   }
   const shapes = moveShapes(before, played, viewer).slice(0, 1);
@@ -1082,11 +1082,11 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
   if (!theirSlip) card.extra = { ico: "target", label: "Find it yourself", kind: "accent", labelled: true, run: () => findItYourself(ply) };
   if (!card.dry) moveSound(makeSan(before, played), before.turn);
   const basics = fundamentalsOn() && !theirSlip ? fundamentalEvents(reviews()).find((event) => event.ply === ply) : undefined;
-  const old = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
+  const old = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.from(before), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
   const said = saysSlip(old, review, before, played as NormalMove)?.words ?? old;
   const story = await slipStory({
     before, after, played: played as NormalMove, review, viewer, stale,
-    beforeEval: analyser.evals.get(fenOf(before)), afterEval: analyser.evals.get(fenOf(after)),
+    beforeEval: analyser.from(before), afterEval: analyser.evals.get(fenOf(after)),
     book: !!openingInfo()[ply - 1]?.book, lastMove: ply >= 2 ? game.moves[ply - 2].move as NormalMove : undefined, basics,
     said,
     listen: watching() ? null : listener(),
@@ -1465,7 +1465,7 @@ export async function showBestLine(ply: number, slip = false) {
   const afterBest = positionAfter(before, best);
   // how the two moves compare (see betterCard): what yours allowed, then the better move; or the better move alone
   const afterEval = analyser.evals.get(fenOf(after));
-  const { tier, pages } = betterCard(before, played, best, analyser.evals.get(fenOf(before)), afterEval, viewer);
+  const { tier, pages } = betterCard(before, played, best, analyser.from(before), afterEval, viewer);
   const reply = afterEval?.best;
   const frameFor = (page: BetterPage): StepFrame => page.show === "reply" && reply
     ? { position: positionAfter(after, reply), shapes: moveShapes(after, reply, viewer), last: reply, from: after }
@@ -1685,7 +1685,7 @@ export async function explainGreat(ply: number, token?: number) {
   };
   try {
     // Why not something else: the next best move (much worse, or it wouldn't be the key move), and its answer
-    const known = analyser.evals.get(fenOf(before));
+    const known = analyser.from(before);
     const alt = known?.second && makeUci(known.second) !== makeUci(played) ? known.second : undefined;
     if (alt && !stale()) {
       const afterAlt = positionAfter(before, alt);

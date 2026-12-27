@@ -32,6 +32,7 @@ import {
 import { courseHooks } from "./courseHooks";
 import { refresh } from "./draw";
 import { goTo, playPremove } from "./moves";
+import { labelsLeft } from "./ratings";
 import { beginSettling, checkSettling } from "./settling";
 import { legalMoveCount, playerName } from "./playerBars";
 import { message } from "./popups";
@@ -414,7 +415,7 @@ export function drawPrep(list: (Review | undefined)[]) {
   const { done, total } = analyser.progress();
   // Every move has had its quick look: the closer looks go on behind the open
   // review (settling.ts). Today's game goes through it its own way: all of it first.
-  const all = done >= total && !deepNeeded.length && !deepMoves.length;
+  const all = done >= total && !labelsLeft() && !deepNeeded.length && !deepMoves.length;
   const finished = (all || (!prepHooks.whole && analyser.scored)) && list.every(Boolean);
   if (!finished) {
     set.prepWorked(true);

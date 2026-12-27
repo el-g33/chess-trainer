@@ -51,9 +51,9 @@ export async function rateGame(game: Game, analyser: Analyser, rounds = 4, stop:
       const move = played.move as NormalMove;
       const review = reviewMove(before, move, analyser.evals, analyser.isPoisoned(before, move));
       if (!review) return undefined;
-      const checked = (analyser.isDeep(before) && analyser.isDeep(after)) || after.isEnd() || isDrawnPosition(after);
+      const checked = analyser.isJudged(before, move) || after.isEnd() || isDrawnPosition(after);
       const offered = isSacrifice(before, move, after);
-      const a = score(before);
+      const a = analyser.from(before)?.score ?? score(before);
       const b = score(after);
       const drop = a && b ? (before.turn === "white" ? 1 : -1) * (winPercent(a) - winPercent(b)) : 0;
       if ((HARSH.has(review.rating) || drop >= BIG_DROP || offered !== undefined) && !checked) deepMoves.push({ before, move, after, offered });

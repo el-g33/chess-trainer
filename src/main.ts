@@ -166,7 +166,7 @@ export const quizScore = [0, 0]; // [right, asked]
 export const brilliantShown = new Set<string>(); // positions where you asked to see the brilliant move
 
 // Ratings and the eval bar
-export const reviewCache = new Map<string, Review>(); // finished ratings never change
+export const reviewCache = new Map<string, Review>(); // (by the scores they came from)
 // Each finished look by Stockfish redraws the screen. During a review they come
 // many times a second, so they're gathered into one redraw every 250 ms at most
 // (the board answers your own taps and moves straight away, as before).

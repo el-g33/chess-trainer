@@ -11,6 +11,8 @@ import { winPercent } from "../accuracy";
 import { brilliantCandidates } from "../brilliant";
 import { type Score, afterMove as positionAfter } from "../coach";
 import { analyser, currentPly, evalOn, gameMoves, ratingsOn, reviewCache, shown } from "../main";
+import type { DeepMove } from "../analyser";
+import type { Game } from "../game";
 import { questions } from "../futures";
 import { slipSays, wantsLooks } from "../phrasebook";
 import { playableReply } from "../playable";
@@ -20,7 +22,7 @@ import { type OpeningInfo, isStartPosition } from "../openings";
 import { type Review, addMisses, fenOf, isDrawnPosition, isSacrifice, reviewMove } from "../review";
 
 import {
-  analysis, book, deepMoves, deepNeeded, game, match, mode, openingCache, preview, set, showReply, viewPly,
+  analysis, book, deepMoves, deepNeeded, game, match, mode, openingCache, preview, reviewing, set, showReply, viewPly,
 } from "./state";
 
 /** For each move: is it a book move, the opening name so far, and notes. */
@@ -43,14 +45,16 @@ export const HARSH = new Set(["Inaccuracy", "Mistake", "Blunder", "Miss", "Misse
 export const BIG_DROP = 8;
 
 export function rateMove(before: Chess, move: NormalMove): Review | undefined {
-  const key = `${fenOf(before)} ${makeUci(move)}`;
+  // (kept for these scores only: a closer look at either position rates the move again)
+  const [was, is] = [analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(positionAfter(before, move)))];
+  const key = [fenOf(before), makeUci(move), was?.best && makeUci(was.best), ...[was?.own ?? was?.score, was?.secondScore, is?.score].map((s) => s && (s.mate !== undefined ? `#${s.mate}` : s.cp)), analyser.isPoisoned(before, move)].join(" ");
   let review = reviewCache.get(key);
   if (!review) {
     review = reviewMove(before, move, analyser.evals, analyser.isPoisoned(before, move));
     if (!review) return undefined;
     const after = positionAfter(before, move);
     // (a move that ends the game needs no second look: the analyser skips those)
-    const checked = (analyser.isDeep(before) && analyser.isDeep(after)) || after.isEnd() || isDrawnPosition(after);
+    const checked = analyser.isJudged(before, move) || after.isEnd() || isDrawnPosition(after);
     // a piece offered up may be a brilliant sacrifice the quick look misjudged
     const offered = isSacrifice(before, move, after);
     const suspicious = HARSH.has(review.rating) || bigDrop(before, after) || offered !== undefined;
@@ -67,7 +71,7 @@ export function bigDrop(before: Chess, after: Chess): boolean {
     if (isDrawnPosition(position)) return { cp: 0 };
     return analyser.evals.get(fenOf(position))?.score;
   };
-  const a = score(before);
+  const a = analyser.from(before)?.score ?? score(before);
   const b = score(after);
   if (!a || !b) return false;
   const sign = before.turn === "white" ? 1 : -1;
@@ -77,6 +81,21 @@ export function bigDrop(before: Chess, after: Chess): boolean {
 
 /** Your slips the coach's own words give no reason for (worked out once each). */
 const unexplained = new Map<string, boolean>();
+
+/** The closer looks being taken together. */
+interface Round {
+  of: Game;
+  depth: string;
+  moves: DeepMove[];
+  positions: Chess[];
+}
+let round: Round | null = null;
+
+/** Has every position of the game had its quick look (and those after a move that might be brilliant)? */
+function quickDone(): boolean {
+  const all = Array.from({ length: game.length + 1 }, (_, i) => game.positionAt(i));
+  return [...all, ...brilliantCandidates(all.slice(0, -1), analyser.evals)].every((p) => p.isEnd() || isDrawnPosition(p) || analyser.evals.has(fenOf(p)));
+}
 
 /** A move that looks like a slip, while the review is open and it hasn't had its closer look. */
 export const CHECKING = "Checking";
@@ -110,7 +129,6 @@ export function moveReviews(): (Review | undefined)[] {
     const before = game.positionAt(i - 1);
     if (analyser.isDeep(before)) return;
     checking.add(i);
-    reviewCache.delete(`${fenOf(before)} ${makeUci(game.moves[i - 1].move)}`); // rated again once it's in
     if (!deepNeeded.some((p) => fenOf(p) === fenOf(before))) deepNeeded.push(before);
   });
   const reviews = addMisses(rated);
@@ -125,7 +143,18 @@ export function moveReviews(): (Review | undefined)[] {
   reviews.forEach((review, i) => {
     if (review && HARSH.has(review.rating) && asked.has(`${fenOf(game.positionAt(i))} ${makeUci(game.moves[i].move)}`)) checking.add(i);
   });
-  labels = Math.max(checking.size, deepMoves.length, deepNeeded.length ? 1 : 0);
+  // In rounds, so the labels don't depend on which look finishes first: everything the last
+  // round asked for is in before the next is chosen
+  const ready = !reviewing || quickDone();
+  if (reviewing) {
+    const left = (r: Round) => ({ ...r, moves: r.moves.filter((m) => !analyser.isJudged(m.before, m.move)), positions: r.positions.filter((p) => !analyser.isDeep(p)) });
+    if (round && round.of === game && round.depth === analyser.depth) round = left(round);
+    else round = null;
+    if (ready && !round?.moves.length && !round?.positions.length) round = { of: game, depth: analyser.depth, moves: [...deepMoves], positions: [...deepNeeded] };
+    set.deepMoves(ready ? [...round!.moves] : []);
+    set.deepNeeded(ready ? [...round!.positions] : []);
+  }
+  labels = Math.max(checking.size, deepMoves.length, deepNeeded.length || !ready ? 1 : 0);
   // Your own slips: when nothing simply falls, what if you'd passed, and what if they had? (It tells the coach why the move was marked down.)
   const you = watching() ? undefined : listener();
   // (the move on the screen first, the rest in the game's order: two slips in a row share a position, so the order counts)
@@ -139,8 +168,8 @@ export function moveReviews(): (Review | undefined)[] {
     if (other && !analyser.isDeep(other)) return void wonder(i, [other]);
     const [before, after] = [game.positionAt(i), game.positionAt(i + 1)];
     const move = game.moves[i].move as NormalMove;
-    const [was, is] = [analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after))];
-    if (!was?.best || !analyser.isDeep(before) || !analyser.isDeep(after)) return;
+    const [was, is] = [analyser.from(before), analyser.evals.get(fenOf(after))];
+    if (!was?.best || !analyser.isDeep(before) || !(analyser.isDeep(after) || analyser.isJudged(before, move))) return;
     const key = `${fenOf(before)} ${makeUci(move)} ${makeUci(was.best)} ${review.rating}`;
     let ask = unexplained.get(key);
     if (ask === undefined) {
@@ -162,8 +191,8 @@ export function moveReviews(): (Review | undefined)[] {
     const before = game.positionAt(i);
     if (review?.rating !== "Inaccuracy" || before.turn !== you) return review;
     const after = game.positionAt(i + 1);
-    if (!analyser.isDeep(before) || !analyser.isDeep(after)) return review;
-    const does = playableReply(before, game.moves[i].move as NormalMove, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)));
+    if (!analyser.isDeep(before) || !(analyser.isDeep(after) || analyser.isJudged(before, game.moves[i].move as NormalMove))) return review;
+    const does = playableReply(before, game.moves[i].move as NormalMove, analyser.from(before), analyser.evals.get(fenOf(after)));
     return does ? { ...review, rating: "Playable", symbol: "" } : review;
   });
 }

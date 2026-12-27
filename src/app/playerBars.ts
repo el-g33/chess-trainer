@@ -214,7 +214,7 @@ export function drawMoveList(reviews: (Review | undefined)[], info: OpeningInfo[
 export function openingChoiceNote(ply: number, review: Review | undefined): string | undefined {
   if (!review || !book || !match?.myOpening || game.moverOf(ply) !== match.user) return undefined;
   const before = game.positionAt(ply - 1);
-  const best = analyser.evals.get(fenOf(before))?.best;
+  const best = analyser.from(before)?.best;
   const first = firstMoveOf(game.positionAt(0), gameMoves().slice(0, Math.max(0, ply - 1)));
   return reviewOpeningChoice(before, game.moves[ply - 1].move, review.loss, best, match.myOpening, book, first);
 }

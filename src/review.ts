@@ -58,7 +58,8 @@ const CLEARLY_WINNING = 90; // ...and this high as a decisive one
 
 /** What Stockfish found in one position. */
 export interface Evaluation {
-  score: Score; // from White's point of view
+  score: Score; // from White's point of view (once the move that led here has had its closer look: what that said)
+  own?: Score; // ...and then this position's own look, to weigh the next move against
   best?: NormalMove;
   second?: NormalMove; // the next best move, when there is one
   secondScore?: Score;
@@ -177,7 +178,7 @@ export function reviewMove(before: Chess, move: NormalMove, evals: Map<string, E
 
   const best = beforeEval.best;
   const bestSan = makeSan(before, best);
-  const chanceBefore = winningChance(beforeEval.score, mover);
+  const chanceBefore = winningChance(beforeEval.own ?? beforeEval.score, mover);
   const chanceAfter = afterGameOver ? 50 : winningChance(afterEval!.score, mover);
   const loss = Math.max(0, chanceBefore - chanceAfter);
   const gap = beforeEval.secondScore ? chanceBefore - winningChance(beforeEval.secondScore, mover) : 0;
@@ -228,7 +229,7 @@ export function reviewMove(before: Chess, move: NormalMove, evals: Map<string, E
     lines.push(`Stockfish slightly preferred ${bestSan}.`);
   } else {
     if (rating === "Missed Win") {
-      const score = beforeEval.score;
+      const score = beforeEval.own ?? beforeEval.score;
       const mateForMover = score.mate !== undefined ? (mover === "white" ? score.mate : -score.mate) : 0;
       const had = mateForMover > 0 ? `you had a forced checkmate in ${mateForMover}` : "you had a winning position";
       lines.push(`${played} - Missed win: ${had}.`);
@@ -246,7 +247,7 @@ export function reviewMove(before: Chess, move: NormalMove, evals: Map<string, E
     ? "the game ends in a draw"
     : `${verdictWords(afterEval!.score)} (${formatScore(afterEval!.score)})`;
   lines.push(
-    `\nBefore the move ${verdictWords(beforeEval.score)} (${formatScore(beforeEval.score)}); after it, ${afterText}.`,
+    `\nBefore the move ${verdictWords(beforeEval.own ?? beforeEval.score)} (${formatScore(beforeEval.own ?? beforeEval.score)}); after it, ${afterText}.`,
   );
   return { rating, symbol, text: lines.join("\n"), bestSan, loss, chanceBefore, chanceAfter };
 }

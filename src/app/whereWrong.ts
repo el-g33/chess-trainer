@@ -133,7 +133,7 @@ function keep(key: string, guess: number | null, answer: number | null, right: b
 function dangerWords(a: Asking): string {
   const ply = a.answer!;
   const before = game.positionAt(ply - 1), after = game.positionAt(ply);
-  const danger = dangerAfter(a.list[ply - 1]!, before, after, analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, a.user);
+  const danger = dangerAfter(a.list[ply - 1]!, before, after, analyser.from(before), analyser.evals.get(fenOf(after)), !!openingInfo()[ply - 1]?.book, a.user);
   return danger?.text.replace(/\.$/, "") ?? "";
 }
 
