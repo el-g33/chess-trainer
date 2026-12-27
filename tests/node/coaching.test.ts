@@ -464,6 +464,8 @@ export default async function run() {
   check("Phrasebook: nothing to point at", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-40, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).id, "level");
   check("Phrasebook: a big slip nothing explains says what it did to the game", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-300, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).words, "Pawn to h4 kept the game level. Now they're on top.");
   check("Phrasebook: developing a piece", book("4k3/5ppp/8/8/8/8/5PPP/4K1N1 w - - 0 30", "h2h3", "g1e2", { played: score(0, "e8e7 e1e2"), better: score(40, "e8e7 e1d2") }).words, "Knight to e2 was better: it develops your knight.");
+  // (a knight given up for two pawns isn't lost for one)
+  check("Phrasebook: a knight given up on purpose isn't lost", /loses your knight/.test(book("1n4k1/p5pp/5p2/8/5B2/5N2/P4PPP/6K1 w - - 0 30", "a2a3", "a2a4", { played: score(100, "g7g5 f3g5 a7a6 a3a4 f6g5 g1f1 g8g7 f4g5"), better: score(250, "a7a6 h2h3 b8c6 g1f1 a6a5 f1e2 g8f7 e2d3") }).words), false);
   // (a pawn on the way to a rook: the rook is what it's about)
   check("Phrasebook: a fork that wins a rook, after a pawn on the way", book("4k3/pppppppp/8/8/4P2q/8/PPPP1P1P/RNBQKBNR w KQ - 0 30", "a2a3", "d2d3", { played: score(-500, "h4e4 d1e2 e4h1 g1f3 a7a6 b1c3 h7h6 d2d3"), better: score(0, "a7a6 b1c3 h7h6 g1f3 g7g6 f3h4 g6g5 h4f3") }).words, "That allows queen taking on e4, forking your king and rook.");
   // (a piece is named where it stands now; and one that costs next to nothing comes back later)
@@ -489,12 +491,17 @@ export default async function run() {
   check("Phrasebook: only its own sentences", [fits("threatens", "Pawn to e4 was better: it threatens to take their knight on d5."), fits("threatens", "Pawn to e4 was better: it looks nice."), fits("activity", "Knight to f4 was better: it makes your knights more active.")].join(), "true,false,true");
   check("Phrasebook: every blank has a name", Object.values(PHRASES).every((p) => p.says && p.proof && !/\{\}/.test(p.says)), true);
   // The reason, drawn: worked out from the board, and nothing drawn that the words don't say
-  const drew = (id: PhraseId, words: string, fen: string, played: string, best: string, reply?: string) => {
-    const it = drawingOf({ id, words, share: 1 }, pos(fen), uci(played), uci(best), reply ? uci(reply) : undefined);
+  const drew = (id: PhraseId, words: string, fen: string, played: string, best: string, reply?: string, next?: string) => {
+    const it = drawingOf({ id, words, share: 1 }, pos(fen), uci(played), uci(best), reply ? uci(reply) : undefined, next ? uci(next) : undefined);
     return it && `${it.title} (${it.on}): ${it.marks.map((m) => (m.kind === "arrow" ? `${m.dashed ? "dashed " : ""}${m.tone} ${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((s) => makeSquare(s)).join("-")}`)).join(", ")}`;
   };
   check("Drawing: a hanging piece", drew("hanging", "You left your knight on d5 hanging: their rook can take it.", "3r2k1/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5e3", "d8d5"), "Hanging piece (played): square d5, bad d8-d5");
   check("Drawing: attackers and guards counted", drew("outnumbered", "Your d4 pawn is attacked twice and guarded only once, so they can win it.", "3r2k1/3r1ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d4d5", "d7d4"), "Attacked 2, guarded 1 (played): square d4, bad d7-d4, bad d8-d4, good d1-d4");
+  check("Drawing: a threat to take a piece", drew("threatens", "Rook to d1 was better: it threatens to take their knight on d5.", "6k1/5ppp/8/3n4/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1d1", undefined, "d1d5"), "Threat on their knight (better): square d5, good d1-d5");
+  check("Drawing: ...not when it isn't the move that comes next", drew("threatens", "Rook to d1 was better: it threatens to take their knight on d5.", "6k1/5ppp/8/3n4/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1d1", undefined, "d1d2"), undefined);
+  check("Drawing: a fork threatened", drew("threatens", "Knight to d5 was better: it threatens knight to c7, forking king and rook.", "r3k3/5ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "h2h3", "c3d5", undefined, "d5c7"), "Threat: a fork (better): good d5-c7, piece c7, good c7-e8, ring e8, good c7-a8, ring a8");
+  check("Drawing: what your move lets them chase", drew("letsThem", "That lets them play pawn to a6, chasing your knight.", "6k1/p4ppp/8/1N6/8/8/5PPP/6K1 w - - 0 30", "h2h3", "b5c3", "a7a6"), "They chase your knight (played): square b5, bad a7-a6, piece a6, bad a6-b5");
+  check("Drawing: ...or open to them", drew("letsThem", "That lets them play rook to e8, taking the open e-file.", "r5k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "h2h3", "g1f1", "a8e8"), "They take the e-file (played): bad a8-e8, piece e8, dashed bad e8-e1");
   // a few moves later: played out step by step
   const walked = (id: PhraseId, words: string, fen: string, played: string, best: string, line: string) =>
     laterSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line)?.steps.map((s) => `${s.title}${s.via ? ` [${makeSquare(s.via.last.from)}${makeSquare(s.via.last.to)}]` : ""}: ${s.marks.map((m) => (m.kind === "arrow" ? `${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((q) => makeSquare(q)).join()}`)).join(" ")}`).join(" / ");

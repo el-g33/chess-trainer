@@ -284,6 +284,17 @@ function costsPiece({ better, played }: Looks): boolean {
   return was === undefined || is === undefined || Math.min(Math.abs(was), Math.abs(is)) >= 400 || Math.abs(was - is) >= 120;
 }
 
+/** A bishop or knight that goes for a pawn later on, and costs a good deal less than that: more comes back for it
+ *  (another pawn, an attack), so it's given up, not lost. */
+function givenUp(h: Haul, f: Future, { better, played }: Looks): boolean {
+  const [was, is] = [better?.score.cp, played?.score.cp];
+  if (h.paid !== "pawn" || !["knight", "bishop"].includes(h.fall.role) || h.fall.ply <= 2 || was === undefined || is === undefined) return false;
+  // (a second pawn taken back on that square as the line ends, where the count stops)
+  const last = f.moves.length - 1;
+  const more = last >= f.end && last > h.fall.ply && f.moves[last].to === h.fall.square && f.at[last].turn === h.fall.side && f.at[last].board.get(h.fall.square)?.role === "pawn" && exchangeGain(f.at[last], f.moves[last]) >= 1;
+  return more || (Math.min(Math.abs(was), Math.abs(is)) < 400 && Math.abs(was - is) < 75 * h.net);
+}
+
 /** The easy ideas: mate, or something that falls in one line and not in the other. */
 export function easy(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, plain = false): Said | undefined {
   const you = before.turn;
@@ -311,12 +322,12 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
   const share = (net: number) => (down === undefined ? 1 : Math.min(1.2, (100 * net) / Math.max(down, 60)));
   const until = when ? when.ply : 3;
   // (a piece that costs far less than a piece is worth comes back later in the line: that's a trade, not a loss)
-  const real = (h: Haul) => h.net < 2.5 || h.fall.ply <= 1 || costsPiece(looks);
+  const real = (h: Haul, f: Future) => (h.net < 2.5 || h.fall.ply <= 1 || costsPiece(looks)) && !givenUp(h, f, looks);
   const least = plain && (down === undefined || down >= 150) ? 0.2 : 0.3;
   const list = [
     ...(down !== undefined && down < 50 ? [] : cases(before, worse, good, uci(played) + " " + (mine.line ?? ""), "you", until)).map((c) => ({ ...c, side: "you" as const })),
     ...(down !== undefined && down < 50 ? [] : cases(before, good, worse, uci(best) + " " + (better.line ?? ""), "them", until)).map((c) => ({ ...c, side: "them" as const })),
-  ].filter((c) => (when ? c.haul.net <= when.gap + 1 : false) && share(c.haul.net) >= least && real(c.haul));
+  ].filter((c) => (when ? c.haul.net <= when.gap + 1 : false) && share(c.haul.net) >= least && real(c.haul, c.f));
   // what's taken on the spot, even when the line goes on to give something else back
   const now = (f: Future, other: Future, text: string, side: "you" | "them", take: NormalMove | undefined, ply: 0 | 1, net: number) => {
     const fall = f.falls.find((t) => t.ply === ply);
@@ -641,8 +652,10 @@ function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks,
     const line = future(before, `${uci(best)} ${looks.better?.line ?? ""}`);
     const got = named && line.falls.find((t) => t.side !== before.turn && t.role === named);
     const even = !!got && worth(line, before.turn, got.ply + 1) < 1;
+    const mine = future(before, `${uci(played)} ${looks.played?.line ?? ""}`);
+    const gave = /^your (knight|bishop)/.test(what ?? "") && hauls(mine, opposite(before.turn), 12).some((h) => what!.includes(h.fall.role) && givenUp(h, mine, looks));
     if (what && !here && !even && count.kind === "wins") return { id: "winSoon", words: fill("winSoon", { move, thing: what }), share: count.share };
-    if (what && !here && count.kind === "falls" && legal) return { id: "lostSoon", words: fill("lostSoon", { thing: what, move: called(a, legal) }), share: count.share };
+    if (what && !here && count.kind === "falls" && legal && !gave) return { id: "lostSoon", words: fill("lostSoon", { thing: what, move: called(a, legal) }), share: count.share };
   }
   const [good, worse] = [future(before, `${uci(best)} ${looks.better?.line ?? ""}`), future(before, `${uci(played)} ${looks.played?.line ?? ""}`)];
   // a pawn that chases a piece says more than what the board looks like later, or a next step with no point to name

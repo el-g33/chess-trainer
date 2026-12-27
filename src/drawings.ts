@@ -9,6 +9,7 @@ import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, opposite } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
+import { turned } from "./futures";
 import type { Said } from "./phrasebook";
 import { forkOf } from "./tactics";
 import { bearers } from "./winIdea";
@@ -40,7 +41,7 @@ function target(at: Chess, from: number, role: string): number | undefined {
 function forked(at: Chess, from: number, words: string, wins: number[] = []): number[] | undefined {
   const piece = at.board.get(from)!;
   const all = [...attacks(piece, from, at.board.occupied).intersect(at.board[opposite(piece.color)])];
-  const two = /^two (\w+)s$/.exec(words)?.[1];
+  const two = /^(?:two|both) (\w+)s$/.exec(words)?.[1];
   if (two) {
     const both = all.filter((s) => at.board.get(s)!.role === two);
     return both.length === 2 ? both : undefined;
@@ -67,8 +68,15 @@ export function chainFrom(at: Chess, head: number): number[] {
   return [head, ...back.map((s) => chainFrom(at, s)).sort((a, b) => b.length - a.length)[0] ?? []];
 }
 
-/** The drawing for what the coach says about a slip. `reply`: their best answer to it. */
-export function drawingOf(said: Said, before: Chess, played: NormalMove, best: NormalMove, reply?: NormalMove): Drawing | undefined {
+/** Where a piece named in the words stands ("rook on h8", "e5 pawn"), when that's what is there. */
+function named(at: Chess, words: string, side: Color): number | undefined {
+  const [, role, on, pawn] = /^(?:(\w+) on ([a-h][1-8])|([a-h][1-8]) pawn)$/.exec(words) ?? [];
+  const square = on ?? pawn;
+  return square ? [...at.board.pieces(side, (role ?? "pawn") as Role)].find((s) => makeSquare(s) === square) : undefined;
+}
+
+/** The drawing for what the coach says about a slip. `reply`: their best answer to it. `next`: what you'd play after the better move, if they did nothing. */
+export function drawingOf(said: Said, before: Chess, played: NormalMove, best: NormalMove, reply?: NormalMove, next?: NormalMove): Drawing | undefined {
   const { id, words } = said;
   const you = before.turn;
   const them = opposite(you);
@@ -163,6 +171,63 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
     case "letTempo": {
       const hit = answer && target(afterMove(after, answer), answer.to, part(/hits your (\w+)\.$/)?.[0] ?? "king");
       return hit === undefined ? undefined : { title: "They gain a tempo", on: "played", marks: [square(hit, "bad"), ...arrives(answer!), arrow(answer!.to, hit, "bad", { thin: true })] };
+    }
+    case "threatens": {
+      const start = turned(better, you);
+      const after = part(/goes after their (\w+ on [a-h][1-8])\.$/)?.[0];
+      if (after) {
+        const hit = named(start, after, them);
+        if (hit === undefined || !attacks(start.board.get(best.to)!, best.to, start.board.occupied).has(hit)) return undefined;
+        return { title: `Going after a ${start.board.get(hit)!.role}`, on: "better", marks: [square(hit, "good"), arrow(best.to, hit, "good")] };
+      }
+      // (what the words threaten has to be the move Stockfish would play next)
+      if (!next || !start.isLegal(next) || isCastling(start, next)) return undefined;
+      const [take, step, , more] = part(/it threatens (?:to take their ([^,]+?)|(\w+ to [a-h][1-8]))(, (.+))?\.$/) ?? [];
+      const mover = start.board.get(next.from)!;
+      if (take ? named(start, take, them) !== next.to : step !== `${mover.role} to ${makeSquare(next.to)}`) return undefined;
+      const then = afterMove(start, next);
+      const marks: Mark[] = take ? [square(next.to, "good"), arrow(next.from, next.to, "good")] : [arrow(next.from, next.to, "good"), { kind: "piece", at: next.to, role: next.promotion ?? mover.role, color: you }];
+      const hitsAll = (hits: number[]) => marks.push(...hits.flatMap((s) => [arrow(next.to, s, "good", { thin: true }), ring(s, "good")]));
+      const fork = /^forking (.+)$/.exec(more ?? "")?.[1];
+      if (fork) {
+        const hits = forked(then, next.to, fork, forkOf(start, next)?.hits.map((h) => h.square));
+        if (hits) hitsAll(hits);
+        // (the piece it takes on the way is a threat of its own)
+        if (hits || !take) return hits && { title: "Threat: a fork", on: "better", marks };
+      }
+      if (/checkmate/.test(more ?? "")) {
+        const king = then.board.kingOf(them);
+        return king === undefined ? undefined : { title: "Threat: checkmate", on: "better", marks: [...marks, ring(king, "good")] };
+      }
+      if (take) return { title: `Threat on their ${start.board.get(next.to)!.role}`, on: "better", marks };
+      const [, what] = /^(?:winning the|hitting their) (.+)$/.exec(more ?? "") ?? [];
+      const hit = !what ? undefined : named(then, what, them) ?? target(then, next.to, what);
+      if (hit === undefined || !attacks(then.board.get(next.to)!, next.to, then.board.occupied).has(hit)) return undefined;
+      hitsAll([hit]);
+      return { title: `Threat on their ${then.board.get(hit)!.role}`, on: "better", marks };
+    }
+    case "letsThem": {
+      const [move, aim] = part(/^That lets them play (.+? to [a-h][1-8]), (.+)\.$/) ?? [];
+      if (!answer || !aim || move !== `${after.board.get(answer.from)!.role} to ${makeSquare(answer.to)}`) return undefined;
+      const then = afterMove(after, answer);
+      const it = then.board.get(answer.to)!;
+      const hits = attacks(it, answer.to, then.board.occupied);
+      const [, how, role] = /^(hitting|chasing) your (\w+)$/.exec(aim) ?? [];
+      const [, against, pawn] = /^(going after|breaking against) your ([a-h][1-8] pawn)$/.exec(aim) ?? [];
+      const hit = role ? target(then, answer.to, role) : pawn ? named(then, pawn, you) : undefined;
+      if (role || pawn) {
+        if (hit === undefined || !hits.has(hit)) return undefined;
+        const title = role ? `They ${how === "chasing" ? "chase" : "hit"} your ${role}` : against === "going after" ? "They go after your pawn" : "Their pawn break";
+        return { title, on: "played", marks: [square(hit, "bad"), ...arrives(answer), arrow(answer.to, hit, "bad", { thin: true })] };
+      }
+      const file = /^taking the open ([a-h])-file$/.exec(aim)?.[1];
+      if (file) {
+        // (as far down the file as it sees)
+        const down = [...hits].filter((s) => (s & 7) === (answer.to & 7) && (them === "white" ? s > answer.to : s < answer.to));
+        const end = down.length ? (them === "white" ? Math.max(...down) : Math.min(...down)) : undefined;
+        return end === undefined ? undefined : { title: `They take the ${file}-file`, on: "played", marks: [...arrives(answer), arrow(answer.to, end, "bad", { thin: true, dashed: true })] };
+      }
+      return /^pushing their passed pawn$/.test(aim) ? { title: "Their passed pawn runs", on: "played", marks: arrives(answer) } : undefined;
     }
     default: return undefined;
   }

@@ -30,6 +30,7 @@ import {
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
 import { drawingOf } from "../drawings";
+import { turned } from "../futures";
 import { laterSteps } from "../later";
 import { markShapes } from "./drawMarks";
 import { type Said, showsReply, slipSays } from "../phrasebook";
@@ -345,7 +346,9 @@ function saysSlip(old: string, review: Review, before: Chess, played: NormalMove
 function drawnSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
   const later = playedOutSteps(slip, text, before, played, now, reply);
   if (later) return later;
-  const picture = now?.best && drawingOf(slip, before, played, now.best, reply?.best);
+  // (what you'd play next after the better move, if they did nothing: looked at for the reason already)
+  const next = now?.best && analyser.evals.get(fenOf(turned(positionAfter(before, now.best), before.turn)))?.best;
+  const picture = now?.best && drawingOf(slip, before, played, now.best, reply?.best, next);
   if (!picture) return undefined;
   const better = picture.on !== "played";
   const board = picture.on === "better" ? { position: positionAfter(before, now!.best!), last: now!.best!, from: before } : { position: before };
