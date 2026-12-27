@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.124",
+    items: [
+      { icon: "eye", title: "A few moves later, however far off", text: "When a piece falls many moves after your slip, your game review now shows it in three taps: the piece to watch, the moment before it falls, and the piece falling. The moves in between play by themselves." },
+      { icon: "target", title: "Clearer about what you lost", text: "The coach no longer says \"a few moves on\" when a piece can be taken straight away, or says you lost one that was only traded." },
+    ],
+  },
+  {
     version: "3.123",
     items: [
       { icon: "eye", title: "What a move prepares, drawn", text: "When a better move gets the next one ready, your game review shows it: a yellow arrow to where the next piece is heading, and what it goes after from there. Tap the words for the full sentence." },
