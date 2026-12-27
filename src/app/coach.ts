@@ -84,7 +84,7 @@ import {
   type ComeBack, comeBack, sparring,
   orientation, analysis, book, busy, canReview, clock, clockTimes, currentGameId, currentView, deepening, demo, drill, editor,
   errorText, explore, game, gameHeaders, gameOrigin, historyColour, lesson, match, mode, plyNotes, practice, preparing,
-  preview, puzzle, quiz, result, reviewSide, reviewTitle, reviewing, savedFromReview, set, silentJump, speech,
+  lastReviews, preview, puzzle, quiz, result, reviewSide, reviewTitle, reviewing, savedFromReview, set, silentJump, speech,
   menuOpen, statsMore, statusMessage, stepper, stripButtons, thinking, viewPly, viewTrail,
 } from "./state";
 import { drawStatus, setBusy, startTask } from "./strategyCoach";
@@ -398,7 +398,11 @@ function stepSaid(): PlayableStep | undefined {
   return saying.steps[speech.stepOf?.[speech.index] ?? 0];
 }
 /** ...and its board, when it isn't the game's own. */
-export const boardSaid = () => (playedFirst() ? undefined : answerFirst() ?? stepSaid()?.board);
+export const boardSaid = (): PlayableStep["board"] => {
+  const at = beat();
+  if (at === "played") return undefined;
+  return at === "before" ? { position: game.positionAt(currentPly() - 1), worth: game.positionAt(currentPly() - 1) } : answerFirst() ?? stepSaid()?.board;
+};
 
 /** A step a few moves on: the answer that leads to it (or every move up to it) is played by itself first. */
 const ANSWER_MS = 800;
@@ -423,29 +427,47 @@ function answerFirst(): NonNullable<PlayableStep["via"]>[number] | undefined {
   return via[answer.at];
 }
 
-/** A better move drawn: your own move is seen on the board first, for a moment. */
-const PLAYED_MS = 900;
-let seen = { move: "", yet: false };
-function playedFirst(): boolean {
+/** A better move drawn: first your own move, then the board as it was before it, with
+ *  nothing on it, so there's time to take the position in. A tap goes straight to the drawing. */
+type Beat = "played" | "before" | "drawn";
+const PLAYED_MS = 1500;
+const BEFORE_MS = 3000;
+let seen: { move: string; beat: Beat } = { move: "", beat: "drawn" };
+function beat(): Beat {
   const step = stepSaid();
-  if (!step?.drawing || !step.board || speech.stepOf?.[speech.index]) return false; // (only before the first picture)
+  if (!step?.drawing || !step.board || speech.stepOf?.[speech.index]) return "drawn"; // (only before the first picture)
   const move = `${gameKey()}:${currentPly()}`;
   if (seen.move !== move) {
-    const now = { move, yet: false };
+    const now: typeof seen = { move, beat: "played" };
     seen = now;
-    window.setTimeout(() => {
-      if (seen !== now) return;
-      now.yet = true;
-      refresh();
-    }, PLAYED_MS);
+    const next = (to: Beat) => {
+      if (seen !== now || now.beat === "drawn") return;
+      toBeat(to);
+      if (to === "before") window.setTimeout(next, BEFORE_MS, "drawn");
+    };
+    // (what goes wrong after your own move is shown on from it: no going back first)
+    window.setTimeout(next, PLAYED_MS, step.drawing.tag === "Better move" ? "before" : "drawn");
   }
-  return !seen.yet;
+  return seen.beat;
+}
+function toBeat(to: Beat) {
+  seen.beat = to;
+  refresh();
+  drawTag();
+  if (stepSaid()) stripTyper.type(beatWords() ?? speech.pieces[speech.index], true);
+}
+/** The words that go with the board while the drawing waits. */
+function beatWords(): string | undefined {
+  const at = beat();
+  if (at === "before") return "What's better here?";
+  const review = at === "played" ? lastReviews[currentPly() - 1] : undefined;
+  return review && ratingName(review.rating);
 }
 /** Is the board showing another move in place of the one played? (its badge belongs to the one played) */
 export const insteadShown = () => !!stepSaid()?.drawing && !!boardSaid();
 
 export const pointShapes = (): DrawShape[] => {
-  if (playedFirst() || answerFirst()) return [];
+  if (beat() !== "drawn" || answerFirst()) return [];
   const step = stepSaid();
   if (step?.drawing) return markShapes(step.drawing.marks);
   return (step?.arrows ?? pointed).map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
@@ -513,7 +535,7 @@ export function drawCoachFace(reviews: (Review | undefined)[]) {
   const say = coachSays(reviews);
   pointed = say.arrows ?? [];
   saying = say.steps ? { steps: say.steps, ply: currentPly() } : undefined;
-  if (!saying) seen = { move: "", yet: false }; // (come back to: your move is seen first again)
+  if (!saying) seen = { move: "", beat: "drawn" }; // (come back to: your move is seen first again)
   setFace($("strip-face"), say.mood, 46);
   set.stripButtons(say.buttons);
   drawStripActions(true); // first, so the words are measured against the room the buttons leave
@@ -537,7 +559,10 @@ export interface Speech {
 export const stripTyper = new Typer($("strip-text"), () => pieceTyped());
 
 /** Naming the idea that's drawn: whose move the board shows, above the name. */
-const tagSaid = () => stepSaid()?.drawing?.tag;
+const tagSaid = () => {
+  const tag = stepSaid()?.drawing?.tag;
+  return tag && { played: "Your move", before: "Before your move", drawn: tag }[beat()];
+};
 function drawTag() {
   const text = $("strip-text");
   const tag = tagSaid();
@@ -545,13 +570,14 @@ function drawTag() {
   else delete text.dataset.tag;
   text.classList.toggle("theirs", tag === "Your move");
   // how far along, when the moves are played out
-  const at = tag ? stepSaid()?.drawing?.at : undefined;
+  const at = tag && beat() === "drawn" ? stepSaid()?.drawing?.at : undefined;
   if (at) text.dataset.steps = "\u25cf".repeat(at[0] + 1) + "\u25cb".repeat(at[1] - at[0] - 1);
   else delete text.dataset.steps;
 }
 /** A tap on the bubble: the whole sentence at once, or the words behind a drawing. */
 export function tapBubble() {
-  if (tagSaid()) showPiece(speech.index + 1);
+  if (beat() !== "drawn") toBeat("drawn");
+  else if (tagSaid()) showPiece(speech.index + 1);
   else stripTyper.finish();
 }
 
@@ -564,7 +590,7 @@ export function speak(text: string, key: string, steps?: string[]) {
   const fit = (words: string) => splitToFit(words, (piece) => fitsIn(box, piece));
   const each = steps?.map(fit);
   set.speech({ key, pieces: each?.flat() ?? fit(text), index: 0, hold: 0, done: false, ...(each ? { stepOf: each.flatMap((pieces, i) => pieces.map(() => i)) } : {}) });
-  stripTyper.type(speech.pieces[0], true);
+  stripTyper.type(beatWords() ?? speech.pieces[0], true);
 }
 
 export function pieceTyped() {
@@ -595,7 +621,7 @@ export function drawStripActions(roomForNav = false) {
   const nav: HTMLButtonElement[] = [];
   if (speech.pieces.length > 1 || roomForNav) {
     const back = iconButton({ ico: "back", label: "Back a sentence", run: () => showPiece(speech.index - 1), kind: "soft" }, 16);
-    const next = iconButton({ ico: "next", label: "Next sentence", run: () => showPiece(speech.index + 1), kind: "soft" }, 16);
+    const next = iconButton({ ico: "next", label: "Next sentence", run: () => (beat() !== "drawn" ? toBeat("drawn") : showPiece(speech.index + 1)), kind: "soft" }, 16);
     back.disabled = speech.index === 0;
     next.disabled = speech.index + 1 >= speech.pieces.length;
     back.classList.add("piece-nav");
