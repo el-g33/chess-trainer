@@ -30,6 +30,7 @@ import {
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
 import { drawingOf } from "../drawings";
+import { laterSteps } from "../later";
 import { markShapes } from "./drawMarks";
 import { type Said, showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
@@ -342,6 +343,8 @@ function saysSlip(old: string, review: Review, before: Chess, played: NormalMove
 
 /** The reason drawn on the board, only its name in the bubble; then, a tap away, the sentence. */
 function drawnSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
+  const later = playedOutSteps(slip, text, before, played, now, reply);
+  if (later) return later;
   const picture = now?.best && drawingOf(slip, before, played, now.best, reply?.best);
   if (!picture) return undefined;
   const better = picture.on !== "played";
@@ -351,6 +354,26 @@ function drawnSteps(slip: Said, text: string, before: Chess, played: NormalMove,
     { text: picture.title, ...step, drawing: { marks: picture.marks, tag: better ? "Better move" : "Your move" } },
     { text, ...step, drawing: { marks: picture.marks } },
   ];
+}
+
+/** What falls a few moves on: the moves played out, a tap at a time, then the sentence. */
+function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
+  if (!now?.best) return undefined;
+  // (the same line the sentence comes from)
+  const better = analyser.evals.get(fenOf(positionAfter(before, now.best)))?.line ?? now.line?.split(" ").slice(1).join(" ");
+  const later = laterSteps(slip, before, played, now.best, slip.id === "lostSoon" ? reply?.line : better);
+  if (!later) return undefined;
+  const lost = later.on === "played";
+  const worth = lost ? positionAfter(before, played) : before;
+  const tag = lost ? "Your move" : "Better move";
+  const steps = later.steps.map(({ title, board, via, marks }, i): PlayableStep => ({
+    text: title, arrows: [],
+    ...(board ? { board: { ...board, worth } } : lost ? {} : { board: { position: before } }),
+    ...(via ? { via: { ...via, worth } } : {}),
+    drawing: { marks, tag, at: [i, later.steps.length] },
+  }));
+  const last = steps[steps.length - 1];
+  return [...steps, { text, arrows: [], board: last.board, drawing: { marks: last.drawing!.marks } }];
 }
 
 /** Good moves, whose main point is worth saying (a masterstroke has its own words). */
@@ -365,14 +388,35 @@ function stepSaid(): PlayableStep | undefined {
   return saying.steps[speech.stepOf?.[speech.index] ?? 0];
 }
 /** ...and its board, when it isn't the game's own. */
-export const boardSaid = () => (playedFirst() ? undefined : stepSaid()?.board);
+export const boardSaid = () => (playedFirst() ? undefined : answerFirst() ? stepSaid()!.via : stepSaid()?.board);
+
+/** A step a few moves on: the answer that leads to it is played by itself first. */
+const ANSWER_MS = 800;
+let answer = { step: "", yet: false };
+function answerFirst(): boolean {
+  if (!stepSaid()?.via) {
+    answer = { step: "", yet: false };
+    return false;
+  }
+  const step = `${gameKey()}:${currentPly()}:${speech.stepOf?.[speech.index]}`;
+  if (answer.step !== step) {
+    const now = { step, yet: false };
+    answer = now;
+    window.setTimeout(() => {
+      if (answer !== now) return;
+      now.yet = true;
+      refresh();
+    }, ANSWER_MS);
+  }
+  return !answer.yet;
+}
 
 /** A better move drawn: your own move is seen on the board first, for a moment. */
 const PLAYED_MS = 900;
 let seen = { move: "", yet: false };
 function playedFirst(): boolean {
   const step = stepSaid();
-  if (!step?.drawing || !step.board) return false;
+  if (!step?.drawing || !step.board || speech.stepOf?.[speech.index]) return false; // (only before the first picture)
   const move = `${gameKey()}:${currentPly()}`;
   if (seen.move !== move) {
     const now = { move, yet: false };
@@ -389,7 +433,7 @@ function playedFirst(): boolean {
 export const insteadShown = () => !!stepSaid()?.drawing && !!boardSaid();
 
 export const pointShapes = (): DrawShape[] => {
-  if (playedFirst()) return [];
+  if (playedFirst() || answerFirst()) return [];
   const step = stepSaid();
   if (step?.drawing) return markShapes(step.drawing.marks);
   return (step?.arrows ?? pointed).map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
@@ -488,6 +532,10 @@ function drawTag() {
   if (tag) text.dataset.tag = tag;
   else delete text.dataset.tag;
   text.classList.toggle("theirs", tag === "Your move");
+  // how far along, when the moves are played out
+  const at = tag ? stepSaid()?.drawing?.at : undefined;
+  if (at) text.dataset.steps = "\u25cf".repeat(at[0] + 1) + "\u25cb".repeat(at[1] - at[0] - 1);
+  else delete text.dataset.steps;
 }
 /** A tap on the bubble: the whole sentence at once, or the words behind a drawing. */
 export function tapBubble() {

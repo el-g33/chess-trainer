@@ -350,7 +350,7 @@ export function drawEvalBar() {
   } else {
     // (while Stockfish is still looking: its score so far, so the bar moves at once)
     // (a best move the coach is showing: worth what the position before it is)
-    const from = boardSaid()?.from;
+    const from = boardSaid()?.worth ?? boardSaid()?.from;
     const score = analyser.evals.get(fenOf(position))?.score ?? (from && analyser.evals.get(fenOf(from))?.score) ?? analyser.earlyScore(fenOf(position));
     if (score?.mate !== undefined) {
       [fraction, label] = [score.mate > 0 ? 1 : 0, `M${Math.abs(score.mate)}`];

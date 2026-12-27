@@ -108,13 +108,18 @@ export const worth = (f: Future, you: Color, ply: number) => f.falls.reduce((sum
 export function settles(good: Future, worse: Future, you: Color): { ply: number; gap: number } | undefined {
   const quiet = (f: Future, i: number) => i <= f.end && i < f.moves.length && !f.falls.some((t) => t.ply === i);
   const gapAt = (i: number) => (quiet(good, i) && quiet(worse, i) ? worth(good, you, i) - worth(worse, you, i) : undefined);
+  let first: { ply: number; gap: number } | undefined;
   for (let i = 1; i <= 8; i++) {
     const gap = gapAt(i);
     if (gap === undefined || gap < 1) continue;
     const after = [1, 2, 3, 4].map((n) => gapAt(i + n)).filter((g): g is number => g !== undefined);
-    if (after.length && after.every((g) => g >= 1)) return { ply: i, gap };
+    if (!after.length) continue;
+    if (!first) {
+      if (after.every((g) => g >= 1)) first = { ply: i, gap };
+      // (a pawn on the way to a rook: the rook is what it's about)
+    } else if (first.gap < 3 && i <= first.ply + 2 && gap >= first.gap + 2 && after.every((g) => g >= gap - 1)) first = { ply: i, gap };
   }
-  return undefined;
+  return first;
 }
 /** Where a future ends up in material: the last count that held for a while, with nothing being taken. */
 function steady(f: Future, you: Color): number | undefined {
@@ -230,7 +235,9 @@ export function fates(before: Chess, f: Future): (Fall & { from: number })[] {
   f.moves.forEach((m, ply) => {
     const fall = f.falls.find((t) => t.ply === ply);
     if (fall && at.has(m.to)) out.push({ ...fall, from: at.get(m.to)! });
-    at.set(m.to, at.get(m.from) ?? m.from);
+    // (a pawn that became a queen isn't any piece you have now)
+    if (m.promotion) at.delete(m.to);
+    else at.set(m.to, at.get(m.from) ?? m.from);
     at.delete(m.from);
   });
   return out;

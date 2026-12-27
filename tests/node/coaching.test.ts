@@ -31,6 +31,7 @@ import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 import { splitToFit } from "../../src/talk";
 import { chainFrom, drawingOf } from "../../src/drawings";
+import { laterSteps } from "../../src/later";
 import { PHRASES, type PhraseId, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
@@ -463,6 +464,8 @@ export default async function run() {
   check("Phrasebook: nothing to point at", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-40, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).id, "level");
   check("Phrasebook: a big slip nothing explains says what it did to the game", book("6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", { played: score(-300, "g8f8 f1e1"), better: score(20, "g8f8 g1f1") }).words, "Pawn to h4 kept the game level. Now they're on top.");
   check("Phrasebook: developing a piece", book("4k3/5ppp/8/8/8/8/5PPP/4K1N1 w - - 0 30", "h2h3", "g1e2", { played: score(0, "e8e7 e1e2"), better: score(40, "e8e7 e1d2") }).words, "Knight to e2 was better: it develops your knight.");
+  // (a pawn on the way to a rook: the rook is what it's about)
+  check("Phrasebook: a fork that wins a rook, after a pawn on the way", book("4k3/pppppppp/8/8/4P2q/8/PPPP1P1P/RNBQKBNR w KQ - 0 30", "a2a3", "d2d3", { played: score(-500, "h4e4 d1e2 e4h1 g1f3 a7a6 b1c3 h7h6 d2d3"), better: score(0, "a7a6 b1c3 h7h6 g1f3 g7g6 f3h4 g6g5 h4f3") }).words, "That allows queen taking on e4, forking your king and rook.");
   // (a piece is named where it stands now; and one that costs next to nothing comes back later)
   const late = (cp: number) => book("6k1/4pppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3b5", { played: score(cp, "e7e6 h2h3 e6d5 g1f1 g8f8 f1e2 f8e7 e2d3"), better: score(20, "g8f8 g1f1 f8e8 f1e2 e8d7 e2d3 d7c6 b5d4") });
   check("Phrasebook: the piece you moved, where it is now", late(-300).words, "That loses your knight on d5 a few moves on, starting with pawn to e6.");
@@ -492,6 +495,14 @@ export default async function run() {
   };
   check("Drawing: a hanging piece", drew("hanging", "You left your knight on d5 hanging: their rook can take it.", "3r2k1/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5e3", "d8d5"), "Hanging piece (played): square d5, bad d8-d5");
   check("Drawing: attackers and guards counted", drew("outnumbered", "Your d4 pawn is attacked twice and guarded only once, so they can win it.", "3r2k1/3r1ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d4d5", "d7d4"), "Attacked 2, guarded 1 (played): square d4, bad d7-d4, bad d8-d4, good d1-d4");
+  // a few moves later: played out step by step
+  const walked = (id: PhraseId, words: string, fen: string, played: string, best: string, line: string) =>
+    laterSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line)?.steps.map((s) => `${s.title}${s.via ? ` [${makeSquare(s.via.last.from)}${makeSquare(s.via.last.to)}]` : ""}: ${s.marks.map((m) => (m.kind === "arrow" ? `${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((q) => makeSquare(q)).join()}`)).join(" ")}`).join(" / ");
+  const forkSoon = "r3k3/5ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30";
+  check("Later: a rook won by a fork, a step at a time", walked("winSoon", "Knight to d5 would have won their rook on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 d5c7 e8d7 c7a8 d7c8 g1f1 c8b8"), "You could win a rook: ring a8 c3-d5 / Knight to d5: ring a8 / Fork [h7h6]: ring a8 c7-a8 c7-e8 / The rook falls [e8d7]: square a8");
+  check("Later: ...not when the words name another piece", walked("winSoon", "Knight to d5 would have won their bishop on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 d5c7 e8d7 c7a8 d7c8 g1f1 c8b8"), undefined);
+  check("Later: ...nor when it falls too late", walked("winSoon", "Knight to d5 would have won their rook on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 g2g3 h6h5 f2f3 g7g6 d5c7 e8d7 c7a8 d7c8 g1f1 c8b8"), undefined);
+  check("Later: a piece you lose, where it stands after your move", walked("lostSoon", "That loses your knight on d5 a few moves on, starting with pawn to e6.", "6k1/4pppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3b5", "e7e6 h2h3 e6d5 g1f1 g8f8 f1e2 f8e7 e2d3"), "Your knight falls soon: ring d5 e7-e6 / Pawn to e6: ring d5 e6-d5 / The knight falls [h2h3]: square d5");
   check("Drawing: a free piece, on the board as you had it", drew("free", "Their knight on d5 was free: your rook could take it.", "6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d5"), "Free piece (before): square d5, good d1-d5");
   check("Drawing: a piece of theirs with too few guards", drew("weakSpot", "Their d5 pawn was attacked twice and guarded only once, so you could win it.", "3r2k1/5ppp/8/3p4/8/8/3R1PPP/3R2K1 w - - 0 30", "h2h3", "d2d5"), "Attacked 2, guarded 1 (before): square d5, good d2-d5, good d1-d5, bad d8-d5");
   check("Drawing: a fork", drew("fork", "Knight to c7 would have forked their king and rook.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), "Fork (better): good c7-e8, ring e8, good c7-a8, ring a8");

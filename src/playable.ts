@@ -20,9 +20,10 @@ import { forkOf, freeTake } from "./tactics";
 
 export interface PlayableStep {
   text: string;
-  board?: { position: Chess; last?: NormalMove; from?: Chess }; // (none: the game's own position)
+  board?: { position: Chess; last?: NormalMove; from?: Chess; worth?: Chess }; // (none: the game's own position; worth: the one whose score it has)
+  via?: { position: Chess; last: NormalMove; from: Chess; worth?: Chess }; // seen first, for a moment: the answer that leads to this board
   arrows: PointArrow[];
-  drawing?: { marks: Mark[]; tag?: string }; // the reason, drawn (tag: whose move the board shows); it stays until you tap
+  drawing?: { marks: Mark[]; tag?: string; at?: [number, number] }; // the reason, drawn (tag: whose move the board shows); at: which step, of how many); it stays until you tap
 }
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };

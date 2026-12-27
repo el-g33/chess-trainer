@@ -2919,6 +2919,9 @@ body.cb-arrows cg-container svg.cg-shapes line[stroke="#B26B00" i] {
   font-weight: 700;
   color: var(--good, #3ecf8e);
 }
+#strip-text[data-steps]::before {
+  content: attr(data-tag) "  " attr(data-steps);
+}
 #strip-text.theirs[data-tag]::before {
   color: var(--bad, #ff7b7b);
 }
