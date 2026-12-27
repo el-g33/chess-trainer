@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.120",
+    items: [
+      { icon: "eye", title: "Free pieces, drawn on the board", text: "When you miss a free piece or pawn, your game review now goes back to the board as you had it: the piece on a green square, and a green arrow from the piece that could take it. Tap the words for the full sentence." },
+      { icon: "target", title: "Count the arrows", text: "When you had more attackers on a piece than they had guards, the review draws them all: green arrows are your attackers, red arrows are their guards." },
+    ],
+  },
+  {
     version: "3.119",
     items: [
       { icon: "eye", title: "Reasons you can see", text: "In your game reviews, the reason behind many of your slips is now drawn on the board: a hanging piece, attackers and guards counted, forks, pins, pawn breaks, prophylactic moves, holes, and gaining a tempo. The coach names the idea; tap the words for the full sentence. When a better move is shown, you see your own move first." },
