@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.123",
+    items: [
+      { icon: "eye", title: "What a move prepares, drawn", text: "When a better move gets the next one ready, your game review shows it: a yellow arrow to where the next piece is heading, and what it goes after from there. Tap the words for the full sentence." },
+      { icon: "target", title: "Why their move fails", text: "When a better move stops one of theirs, that move is crossed out on the board. Tap the arrow beside the coach to play it out and see what they'd lose." },
+    ],
+  },
+  {
     version: "3.122",
     items: [
       { icon: "eye", title: "Threats, drawn on the board", text: "When a better move would have made a threat, your game review now shows it: a green arrow to the piece it goes after, and both pieces when it's a fork. When your move lets them attack something, a red arrow shows what they hit. Tap the words for the full sentence." },
