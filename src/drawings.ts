@@ -206,6 +206,31 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       hitsAll([hit]);
       return { title: `Threat on their ${then.board.get(hit)!.role}`, on: "better", marks };
     }
+    case "prepares": {
+      // the next move, and what it's for: yellow, like every plan
+      const start = turned(better, you);
+      const [way, role, to, , aim] = part(/it (makes way for|gets ready for|prepares) (\w+) to ([a-h][1-8])(, (.+))?\.$/) ?? [];
+      if (!way) return undefined;
+      const end = "abcdefgh".indexOf(to[0]) + 8 * (Number(to[1]) - 1);
+      const able = [...start.board.pieces(you, role as Role)].filter((from) => start.isLegal({ from, to: end }));
+      const from = able.length === 1 ? able[0] : able.find((s) => s === next?.from && end === next.to);
+      if (from === undefined || start.board.get(end)) return undefined;
+      const then = afterMove(start, { from, to: end });
+      const hits = attacks(then.board.get(end)!, end, then.board.occupied);
+      const marks: Mark[] = [arrow(from, end, "plan"), { kind: "piece", at: end, role: role as Role, color: you }];
+      const title = way === "makes way for" ? `Room for the ${role}` : `Prepares ${role} to ${to}`;
+      const [, hit, pawn] = /^(?:(?:hitting|chasing) their (\w+)|(?:going after|breaking against) their ([a-h][1-8] pawn))$/.exec(aim ?? "") ?? [];
+      if (hit || pawn) {
+        const at = hit ? target(then, end, hit) : named(then, pawn, them);
+        if (at === undefined || !hits.has(at)) return undefined;
+        return { title, on: "better", marks: [square(at, "good"), ...marks, arrow(end, at, "plan", { thin: true })] };
+      }
+      if (/^taking the open/.test(aim ?? "")) {
+        const down = [...hits].filter((s) => (s & 7) === (end & 7) && (you === "white" ? s > end : s < end));
+        if (down.length) marks.push(arrow(end, you === "white" ? Math.max(...down) : Math.min(...down), "plan", { thin: true, dashed: true }));
+      }
+      return { title, on: "better", marks };
+    }
     case "letsThem": {
       const [move, aim] = part(/^That lets them play (.+? to [a-h][1-8]), (.+)\.$/) ?? [];
       if (!answer || !aim || move !== `${after.board.get(answer.from)!.role} to ${makeSquare(answer.to)}`) return undefined;

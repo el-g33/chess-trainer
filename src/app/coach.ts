@@ -31,7 +31,7 @@ import {
 } from "../main";
 import { drawingOf } from "../drawings";
 import { turned } from "../futures";
-import { laterSteps } from "../later";
+import { failsSteps, laterSteps } from "../later";
 import { markShapes } from "./drawMarks";
 import { type Said, showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
@@ -364,14 +364,17 @@ function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalM
   if (!now?.best) return undefined;
   // (the same line the sentence comes from)
   const better = analyser.evals.get(fenOf(positionAfter(before, now.best)))?.line ?? now.line?.split(" ").slice(1).join(" ");
-  const later = laterSteps(slip, before, played, now.best, slip.id === "lostSoon" ? reply?.line : better);
+  const after = positionAfter(before, now.best);
+  const tried = slip.id === "stopsIt" && reply?.best && after.isLegal(reply.best) ? positionAfter(after, reply.best) : undefined; // (their move, tried after the better one)
+  const later = tried ? failsSteps(slip, before, now.best, reply!.best, analyser.evals.get(fenOf(tried))?.line)
+    : laterSteps(slip, before, played, now.best, slip.id === "lostSoon" ? reply?.line : better);
   if (!later) return undefined;
   const lost = later.on === "played";
-  const worth = lost ? positionAfter(before, played) : before;
+  const worth = lost ? positionAfter(before, played) : tried ?? before;
   const tag = lost ? "Your move" : "Better move";
   const steps = later.steps.map(({ title, board, via, marks }, i): PlayableStep => ({
     text: title, arrows: [],
-    ...(board ? { board: { ...board, worth } } : lost ? {} : { board: { position: before } }),
+    ...(board ? { board: { ...board, worth } } : lost ? {} : { board: later.on === "better" ? { position: after, last: now.best!, from: before } : { position: before } }),
     ...(via ? { via: { ...via, worth } } : {}),
     drawing: { marks, tag, at: [i, later.steps.length] },
   }));
