@@ -77,7 +77,10 @@ async function closerLooks(order: number[]): Promise<string> {
   for (let p = 0; p <= 3; p++) await work({ kind: "eval", position: game.positionAt(p), fens: [fenOf(game.positionAt(p))] });
   for (const i of order) {
     const move: DeepMove = { before: game.positionAt(i), move: game.moves[i].move as NormalMove, after: game.positionAt(i + 1) };
-    await work({ kind: "move", move, fens: [fenOf(move.before), fenOf(move.after)] });
+    const own = () => work({ kind: "deep", position: move.before, fens: [fenOf(move.before)] });
+    if (i % 2) await own();
+    await work({ kind: "move", move, fens: [] });
+    if (!(i % 2)) await own();
   }
   const kept = [0, 1, 2, 3].map((p) => analyser.evals.get(fenOf(game.positionAt(p))));
   const rated = game.moves.map((m, i) => reviewMove(game.positionAt(i), m.move as NormalMove, analyser.evals));

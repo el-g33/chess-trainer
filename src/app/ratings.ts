@@ -121,27 +121,30 @@ export function moveReviews(): (Review | undefined)[] {
   if (!ratingsOn()) return game.moves.map(() => undefined);
   const checking = new Set<number>(); // the moves whose label isn't final yet
   const rated = game.moves.map((played, i) => rateMove(game.positionAt(i), played.move));
+  const asked = new Set(deepMoves.map((m) => `${fenOf(m.before)} ${makeUci(m.move)}`));
+  const unsure = (i: number) => asked.has(`${fenOf(game.positionAt(i))} ${makeUci(game.moves[i].move)}`);
   // A slip gets a deeper look at the move before it too: if that was really a
   // mistake, the slip is a Miss (the quick look can take a mistake for a small slip)
   // (the slip's own second look covers the position after that move)
+  const follow: Chess[] = [];
   rated.forEach((review, i) => {
     if (i === 0 || !review || !HARSH.has(review.rating)) return;
     const before = game.positionAt(i - 1);
     if (analyser.isDeep(before)) return;
     checking.add(i);
-    if (!deepNeeded.some((p) => fenOf(p) === fenOf(before))) deepNeeded.push(before);
+    if (unsure(i)) return; // (its own closer look first: it may not be a slip at all)
+    if (!follow.some((p) => fenOf(p) === fenOf(before))) follow.push(before);
   });
   const reviews = addMisses(rated);
   // A Miss is decided after the ratings, so make sure its positions get the second look too
   reviews.forEach((review, i) => {
     if (review?.rating === "Miss" && !(analyser.isDeep(game.positionAt(i)) && analyser.isDeep(game.positionAt(i + 1)))) {
-      deepNeeded.push(...[game.positionAt(i), game.positionAt(i + 1)].filter((p) => !analyser.isDeep(p)));
+      if (!unsure(i)) deepNeeded.push(...[game.positionAt(i), game.positionAt(i + 1)].filter((p) => !analyser.isDeep(p)));
       checking.add(i);
     }
   });
-  const asked = new Set(deepMoves.map((m) => `${fenOf(m.before)} ${makeUci(m.move)}`));
   reviews.forEach((review, i) => {
-    if (review && HARSH.has(review.rating) && asked.has(`${fenOf(game.positionAt(i))} ${makeUci(game.moves[i].move)}`)) checking.add(i);
+    if (review && HARSH.has(review.rating) && unsure(i)) checking.add(i);
   });
   // In rounds, so the labels don't depend on which look finishes first: everything the last
   // round asked for is in before the next is chosen
@@ -150,10 +153,11 @@ export function moveReviews(): (Review | undefined)[] {
     const left = (r: Round) => ({ ...r, moves: r.moves.filter((m) => !analyser.isJudged(m.before, m.move)), positions: r.positions.filter((p) => !analyser.isDeep(p)) });
     if (round && round.of === game && round.depth === analyser.depth) round = left(round);
     else round = null;
-    if (ready && !round?.moves.length && !round?.positions.length) round = { of: game, depth: analyser.depth, moves: [...deepMoves], positions: [...deepNeeded] };
-    set.deepMoves(ready ? [...round!.moves] : []);
-    set.deepNeeded(ready ? [...round!.positions] : []);
-  }
+    // (a slip that's certain brings the position before it into the round it was found in)
+    if (ready && !round?.moves.length && !round?.positions.length && !follow.length) round = { of: game, depth: analyser.depth, moves: [...deepMoves], positions: [...deepNeeded] };
+    set.deepMoves(ready ? [...(round?.moves ?? [])] : []);
+    set.deepNeeded(ready ? [...(round?.positions ?? []), ...follow] : []);
+  } else deepNeeded.push(...follow);
   labels = Math.max(checking.size, deepMoves.length, deepNeeded.length || !ready ? 1 : 0);
   // Your own slips: when nothing simply falls, what if you'd passed, and what if they had? (It tells the coach why the move was marked down.)
   const you = watching() ? undefined : listener();
@@ -182,8 +186,8 @@ export function moveReviews(): (Review | undefined)[] {
     if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) wonder(i, [position]);
   });
   urgent = [...(here > 0 && checking.has(here) ? deepNeeded.filter((p) => [here - 1, here, here + 1].some((i) => i <= game.length && fenOf(p) === fenOf(game.positionAt(i)))) : []), ...(reasons.get(here) ?? [])];
-  // (the reasons come after the labels, starting with the slip on the screen)
-  deepNeeded.push(...[...reasons].sort(([a], [b]) => Number(b === here) - Number(a === here)).flatMap(([, positions]) => positions));
+  // (the reasons come after the labels, starting with the slip on the screen: only that one doesn't wait for them)
+  if (!reviewing || !labels) deepNeeded.push(...[...reasons].sort(([a], [b]) => Number(b === here) - Number(a === here)).flatMap(([, positions]) => positions));
   // ...and those only a hard-to-find reply makes slips are Playable (unless you're coached on the top move)
   const labelled = labelling() ? reviews.map((review, i) => (review && checking.has(i) && HARSH.has(review.rating) ? { ...review, rating: CHECKING, symbol: "" } : review)) : reviews;
   if (coachFocusBox.value === "everything") return labelled;

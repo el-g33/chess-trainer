@@ -289,8 +289,12 @@ export class Analyser {
       if (!this.deepDone.has(fen) && free([fen])) return { kind: "deep", position, fens: [fen] };
     }
     for (const move of this.deepMoves) {
-      const fens = [fenOf(move.before), fenOf(move.after)];
-      if (!this.isJudged(move.before, move.move) && free(fens)) return { kind: "move", move, fens };
+      // (two looks that don't need each other: the position it was played from, and the move)
+      if (this.isJudged(move.before, move.move)) continue;
+      const fen = fenOf(move.before);
+      if (!this.deepDone.has(fen) && free([fen])) return { kind: "deep", position: move.before, fens: [fen] };
+      const key = `${fen} ${makeUci(move.move)}`;
+      if (!this.judged.has(key) && free([key])) return { kind: "move", move, fens: [key] };
     }
     for (const position of this.deepWanted) {
       const fen = fenOf(position);
@@ -366,14 +370,7 @@ export class Analyser {
       return;
     }
     const pending = job.move;
-    const [beforeFen, afterFen] = job.fens;
-    if (!this.deepDone.has(beforeFen)) {
-      await engine.newGame();
-      const lines = await engine.analyse(beforeFen, deep.time, 2, undefined, deep.depth);
-      if (!live()) return;
-      this.keep(beforeFen, toEvaluation(pending.before, lines));
-      this.deepDone.add(beforeFen);
-    }
+    const [beforeFen, afterFen] = [fenOf(pending.before), fenOf(pending.after)];
     // the played move, searched from the same position for the same time
     await engine.newGame();
     const [played] = await engine.analyse(beforeFen, deep.time, 1, [standardUci(pending.before, pending.move)], deep.depth);
