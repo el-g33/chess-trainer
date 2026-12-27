@@ -69,6 +69,11 @@ export const PHRASES = {
     "{Move} was better: it means {reply} would walk into checkmate.",
     "{Move} was better: it takes their {pawn} before it can queen.",
   ] },
+  covers: { group: "quiet", title: "It guards the square they need", says: "{Move} was better: it guards {square}, so {reply} no longer works.", proof: "Their best reply to your move goes to that square. After the better move Stockfish simply takes there, and it's no good for them.", or: [
+    "{Move} was better: it guards {square}, so {reply} check no longer works.",
+    "{Move} was better: it guards {square}, so {reply} no longer wins your {thing}.",
+    "{Move} was better: it guards {square}, so {reply} check no longer wins your {thing}.",
+  ] },
   blocksIt: { group: "quiet", title: "Prophylaxis: it stops their best move", says: "{Move} was better: it stops {reply}, which would {aim}.", proof: "Their best reply to your move isn't possible after the better one, and it had a point you can see.", or: [
     "{Move} was the prophylactic move: it stops {reply}, which would {aim}.",
     "{Move} was the prophylactic move: it stops {reply}.",
@@ -488,7 +493,7 @@ function habitOf(before: Chess, played: NormalMove, best: NormalMove, move: stri
 export function quietId(r: Reason): PhraseId | undefined {
   const w = r.words;
   switch (r.kind) {
-    case "prevents": return /^means|before it can queen/.test(w) ? "stopsIt" : "blocksIt";
+    case "prevents": return /^guards [a-h][1-8], so /.test(w) ? "covers" : /^means|before it can queen/.test(w) ? "stopsIt" : "blocksIt";
     case "plan": return "ready";
     case "threat": return "threatens";
     case "prepares": return "prepares";

@@ -10,7 +10,7 @@ import { makeSquare, makeUci, opposite } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
 import type { Mark, Tone } from "./drawings";
-import { type Future, castled, fates, future, lostBy, lostOutright } from "./futures";
+import { type Fall, type Future, castled, fates, future, hauls, lostBy, lostOutright } from "./futures";
 import type { Said } from "./phrasebook";
 import { forkOf } from "./tactics";
 import { type Idea, ideaOf } from "./winIdea";
@@ -116,6 +116,97 @@ export function laterSteps(said: Said, before: Chess, played: NormalMove, best: 
   steps.push(...walk(f, { ply, role, spots }, start, lost, { far }));
   return { on: lost ? "played" : "before", steps };
 }
+
+const POINTS: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+const cap = (words: string) => words[0].toUpperCase() + words.slice(1);
+
+/** A trade played out: the piece that goes and what takes it, then the board once every capture on that square is
+ *  made, with the count ("3 points for 1"). One that comes later plays its way there first. `line`: as for `laterSteps`. */
+export function tradeSteps(said: Said, before: Chess, played: NormalMove, best: NormalMove, line: string | undefined): Later | undefined {
+  const lost = said.id === "badSwap" || said.id === "swapSoon";
+  if (!lost && said.id !== "goodSwap") return undefined;
+  const [, role, , paid] = /(?:your|their) (pawn|knight|bishop|rook|queen) for (a|their|your) (pawn|knight|bishop|rook|queen)/.exec(said.words) ?? [];
+  if (!role) return undefined;
+  const first = lost ? played : best;
+  const f = future(before, `${makeUci(first)} ${line ?? ""}`);
+  const side = lost ? before.turn : opposite(before.turn);
+  const { fall } = hauls(f, opposite(side), 12).find((h) => h.fall.role === role && h.paid === paid && (said.id === "goodSwap" ? h.fall.ply === 0 : (h.fall.ply > 2) === (said.id === "swapSoon"))) ?? {};
+  if (!fall || fall.ply > FURTHEST) return undefined;
+  // every capture on that square, one after another: only the two pieces the words name
+  const run: Fall[] = [];
+  for (const t of f.falls) if (t.square === fall.square && (!run.length || t.ply === run[run.length - 1].ply + 1)) run.push(t); else if (run.length && !run.includes(fall) && t.square === fall.square) run.splice(0, run.length, t);
+  if (!run.includes(fall) || run.length !== 2 || !run.some((t) => t.side !== side && t.role === paid)) return undefined;
+  const shown = (i: number): Shown => ({ position: f.at[i], last: f.moves[i - 1], from: f.at[i - 1] });
+  const upTo = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, n) => shown(from + n));
+  const tone: Tone = lost ? "bad" : "good";
+  const [open, close] = [run[0].ply, run[1].ply]; // (the first and the last capture)
+  const name = `${cap(role)} for a ${paid}`;
+  const count: Step = { title: `${POINTS[role as Role]} points for ${POINTS[paid as Role]}`, board: shown(close + 1), marks: [{ kind: "square", at: fall.square, tone }] };
+  if (said.id !== "swapSoon") {
+    if (close > 3) return undefined;
+    const start = lost ? 1 : 0; // (the board it starts on: after your move, or as you had it to play)
+    const take = Math.max(open, start);
+    // (their move first, when the trade isn't on yet)
+    if (take !== start) return undefined;
+    return { on: lost ? "played" : "before", steps: [{ title: name, marks: [{ kind: "square", at: fall.square, tone }, goes(f, take, tone)] }, { ...count, via: upTo(start + 1, close + 1) }] };
+  }
+  // where the piece stands on the way there
+  const from = fates(before, f).find((t) => t.ply === fall.ply && t.side === side)?.from;
+  if (from === undefined || open < 2) return undefined;
+  let spot = from;
+  const spots = [spot];
+  for (let i = 0; i < open; i++) {
+    if (isCastling(f.at[i], f.moves[i]) && castled(f.moves[i])[0] === spot) spot = castled(f.moves[i])[1];
+    else if (f.moves[i].from === spot) spot = f.moves[i].to;
+    spots.push(spot);
+  }
+  if ([1, open].some((i) => f.at[i].board.get(spots[i])?.role !== role || f.at[i].board.get(spots[i])?.color !== side)) return undefined;
+  return {
+    on: "played",
+    steps: [
+      { title: `Watch your ${role}`, marks: [{ kind: "ring", at: spots[1], tone }, goes(f, 1, tone)] },
+      { title: name, board: shown(open), via: upTo(2, open), marks: [{ kind: "ring", at: spots[open], tone }, goes(f, open, f.at[open].turn === side ? "plan" : tone)] },
+      { ...count, via: upTo(open + 1, close + 1) },
+    ],
+  };
+}
+
+/** The king that's mated, the pieces that check it, and a cross on every square it can't go to. */
+export function mateMarks(at: Chess, tone: Tone): Mark[] {
+  const king = at.board.kingOf(at.turn)!;
+  const room = [...attacks({ role: "king", color: at.turn }, king, at.board.occupied)].filter((s) => at.board.get(s)?.color !== at.turn);
+  const checks = [...at.ctx().checkers];
+  return [
+    { kind: "square", at: king, tone },
+    ...room.filter((s) => !checks.includes(s)).map((s): Mark => ({ kind: "shut", at: s, tone })),
+    ...checks.map((s): Mark => ({ kind: "arrow", from: s, to: king, tone })),
+  ];
+}
+
+/** Checkmate played out: the move that starts it, then the mate (a long one plays its way there by itself). */
+export function mateSteps(said: Said, before: Chess, played: NormalMove, best: NormalMove, line: string | undefined): Later | undefined {
+  const lost = said.id === "mated" || said.id === "matedSoon";
+  if (!lost && said.id !== "mate" && said.id !== "mateSoon") return undefined;
+  const tone: Tone = lost ? "bad" : "good";
+  const f = future(before, `${makeUci(lost ? played : best)} ${said.id === "mate" ? "" : line ?? ""}`);
+  const shown = (i: number): Shown => ({ position: f.at[i], last: f.moves[i - 1], from: f.at[i - 1] });
+  const start = lost ? 1 : 0; // the mating side's first move
+  if (!f.moves[start]) return undefined;
+  const end = f.at.findIndex((p) => p.isCheckmate()); // (positions, so one more than the move)
+  // (the line has to get there, and by the mating side's move)
+  if (end < 0 || (end - start) % 2 !== 1) return undefined;
+  const n = (end - start + 1) / 2;
+  const king = (i: number): Mark => ({ kind: "ring", at: f.at[i].board.kingOf(opposite(f.at[start].turn))!, tone });
+  const mate = { title: "Checkmate", board: shown(end), marks: mateMarks(f.at[end], tone) };
+  if (said.id === "mate") return { on: "before", steps: [{ title: "Checkmate in one", marks: [king(0), goes(f, 0, tone)] }, mate] };
+  const steps: Step[] = [{ title: n === 1 ? "Checkmate next" : lost ? `They mate in ${NUMBER[n] ?? n}` : `Checkmate in ${NUMBER[n] ?? n}`, marks: [king(start), goes(f, start, tone)] }];
+  if (said.id === "mateSoon" && !said.words.includes(` in ${NUMBER[n]},`)) return undefined;
+  // up to mate in three: each of their moves (or yours) is a step, the answer to the last one played first
+  if (n <= 3) for (let i = start + 2; i < end; i += 2) steps.push({ title: moveName(f.at[i], f.moves[i], lost ? "They" : "You"), board: shown(i), via: [shown(i - 1)], marks: [king(i), goes(f, i, tone)] });
+  steps.push({ ...mate, ...(n > 3 ? { via: Array.from({ length: end - start - 1 }, (_, k) => shown(start + 1 + k)) } : {}) });
+  return { on: lost ? "played" : "before", steps };
+}
+const NUMBER = ["", "one", "two", "three", "four", "five", "six"];
 
 /** A move of the line as an arrow (castling: the king's). */
 function goes(f: Future, i: number, tone: Tone): Mark {

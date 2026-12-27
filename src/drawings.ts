@@ -22,7 +22,8 @@ export type Mark =
   | { kind: "ring"; at: number; tone: Tone; dashed?: boolean } // a target (dashed: a hole)
   | { kind: "chain"; at: number[] } // a line with a dot behind each pawn
   | { kind: "piece"; at: number; role: Role; color: Color } // see-through: where it goes next
-  | { kind: "stop"; at: number }; // a cross where a plan ends
+  | { kind: "stop"; at: number } // a cross where a plan ends
+  | { kind: "shut"; at: number; tone: Tone }; // a square the king can't go to
 export interface Drawing {
   title: string; // the idea's name, all the bubble says at first
   on: "played" | "better" | "before"; // the board it's drawn on: after your move, after the better one, or as you had it to play (what you could take)
@@ -158,6 +159,13 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       const spot = aim && [...better.board[you]].find((s) => makeSquare(s) === (aim[0] ?? aim[1]));
       if (spot !== undefined && !castles && attacks(mover, end, afterMove(after, reply).board.occupied).has(spot)) marks.unshift(square(spot, "good"), arrow(end, spot, "plan", { dashed: true, thin: true }));
       return { title: castles ? "Stops castling" : /prophylactic/.test(words) ? "Prophylactic move" : "Stops their plan", on: "better", marks };
+    }
+    case "covers": {
+      const said = part(/it guards ([a-h][1-8]), so (\w+) to ([a-h][1-8])/);
+      const mover = reply && better.board.get(reply.from);
+      if (!said || !reply || mover?.role !== said[1] || makeSquare(reply.to) !== said[0] || !better.isLegal(reply) || !attacks(better.board.get(best.to)!, best.to, better.board.occupied).has(reply.to)) return undefined;
+      const check = afterMove(better, reply).isCheck();
+      return { title: `${check ? "Stops the check on" : "Guards"} ${said[0]}`, on: "better", marks: [arrow(reply.from, reply.to, "plan", { dashed: true, bare: true }), arrow(best.to, reply.to, "good"), { kind: "stop", at: reply.to }] };
     }
     case "weakness": {
       const hole = part(/hole on ([a-h][1-8])/)?.[0];

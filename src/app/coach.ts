@@ -31,7 +31,7 @@ import {
 } from "../main";
 import { drawingOf } from "../drawings";
 import { turned } from "../futures";
-import { failsSteps, laterSteps } from "../later";
+import { type Later, failsSteps, laterSteps, mateSteps, tradeSteps } from "../later";
 import { markShapes } from "./drawMarks";
 import { type Said, showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
@@ -363,7 +363,10 @@ function drawnSteps(slip: Said, text: string, before: Chess, played: NormalMove,
   ];
 }
 
-/** What falls a few moves on: the moves played out, a tap at a time, then the sentence. */
+/** Ideas played out from your own move (the others from the better one). */
+const YOURS = new Set(["lostSoon", "badSwap", "swapSoon", "mated", "matedSoon"]);
+
+/** What falls a few moves on, a trade or a checkmate: the moves played out, a tap at a time, then the sentence. */
 function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
   if (!now?.best) return undefined;
   // (the same line the sentence comes from)
@@ -371,7 +374,7 @@ function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalM
   const after = positionAfter(before, now.best);
   const tried = slip.id === "stopsIt" && reply?.best && after.isLegal(reply.best) ? positionAfter(after, reply.best) : undefined; // (their move, tried after the better one)
   const later = tried ? failsSteps(slip, before, now.best, reply!.best, analyser.evals.get(fenOf(tried))?.line)
-    : laterSteps(slip, before, played, now.best, slip.id === "lostSoon" ? reply?.line : better);
+    : [laterSteps, tradeSteps, mateSteps].reduce<Later | undefined>((found, steps) => found ?? steps(slip, before, played, now.best!, YOURS.has(slip.id) ? reply?.line : better), undefined);
   if (!later) return undefined;
   const lost = later.on === "played";
   const worth = lost ? positionAfter(before, played) : tried ?? before;

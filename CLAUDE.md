@@ -66,6 +66,7 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/later.ts` "a few moves later": what's lost or could have been won later on, played out a tap at a time with a ring on the piece
   to watch (their answer plays by itself first, `via`; so do all the moves in between when it falls much later); a step is named after an idea only when the board shows it (`playedOutSteps` in `coach.ts`);
   `failsSteps` the same for a move of theirs that no longer works after the better one
+  `tradeSteps` a trade counted in points, `mateSteps` a checkmate with a cross on every square the king can't go to
 - `src/winIdea.ts` how a piece gets won in a line (fork, pin, skewer, discovered attack or check, guard taken, trapped, outnumbered, unguarded), read off the moves; used by
   `lineWords` in `narrate.ts` and by `futures.ts`
 - `src/trades.ts` what a trade did for the side that took back, and what a quiet move is for when it attacks nothing (used by `quietMove.ts`)

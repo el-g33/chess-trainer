@@ -31,7 +31,7 @@ import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 import { splitToFit } from "../../src/talk";
 import { chainFrom, drawingOf } from "../../src/drawings";
-import { failsSteps, laterSteps } from "../../src/later";
+import { type Later, failsSteps, laterSteps, mateSteps, tradeSteps } from "../../src/later";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
@@ -456,6 +456,9 @@ export default async function run() {
   // The phrasebook: one sentence for each idea, said only when its check holds
   const book = (fen: string, played: string, best: string, looks: Parameters<typeof phrase>[3]) => phrase(pos(fen), uci(played), uci(best), looks);
   const score = (cp: number, line: string) => ({ score: { cp }, line });
+  // (the square their best reply needs, guarded: the plainest reason there is)
+  const lateCheck = { played: score(-150, "e5e4 c2c3 e4e5 c3c2"), better: score(0, "e5h2 c2b3 h2e5 b3c2"), meets: score(800, "f3e4 g8f8 c2c3") };
+  check("Phrasebook: it guards the square they'd check from", book("6k1/5ppp/8/4q3/8/8/P1K4P/3Q4 w - - 0 30", "h2h3", "d1f3", lateCheck).words, "Queen to f3 was better: it guards e4, so queen to e4 check no longer works.");
   check("Phrasebook: a piece left hanging", book("6k1/5ppp/8/8/7b/8/3N1PPP/r1N3K1 w - - 0 30", "h2h3", "d2b3", { played: score(-600, "a1c1 g1h2 g8f8 h2g1"), better: score(-100, "a1b1 g1f1 g8f8 f1g1") }).id, "hanging");
   check("Phrasebook: a free piece", book("6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d5", { played: score(0, "d5b4 g1h2 g8f8 h2g1"), better: score(500, "g8f8 g1f1 f8e7 f1e2") }).words, "Their knight on d5 was free: your rook could take it.");
   check("Phrasebook: a fork", book("r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7", { played: score(-200, "a8a1 g1h2 a1a2 h2g1"), better: score(300, "e8d7 c7a8 d7c8 g1f1 c8b8 f1e2") }).words, "Knight to c7 would have forked their king and rook.");
@@ -502,6 +505,7 @@ export default async function run() {
   check("Drawing: a fork threatened", drew("threatens", "Knight to d5 was better: it threatens knight to c7, forking king and rook.", "r3k3/5ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "h2h3", "c3d5", undefined, "d5c7"), "Threat: a fork (better): good d5-c7, piece c7, good c7-e8, ring e8, good c7-a8, ring a8");
   check("Drawing: what your move lets them chase", drew("letsThem", "That lets them play pawn to a6, chasing your knight.", "6k1/p4ppp/8/1N6/8/8/5PPP/6K1 w - - 0 30", "h2h3", "b5c3", "a7a6"), "They chase your knight (played): square b5, bad a7-a6, piece a6, bad a6-b5");
   check("Drawing: ...or open to them", drew("letsThem", "That lets them play rook to e8, taking the open e-file.", "r5k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "h2h3", "g1f1", "a8e8"), "They take the e-file (played): bad a8-e8, piece e8, dashed bad e8-e1");
+  check("Drawing: the square they need, guarded", drew("covers", "Queen to f3 was better: it guards e4, so queen to e4 check no longer works.", "6k1/5ppp/8/4q3/8/8/P1K4P/3Q4 w - - 0 30", "h2h3", "d1f3", "e5e4"), "Stops the check on e4 (better): dashed plan e5-e4, good f3-e4, stop e4");
   check("Drawing: what a move prepares", drew("prepares", "Pawn to e4 was better: it gets ready for pawn to e5, chasing their knight.", "6k1/5ppp/5n2/8/8/8/4PPPP/6K1 w - - 0 30", "h2h3", "e2e4"), "Prepares pawn to e5 (better): square f6, plan e4-e5, piece e5, plan e5-f6");
   check("Drawing: what a move makes room for", drew("prepares", "Pawn to e4 was better: it makes way for bishop to d3.", "6k1/5ppp/8/8/8/8/4PPPP/5BK1 w - - 0 30", "h2h3", "e2e4"), "Room for the bishop (better): plan f1-d3, piece d3");
   check("Drawing: ...not when it could be either of two", drew("prepares", "Pawn to e4 was better: it gets ready for rook to d1.", "6k1/5ppp/8/8/8/8/4PPPP/R4RK1 w - - 0 30", "h2h3", "e2e4"), undefined);
@@ -515,6 +519,19 @@ export default async function run() {
   check("Later: ...nor when it falls too late", walked("winSoon", "Knight to d5 would have won their rook on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 g2g3 h6h5 f2f3 g7g6 g1f1 h5h4 d5c7 e8d7 c7a8 d7c8 f1g1 c8b8"), undefined);
   const fails = (words: string, fen: string, best: string, reply: string, line: string) =>
     failsSteps({ id: "stopsIt", words, share: 1 }, pos(fen), uci(best), uci(reply), line)?.steps.map((s) => `${s.title}: ${s.marks.map((m) => `${m.kind} ${m.kind === "arrow" ? `${makeSquare(m.from)}-${makeSquare(m.to)}` : [m.at].flat().map((q) => makeSquare(q)).join()}`).join(" ")}`).join(" / ");
+  // a trade and a checkmate, played out
+  const told = (it: Later | undefined) => it && `${it.on}: ${it.steps.map((s) => `${s.title}${s.via?.length ? ` (${s.via.length})` : ""}: ${s.marks.map((m) => (m.kind === "arrow" ? `${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((q) => makeSquare(q)).join()}`)).join(" ")}`).join(" / ")}`;
+  const traded = (id: PhraseId, words: string, fen: string, played: string, best: string, line: string) => told(tradeSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line));
+  const givesKnight = "6k1/5ppp/4p3/3p4/8/2N5/5PPP/6K1 w - - 0 30";
+  check("Trade: a knight for a pawn, counted", traded("badSwap", "That gives up your knight for their pawn.", givesKnight, "c3d5", "h2h3", "e6d5 g1f1 g8f8 f1e2"), "played: Knight for a pawn: square d5 e6-d5 / 3 points for 1: square d5");
+  check("Trade: ...not when the words name other pieces", traded("badSwap", "That gives up your bishop for their pawn.", givesKnight, "c3d5", "h2h3", "e6d5 g1f1 g8f8 f1e2"), undefined);
+  check("Trade: the exchange, a few moves on", traded("swapSoon", "That loses the exchange a few moves on, starting with bishop to g5: your rook for a bishop.", "6k1/5ppp/5b2/8/8/1N6/5PPP/2R3K1 w - - 0 30", "h2h3", "c1c8", "f6g5 g1h2 g5c1 b3c1 g8f8 c1d3"), "played: Watch your rook: ring c1 f6-g5 / Rook for a bishop (1): ring c1 g5-c1 / 5 points for 3 (1): square c1");
+  check("Trade: one you missed", traded("goodSwap", "Bishop taking on f8 would have won the exchange: their rook for your bishop.", "5rk1/5ppp/3B4/8/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d6f8", "g8f8 g1f1 f8e7"), "before: Rook for a bishop: square f8 d6-f8 / 5 points for 3 (1): square f8");
+  const mated = (id: PhraseId, words: string, fen: string, played: string, best: string, line: string) => told(mateSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line));
+  check("Mate: in one, with the squares the king can't go to", mated("mate", "Rook to a8 was checkmate.", "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1a8", ""), "before: Checkmate in one: ring g8 a1-a8 / Checkmate: square g8 shut f8 shut h8 a8-g8");
+  check("Mate: in two, a move at a time", mated("mateSoon", "You could have forced checkmate in two, starting with rook to b7.", "7k/8/8/8/8/8/R7/1R4K1 w - - 0 30", "g1f1", "b1b7", "h8g8 a2a8"), "before: Checkmate in two: ring h8 b1-b7 / Rook to a8 (1): ring g8 a2-a8 / Checkmate: square g8 shut f7 shut g7 shut h7 shut f8 shut h8 a8-g8");
+  check("Mate: one you allowed", mated("mated", "That lets them checkmate you with rook to a1.", "r5k1/5ppp/8/8/8/3R4/5PPP/6K1 w - - 0 30", "d3h3", "h2h4", "a8a1"), "played: Checkmate next: ring g1 a8-a1 / Checkmate: square g1 shut f1 shut h1 a1-g1");
+  check("Mate: ...none when the line doesn't get there", mated("matedSoon", "That lets them force checkmate, starting with rook to a7.", "r5k1/5ppp/8/8/8/8/3R1PPP/6K1 w - - 0 30", "d2d7", "h2h3", "a8a7 d7a7"), undefined);
   const guarded = "3r2k1/5ppp/8/8/8/2P5/5PPP/5NK1 w - - 0 30";
   check("Later: their move tried, and it loses something", fails("Knight to e3 was better: it means rook to d5 would lose a rook.", guarded, "f1e3", "d8d5", "e3d5 g8f8 g1f1 f8e8"), "Rook to d5 fails now: arrow d8-d5 stop d5 / The rook falls: square d5");
   check("Later: ...not when the words mean another move", fails("Knight to e3 was better: it means rook to d2 would lose a rook.", guarded, "f1e3", "d8d5", "e3d5 g8f8 g1f1 f8e8"), undefined);

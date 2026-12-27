@@ -33,6 +33,7 @@ export function markShapes(marks: Mark[]): DrawShape[] {
         return drawn(mark.at[0], `<polyline points="${spots.map((s) => s.join()).join(" ")}" fill="none" stroke="${colour}" stroke-width="12"/>${spots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="35" fill="${colour}"/>`).join("")}`, true);
       }
       case "piece": return { orig: key(mark.at), piece: { role: mark.role, color: mark.color, scale: 0.96 } };
+      case "shut": return drawn(mark.at, `<path d="M-15 -15 L15 15 M15 -15 L-15 15" stroke="#ffffff" stroke-width="17" stroke-linecap="round" opacity="0.55"/><path d="M-15 -15 L15 15 M15 -15 L-15 15" stroke="${colourOf(mark.tone)}" stroke-width="10" stroke-linecap="round"/>`);
       case "stop": return drawn(mark.at, `<circle r="28" fill="#2b2c38" stroke="${colourOf("plan")}" stroke-width="6"/><path d="M-11 -11 L11 11 M11 -11 L-11 11" stroke="${colourOf("plan")}" stroke-width="8" stroke-linecap="round"/>`);
       case "arrow": {
         // a knight's arrow goes the way the knight goes: two squares, then one
