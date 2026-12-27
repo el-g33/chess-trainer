@@ -31,7 +31,7 @@ import {
 } from "../main";
 import { drawingOf } from "../drawings";
 import { turned } from "../futures";
-import { type Later, failsSteps, laterSteps, mateSteps, tradeSteps } from "../later";
+import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tradeSteps } from "../later";
 import { markShapes } from "./drawMarks";
 import { type Said, showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
@@ -374,7 +374,7 @@ function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalM
   const after = positionAfter(before, now.best);
   const tried = slip.id === "stopsIt" && reply?.best && after.isLegal(reply.best) ? positionAfter(after, reply.best) : undefined; // (their move, tried after the better one)
   const later = tried ? failsSteps(slip, before, now.best, reply!.best, analyser.evals.get(fenOf(tried))?.line)
-    : [laterSteps, tradeSteps, mateSteps].reduce<Later | undefined>((found, steps) => found ?? steps(slip, before, played, now.best!, YOURS.has(slip.id) ? reply?.line : better), undefined);
+    : [laterSteps, tradeSteps, mateSteps, (said: Said, at: Chess, _: NormalMove, best: NormalMove, line?: string) => nextSteps(said, at, best, line)].reduce<Later | undefined>((found, steps) => found ?? steps(slip, before, played, now.best!, YOURS.has(slip.id) ? reply?.line : better), undefined);
   if (!later) return undefined;
   const lost = later.on === "played";
   const worth = lost ? positionAfter(before, played) : tried ?? before;
@@ -403,7 +403,7 @@ function stepSaid(): PlayableStep | undefined {
 /** ...and its board, when it isn't the game's own. */
 export const boardSaid = (): PlayableStep["board"] => {
   const at = beat();
-  if (at === "played") return undefined;
+  if (at === "played" || leaving) return undefined;
   return at === "before" ? { position: game.positionAt(currentPly() - 1), worth: game.positionAt(currentPly() - 1) } : answerFirst() ?? stepSaid()?.board;
 };
 
@@ -459,9 +459,37 @@ function toBeat(to: Beat) {
   drawTag();
   if (stepSaid()) stripTyper.type(beatWords() ?? speech.pieces[speech.index], true);
 }
+/** Going on from a better move's board: your own move comes back first, for a moment, so their
+ *  reply is seen on its own. True: it's being shown, and `then` follows (another tap: at once). */
+const LEAVING_MS = 700; // (the move itself takes about a quarter of a second)
+let leaving = 0;
+export function yoursFirst(then: () => void): boolean {
+  if (leaving) {
+    window.clearTimeout(leaving);
+    leaving = 0;
+    return false;
+  }
+  if (!boardSaid()) return false;
+  const where = `${gameKey()}:${currentPly()}`;
+  leaving = window.setTimeout(() => {
+    if (`${gameKey()}:${currentPly()}` === where && stepSaid()) then(); // (asks again here, and goes straight on)
+    stopLeaving();
+    refresh();
+  }, LEAVING_MS);
+  refresh();
+  drawTag();
+  stripTyper.type(beatWords() ?? speech.pieces[speech.index], true);
+  return true;
+}
+/** (Going anywhere else: nothing's waiting any more.) */
+export function stopLeaving() {
+  window.clearTimeout(leaving);
+  leaving = 0;
+}
+
 /** The words that go with the board while the drawing waits. */
 function beatWords(): string | undefined {
-  const at = beat();
+  const at = leaving ? "played" : beat();
   if (at === "before") return "What's better here?";
   const review = at === "played" ? lastReviews[currentPly() - 1] : undefined;
   return review && ratingName(review.rating);
@@ -470,7 +498,7 @@ function beatWords(): string | undefined {
 export const insteadShown = () => !!stepSaid()?.drawing && !!boardSaid();
 
 export const pointShapes = (): DrawShape[] => {
-  if (beat() !== "drawn" || answerFirst()) return [];
+  if (leaving || beat() !== "drawn" || answerFirst()) return [];
   const step = stepSaid();
   if (step?.drawing) return markShapes(step.drawing.marks);
   return (step?.arrows ?? pointed).map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
@@ -564,7 +592,7 @@ export const stripTyper = new Typer($("strip-text"), () => pieceTyped());
 /** Naming the idea that's drawn: whose move the board shows, above the name. */
 const tagSaid = () => {
   const tag = stepSaid()?.drawing?.tag;
-  return tag && { played: "Your move", before: "Before your move", drawn: tag }[beat()];
+  return tag && { played: "Your move", before: "Before your move", drawn: tag }[leaving ? "played" : beat()];
 };
 function drawTag() {
   const text = $("strip-text");
@@ -573,12 +601,13 @@ function drawTag() {
   else delete text.dataset.tag;
   text.classList.toggle("theirs", tag === "Your move");
   // how far along, when the moves are played out
-  const at = tag && beat() === "drawn" ? stepSaid()?.drawing?.at : undefined;
+  const at = tag && !leaving && beat() === "drawn" ? stepSaid()?.drawing?.at : undefined;
   if (at) text.dataset.steps = "\u25cf".repeat(at[0] + 1) + "\u25cb".repeat(at[1] - at[0] - 1);
   else delete text.dataset.steps;
 }
 /** A tap on the bubble: the whole sentence at once, or the words behind a drawing. */
 export function tapBubble() {
+  if (leaving) return;
   if (beat() !== "drawn") toBeat("drawn");
   else if (tagSaid()) showPiece(speech.index + 1);
   else stripTyper.finish();
@@ -611,6 +640,10 @@ export function pieceTyped() {
 }
 
 export function showPiece(index: number) {
+  if (leaving) {
+    stopLeaving();
+    refresh();
+  }
   const step = speech.stepOf?.[speech.index];
   speech.index = Math.max(0, Math.min(index, speech.pieces.length - 1));
   if (step !== speech.stepOf?.[speech.index]) refresh(); // (its own board)
@@ -1286,13 +1319,13 @@ export async function slipStory(c: SlipInput): Promise<SlipPages> {
       if (basics) {
         // the simplest safe idea, not the engine's best line
         const loose = basics.kind === "hung" && basics.role ? `Keep your ${basics.role} safe: move it away, or defend it. ` : "";
-        add("The safe choice", [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer), last: best, from: before }],
+        add("The safe choice", [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer, true), last: best, from: before }],
           [loose + whyBetter(before, after, best, reply, viewer)]);
         return;
       }
       const heading = viewer === null ? "The better move" : theirSlip ? "Their better option" : "Your better option";
       // (straight to the better move, played in: its squares lit, and what it's for in one line)
-      add(heading, [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer), last: best, from: before }], [betterWords(before, after, best, reply, viewer, mine, c.beforeEval)]);
+      add(heading, [{ position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer, true), last: best, from: before }], [betterWords(before, after, best, reply, viewer, mine, c.beforeEval)]);
       if (simple || storyPages) return; // (nothing more to see after a simple take, or a king-safety story)
       if (stopsPawn(before, best, viewer)) return; // (stopping their pawn is the point: the rest is ordinary play)
       // How it goes on: the better move's line, from their reply
@@ -1498,7 +1531,7 @@ export async function showBestLine(ply: number, slip = false) {
   const reply = afterEval?.best;
   const frameFor = (page: BetterPage): StepFrame => page.show === "reply" && reply
     ? { position: positionAfter(after, reply), shapes: moveShapes(after, reply, viewer), last: reply, from: after }
-    : { position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer), last: best, from: before };
+    : { position: afterBest, shapes: movePicture(before, afterBest, best, mine, viewer, true), last: best, from: before };
   const card = startStory(frameFor(pages[0]), pages[0].text, moodForRating(review.rating), pages.length > 1 ? ["What it allowed", "The better move"] : []);
   if (pages.length > 1) extendPages(card, pages.slice(1).map(frameFor), pages.slice(1).map((page) => page.text), 1);
   // a slip of yours: at the end, a go at finding the better move yourself

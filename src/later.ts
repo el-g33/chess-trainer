@@ -9,7 +9,7 @@ import type { NormalMove, Role } from "chessops/types";
 import { makeSquare, makeUci, opposite } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
-import type { Mark, Tone } from "./drawings";
+import { type Mark, type Tone, forked, named, target } from "./drawings";
 import { type Fall, type Future, castled, fates, future, hauls, lostBy, lostOutright } from "./futures";
 import type { Said } from "./phrasebook";
 import { forkOf } from "./tactics";
@@ -169,6 +169,63 @@ export function tradeSteps(said: Said, before: Chess, played: NormalMove, best: 
       { ...count, via: upTo(open + 1, close + 1) },
     ],
   };
+}
+
+/** What a move is for ("forking king and pawn", "hitting their queen", "breaking against their d5 pawn"), as a step's
+ *  name and the arrows that show it. `at`: the board after it, on `to`. (undefined: the board doesn't show it) */
+function aimShown(at: Chess, to: number, aim: string, hits: number[] = []): { title: string; marks: Mark[] } | undefined {
+  const them = at.turn;
+  const mover = at.board.get(to)!;
+  const all = (squares: number[]) => squares.flatMap((s): Mark[] => [{ kind: "arrow", from: to, to: s, tone: "good" }, { kind: "ring", at: s, tone: "good" }]);
+  const fork = /^forking (.+)$/.exec(aim)?.[1];
+  if (fork) {
+    const both = forked(at, to, fork, hits);
+    return both && { title: "Fork", marks: all(both) };
+  }
+  const [, how, role, pawn] = /^(hitting|chasing|going after|breaking against) their (?:([a-h][1-8] pawn)|(\w+))$/.exec(aim)?.map((x, i, m) => (i === 2 ? m[3] : i === 3 ? m[2] : x)) ?? [];
+  const spot = pawn ? named(at, pawn, them) : role ? target(at, to, role) : undefined;
+  if (spot === undefined || !attacks(mover, to, at.board.occupied).has(spot)) return undefined;
+  const title = how === "breaking against" ? "Pawn break" : pawn ? `Goes after the ${pawn}` : how === "chasing" ? `Chases their ${role}` : `Hits their ${role}`;
+  return { title, marks: [{ kind: "square", at: spot, tone: "good" }, { kind: "arrow", from: to, to: spot, tone: "good" }] };
+}
+
+/** The better move, their answer, and your next move with its point: one they can take ("What if they take?"), or one
+ *  that hits a piece, which has to move first. `line`: the moves after the better one. */
+export function nextSteps(said: Said, before: Chess, best: NormalMove, line: string | undefined): Later | undefined {
+  if (!["offer", "tempo", "sentBack"].includes(said.id) || isCastling(before, best)) return undefined;
+  const f = future(before, `${makeUci(best)} ${line ?? ""}`);
+  const [, answer, next] = f.moves;
+  if (!answer || isCastling(f.at[1], answer)) return undefined;
+  const shown = (i: number): Shown => ({ position: f.at[i], last: f.moves[i - 1], from: f.at[i - 1] });
+  const theirs = f.at[1].board.get(answer.from)!.role;
+  const hit = (role: string): Step | undefined => {
+    const spot = target(f.at[1], best.to, role);
+    return spot === undefined || spot !== answer.from ? undefined : { title: `Hits their ${role}`, marks: [{ kind: "square", at: spot, tone: "good" }, { kind: "arrow", from: best.to, to: spot, tone: "good" }] };
+  };
+  if (said.id === "sentBack") {
+    const [, role, rim] = /it (?:chases|drives) their (\w+) (?:back to|to the rim, on) ([a-h][1-8])\.$/.exec(said.words) ?? [];
+    const first = role && rim === makeSquare(answer.to) ? hit(role) : undefined;
+    return first && { on: "better", steps: [first, { title: `Back to ${rim}`.replace("Back", /rim/.test(said.words) ? "Out" : "Back"), board: shown(2), marks: [{ kind: "ring", at: answer.to, tone: "good" }] }] };
+  }
+  if (!next || isCastling(f.at[2], next)) return undefined;
+  const offer = /it works because if their (\w+) takes (?:it|back), (.+)\.$/.exec(said.words);
+  const tempo = /it (?:hits their (\w+), (?:and|then)|gains a tempo: their (\w+) has to move, and then) (.+)\.$/.exec(said.words);
+  const role = offer?.[1] ?? tempo?.[1] ?? tempo?.[2];
+  const then = offer?.[2] ?? tempo?.[3];
+  if (!then || role !== theirs || (said.id === "offer") !== !!offer || (offer && answer.to !== best.to)) return undefined;
+  const first: Step | undefined = offer ? { title: "What if they take?", marks: [{ kind: "arrow", from: answer.from, to: answer.to, tone: "bad" }] } : hit(role);
+  if (!first) return undefined;
+  // your next move, as the words have it: on the same square, taking something, or going somewhere
+  const mover = f.at[2].board.get(next.from)!.role;
+  const prize = f.at[2].board.get(next.to);
+  const [step, ...rest] = then.split(", ");
+  const thing = prize && (prize.role === "pawn" ? `${makeSquare(next.to)} pawn` : prize.role);
+  const fits = step === `your ${mover} takes back` ? next.to === best.to : step.replace(/ next$/, "") === `your ${mover} takes their ${thing}` || step === `${mover} to ${makeSquare(next.to)} comes next`;
+  if (!fits) return undefined;
+  const point = rest.join(", ").replace("hitting it again", `hitting their ${role}`);
+  const aim = point ? aimShown(f.at[3], next.to, point, forkOf(f.at[2], next)?.hits.map((h) => h.square)) : prize ? { title: `Takes the ${thing}`, marks: [{ kind: "square", at: next.to, tone: "good" }] as Mark[] } : undefined;
+  if (!aim || aim.title.length > LONGEST) return undefined;
+  return { on: "better", steps: [first, { ...aim, ...(rest.includes("hitting it again") ? { title: `Hits the ${role} again` } : {}), board: shown(3), via: [shown(2)] }] };
 }
 
 /** The king that's mated, the pieces that check it, and a cross on every square it can't go to. */

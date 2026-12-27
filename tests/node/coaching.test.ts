@@ -13,7 +13,7 @@ import { pieceRoute } from "../../src/plans";
 import { isSacrifice } from "../../src/review";
 import { forkOf, freeTake, pinWins, replyWins } from "../../src/tactics";
 import { Game } from "../../src/game";
-import { asGerund, ignoredThreat, isTrade, narrateMove, stopsPawn, verdict } from "../../src/narrate";
+import { asGerund, ignoredThreat, isTrade, narrateMove, stopsPawn, verdict, whyMove } from "../../src/narrate";
 import { mainPoint, slipArrow } from "../../src/pointArrows";
 import { makeSquare } from "chessops/util";
 import { positionalReason, reasonWords, recaptureReason } from "../../src/reasons";
@@ -31,7 +31,7 @@ import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 import { splitToFit } from "../../src/talk";
 import { chainFrom, drawingOf } from "../../src/drawings";
-import { type Later, failsSteps, laterSteps, mateSteps, tradeSteps } from "../../src/later";
+import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tradeSteps } from "../../src/later";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
@@ -505,7 +505,13 @@ export default async function run() {
   check("Drawing: a fork threatened", drew("threatens", "Knight to d5 was better: it threatens knight to c7, forking king and rook.", "r3k3/5ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "h2h3", "c3d5", undefined, "d5c7"), "Threat: a fork (better): good d5-c7, piece c7, good c7-e8, ring e8, good c7-a8, ring a8");
   check("Drawing: what your move lets them chase", drew("letsThem", "That lets them play pawn to a6, chasing your knight.", "6k1/p4ppp/8/1N6/8/8/5PPP/6K1 w - - 0 30", "h2h3", "b5c3", "a7a6"), "They chase your knight (played): square b5, bad a7-a6, piece a6, bad a6-b5");
   check("Drawing: ...or open to them", drew("letsThem", "That lets them play rook to e8, taking the open e-file.", "r5k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "h2h3", "g1f1", "a8e8"), "They take the e-file (played): bad a8-e8, piece e8, dashed bad e8-e1");
+  check("Why: a pawn is named by its square, and the one it guards comes first", whyMove(pos("3qk3/6pQ/8/8/8/8/5PP1/6K1 b - - 0 30"), uci("d8g5"), "black"), "it guards your g7 pawn and puts pressure on their g2 pawn");
+  check("Why: ...the pawn beside their king before another", whyMove(pos("3qk3/8/8/8/N7/2P5/5PP1/6K1 b - - 0 30"), uci("d8d2"), "black").includes("f2 pawn"), true);
+  check("Drawing: a piece chased", drew("tempo", "Pawn to d5 was better: it gains a tempo by chasing their knight.", "6k1/5ppp/2n5/8/3P4/8/5PPP/6K1 w - - 0 30", "h2h3", "d4d5"), "Gains a tempo (better): square c6, good d5-c6");
+  check("Drawing: room to castle", drew("tempo", "Bishop to e2 was better: it clears the way to castle, which comes next.", "4k3/5ppp/8/8/8/8/5PPP/4KB1R w K - 0 30", "h2h3", "f1e2"), "Room to castle (better): plan e1-g1, piece g1");
   check("Drawing: the square they need, guarded", drew("covers", "Queen to f3 was better: it guards e4, so queen to e4 check no longer works.", "6k1/5ppp/8/4q3/8/8/P1K4P/3Q4 w - - 0 30", "h2h3", "d1f3", "e5e4"), "Stops the check on e4 (better): dashed plan e5-e4, good f3-e4, stop e4");
+  // (a move that takes something isn't about the square it happens to guard)
+  check("Phrasebook: ...not when the better move takes something", book("6k1/5ppp/8/4q3/8/5p2/P1K4P/3Q4 w - - 0 30", "h2h3", "d1f3", { ...lateCheck, better: score(0, "e5h2 c2b3 h2e5 b3c2") }).id === "covers", false);
   check("Drawing: what a move prepares", drew("prepares", "Pawn to e4 was better: it gets ready for pawn to e5, chasing their knight.", "6k1/5ppp/5n2/8/8/8/4PPPP/6K1 w - - 0 30", "h2h3", "e2e4"), "Prepares pawn to e5 (better): square f6, plan e4-e5, piece e5, plan e5-f6");
   check("Drawing: what a move makes room for", drew("prepares", "Pawn to e4 was better: it makes way for bishop to d3.", "6k1/5ppp/8/8/8/8/4PPPP/5BK1 w - - 0 30", "h2h3", "e2e4"), "Room for the bishop (better): plan f1-d3, piece d3");
   check("Drawing: ...not when it could be either of two", drew("prepares", "Pawn to e4 was better: it gets ready for rook to d1.", "6k1/5ppp/8/8/8/8/4PPPP/R4RK1 w - - 0 30", "h2h3", "e2e4"), undefined);
@@ -527,6 +533,11 @@ export default async function run() {
   check("Trade: ...not when the words name other pieces", traded("badSwap", "That gives up your bishop for their pawn.", givesKnight, "c3d5", "h2h3", "e6d5 g1f1 g8f8 f1e2"), undefined);
   check("Trade: the exchange, a few moves on", traded("swapSoon", "That loses the exchange a few moves on, starting with bishop to g5: your rook for a bishop.", "6k1/5ppp/5b2/8/8/1N6/5PPP/2R3K1 w - - 0 30", "h2h3", "c1c8", "f6g5 g1h2 g5c1 b3c1 g8f8 c1d3"), "played: Watch your rook: ring c1 f6-g5 / Rook for a bishop (1): ring c1 g5-c1 / 5 points for 3 (1): square c1");
   check("Trade: one you missed", traded("goodSwap", "Bishop taking on f8 would have won the exchange: their rook for your bishop.", "5rk1/5ppp/3B4/8/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d6f8", "g8f8 g1f1 f8e7"), "before: Rook for a bishop: square f8 d6-f8 / 5 points for 3 (1): square f8");
+  const followed = (id: PhraseId, words: string, fen: string, best: string, line: string) => told(nextSteps({ id, words, share: 1 }, pos(fen), uci(best), line));
+  check("Next: ...then your answer, and what it hits", followed("offer", "Rook taking on d5 was better: it works because if their queen takes it, knight to c3 comes next, hitting their queen.", "3q2k1/5ppp/8/3n4/8/8/4NPPP/3R2K1 w - - 0 30", "d1d5", "d8d5 e2c3 d5a5 g1f1"), "better: What if they take?: d8-d5 / Hits their queen (1): square d5 c3-d5");
+  check("Next: it hits a piece, then takes a pawn", followed("tempo", "Knight to g5 was better: it hits their queen, then your knight takes their f7 pawn.", "6k1/5ppp/4q3/8/8/5N2/5PPP/6K1 w - - 0 30", "f3g5", "e6d7 g5f7 g8f7 g1f1 f7f6"), "better: Hits their queen: square e6 g5-e6 / Takes the f7 pawn (1): square f7");
+  check("Next: it drives a piece back", followed("sentBack", "Pawn to d5 was better: it chases their knight back to b8.", "6k1/5ppp/2n5/8/3P4/8/5PPP/6K1 w - - 0 30", "d4d5", "c6b8 g1f1"), "better: Hits their knight: square c6 d5-c6 / Back to b8: ring b8");
+  check("Next: ...not when the line goes another way", followed("sentBack", "Pawn to d5 was better: it chases their knight back to b8.", "6k1/5ppp/2n5/8/3P4/8/5PPP/6K1 w - - 0 30", "d4d5", "c6e5 g1f1"), undefined);
   const mated = (id: PhraseId, words: string, fen: string, played: string, best: string, line: string) => told(mateSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line));
   check("Mate: in one, with the squares the king can't go to", mated("mate", "Rook to a8 was checkmate.", "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1a8", ""), "before: Checkmate in one: ring g8 a1-a8 / Checkmate: square g8 shut f8 shut h8 a8-g8");
   check("Mate: in two, a move at a time", mated("mateSoon", "You could have forced checkmate in two, starting with rook to b7.", "7k/8/8/8/8/8/R7/1R4K1 w - - 0 30", "g1f1", "b1b7", "h8g8 a2a8"), "before: Checkmate in two: ring h8 b1-b7 / Rook to a8 (1): ring g8 a2-a8 / Checkmate: square g8 shut f7 shut g7 shut h7 shut f8 shut h8 a8-g8");

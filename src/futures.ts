@@ -449,8 +449,8 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
       const gain = balance(f, you) + (b.board.get(reply.to) ? -VALUE[b.board.get(reply.to)!.role] : 0) + (before.board.get(best.to)?.color === them ? VALUE[before.board.get(best.to)!.role] : 0);
       const same = f.falls[0]?.ply === 0 && f.falls[0].side === them && f.falls[0].square === reply.to && VALUE[f.falls[0].role] <= gain + 1 ? f.falls[0] : undefined;
       const prize = same ?? biggest(lostBy(f, them), gain);
-      // (the plainest way to put it: the better move guards the square they need, and would take there)
-      const taken = f.moves[0]?.from === best.to && f.moves[0].to === reply.to && !isCastling(before, best) && !b.board.get(reply.to) && ![...a.board[you]].some((from) => attacks(a.board.get(from)!, from, a.board.occupied).has(reply.to));
+      // (the plainest way to put it: the better move guards the square they need, and would take there; one that takes something has more to it)
+      const taken = f.moves[0]?.from === best.to && f.moves[0].to === reply.to && !isCastling(before, best) && !before.board.get(best.to) && !b.board.get(reply.to) && ![...a.board[you]].some((from) => attacks(a.board.get(from)!, from, a.board.occupied).has(reply.to));
       if (taken) {
         const check = worse.at[2]?.isCheck() ? " check" : "";
         const loot = worse.falls.find((t) => t.ply === 3 && t.side === you && worse.moves[3].from === reply.to && lostBy(worse, you).includes(t) && a.board.get(t.square)?.role === t.role);
@@ -458,7 +458,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
         give("prevents", 1.05, `guards ${makeSquare(reply.to)}, so ${said}${check} no longer ${falls ? `wins your ${naming(loot)}` : "works"}`);
       }
       if (mateFor(meets)) give("prevents", 1.1, `means ${said} would walk into checkmate`);
-      else if (gain >= 1 && prize) give("prevents", 1, `means ${said} would lose ${prize.role === "pawn" ? (prize.square === reply.to && a.board.get(reply.from)!.role === "pawn" && prize === same ? "the pawn" : `the ${naming(prize)}`) : `${prize.role === "queen" ? "the" : "a"} ${prize.role}`}`);
+      else if (gain >= 1 && prize && !(before.board.get(best.to) && f.moves[0]?.from === best.to && f.moves[0].to === reply.to)) give("prevents", 1, `means ${said} would lose ${prize.role === "pawn" ? (prize.square === reply.to && a.board.get(reply.from)!.role === "pawn" && prize === same ? "the pawn" : `the ${naming(prize)}`) : `${prize.role === "queen" ? "the" : "a"} ${prize.role}`}`);
     }
   }
   // what they're about to do after their answer, when the better move is ready for it

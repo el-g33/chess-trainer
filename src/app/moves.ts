@@ -12,7 +12,7 @@ import { icon } from "../icons";
 import { analysing, base, currentPly, freeBoard, ground, quizWaiting } from "../main";
 import { fenOf } from "../review";
 
-import { boardSaid, overlayOpen } from "./coach";
+import { boardSaid, overlayOpen, stopLeaving, yoursFirst } from "./coach";
 import { $, fenInput } from "./dom";
 import { refresh } from "./draw";
 import { afterMove, coachMyOpening, maybeOpponentMove } from "./matches";
@@ -254,6 +254,8 @@ export function tryFromStepper() {
 // -- Stepping through the game ------------------------------------------------
 
 export function goTo(ply: number) {
+  if (ply === currentPly() + 1 && ply <= game.length && !analysis && !replayStepping && yoursFirst(() => goTo(ply))) return;
+  stopLeaving();
   set.stepper(null);
   set.silentJump(false);
   if (demo && !demoStepping) {

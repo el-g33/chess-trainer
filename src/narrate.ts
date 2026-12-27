@@ -706,6 +706,27 @@ export function pieceReach(position: Chess, square: number): { centre: number[];
   return { centre: [], lines };
 }
 
+/** What a quiet piece move points at: a man of yours it guards that they were after (nothing guarded it
+ *  before), the pieces it attacks, else something of theirs it puts pressure on (a pawn beside their king first). */
+export function pointsAt(before: Chess, move: NormalMove): { guards?: number; hits: number[]; presses?: number } {
+  const piece = before.board.get(move.from);
+  if (!piece || piece.role === "king" || before.board.get(move.to)) return { hits: [] };
+  const after = before.clone();
+  after.play(move);
+  const them = opposite(piece.color);
+  const reach = attacks(piece, move.to, after.board.occupied);
+  const guards = [...reach.intersect(after.board[piece.color])].filter((sq) => after.board.get(sq)!.role !== "king"
+    && after.kingAttackers(sq, them, after.board.occupied).nonEmpty() && before.kingAttackers(sq, them, before.board.occupied).nonEmpty()
+    && before.kingAttackers(sq, piece.color, before.board.occupied).isEmpty())
+    .sort((a, b) => PIECE_VALUES[after.board.get(b)!.role] - PIECE_VALUES[after.board.get(a)!.role])[0];
+  const hits = targetsOf(after, move.to);
+  const king = after.board.kingOf(them);
+  const beside = (sq: number) => Number(king !== undefined && Math.max(Math.abs((sq & 7) - (king & 7)), Math.abs((sq >> 3) - (king >> 3))) === 1);
+  const presses = hits.length ? undefined : [...reach.intersect(after.board[them])].filter((sq) => after.board.get(sq)!.role !== "king")
+    .sort((a, b) => PIECE_VALUES[after.board.get(b)!.role] - PIECE_VALUES[after.board.get(a)!.role] || beside(b) - beside(a))[0];
+  return { guards, hits, presses };
+}
+
 /** Why a move is good, in a short clause: "it develops your knight and controls the centre". */
 export function whyMove(before: Chess, move: NormalMove, listener: Color | null): string {
   const piece = before.board.get(move.from);
@@ -753,14 +774,17 @@ export function whyMove(before: Chess, move: NormalMove, listener: Color | null)
   else if (piece.role === "pawn" && CENTRE.includes(move.to)) parts.push("it takes space in the centre");
   const hits = targets(after, move.to);
   if (hits.length) parts.push(`${parts.length ? "" : "it "}attacks ${theirs} ${NAMES[hits[0]]}`);
-  // pressure on something they have to keep defending
+  // something of yours they were after, and pressure on something they have to keep defending: which one, by its square
   const reach = attacks(piece, move.to, after.board.occupied);
-  const pressed = [...reach.intersect(after.board[them])].map((sq) => after.board.get(sq)!.role)
-    .filter((role) => role !== "king").sort((a, b) => PIECE_VALUES[b] - PIECE_VALUES[a])[0];
-  if (!hits.length && pressed && !parts.length) parts.push(`it puts pressure on ${theirs} ${NAMES[pressed]}`);
+  const point = pointsAt(before, move);
+  const which = (whose: string, sq: number) => after.board.get(sq)!.role === "pawn" ? `${whose} ${makeSquare(sq)} pawn` : `${whose} ${NAMES[after.board.get(sq)!.role]} on ${makeSquare(sq)}`;
+  const plain = !parts.length;
+  if (point.guards !== undefined && parts.length < 2) parts.push(`${parts.length ? "" : "it "}guards ${which(yours, point.guards)}`);
+  const pressed = point.presses;
+  if (pressed !== undefined && plain) parts.push(`${parts.length ? "" : "it "}puts pressure on ${which(theirs, pressed)}`);
   // the centre: only for a knight or bishop that now eyes two centre squares
   const centre = CENTRE.filter((s) => reach.has(s));
-  if (!hits.length && !pressed && minor && centre.length >= 2) parts.push(`${parts.length ? "" : "it "}controls the centre`);
+  if (!hits.length && pressed === undefined && minor && centre.length >= 2) parts.push(`${parts.length ? "" : "it "}controls the centre`);
   if (!parts.length) {
     return quietIdea(before, move, listener)?.clause
       ?? (piece.role === "pawn" ? "it makes room for the pieces behind it" : `it puts ${yours} ${name} on a better square`);

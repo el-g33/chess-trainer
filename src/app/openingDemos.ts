@@ -20,7 +20,7 @@ import {
   MASTERED, type Mistake, type MistakeKind, type MistakeLine, type MistakePhase, addMistakes, comesBack,
   today as dayNumber, dueMistakes, loadMistakes, mistakeCounts, mistakeId, recordAttempt, saveLines,
 } from "../mistakes";
-import { dangerAfter, pieceReach, moveInWords, narrateMove, ratingWords, targetsOf } from "../narrate";
+import { dangerAfter, pieceReach, pointsAt, moveInWords, narrateMove, ratingWords, targetsOf } from "../narrate";
 import { type Opening, REPERTOIRE, firstMoveOf, goalWords, menuName, setupProgress, systemFor } from "../openings";
 import { type Mark, chainOf, whatYouGet } from "../outlook";
 import { readPgn, today } from "../pgn";
@@ -33,7 +33,7 @@ import { startLoadAnimation } from "../loading";
 
 import {
   type CoachButton, type CoachSay, type StepFrame, closeOverlay, closeStepper, element, listener, loadHistory, para,
-  reviewComeBack, reviews, showLessonIntro, showOverlay,
+  reviewComeBack, reviews, showLessonIntro, showOverlay, yoursFirst,
 } from "./coach";
 import { practiceHooks } from "./practiceHooks";
 import { $, colourBox, demoPick, menuCard, myOpeningBox, opponentBox } from "./dom";
@@ -194,7 +194,7 @@ export function openingShortName(name: string): string {
  *  controls (the centre, and pieces it hits), the pawn chain it builds, and
  *  the square it takes away from them. (The lessons, and Tell me more on a
  *  good move in a review.) */
-export function movePicture(before: Chess, after: Chess, move: NormalMove, yours: boolean, _viewer: Color | null): DrawShape[] {
+export function movePicture(before: Chess, after: Chess, move: NormalMove, yours: boolean, _viewer: Color | null, pointed = false): DrawShape[] {
   const shapes: DrawShape[] = [];
   const marked = new Set<number>();
   const mark = (square: number) => {
@@ -203,7 +203,15 @@ export function movePicture(before: Chess, after: Chess, move: NormalMove, yours
     shapes.push({ orig: makeSquare(square) as Key, brush: yours ? "you" : "them" });
   };
   const from = makeSquare(move.to) as Key;
-  if (!isCastling(before, move)) {
+  // (with the coach's words about it: arrows to what they name, not to empty squares)
+  const { guards, hits, presses } = pointed ? pointsAt(before, move) : { hits: [] as number[], guards: undefined, presses: undefined };
+  const point = [guards, ...hits, presses].filter((s): s is number => s !== undefined);
+  if (after.board.get(move.to)?.role !== "pawn" && point.length) {
+    for (const square of point) {
+      mark(square);
+      shapes.push({ orig: from, dest: makeSquare(square) as Key, brush: yours ? "you" : "them" });
+    }
+  } else if (!isCastling(before, move)) {
     // what it now covers: small arrows to the central squares (a knight's bent), a bishop's lines thin
     const reach = pieceReach(after, move.to);
     for (const square of reach.centre) shapes.push({ orig: from, dest: makeSquare(square) as Key, brush: yours ? "control" : "controlThem" });
@@ -334,6 +342,7 @@ export function replayNext() {
     refresh();
     return;
   }
+  if (yoursFirst(replayNext)) return;
   set.replayStepping(true);
   goTo(ply + 1);
   set.replayStepping(false);

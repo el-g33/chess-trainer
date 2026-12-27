@@ -33,13 +33,13 @@ export interface Drawing {
 const MOST_ARROWS = 4; // more on one square can't be read on a phone
 
 /** The enemy piece of this role that the piece on `from` attacks (undefined: none, or it could be either of two). */
-function target(at: Chess, from: number, role: string): number | undefined {
+export function target(at: Chess, from: number, role: string): number | undefined {
   const piece = at.board.get(from)!;
   const hits = [...attacks(piece, from, at.board.occupied).intersect(at.board[opposite(piece.color)])].filter((s) => at.board.get(s)!.role === role);
   return hits.length === 1 ? hits[0] : undefined;
 }
 /** The two pieces a fork hits ("king and rook", "two rooks"). `wins`: what it can win, when it hits two of a kind. */
-function forked(at: Chess, from: number, words: string, wins: number[] = []): number[] | undefined {
+export function forked(at: Chess, from: number, words: string, wins: number[] = []): number[] | undefined {
   const piece = at.board.get(from)!;
   const all = [...attacks(piece, from, at.board.occupied).intersect(at.board[opposite(piece.color)])];
   const two = /^(?:two|both) (\w+)s$/.exec(words)?.[1];
@@ -70,7 +70,7 @@ export function chainFrom(at: Chess, head: number): number[] {
 }
 
 /** Where a piece named in the words stands ("rook on h8", "e5 pawn"), when that's what is there. */
-function named(at: Chess, words: string, side: Color): number | undefined {
+export function named(at: Chess, words: string, side: Color): number | undefined {
   const [, role, on, pawn] = /^(?:(\w+) on ([a-h][1-8])|([a-h][1-8]) pawn)$/.exec(words) ?? [];
   const square = on ?? pawn;
   return square ? [...at.board.pieces(side, (role ?? "pawn") as Role)].find((s) => makeSquare(s) === square) : undefined;
@@ -166,6 +166,16 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       if (!said || !reply || mover?.role !== said[1] || makeSquare(reply.to) !== said[0] || !better.isLegal(reply) || !attacks(better.board.get(best.to)!, best.to, better.board.occupied).has(reply.to)) return undefined;
       const check = afterMove(better, reply).isCheck();
       return { title: `${check ? "Stops the check on" : "Guards"} ${said[0]}`, on: "better", marks: [arrow(reply.from, reply.to, "plan", { dashed: true, bare: true }), arrow(best.to, reply.to, "good"), { kind: "stop", at: reply.to }] };
+    }
+    case "tempo": {
+      // (hitting a piece and what follows: played out in `nextSteps`)
+      const role = part(/it gains a tempo by chasing their (\w+)\.$/)?.[0];
+      const hit = role ? target(better, best.to, role) : undefined;
+      if (hit !== undefined) return { title: "Gains a tempo", on: "better", marks: [square(hit, "good"), arrow(best.to, hit, "good")] };
+      if (!/it clears the way to castle, which comes next\.$/.test(words)) return undefined;
+      const king = better.board.kingOf(you)!;
+      const side = best.from > king ? 1 : -1;
+      return { title: "Room to castle", on: "better", marks: [arrow(king, king + 2 * side, "plan"), { kind: "piece", at: king + 2 * side, role: "king", color: you }] };
     }
     case "weakness": {
       const hole = part(/hole on ([a-h][1-8])/)?.[0];
