@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.127",
+    items: [
+      { icon: "eye", title: "Trades and checkmates, drawn", text: "In a game review, a bad or missed trade is now shown on the board and counted in points, like 3 points for 1. A checkmate plays out a tap at a time, and the last board has a cross on each square the king can't go to." },
+      { icon: "target", title: "Guarding the square they need", text: "When a better move works because it guards the square their best move needs, the coach now says so and shows it on the board, like a queen that stops a check." },
+    ],
+  },
+  {
     version: "3.126",
     items: [
       { icon: "eye", title: "Time to look before the better move", text: "When you reach a slip in a game review, you now see your move first, then the board as it was before it, then the better move. Tap the coach's words to go straight to the better move." },
