@@ -20,6 +20,7 @@ export const RATING_STYLE: Record<string, [string, string, string]> = {
   Book: ["book", "#9A7247", "#6E5438"], // Theory
   Forced: ["arrow", "#6F7683", "#6B6F76"], // Only move
   Playable: ["waves", "#4F8FC0", "#2F6E9E"], // (a slip only a hard-to-find reply makes one)
+  Checking: ["text:…", "#7A8190", "#6B6F76"], // (being looked at more closely)
   Inaccuracy: ["text:?!", "#E3A81B", "#8A6500"], // Imprecise
   Mistake: ["warning", "#EC7A1F", "#B4530A"],
   Miss: ["hourglass", "#C2457F", "#93305F"], // Missed chance
@@ -96,7 +97,7 @@ export const BADGE_STYLE: "sticker" | "spark" = "sticker";
 // Sticker pop: each rating's mark, and how far its sticker is tipped (degrees)
 const STICKER: Record<string, [string, number]> = {
   Brilliant: ["text:!!", -8], Great: ["text:!", 6], Best: ["diamond", -4], Excellent: ["up", 7], Good: ["ring", -6],
-  Book: ["lines", 5], Forced: ["arrow", -7], Playable: ["waves", 4], Inaccuracy: ["text:?!", 4], Mistake: ["text:?", -5], Miss: ["slash", 8],
+  Book: ["lines", 5], Forced: ["arrow", -7], Playable: ["waves", 4], Checking: ["text:…", 0], Inaccuracy: ["text:?!", 4], Mistake: ["text:?", -5], Miss: ["slash", 8],
   "Missed Win": ["slash", -3], Blunder: ["text:??", 6], Checkmate: ["text:#", -4],
 };
 

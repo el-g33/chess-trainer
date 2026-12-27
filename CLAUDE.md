@@ -36,6 +36,9 @@ npm run build          # production build into dist/ (+ offline copy)
   `openingDemos.ts` (practice / Your mistakes), `train.ts` (lessons, puzzles),
   `themePuzzles.ts` (puzzles by theme for training sets), `keyMoments.ts` (turning points),
   `backNav.ts` (Back), `sidebar.ts` (desktop layout), `onlineGames.ts` (imports)
+- `src/app/settling.ts` a review opens once every move has had its quick look; the closer looks (a likely slip shows "Checking" until its own is in),
+  then the coach's "what if" looks, go on behind it, the move on the screen first. Slips are saved and turning points shown once the labels are final;
+  leaving early keeps what's found. Today's game waits for everything (`prepHooks.whole`)
 - `src/openingSummary.ts` My openings (scores, move tables, sparring lines); `src/openingStory.ts` what checked
   games say (practice sets, how games go, one game's story); `src/app/gameChecks.ts` checks your games in the
   background; `src/app/newGames.ts` the quick check after an import (its loading screen) and full reviews ahead of time (a switch); `src/app/playOut.ts` playing a practised position on for 5 moves

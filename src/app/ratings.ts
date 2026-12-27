@@ -15,6 +15,7 @@ import { questions } from "../futures";
 import { slipSays, wantsLooks } from "../phrasebook";
 import { playableReply } from "../playable";
 import { asksWhy, passed } from "../quietMove";
+import { labelling } from "./settling";
 import { type OpeningInfo, isStartPosition } from "../openings";
 import { type Review, addMisses, fenOf, isDrawnPosition, isSacrifice, reviewMove } from "../review";
 
@@ -77,12 +78,29 @@ export function bigDrop(before: Chess, after: Chess): boolean {
 /** Your slips the coach's own words give no reason for (worked out once each). */
 const unexplained = new Map<string, boolean>();
 
+/** A move that looks like a slip, while the review is open and it hasn't had its closer look. */
+export const CHECKING = "Checking";
+
+let labels = 0; // moves whose label is still being checked
+let urgent: Chess[] = []; // the looks the move on the screen waits for
+let reasons = new Map<number, Chess[]>(); // "what if" positions each slip's reason waits for (by move)
+
+/** How many labels are still being checked, and how many slips the coach is still finding the reason for. */
+export const labelsLeft = () => labels;
+export const whyLeft = () => reasons.size;
+/** Is the coach still finding the reason for this move? */
+export const whyPending = (ply: number) => reasons.has(ply - 1);
+
 /** A rating for every move of the game (undefined while Stockfish hasn't
  *  finished, and when ratings are off). */
 export function moveReviews(): (Review | undefined)[] {
   set.deepNeeded([]);
   set.deepMoves([]);
+  labels = 0;
+  reasons = new Map();
+  urgent = [];
   if (!ratingsOn()) return game.moves.map(() => undefined);
+  const checking = new Set<number>(); // the moves whose label isn't final yet
   const rated = game.moves.map((played, i) => rateMove(game.positionAt(i), played.move));
   // A slip gets a deeper look at the move before it too: if that was really a
   // mistake, the slip is a Miss (the quick look can take a mistake for a small slip)
@@ -91,6 +109,7 @@ export function moveReviews(): (Review | undefined)[] {
     if (i === 0 || !review || !HARSH.has(review.rating)) return;
     const before = game.positionAt(i - 1);
     if (analyser.isDeep(before)) return;
+    checking.add(i);
     reviewCache.delete(`${fenOf(before)} ${makeUci(game.moves[i - 1].move)}`); // rated again once it's in
     if (!deepNeeded.some((p) => fenOf(p) === fenOf(before))) deepNeeded.push(before);
   });
@@ -98,15 +117,26 @@ export function moveReviews(): (Review | undefined)[] {
   // A Miss is decided after the ratings, so make sure its positions get the second look too
   reviews.forEach((review, i) => {
     if (review?.rating === "Miss" && !(analyser.isDeep(game.positionAt(i)) && analyser.isDeep(game.positionAt(i + 1)))) {
-      deepNeeded.push(game.positionAt(i), game.positionAt(i + 1));
+      deepNeeded.push(...[game.positionAt(i), game.positionAt(i + 1)].filter((p) => !analyser.isDeep(p)));
+      checking.add(i);
     }
   });
+  const asked = new Set(deepMoves.map((m) => `${fenOf(m.before)} ${makeUci(m.move)}`));
+  reviews.forEach((review, i) => {
+    if (review && HARSH.has(review.rating) && asked.has(`${fenOf(game.positionAt(i))} ${makeUci(game.moves[i].move)}`)) checking.add(i);
+  });
+  labels = Math.max(checking.size, deepMoves.length, deepNeeded.length ? 1 : 0);
   // Your own slips: when nothing simply falls, what if you'd passed, and what if they had? (It tells the coach why the move was marked down.)
   const you = watching() ? undefined : listener();
+  // (the move on the screen first, the rest in the game's order: two slips in a row share a position, so the order counts)
+  const here = currentPly() - 1;
+  const shownFirst = (m: { before: Chess }) => (here >= 0 && fenOf(m.before) === fenOf(game.positionAt(here)) ? 0 : 1);
+  deepMoves.sort((a, b) => shownFirst(a) - shownFirst(b));
+  const wonder = (i: number, positions: Chess[]) => reasons.set(i, [...(reasons.get(i) ?? []), ...positions]);
   reviews.forEach((review, i) => {
     if (!review || !HARSH.has(review.rating) || game.positionAt(i).turn !== you) return;
     const other = asksWhy(review.rating) ? passed(game.positionAt(i)) : undefined;
-    if (other && !analyser.isDeep(other)) return void deepNeeded.push(other);
+    if (other && !analyser.isDeep(other)) return void wonder(i, [other]);
     const [before, after] = [game.positionAt(i), game.positionAt(i + 1)];
     const move = game.moves[i].move as NormalMove;
     const [was, is] = [analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(after))];
@@ -120,11 +150,15 @@ export function moveReviews(): (Review | undefined)[] {
       ask = !!said && wantsLooks(said);
       unexplained.set(key, ask);
     }
-    if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) deepNeeded.push(position);
+    if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) wonder(i, [position]);
   });
+  urgent = [...(here > 0 && checking.has(here) ? deepNeeded.filter((p) => [here - 1, here, here + 1].some((i) => i <= game.length && fenOf(p) === fenOf(game.positionAt(i)))) : []), ...(reasons.get(here) ?? [])];
+  // (the reasons come after the labels, starting with the slip on the screen)
+  deepNeeded.push(...[...reasons].sort(([a], [b]) => Number(b === here) - Number(a === here)).flatMap(([, positions]) => positions));
   // ...and those only a hard-to-find reply makes slips are Playable (unless you're coached on the top move)
-  if (coachFocusBox.value === "everything") return reviews;
-  return reviews.map((review, i) => {
+  const labelled = labelling() ? reviews.map((review, i) => (review && checking.has(i) && HARSH.has(review.rating) ? { ...review, rating: CHECKING, symbol: "" } : review)) : reviews;
+  if (coachFocusBox.value === "everything") return labelled;
+  return labelled.map((review, i) => {
     const before = game.positionAt(i);
     if (review?.rating !== "Inaccuracy" || before.turn !== you) return review;
     const after = game.positionAt(i + 1);
@@ -165,7 +199,7 @@ export function requestEval() {
     const all = Array.from({ length: game.length + 1 }, (_, i) => game.positionAt(i));
     wanted.push(...all);
     wanted.push(...brilliantCandidates(all.slice(0, -1), analyser.evals));
-    analyser.requestDeep(deepNeeded);
+    analyser.requestDeep(deepNeeded, urgent);
     analyser.requestDeepMoves(deepMoves);
   }
   analyser.request(wanted);

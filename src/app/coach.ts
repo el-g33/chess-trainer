@@ -62,7 +62,7 @@ import {
   gameKey, jumpToGrade, onReviewGame, startReview, stopPreparing, watching, withBook, restoreAnalysis, startSpar, useDepth,
 } from "./matches";
 import { type Fundamental, HABITS, fundamentalCounts, fundamentalEvents, fundamentalsOn } from "./fundamentals";
-import { keyMomentsCard, turningPlies } from "./keyMoments";
+import { checkingCard, keyMomentsCard, turningPlies } from "./keyMoments";
 import { askCard, guessSays, stopAsking } from "./whereWrong";
 import { todayFocus, todayOn, todaySays } from "./todayGame";
 import { openingCheckCard } from "./openingCheck";
@@ -76,7 +76,8 @@ import { openPgnDialog, openSave } from "./pgnScreens";
 import { MOVE_MARKS, barName, gameScores, ratingClass } from "./playerBars";
 import { sidebarOn } from "./sidebar";
 import { message } from "./popups";
-import { analysisReview, moveReviews, openingInfo, reviewPly } from "./ratings";
+import { CHECKING, analysisReview, labelsLeft, moveReviews, openingInfo, reviewPly, whyPending } from "./ratings";
+import { beginSettling, labelling } from "./settling";
 import { moveSound, showMenu } from "./startMenu";
 import { type HomeChoice, listFor, resetBoard, showScreen } from "./startScreens";
 import {
@@ -284,6 +285,9 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   if (ply === 0) return { mood: "talk", text: game.length ? "The starting position." : "Make a move and I'll tell you what I think.", buttons: [STRATEGY] };
   const review = reviews[ply - 1];
   if (!review) return { mood: "think", text: "Let me check that move…", buttons: [STRATEGY] };
+  if (review.rating === CHECKING) return { mood: "think", text: "I'm checking this move more closely.", buttons: [STRATEGY], key: `checking:${ply}` };
+  // (your slip, while the coach works out the reason: nothing said that would be taken back)
+  if (reviewing && whyPending(ply)) return { mood: moodForRating(review.rating), text: "Let me see why…", buttons: [STRATEGY], key: `why:${ply}` };
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
   let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.evals.get(fenOf(before)), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
@@ -2035,8 +2039,9 @@ export function drawStats() {
   const phases = phaseAccuracy(start, positions, scores);
   const levels = playedLike(start, scores);
   const { done, total } = analyser.progress();
+  const looking = analyser.depth === "deep" && deepening ? done < total : !analyser.scored;
   // Until Stockfish has checked every move, show ?? rather than numbers that keep changing
-  const pending = done < total || scores.some((score) => !score) || list.some((review) => !review);
+  const pending = looking || scores.some((score) => !score) || list.some((review) => !review);
   if (pending && !(deepening && !deepening.done)) {
     const bar = element("div", "stats-progress");
     const fill = element("div", "stats-progress-fill");
@@ -2172,7 +2177,8 @@ export function drawStats() {
   }
   // the game's turning points, and the two ways in: just those, or every move
   // (a game you lost: first, where you think it went wrong)
-  if (reviewing) box.append(askCard(withBook(list), drawStats) ?? keyMomentsCard(withBook(list), startReview));
+  if (labelling()) box.append(checkingCard(labelsLeft(), startReview));
+  else if (reviewing) box.append(askCard(withBook(list), drawStats) ?? keyMomentsCard(withBook(list), startReview));
   box.append(card);
   // the opening you meant to play, and how the game kept to it
   const openingCard = reviewing ? openingCheckCard(drawStats) : null;
@@ -2182,7 +2188,13 @@ export function drawStats() {
   save.type = "button";
   save.addEventListener("click", openSave);
   box.append(save);
-  updateHistoryAccuracy(overall);
+  if (!labelling()) updateHistoryAccuracy(overall);
+}
+
+/** The accuracy of the game on the board, for the history (`final`: over one noted before every label was checked). */
+export function noteAccuracy(final = false) {
+  const overall = gameAccuracy(game.positionAt(0).turn, gameScores());
+  updateHistoryAccuracy(overall, final);
 }
 
 // -- Game history: your games against Stockfish (and from Lichess and chess.com), on this device
@@ -2284,13 +2296,12 @@ export function recordGame() {
 }
 
 /** Once Stockfish has checked the game, note your accuracy in the history. */
-export function updateHistoryAccuracy(overall: Partial<Record<Color, number>>) {
+export function updateHistoryAccuracy(overall: Partial<Record<Color, number>>, final = false) {
   if (!currentGameId) return;
-  const { done, total } = analyser.progress();
-  if (done < total) return;
+  if (!analyser.scored) return;
   const games = loadHistory();
   const entry = games.find((g) => g.id === currentGameId);
-  if (!entry || entry.accuracy !== undefined) return;
+  if (!entry || (entry.accuracy !== undefined && !final)) return;
   const accuracy = overall[entry.user];
   if (accuracy === undefined) return;
   entry.accuracy = Math.round(accuracy);
@@ -2547,6 +2558,7 @@ export function reviewComeBack(): ComeBack | null {
       set.viewPly(snap.ply);
       restoreAnalysis();
       set.currentView(snap.view);
+      beginSettling(); // (left before every label was checked: carries on)
       refresh();
     },
   };

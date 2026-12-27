@@ -4,6 +4,7 @@
 
 import type { Color } from "chessops/types";
 
+import { checkingWords, labelling } from "./settling";
 import { colourName } from "../coach";
 import { ignoredThreat } from "../narrate";
 import { icon } from "../icons";
@@ -152,6 +153,19 @@ export function keyMomentsCard(list: (Review | undefined)[], startReview: () => 
   return box;
 }
 
+/** While the slips get their closer look: the review can start, the turning points follow. */
+export function checkingCard(left: number, startReview: () => void): HTMLElement {
+  const box = document.createElement("div");
+  box.className = "key-moments";
+  box.innerHTML = '<p class="key-moments-title">Turning points</p><p class="where-note" id="checking-left"></p><div class="stats-start"></div>';
+  box.querySelector("#checking-left")!.textContent = checkingWords(left);
+  box.querySelector(".stats-start")!.append(startButton("Full review", "accent", () => {
+    moments = null;
+    startReview();
+  }));
+  return box;
+}
+
 function startButton(label: string, kind: string, run: () => void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -213,7 +227,7 @@ export function drawMomentsBar() {
   const plies = keyMoments(withBook(reviews()));
   $("review-label").textContent = on ? "Turning points" : "Full review";
   $("review-switch").textContent = on ? "Full review ›" : "Turning points ›";
-  $("review-switch").hidden = !on && !plies.length;
+  $("review-switch").hidden = !on && (!plies.length || labelling()); // (not until every slip is checked)
   if (!on) return;
   const list = moments!;
   const { at, previous, next } = around(list, currentPly());

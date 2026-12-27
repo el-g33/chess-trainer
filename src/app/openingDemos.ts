@@ -858,7 +858,7 @@ export const SAVED_RATINGS = new Set(["Mistake", "Miss", "Missed Win", "Blunder"
 const fromWords = (source: string) => (/^your game against (?!the coach$)/.test(source) ? "one of your games" : source);
 
 /** After a review: your mistakes, misses and blunders become puzzles. */
-export function saveGameMistakes(list: (Review | undefined)[]) {
+export function saveGameMistakes(list: (Review | undefined)[], quietly = false) {
   const you = listener();
   if (!you || watching() || !game.length) return;
   const positions = Array.from({ length: game.length + 1 }, (_, ply) => game.positionAt(ply));
@@ -887,7 +887,7 @@ export function saveGameMistakes(list: (Review | undefined)[]) {
   const added = addMistakes(found);
   set.savedFromReview({ key: gameKey(), ids: found.map((m) => mistakeId(m.fen, m.best)), added, plies });
   // New ones: said once, in the spotlight (the review marks each as you reach it)
-  if (added && !slipsHooks.quiet?.()) showSlips(list, plies, you, earlier ? added : 0);
+  if (added && !quietly && !slipsHooks.quiet?.()) showSlips(list, plies, you, earlier ? added : 0);
 }
 
 /** Today's game goes through the game its own way: no slips pop-up. */

@@ -206,13 +206,14 @@ export function startToday(plan: TodayPlan, row: PlanRow) {
   walk = w;
   prepHooks.done = () => {
     prepHooks.done = undefined;
+    prepHooks.whole = false;
     if (walk !== w || w.of !== game) return false;
     openingWords(w); // (again: the review's own look at the position at move 10)
     set.currentView("board");
     setTimeout(refresh); // (the next step's button, now the review is ready)
     return true;
   };
-  prepHooks.behind = true;
+  prepHooks.behind = prepHooks.whole = true;
   reviewImported(row.saved);
   prepHooks.behind = false;
   if (walk !== w) return;
@@ -500,6 +501,7 @@ export function leaveToday() {
   walk = null;
   fixing = null;
   prepHooks.done = undefined;
+  prepHooks.whole = false;
   endAsking();
   if (preparing) stopPreparing();
   showMenu();

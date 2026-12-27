@@ -1530,6 +1530,7 @@ button.move.graded::before {
 .graded.r-excellent { --grade-dot: #3f7a52; }
 .graded.r-good { --grade-dot: #8fa596; }
 .graded.r-playable { --grade-dot: #6aa9d8; }
+.graded.r-checking { --grade-dot: #8a909c; }
 .move-strip button.notable:not(.cur),
 button.move.notable {
   background: color-mix(in srgb, currentColor 13%, transparent);

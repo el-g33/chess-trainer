@@ -1,5 +1,6 @@
 // The start screens: the coach's welcome, then the setup for each mode
 
+import { leaveSettling } from "./settling";
 import { dueMistakes } from "../mistakes";
 import type { Color } from "chessops/types";
 import { opposite } from "chessops/util";
@@ -352,6 +353,7 @@ export function onStartGame() {
 
 /** A fresh game from a position, with nothing else going on. */
 export function resetBoard(newGame: Game, headers: Headers = { White: "?", Black: "?", Date: today() }) {
+  leaveSettling(); // (a review still being checked: what's found is saved)
   ground.cancelPremove();
   set.gameHeaders({ ...headers });
   set.currentGameId(null);

@@ -11,6 +11,7 @@ export const RATING_NAMES: Record<string, string> = {
   Book: "Theory",
   Forced: "Only move",
   Playable: "Playable",
+  Checking: "Checking…",
   Inaccuracy: "Imprecise",
   Mistake: "Mistake",
   Miss: "Missed chance",

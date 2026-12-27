@@ -5,6 +5,7 @@
 //                   strategy coach (threat check, plan ahead, quiz, ideas)
 // This file holds the board, the shared types and the start-up; each part of
 // the page is a module in src/app (the shared state is src/app/state.ts).
+import { nothingNew } from "./app/settling";
 import { guessHidesRatings } from "./app/whereWrong";
 import { openStore } from "./store";
 import { Chessground } from "@lichess-org/chessground";
@@ -174,7 +175,7 @@ let redrawSoon = 0;
 export const analyser = new Analyser(() => {
   redrawSoon ||= window.setTimeout(() => {
     redrawSoon = 0;
-    refresh();
+    if (!nothingNew()) refresh();
   }, ANALYSIS_REDRAW_MS);
 });
 

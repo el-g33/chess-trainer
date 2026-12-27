@@ -33,6 +33,7 @@ import {
   $, coachPanel, demoPanel, evalBar, modeTitle, planModeRow, reviewArea, showDemoButton, undoButton,
 } from "./dom";
 import { drawMomentsBar } from "./keyMoments";
+import { checkSettling } from "./settling";
 import { drawPrep, drawStatsBack } from "./matches";
 import { drawWhatIf, movableColour, premoveColour } from "./moves";
 import { checkDeeper, demoShapes, drawDemo, drawDrillSetup, drillShapes, practiceShapes } from "./openingDemos";
@@ -73,6 +74,7 @@ export function refresh() {
   drawCoach();
   drawDemo();
   drawPrep(reviews);
+  checkSettling();
   drawStatsBack();
   drawMomentsBar();
   drawHunt();

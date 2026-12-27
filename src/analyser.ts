@@ -84,6 +84,7 @@ export class Analyser {
   private readonly busy = new Set<Engine>(); // the copies working right now
   private wanted: Chess[] = [];
   private deepWanted: Chess[] = [];
+  private deepFirst: Chess[] = []; // (the ones the screen is waiting for)
   private deepMoves: DeepMove[] = [];
   private readonly poisoned = new Set<string>(); // "fen uci" of moves offering a piece that can't be taken
   private generation = 0; // goes up when the results are forgotten
@@ -102,9 +103,12 @@ export class Analyser {
     this.start();
   }
 
-  /** Positions to look at again, for longer (after the normal ones). */
-  requestDeep(positions: Chess[]) {
-    this.deepWanted = positions.filter((p) => !p.isEnd() && !isDrawnPosition(p) && !this.deepDone.has(fenOf(p)));
+  /** Positions to look at again, for longer (after the normal ones, and after the
+   *  moves to look at again, but for `first`: the ones the screen is waiting for). */
+  requestDeep(positions: Chess[], first: Chess[] = []) {
+    const left = (list: Chess[]) => list.filter((p) => !p.isEnd() && !isDrawnPosition(p) && !this.deepDone.has(fenOf(p)));
+    this.deepFirst = left(first);
+    this.deepWanted = left(positions);
     this.start();
   }
 
@@ -193,6 +197,11 @@ export class Analyser {
     return { done, total: fens.size + deep.size };
   }
 
+  /** Has every wanted position had its quick look? */
+  get scored(): boolean {
+    return this.wanted.every((position) => this.evals.has(fenOf(position)));
+  }
+
   /** Nothing running and nothing left to look at, the second looks at moves included (progress() leaves those out). */
   get idle(): boolean {
     return !this.busy.size && !this.peek();
@@ -244,6 +253,10 @@ export class Analyser {
     for (const position of this.wanted) {
       const fen = fenOf(position);
       if (!this.evals.has(fen) && free([fen])) return { kind: "eval", position, fens: [fen] };
+    }
+    for (const position of this.deepFirst) {
+      const fen = fenOf(position);
+      if (!this.deepDone.has(fen) && free([fen])) return { kind: "deep", position, fens: [fen] };
     }
     for (const move of this.deepMoves) {
       const fens = [fenOf(move.before), fenOf(move.after)];

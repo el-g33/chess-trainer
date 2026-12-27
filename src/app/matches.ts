@@ -32,7 +32,7 @@ import {
 import { courseHooks } from "./courseHooks";
 import { refresh } from "./draw";
 import { goTo, playPremove } from "./moves";
-import { saveGameMistakes, saveGameSummary } from "./openingDemos";
+import { beginSettling, checkSettling } from "./settling";
 import { legalMoveCount, playerName } from "./playerBars";
 import { message } from "./popups";
 import { openingInfo } from "./ratings";
@@ -378,7 +378,7 @@ export const watching = () => reviewing && reviewTitle !== "" && reviewSide === 
 
 // -- The load screen: Stockfish checks everything before the review --------------
 
-export const PREP_MIN_MS = 2500; // long enough to see the animation once Stockfish has work to do
+export const PREP_MIN_MS = 1200; // long enough to see the animation once Stockfish has work to do
 export const PREP_STALL_MS = 30000; // no progress for this long: show what's ready rather than wait for ever
 export const PREP_MAX_MS = 90000; // ...and never longer than this, progress or not
 
@@ -412,12 +412,13 @@ export function stopPreparing() {
 export function drawPrep(list: (Review | undefined)[]) {
   if (!preparing) return;
   const { done, total } = analyser.progress();
-  const finished = done >= total && !deepNeeded.length && !deepMoves.length && list.every(Boolean);
+  // Every move has had its quick look: the closer looks go on behind the open
+  // review (settling.ts). Today's game goes through it its own way: all of it first.
+  const all = done >= total && !deepNeeded.length && !deepMoves.length;
+  const finished = (all || (!prepHooks.whole && analyser.scored)) && list.every(Boolean);
   if (!finished) {
     set.prepWorked(true);
-    const closer = deepNeeded.length + deepMoves.length;
     $("prep-progress").textContent = `Checked ${Math.min(done, total)} of ${total} positions` +
-      (closer ? ` · a closer look at ${closer} move${closer === 1 ? "" : "s"}` : "") +
       ` · ${list.filter(Boolean).length} of ${list.length} moves rated`;
     // Stuck (no progress for a long time, or far too long): show what's ready rather than wait for ever
     const key = `${done}/${total}/${deepNeeded.length}/${deepMoves.length}/${list.filter(Boolean).length}`;
@@ -434,16 +435,16 @@ export function drawPrep(list: (Review | undefined)[]) {
     return;
   }
   keepAnalysis();
-  saveGameMistakes(withBook(list));
-  saveGameSummary(withBook(list));
   stopPreparing();
+  beginSettling();
   if (!prepHooks.done?.()) set.currentView("stats");
   applyView();
+  checkSettling();
 }
 
 /** Something that opened the review (Today's game) can take over once it's ready:
  *  true when it has chosen the view itself. */
-export const prepHooks: { done?: () => boolean; behind?: boolean } = {};
+export const prepHooks: { done?: () => boolean; behind?: boolean; whole?: boolean } = {};
 
 // -- Games reviewed before: their analysis is kept, so they open at once -----------
 
