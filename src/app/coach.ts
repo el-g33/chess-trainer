@@ -428,10 +428,10 @@ function answerFirst(): NonNullable<PlayableStep["via"]>[number] | undefined {
 }
 
 /** A better move drawn: first your own move, then the board as it was before it, with
- *  nothing on it, so there's time to take the position in. A tap goes straight to the drawing. */
+ *  nothing on it, for a moment. A tap goes straight to the drawing. */
 type Beat = "played" | "before" | "drawn";
 const PLAYED_MS = 1500;
-const BEFORE_MS = 3000;
+const BEFORE_MS = 1500; // (short: it was on the board a move ago)
 let seen: { move: string; beat: Beat } = { move: "", beat: "drawn" };
 function beat(): Beat {
   const step = stepSaid();
