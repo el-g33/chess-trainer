@@ -16,6 +16,7 @@ export const RELEASES: Release[] = [
       { icon: "book", title: "Game reviews open in seconds", text: "A review now opens as soon as every move has had a first look. Tap Full review and start reading: the closer checks carry on behind it, and the turning points appear on the summary when they're done." },
       { icon: "eye", title: "Moves still being checked", text: "A grey badge with three dots means the coach is taking a closer look before calling a move a slip. The move you're looking at goes first." },
       { icon: "puzzle", title: "Your slips are kept if you leave early", text: "Leave a review before it has finished and the slips already confirmed are saved to Your mistakes. Open the game again and the checking picks up where it stopped." },
+      { icon: "target", title: "The same labels every time", text: "A game now gets the same move labels whichever phone or computer you review it on, and whether or not you read ahead while the checks are running. Games you've already reviewed keep the labels they had." },
     ],
   },
   {
