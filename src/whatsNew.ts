@@ -11,6 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.125",
+    items: [
+      { icon: "book", title: "Game reviews open in seconds", text: "A review now opens as soon as every move has had a first look. Tap Full review and start reading: the closer checks carry on behind it, and the turning points appear on the summary when they're done." },
+      { icon: "eye", title: "Moves still being checked", text: "A grey badge with three dots means the coach is taking a closer look before calling a move a slip. The move you're looking at goes first." },
+      { icon: "puzzle", title: "Your slips are kept if you leave early", text: "Leave a review before it has finished and the slips already confirmed are saved to Your mistakes. Open the game again and the checking picks up where it stopped." },
+    ],
+  },
+  {
     version: "3.124",
     items: [
       { icon: "eye", title: "A few moves later, however far off", text: "When a piece falls many moves after your slip, your game review now shows it in three taps: the piece to watch, the moment before it falls, and the piece falling. The moves in between play by themselves." },
