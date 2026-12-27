@@ -59,7 +59,7 @@ npm run build          # production build into dist/ (+ offline copy)
 - `src/drawings.ts` reasons you can see: the phrasebook's idea drawn on the board (worked out again from the position; no drawing when it doesn't
   agree with the sentence), drawn by `src/app/drawMarks.ts`; the bubble names the idea and whose move it is, a tap gives the sentence (`drawnSteps` in `coach.ts`)
 - `src/later.ts` "a few moves later": what's lost or could have been won later on, played out a tap at a time with a ring on the piece
-  to watch (their answer plays by itself first, `via`); a step is named after an idea only when the board shows it (`playedOutSteps` in `coach.ts`);
+  to watch (their answer plays by itself first, `via`; so do all the moves in between when it falls much later); a step is named after an idea only when the board shows it (`playedOutSteps` in `coach.ts`);
   `failsSteps` the same for a move of theirs that no longer works after the better one
 - `src/winIdea.ts` how a piece gets won in a line (fork, pin, skewer, discovered attack or check, guard taken, trapped, outnumbered, unguarded), read off the moves; used by
   `lineWords` in `narrate.ts` and by `futures.ts`

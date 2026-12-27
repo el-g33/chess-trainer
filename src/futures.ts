@@ -83,7 +83,8 @@ export function lostBy(f: Future, side: Color): Fall[] {
 export interface Haul { net: number; fall: Fall; paid?: Role }
 export function hauls(f: Future, side: Color, until: number): Haul[] {
   const out: Haul[] = [];
-  const list = f.falls.filter((t) => t.ply < until);
+  // (taken back the very next move: that's part of it)
+  const list = f.falls.filter((t) => t.ply < until || (t.ply === until && f.falls.some((x) => x.ply === until - 1 && x.square === t.square)));
   // (another capture can come in between, so a run needn't be move after move)
   const runs: Fall[][] = [];
   for (const t of list) {
@@ -227,6 +228,20 @@ export function withFuture(text: string, before: Chess, played: NormalMove, best
   return all.length > 146 ? words : all;
 }
 
+/** Castling: where the rook comes from, and where it goes. */
+export const castled = (m: NormalMove): [number, number] => (m.to > m.from ? [m.from | 7, (m.from & ~7) + 5] : [m.from & ~7, (m.from & ~7) + 3]);
+
+/** What a side lost for nothing in a line, swaps crossed off square by square ("a pawn": this one). */
+export function lostOutright(f: Future, side: Color): Fall[] {
+  const left = [...f.falls];
+  for (let i = 0; i < left.length; i++) {
+    const back = left.findIndex((t, j) => j > i && t.side !== left[i].side && t.square === left[i].square && t.ply - left[i].ply <= 5 && Math.abs(VALUE[t.role] - VALUE[left[i].role]) < 1);
+    if (back > 0) { left.splice(back, 1); left.splice(i--, 1); }
+  }
+  // (something of theirs went too: no telling what was won for what)
+  return left.some((t) => t.side !== side) ? [] : left;
+}
+
 /** Where each piece that gets taken in a line stood before it. */
 export function fates(before: Chess, f: Future): (Fall & { from: number })[] {
   const at = new Map<number, number>();
@@ -234,10 +249,18 @@ export function fates(before: Chess, f: Future): (Fall & { from: number })[] {
   const out: (Fall & { from: number })[] = [];
   f.moves.forEach((m, ply) => {
     const fall = f.falls.find((t) => t.ply === ply);
-    if (fall && at.has(m.to)) out.push({ ...fall, from: at.get(m.to)! });
+    // (en passant: the pawn stood beside)
+    const stood = fall && !f.at[ply].board.get(m.to) ? (m.from & ~7) | (m.to & 7) : m.to;
+    if (fall && at.has(stood)) out.push({ ...fall, from: at.get(stood)! });
+    if (stood !== m.to) at.delete(stood);
     // (a pawn that became a queen isn't any piece you have now)
     if (m.promotion) at.delete(m.to);
-    else at.set(m.to, at.get(m.from) ?? m.from);
+    else if (isCastling(f.at[ply], m)) {
+      const [rook, lands] = castled(m);
+      at.set(lands, at.get(rook) ?? rook);
+      at.delete(rook);
+      at.set((m.from & ~7) + (m.to > m.from ? 6 : 2), at.get(m.from) ?? m.from);
+    } else at.set(m.to, at.get(m.from) ?? m.from);
     at.delete(m.from);
   });
   return out;

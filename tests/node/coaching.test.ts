@@ -22,7 +22,7 @@ import { type SetupTry, adviceFrom } from "../../src/sidelines";
 import { leftWeak, missedChance, withWeak } from "../../src/missedChance";
 import { sidesteps } from "../../src/trades";
 import { afterMove } from "../../src/coach";
-import { future, lacksReason, lostBy, withFuture } from "../../src/futures";
+import { future, hauls, lacksReason, lostBy, lostOutright, withFuture } from "../../src/futures";
 import { totals } from "../../src/ledger";
 import { asEvent, countWords, ideaOf, outnumbered, withIdea } from "../../src/winIdea";
 import { costWords, playableReply, playableSteps } from "../../src/playable";
@@ -32,7 +32,7 @@ import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 import { splitToFit } from "../../src/talk";
 import { chainFrom, drawingOf } from "../../src/drawings";
 import { failsSteps, laterSteps } from "../../src/later";
-import { PHRASES, type PhraseId, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
+import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
 
@@ -507,11 +507,12 @@ export default async function run() {
   check("Drawing: ...not when it could be either of two", drew("prepares", "Pawn to e4 was better: it gets ready for rook to d1.", "6k1/5ppp/8/8/8/8/4PPPP/R4RK1 w - - 0 30", "h2h3", "e2e4"), undefined);
   // a few moves later: played out step by step
   const walked = (id: PhraseId, words: string, fen: string, played: string, best: string, line: string) =>
-    laterSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line)?.steps.map((s) => `${s.title}${s.via ? ` [${makeSquare(s.via.last.from)}${makeSquare(s.via.last.to)}]` : ""}: ${s.marks.map((m) => (m.kind === "arrow" ? `${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((q) => makeSquare(q)).join()}`)).join(" ")}`).join(" / ");
+    laterSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line)?.steps.map((s) => `${s.title}${s.via?.[0] ? ` [${makeSquare(s.via[0].last.from)}${makeSquare(s.via[0].last.to)}]` : ""}: ${s.marks.map((m) => (m.kind === "arrow" ? `${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((q) => makeSquare(q)).join()}`)).join(" ")}`).join(" / ");
   const forkSoon = "r3k3/5ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30";
   check("Later: a rook won by a fork, a step at a time", walked("winSoon", "Knight to d5 would have won their rook on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 d5c7 e8d7 c7a8 d7c8 g1f1 c8b8"), "You could win a rook: ring a8 c3-d5 / Knight to d5: ring a8 / Fork [h7h6]: ring a8 c7-a8 c7-e8 / The rook falls [e8d7]: square a8");
   check("Later: ...not when the words name another piece", walked("winSoon", "Knight to d5 would have won their bishop on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 d5c7 e8d7 c7a8 d7c8 g1f1 c8b8"), undefined);
-  check("Later: ...nor when it falls too late", walked("winSoon", "Knight to d5 would have won their rook on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 g2g3 h6h5 f2f3 g7g6 d5c7 e8d7 c7a8 d7c8 g1f1 c8b8"), undefined);
+  check("Later: ...later on, only the last two moves", walked("winSoon", "Knight to d5 would have won their rook on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 g2g3 h6h5 f2f3 g7g6 d5c7 e8d7 c7a8 d7c8 g1f1 c8b8"), "You could win a rook: ring a8 c3-d5 / Fork [c3d5]: ring a8 c7-a8 c7-e8 / The rook falls [e8d7]: square a8");
+  check("Later: ...nor when it falls too late", walked("winSoon", "Knight to d5 would have won their rook on a8 a few moves on.", forkSoon, "h2h3", "c3d5", "h7h6 g2g3 h6h5 f2f3 g7g6 g1f1 h5h4 d5c7 e8d7 c7a8 d7c8 f1g1 c8b8"), undefined);
   const fails = (words: string, fen: string, best: string, reply: string, line: string) =>
     failsSteps({ id: "stopsIt", words, share: 1 }, pos(fen), uci(best), uci(reply), line)?.steps.map((s) => `${s.title}: ${s.marks.map((m) => `${m.kind} ${m.kind === "arrow" ? `${makeSquare(m.from)}-${makeSquare(m.to)}` : [m.at].flat().map((q) => makeSquare(q)).join()}`).join(" ")}`).join(" / ");
   const guarded = "3r2k1/5ppp/8/8/8/2P5/5PPP/5NK1 w - - 0 30";
@@ -520,6 +521,16 @@ export default async function run() {
   check("Later: ...or it's checkmate", fails("Rook to a1 was better: it means pawn to h5 would walk into checkmate.", "6k1/5ppp/8/8/8/8/5PPP/1R4K1 w - - 0 30", "b1a1", "h7h5", "a1a8"), undefined);
   check("Later: checkmate, a move away", fails("Rook to a1 was better: it means pawn to g6 would walk into checkmate.", "6k1/5p1p/5Pp1/8/8/8/5PPP/1R4K1 w - - 0 30".replace("5Pp1", "5P2").replace("5p1p", "5ppp"), "b1a1", "g7g6", "a1a8"), "Pawn to g6 fails now: arrow g7-g6 stop g6 / Checkmate: square g8");
   check("Later: a piece you lose, where it stands after your move", walked("lostSoon", "That loses your knight on d5 a few moves on, starting with pawn to e6.", "6k1/4pppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3b5", "e7e6 h2h3 e6d5 g1f1 g8f8 f1e2 f8e7 e2d3"), "Your knight falls soon: ring d5 e7-e6 / Pawn to e6: ring d5 e6-d5 / The knight falls [h2h3]: square d5");
+  const pawnGoes = "6k1/2n2ppp/8/8/8/1P6/5PPP/6K1 w - - 0 30";
+  check("Later: far off, the moves in between play by themselves", laterSteps({ id: "lostSoon", words: "That loses your b3 pawn a few moves on, starting with knight to b5.", share: 1 }, pos(pawnGoes), uci("g1f1"), uci("h2h3"), "c7b5 f1e1 b5d4 e1d1 g8f8 d1e1 d4b3 e1e2")?.steps.map((s) => `${s.title} (${s.via?.length ?? 0})`).join(" / "), "Your pawn falls soon (0) / A few moves later (4) / The pawn falls (1)");
+  check("Later: a rook that castled is still the same rook", laterSteps({ id: "lostSoon", words: "That loses your rook on f1 a few moves on, starting with bishop to a6.", share: 1 }, pos("2b3k1/5ppp/8/8/8/8/5PPP/4K2R w K - 0 30"), uci("e1g1"), uci("h2h3"), "c8a6 h2h3 a6f1 g1f1 g8f8 f1e1")?.steps.map((s) => s.title).join(" / "), "Your rook falls soon / Bishop to a6 / The rook falls");
+  const pawnsGone = future(pos("6k1/3p1ppp/2p5/8/3P4/8/5PPP/3R2K1 b - - 0 30"), "c6c5 d4c5 d7d6 c5d6 g8f8 d1d3 f8e8 d3d1");
+  check("Count: pawns lost for nothing", lostOutright(pawnsGone, "black").map((t) => makeSquare(t.square)).join(), "c5,d6");
+  const knightTraded = future(pos("6k1/5ppp/8/3b4/8/5N2/5PPP/3R2K1 b - - 0 30"), "d5f3 g2f3 g8f8 g1f1 f8e8 f1e1 e8f8 e1e2");
+  check("Count: a trade isn't a loss, even when the count stops in the middle", hauls(knightTraded, "black", 1).length, 0);
+  check("Count: ...and nothing is left once it's crossed off", lostOutright(knightTraded, "white").length + lostOutright(knightTraded, "black").length, 0);
+  check("Count: taken on the spot, not a few moves on", atThatMoment(future(pos("6k1/5ppp/8/8/7b/8/5PPP/r1N3K1 w - - 0 30"), "h2h3 a1c1 g1h2 g8f8 h2g1 f8e8"), "white", 1, "your knight")?.net, 3);
+  check("Count: ...and one that falls later isn't", atThatMoment(future(pos("6k1/5ppp/8/8/7b/8/5PPP/r1N3K1 w - - 0 30"), "h2h3 g8f8 g1h2 a1c1 h2g1 f8e8"), "white", 1, "your knight"), undefined);
   check("Drawing: a free piece, on the board as you had it", drew("free", "Their knight on d5 was free: your rook could take it.", "6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d5"), "Free piece (before): square d5, good d1-d5");
   check("Drawing: a piece of theirs with too few guards", drew("weakSpot", "Their d5 pawn was attacked twice and guarded only once, so you could win it.", "3r2k1/5ppp/8/3p4/8/8/3R1PPP/3R2K1 w - - 0 30", "h2h3", "d2d5"), "Attacked 2, guarded 1 (before): square d5, good d2-d5, good d1-d5, bad d8-d5");
   check("Drawing: a fork", drew("fork", "Knight to c7 would have forked their king and rook.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), "Fork (better): good c7-e8, ring e8, good c7-a8, ring a8");

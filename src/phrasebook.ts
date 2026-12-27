@@ -11,7 +11,7 @@ import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, opposite, parseUci } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
-import { type Fall, type Future, type Haul, type Looks, type Reason, fates, future, hauls, looksAt, purpose, reasons, settles, theirs, turned, withFuture, worth } from "./futures";
+import { type Fall, type Future, type Haul, type Looks, type Reason, castled, fates, future, hauls, looksAt, purpose, reasons, settles, theirs, turned, withFuture, worth } from "./futures";
 import { winningChance } from "./review";
 import { exchangeGain, forkOf, replyWins } from "./tactics";
 import { type Idea as Tactic, countWords, ideaOf, outnumbered } from "./winIdea";
@@ -295,6 +295,29 @@ function givenUp(h: Haul, f: Future, { better, played }: Looks): boolean {
   return more || (Math.min(Math.abs(was), Math.abs(is)) < 400 && Math.abs(was - is) < 75 * h.net);
 }
 
+/** The captures a count could mean: "your d4 pawn", "their bishop", "a piece". */
+function countedFalls(f: Future, side: Color, what = ""): Fall[] {
+  const [, on, role, piece] = /^(?:your|their) (?:([a-h][1-8]) )?(pawn|knight|bishop|rook|queen)|^a (piece|pawn)$/.exec(what) ?? [];
+  return f.falls.filter((t) => t.side === side && (piece ? (piece === "pawn" ? t.role === "pawn" : ["knight", "bishop"].includes(t.role)) : t.role === role && (!on || makeSquare(t.square) === on)));
+}
+/** ...the one it names is taken back on the same square, like for like: a trade, not a loss. */
+function tradedOff(f: Future, side: Color, what?: string): boolean {
+  const [fall, more] = /^(your|their) /.test(what ?? "") ? countedFalls(f, side, what) : [];
+  if (!fall || more) return false;
+  const back = [1, 3, 5].map((n) => fall.ply + n).find((i) => f.moves[i]?.to === fall.square && f.at[i].board.get(fall.square)?.color === opposite(side));
+  return back !== undefined && Math.abs(VALUE[f.at[back].board.get(fall.square)!.role] - VALUE[fall.role]) < 1;
+}
+
+/** The piece a count names, when it's taken at that very move (`ply`) and nothing like it falls later: what it comes to on that square. */
+export function atThatMoment(f: Future, side: Color, ply: 0 | 1, what: string | undefined): Haul | undefined {
+  const on = /^(?:your|their) ([a-h][1-8]) pawn/.exec(what ?? "")?.[1];
+  const all = countedFalls(f, side, what);
+  if (all[0]?.ply !== ply || (all.length > 1 && !on)) return undefined;
+  const fall = all[0];
+  const back = f.falls.find((t) => t.side !== side && t.square === fall.square && t.ply > ply && t.ply <= ply + 5);
+  return { fall, net: VALUE[fall.role] - (back ? VALUE[back.role] : 0), ...(back ? { paid: back.role } : {}) };
+}
+
 /** The easy ideas: mate, or something that falls in one line and not in the other. */
 export function easy(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, plain = false): Said | undefined {
   const you = before.turn;
@@ -369,7 +392,8 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
 function lost(before: Chess, played: NormalMove, { haul: { fall, paid }, from, f, line }: Case): Omit<Said, "share"> | undefined {
   const say = (id: PhraseId, blanks: Record<string, string>) => ({ id, words: fill(id, blanks) });
   // (the piece you moved is named where it stands now)
-  const it = thing(fall.role, from === played.from && !isCastling(before, played) ? played.to : from!);
+  const castles = isCastling(before, played);
+  const it = thing(fall.role, castles && castled(played)[0] === from ? castled(played)[1] : from === played.from && !castles ? played.to : from!);
   const a = f.at[1];
   if (paid && fall.role === "rook") return fall.ply <= 2 ? { id: "badSwap", words: `That loses the exchange: your rook for their ${paid}.` } : { id: "swapSoon", words: `That loses the exchange a few moves on, starting with ${called(a, f.moves[1])}: your rook for a ${paid}.` };
   if (paid) return fall.ply <= 2 ? say("badSwap", { piece: fall.role, paid }) : say("swapSoon", { piece: fall.role, paid, move: called(a, f.moves[1]) });
@@ -377,7 +401,7 @@ function lost(before: Chess, played: NormalMove, { haul: { fall, paid }, from, f
     const take = f.moves[1];
     const taker = a.board.get(take.from)!.role;
     const how = ideaOf(before, line, 1);
-    if (fall.square === played.to) return say("unsafe", { piece: fall.role, square: makeSquare(fall.square), taker });
+    if (fall.square === played.to || (from === played.from && !castles)) return say("unsafe", { piece: fall.role, square: makeSquare(played.to), taker });
     const already = turned(before, a.turn);
     const could = already.isLegal(take) && exchangeGain(already, take) >= 1;
     if (how?.kind === "count") return say("outnumbered", { thing: it, count: countWords(how) });
@@ -654,8 +678,20 @@ function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks,
     const even = !!got && worth(line, before.turn, got.ply + 1) < 1;
     const mine = future(before, `${uci(played)} ${looks.played?.line ?? ""}`);
     const gave = /^your (knight|bishop)/.test(what ?? "") && hauls(mine, opposite(before.turn), 12).some((h) => what!.includes(h.fall.role) && givenUp(h, mine, looks));
-    if (what && !here && !even && count.kind === "wins") return { id: "winSoon", words: fill("winSoon", { move, thing: what }), share: count.share };
-    if (what && !here && count.kind === "falls" && legal && !gave) return { id: "lostSoon", words: fill("lostSoon", { thing: what, move: called(a, legal) }), share: count.share };
+    // (gone on the spot, not a few moves on: said as such; a swap isn't a loss)
+    const spot = count.kind === "wins" ? atThatMoment(line, opposite(before.turn), 0, what) : atThatMoment(mine, before.turn, 1, what);
+    if (spot) {
+      const text = count.kind === "wins" ? `${uci(best)} ${looks.better?.line ?? ""}` : `${uci(played)} ${looks.played?.line ?? ""}`;
+      const f = count.kind === "wins" ? line : mine;
+      const from = fates(before, f).find((t) => t.ply === spot.fall.ply)?.from;
+      const c: Case = { haul: spot, from, f, line: text };
+      const said = spot.net >= 1 && from !== undefined ? (count.kind === "wins" ? missed(before, best, c) : lost(before, played, c)) : undefined;
+      if (said) return { ...said, share: count.share };
+    }
+    // (nothing falls a few moves on, or it's only swapped: the quiet reasons)
+    if (spot || (count.kind === "wins" ? tradedOff(line, opposite(before.turn), what) : tradedOff(mine, before.turn, what))) { /* go on */ }
+    else if (what && !here && !even && count.kind === "wins") return { id: "winSoon", words: fill("winSoon", { move, thing: what }), share: count.share };
+    else if (what && !here && count.kind === "falls" && legal && !gave) return { id: "lostSoon", words: fill("lostSoon", { thing: what, move: called(a, legal) }), share: count.share };
   }
   const [good, worse] = [future(before, `${uci(best)} ${looks.better?.line ?? ""}`), future(before, `${uci(played)} ${looks.played?.line ?? ""}`)];
   // a pawn that chases a piece says more than what the board looks like later, or a next step with no point to name

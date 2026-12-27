@@ -375,7 +375,7 @@ function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalM
   const steps = later.steps.map(({ title, board, via, marks }, i): PlayableStep => ({
     text: title, arrows: [],
     ...(board ? { board: { ...board, worth } } : lost ? {} : { board: later.on === "better" ? { position: after, last: now.best!, from: before } : { position: before } }),
-    ...(via ? { via: { ...via, worth } } : {}),
+    ...(via ? { via: via.map((v) => ({ ...v, worth })) } : {}),
     drawing: { marks, tag, at: [i, later.steps.length] },
   }));
   const last = steps[steps.length - 1];
@@ -394,27 +394,29 @@ function stepSaid(): PlayableStep | undefined {
   return saying.steps[speech.stepOf?.[speech.index] ?? 0];
 }
 /** ...and its board, when it isn't the game's own. */
-export const boardSaid = () => (playedFirst() ? undefined : answerFirst() ? stepSaid()!.via : stepSaid()?.board);
+export const boardSaid = () => (playedFirst() ? undefined : answerFirst() ?? stepSaid()?.board);
 
-/** A step a few moves on: the answer that leads to it is played by itself first. */
+/** A step a few moves on: the answer that leads to it (or every move up to it) is played by itself first. */
 const ANSWER_MS = 800;
-let answer = { step: "", yet: false };
-function answerFirst(): boolean {
-  if (!stepSaid()?.via) {
-    answer = { step: "", yet: false };
-    return false;
+let answer = { step: "", at: 0 }; // (which of them is on the board)
+function answerFirst(): NonNullable<PlayableStep["via"]>[number] | undefined {
+  const via = stepSaid()?.via;
+  if (!via?.length) {
+    answer = { step: "", at: 0 };
+    return undefined;
   }
   const step = `${gameKey()}:${currentPly()}:${speech.stepOf?.[speech.index]}`;
   if (answer.step !== step) {
-    const now = { step, yet: false };
+    const now = { step, at: 0 };
     answer = now;
-    window.setTimeout(() => {
+    const next = () => {
       if (answer !== now) return;
-      now.yet = true;
+      if (++now.at < via.length) window.setTimeout(next, ANSWER_MS);
       refresh();
-    }, ANSWER_MS);
+    };
+    window.setTimeout(next, ANSWER_MS);
   }
-  return !answer.yet;
+  return via[answer.at];
 }
 
 /** A better move drawn: your own move is seen on the board first, for a moment. */

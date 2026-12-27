@@ -10,7 +10,7 @@ import { makeSquare, makeUci, opposite } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
 import type { Mark, Tone } from "./drawings";
-import { type Future, fates, future, lostBy } from "./futures";
+import { type Future, castled, fates, future, lostBy, lostOutright } from "./futures";
 import type { Said } from "./phrasebook";
 import { forkOf } from "./tactics";
 import { type Idea, ideaOf } from "./winIdea";
@@ -20,12 +20,13 @@ export interface Shown { position: Chess; last: NormalMove; from: Chess }
 export interface Step {
   title: string;
   board?: Shown; // (none: where it starts, the board you see anyway or had to play)
-  via?: Shown; // seen first, for a moment: the answer to the last step
+  via?: Shown[]; // seen first, one after the other: the answer to the last step (or all the moves up to this one)
   marks: Mark[];
 }
 export interface Later { on: "played" | "before" | "better"; steps: Step[] }
 
 const LAST = { lostSoon: 5, winSoon: 6 }; // it falls by their third move, or by your third after the better one
+const FURTHEST = 9; // ...or later still: then the moves in between play by themselves
 const LONGEST = 24; // letters in a step's name
 
 /** The piece the sentence is about: the one it names, or the only one of its kind that falls. */
@@ -39,10 +40,15 @@ function prizeOf(said: Said, before: Chess, moved: NormalMove, f: ReturnType<typ
   if (named) {
     const square = named[2] ?? named[3];
     // (a piece you moved is named where it stands now)
-    const it = all.find((t) => makeSquare(t.from) === square || (lost && t.from === moved.from && makeSquare(moved.to) === square));
+    const it = all.find((t) => makeSquare(t.from) === square || (lost && (isCastling(before, moved) ? t.from === castled(moved)[0] && makeSquare(castled(moved)[1]) === square : t.from === moved.from && makeSquare(moved.to) === square)));
     return it?.role === (named[1] ?? named[4]) ? it : undefined;
   }
   const role = (/^the exchange/.test(what) ? "rook" : /pawn|knight|bishop|rook|queen/.exec(what)?.[0]) as Role | undefined;
+  if (/^a (pawn|piece)$/.test(what)) {
+    // (the one that's gone once the swaps are crossed off)
+    const [gone, more] = lostOutright(f, side);
+    if (gone && !more && (what === "a pawn") === (gone.role === "pawn") && !["rook", "queen"].includes(gone.role)) return all.find((t) => t.ply === gone.ply);
+  }
   if (!role || /two|three|pawns/.test(what)) return undefined;
   const same = f.falls.filter((t) => t.side === side && t.role === role);
   // (a pawn for a pawn on the way: no telling which one was won)
@@ -83,18 +89,22 @@ export function laterSteps(said: Said, before: Chess, played: NormalMove, best: 
   const moves = `${makeUci(first)} ${line ?? ""}`;
   const f = future(before, moves);
   const prize = prizeOf(said, before, first, f);
+  if (!prize || prize.ply < 2 || prize.ply > FURTHEST) return undefined;
   // (a pawn isn't worth the longest walk)
-  if (!prize || prize.ply < 2 || prize.ply > LAST[said.id] - (prize.role === "pawn" && !lost ? 2 : 0)) return undefined;
+  const far = prize.ply > LAST[said.id] - (prize.role === "pawn" && !lost ? 2 : 0);
   const { ply, role } = prize;
   const side = lost ? before.turn : opposite(before.turn);
-  // where it stands at each position (castling, or anything else that loses track of it: no steps)
+  // (a pawn pushed to where it's taken: nothing to watch until then)
+  if (far && prize.role === "pawn" && f.moves[prize.ply - 1].to === f.moves[prize.ply].to) return undefined;
+  // where it stands at each position (anything that loses track of it: no steps)
   const spots: number[] = [];
   let spot = prize.from;
   for (let i = 0; i <= ply; i++) {
     const it = f.at[i].board.get(spot);
     if (it?.role !== role || it.color !== side) return undefined;
     spots.push(spot);
-    if (f.moves[i].from === spot) spot = f.moves[i].to;
+    if (isCastling(f.at[i], f.moves[i]) && castled(f.moves[i])[0] === spot) spot = castled(f.moves[i])[1];
+    else if (f.moves[i].from === spot) spot = f.moves[i].to;
   }
   if (f.moves[ply].to !== spots[ply]) return undefined;
 
@@ -103,7 +113,7 @@ export function laterSteps(said: Said, before: Chess, played: NormalMove, best: 
   const start = lost ? 1 : 0; // the winning side's first move
   const win = what && `Win ${what}`.length <= LONGEST ? `Win ${what}` : `You could win a ${role}`;
   const steps: Step[] = [{ title: lost ? `Your ${role} falls soon` : win, marks: [{ kind: "ring", at: spots[start], tone: lost ? "bad" : "good" }, goes(f, start, lost ? "bad" : "good")] }];
-  steps.push(...walk(f, { ply, role, spots }, start, lost));
+  steps.push(...walk(f, { ply, role, spots }, start, lost, { far }));
   return { on: lost ? "played" : "before", steps };
 }
 
@@ -113,8 +123,9 @@ function goes(f: Future, i: number, tone: Tone): Mark {
   return { kind: "arrow", from, to: isCastling(f.at[i], f.moves[i]) ? (from & ~7) + (to > from ? 6 : 2) : to, tone };
 }
 
-/** The boards after each move of the winning side (its first at `start`), until the piece falls. `spots`: where it stands at each position. */
-function walk(f: Future, { ply, role, spots }: { ply: number; role: Role; spots: number[] }, start: number, lost: boolean, answered = false): Step[] {
+/** The boards after each move of the winning side (its first at `start`), until the piece falls. `spots`: where it stands at each position.
+ *  `far`: only the last two, the moves up to them played by themselves. */
+function walk(f: Future, { ply, role, spots }: { ply: number; role: Role; spots: number[] }, start: number, lost: boolean, { far = false, answered = false } = {}): Step[] {
   const side = f.at[start + 1].turn; // (the side that loses it)
   const steps: Step[] = [];
   const tone: Tone = lost ? "bad" : "good";
@@ -124,8 +135,9 @@ function walk(f: Future, { ply, role, spots }: { ply: number; role: Role; spots:
   const shown = (i: number): Shown => ({ position: f.at[i], last: f.moves[i - 1], from: f.at[i - 1] });
 
   const idea = ideaOf(f.at[0], f.moves.map((m) => makeUci(m)).join(" "), ply);
-  for (let i = start; i <= ply; i += 2) {
-    const via = i > start || answered ? { via: shown(i) } : {};
+  for (let i = far ? ply - 2 : start; i <= ply; i += 2) {
+    const skipped = far && i < ply ? Array.from({ length: i - start }, (_, n) => shown(start + 1 + n)) : [shown(i)];
+    const via = i > start || answered ? { via: skipped } : {};
     const at = f.at[i + 1];
     if (i === ply) {
       steps.push({ title: `The ${role} falls`, board: shown(i + 1), ...via, marks: [{ kind: "square", at: spots[ply], tone }] });
@@ -149,7 +161,7 @@ function walk(f: Future, { ply, role, spots }: { ply: number; role: Role; spots:
       const others = fork.hits.map((h) => h.square).filter((s) => s !== target && at.board.get(s)?.role === idea.hits[0]).slice(0, 1);
       for (const s of [target, ...(king !== undefined ? [king] : others)]) marks.push(arrow(landed, s, true));
     } else if (hit) marks.push(arrow(taker, target, true));
-    steps.push({ title: name ?? moveName(f.at[i], f.moves[i], whose), board: shown(i + 1), ...via, marks });
+    steps.push({ title: name ?? (far ? "A few moves later" : undefined) ?? moveName(f.at[i], f.moves[i], whose), board: shown(i + 1), ...via, marks });
   }
   return steps;
 }
@@ -174,7 +186,7 @@ export function failsSteps(said: Said, before: Chess, best: NormalMove, reply: N
     if (end < 2 || end > 6) return undefined;
     for (let i = 1; i < end; i += 2) {
       const king = f.at[i + 1].board.kingOf(them)!;
-      steps.push({ title: i === end - 1 ? "Checkmate" : moveName(f.at[i], f.moves[i], "You"), board: shown(i + 1), via: shown(i), marks: i === end - 1 ? [{ kind: "square", at: king, tone: "good" }] : [{ kind: "ring", at: king, tone: "good" }] });
+      steps.push({ title: i === end - 1 ? "Checkmate" : moveName(f.at[i], f.moves[i], "You"), board: shown(i + 1), via: [shown(i)], marks: i === end - 1 ? [{ kind: "square", at: king, tone: "good" }] : [{ kind: "ring", at: king, tone: "good" }] });
     }
     return { on: "better", steps };
   }
@@ -192,6 +204,6 @@ export function failsSteps(said: Said, before: Chess, best: NormalMove, reply: N
     if (it?.color !== them || (it.role !== fall.role && it.role !== "pawn")) return undefined;
     spots[i] = spot;
   }
-  steps.push(...walk(f, { ply: fall.ply, role: fall.role, spots }, 1, false, true));
+  steps.push(...walk(f, { ply: fall.ply, role: fall.role, spots }, 1, false, { answered: true }));
   return { on: "better", steps };
 }
