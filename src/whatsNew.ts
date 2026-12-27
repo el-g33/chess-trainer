@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.128",
+    items: [
+      { icon: "eye", title: "Your move, then their reply", text: "After a better move is shown, tapping forward puts your own move back on the board for a moment, then plays their reply by itself. Tap again to skip the pause." },
+      { icon: "target", title: "What if they take?", text: "When a better move can be taken, a review now shows them taking it, and the next tap shows what you do about it, like hitting their queen." },
+      { icon: "flag", title: "Gaining a tempo, drawn", text: "When a better move hits a piece, that piece is marked. Tap on, and it moves away while you play your next move." },
+      { icon: "school", title: "Which pawn?", text: "Your better option now names the pawn or piece it guards or puts pressure on, and the arrows point straight at it." },
+    ],
+  },
+  {
     version: "3.127",
     items: [
       { icon: "eye", title: "Trades and checkmates, drawn", text: "In a game review, a bad or missed trade is now shown on the board and counted in points, like 3 points for 1. A checkmate plays out a tap at a time, and the last board has a cross on each square the king can't go to." },
