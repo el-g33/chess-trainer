@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.126",
+    items: [
+      { icon: "eye", title: "Time to look before the better move", text: "When you reach a slip in a game review, you now see your move first, then the board as it was before it, then the better move. Tap the coach's words to go straight to the better move." },
+    ],
+  },
+  {
     version: "3.125",
     items: [
       { icon: "book", title: "Game reviews open in seconds", text: "A review now opens as soon as every move has had a first look. Tap Full review and start reading: the closer checks carry on behind it, and the turning points appear on the summary when they're done." },
