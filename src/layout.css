@@ -652,6 +652,10 @@ html body .board-area .board-controls {
   padding: 2px 0;
 }
 
+.move-strip.aside {
+  opacity: 0.35;
+}
+
 .move-strip::-webkit-scrollbar {
   display: none;
 }

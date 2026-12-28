@@ -363,7 +363,7 @@ const ask = (ply: number, what: Asked) => () => {
 export function forgetAsked() {
   asking = { move: "", what: "grade" };
 }
-/** Back, while another move is shown in place of the one played: only back to the one played. */
+/** ‹ or ›, while another move is shown in place of the one played: only back to the one played (one tap, one thing). */
 export function backToPlayed(): boolean {
   if (!reviewing || askedOf(currentPly()) === "grade" || !(leaving || boardSaid())) return false;
   stopLeaving();
@@ -371,6 +371,8 @@ export function backToPlayed(): boolean {
   refresh();
   return true;
 }
+/** Looking at the better move: a step aside from the game. */
+const aside = () => reviewing && !leaving && !!boardSaid() && ["best", "bestWhy"].includes(askedOf(currentPly()));
 /** Is the better move being shown in place of the one played? (it gets the Top move badge) */
 export const showingBest = (): NormalMove | undefined => {
   const ply = currentPly();
@@ -401,18 +403,18 @@ const TOP_MOVE = () => ({ text: ratingName("Best"), colour: RATING_COLOUR.Best }
 function belowButtons(ply: number, review: Review, asked: Asked): CoachButton[] {
   const book = inBook(ply);
   const best = book ? undefined : betterMove(ply, review);
-  const back: CoachButton = { ico: "back", label: "Back", run: ask(ply, asked === "bestWhy" ? "best" : "grade"), kind: "soft" };
+  const back: CoachButton = { ico: "back", label: asked === "why" ? "Back" : tellerOf(ply) === "yours" ? "Back to my move" : "Back to their move", run: ask(ply, "grade"), kind: "soft" };
   const show: CoachButton = { ico: "star", label: "Show best", run: ask(ply, "best"), kind: "accent" };
   // (the moves played out on a card of their own)
   const more = book ? null : moveButton(ply, review);
-  const out = (run: () => void): CoachButton => ({ ico: "play", label: "Play it out", run, kind: "soft" });
+  const out = (run: () => void, kind: "soft" | "accent" = "soft"): CoachButton => ({ ico: "play", label: "Play it out", run, kind });
   if (asked === "grade") {
     if (review.symbol === "#" || review.rating === "Forced") return [];
     return [{ ico: "bulb", label: "Why?", run: review.rating === "Brilliant" ? () => openMore() : ask(ply, "why"), kind: best ? "soft" : "accent" }, ...(best ? [show] : [])];
   }
   if (asked === "why") return [back, ...(more && review.rating !== "Playable" && (!best || WORTH_SHOWING.has(review.rating)) ? [out(more.run)] : []), ...(best ? [show] : [])];
-  if (asked === "best") return [{ ...back, label: tellerOf(ply) === "yours" ? "Back to my move" : "Back to their move" }, { ico: "bulb", label: "Why?", run: ask(ply, "bestWhy"), kind: "accent" }];
-  return [back, out(() => void showBestLine(ply, WORTH_SHOWING.has(review.rating))), ...(ply < game.length ? [{ ico: "next", label: "Next move", run: () => goTo(ply + 1), kind: "accent" } satisfies CoachButton] : [])];
+  if (asked === "best") return [back, { ico: "bulb", label: "Why?", run: ask(ply, "bestWhy"), kind: "accent" }];
+  return [back, out(() => void showBestLine(ply, WORTH_SHOWING.has(review.rating)), "accent")];
 }
 
 /** The grade, and its set line. */
@@ -434,7 +436,8 @@ function bestSays(ply: number, review: Review): CoachSay {
   const before = game.positionAt(ply - 1);
   const best = betterMove(ply, review);
   if (!best) return gradeSays(ply, review);
-  const text = `${bestNamed(before, best)}.`;
+  const played = game.moves[ply - 1].move as NormalMove;
+  const text = `${bestNamed(before, best)}, instead of ${isCastling(before, played) ? "castling" : bestNamed(before, played).toLowerCase()}.`;
   const step: PlayableStep = { text, board: bestBoard(before, best), arrows: isCastling(before, best) ? [] : [{ from: best.from, to: best.to, kind: "point" }] };
   return { mood: "talk", text, steps: [step], buttons: [STRATEGY], label: TOP_MOVE(), below: belowButtons(ply, review, "best"), key: `best:${ply}:${text}` };
 }
@@ -745,7 +748,7 @@ function drawTag(first?: string) {
   else text.style.removeProperty("--tag");
   if (tag) text.dataset.tag = tag;
   else delete text.dataset.tag;
-  text.classList.toggle("theirs", tag === "Your move");
+  text.classList.toggle("theirs", tag === "Your move" && !leaving);
   // how far along, when the moves are played out
   const at = tag && !leaving ? stepSaid()?.drawing?.at : undefined;
   if (at) text.dataset.steps = "\u25cf".repeat(at[0] + 1) + "\u25cb".repeat(at[1] - at[0] - 1);
@@ -2216,6 +2219,7 @@ export function drawMoveStrip(list: (Review | undefined)[], info: OpeningInfo[])
     return button;
   }));
   strip.hidden = game.length === 0;
+  strip.classList.toggle("aside", aside()); // (the board has left the game for a moment)
   strip.querySelector(".cur")?.scrollIntoView({ inline: "center", block: "nearest" });
 }
 

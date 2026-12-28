@@ -215,8 +215,8 @@ export function navigate(where: "first" | "back" | "forward" | "last") {
     else while (analysis.ahead.length) analysisForward();
     return;
   }
+  if ((where === "back" || where === "forward") && backToPlayed()) return;
   if (where === "first") goTo(0);
-  else if (where === "back" && backToPlayed()) return;
   else if (where === "back") goTo(currentPly() - 1);
   else if (where === "forward") goTo(currentPly() + 1);
   else goTo(game.length);
