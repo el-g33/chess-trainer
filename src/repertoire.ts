@@ -12,11 +12,11 @@
 
 import type { Chess } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
-import { makeUci } from "chessops/util";
+import { makeSquare, makeUci } from "chessops/util";
 
 import {
   type Goal, type Opening, type OpeningSystem, REPERTOIRE, adaptationMoves, goalMet, openingNamed, setupMoves,
-  currentName, systemFor,
+  currentName, isBreak, systemFor,
 } from "./openings";
 import { winningChance } from "./review";
 import type { CoachEngine } from "./strategy";
@@ -255,6 +255,103 @@ export async function judgeDrift(engine: CoachEngine, before: Chess, system: Ope
   }
   if (!pick) return { kind: "forced" };
   return { kind: pick.loss <= STILL_FINE ? "drift" : "forced", setupMove: pick.move, loss: pick.loss };
+}
+
+// -- Stockfish's word on a pawn break that never came ------------------------------
+
+/** A break this close to the best move (in winning chance, %) was a good one; up to PLAYABLE, just playable. */
+const GOOD_BREAK = 2;
+const PLAYABLE = 5;
+const BREAK_SECONDS = 0.7;
+const SURE_SECONDS = 2.5; // (a longer look before the coach names a move)
+
+export interface BreakJudgement {
+  /** "moment": better than what you played; "good": as good as the best, but so was your move; "playable": never
+   *  among the best; "early": it cost too much every time; "blocked": it couldn't be played; "late": the setup was
+   *  only just there by move 12 */
+  kind: "moment" | "good" | "playable" | "early" | "blocked" | "late";
+  move?: number; // the move number it was good on
+  square?: string; // where the pawn would have gone
+  top?: boolean; // it was the best move there
+}
+
+/** The setup was there, its pawn break never came: was it ever right, on your moves from then up to move 12?
+ *  `seen`: what the review found for a move already (the best move there, and what yours cost). */
+export async function judgeBreak(
+  engine: CoachEngine, positions: Chess[], moves: NormalMove[], check: OpeningCheck,
+  seen: (ply: number) => { best?: NormalMove; cost?: number } = () => ({}),
+): Promise<BreakJudgement> {
+  const { colour, system, plies } = check;
+  const goal = system.setup.find(isBreak);
+  if (!goal || !engine.moveScore) return { kind: "late" };
+  const squares = goal[1] as string[];
+  const waiting = system.setup.filter((g) => !isBreak(g));
+  let result: BreakJudgement = { kind: "late" };
+  const order = ["late", "blocked", "early", "playable", "good", "moment"];
+  const found = (next: BreakJudgement) => {
+    if (order.indexOf(next.kind) > order.indexOf(result.kind)) result = next;
+  };
+  let most = GOOD_BREAK; // (the moment that would have gained you the most)
+  for (let ply = 0; ply < plies; ply++) {
+    const before = positions[ply];
+    for (let i = waiting.length - 1; i >= 0; i--) if (goalMet(before, colour, waiting[i])) waiting.splice(i, 1);
+    if (waiting.length || before.turn !== colour) continue;
+    found({ kind: "blocked" });
+    // (a push, not a capture that happens to land there)
+    const breaks = [...before.board.pieces(colour, "pawn")].flatMap((from) => [...before.dests(from)]
+      .filter((to) => from % 8 === to % 8 && squares.includes(makeSquare(to))).map((to): NormalMove => ({ from, to })));
+    if (!breaks.length) continue;
+    const known = seen(ply);
+    const [top] = await engine.analyse(before, BREAK_SECONDS);
+    if (!top) continue;
+    let best = winningChance(top.score, colour);
+    let surely = top.pv[0];
+    const isTop = (move: NormalMove, other?: NormalMove) => !!other && makeUci(move) === makeUci(other);
+    for (const move of breaks) {
+      const isFirst = () => isTop(move, known.best ?? surely);
+      let loss = isFirst() ? 0 : Math.max(0, best - winningChance(await engine.moveScore(before, move, BREAK_SECONDS), colour));
+      if (loss < GOOD_BREAK && !isFirst()) {
+        const [again] = await engine.analyse(before, SURE_SECONDS);
+        if (again) {
+          best = winningChance(again.score, colour);
+          surely = again.pv[0];
+          loss = isFirst() ? 0 : Math.max(0, best - winningChance(await engine.moveScore(before, move, SURE_SECONDS), colour));
+        }
+      }
+      const first = isFirst();
+      if (loss >= PLAYABLE) {
+        found({ kind: "early" });
+        continue;
+      }
+      // (won or lost already, everything costs little: that says nothing about the break)
+      if (loss >= GOOD_BREAK || (!first && (best > 90 || best < 10))) {
+        found({ kind: "playable" });
+        continue;
+      }
+      const cost = known.cost ?? (moves[ply] ? best - winningChance(await engine.moveScore(before, moves[ply], BREAK_SECONDS), colour) : 0);
+      const at = { move: Math.floor(ply / 2) + 1, square: makeSquare(move.to), ...(first ? { top: true } : {}) };
+      if (cost - loss >= most) {
+        most = cost - loss + 0.01;
+        result = { kind: "moment", ...at };
+        if (first) return result; // (the best move, and it wasn't played: no need to look further)
+      } else found({ kind: "good", ...at });
+    }
+  }
+  return result;
+}
+
+/** ...in the coach's words. */
+export function breakWords(label: string, said: BreakJudgement): string | undefined {
+  const start = `Your ${label} setup was in place.`;
+  switch (said.kind) {
+    case "moment": return said.top ? `${start} On move ${said.move}, the pawn break ${said.square} was the best move.`
+      : `${start} Move ${said.move} was a good moment for the pawn break, ${said.square}.`;
+    case "good": return `${start} The pawn break, ${said.square}, was good on move ${said.move}, but so was your move.`;
+    case "playable": return `${start} The pawn break was playable, but never the best move, so waiting was fine.`;
+    case "early": return `${start} The pawn break wasn't right yet, so waiting was fine.`;
+    case "blocked": return `${start} The pawn break wasn't possible yet.`;
+    case "late": return undefined; // (nothing to look at: the usual plan)
+  }
 }
 
 // -- Your past games, sorted for you to confirm ---------------------------------

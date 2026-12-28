@@ -1106,7 +1106,7 @@ export function goalMet(position: Chess, colour: Color, goal: Goal): boolean {
   });
 }
 
-const isBreak = (goal: Goal) => Array.isArray(goal) && goal[2] === "break";
+export const isBreak = (goal: Goal) => Array.isArray(goal) && goal[2] === "break";
 
 export function goalWords(goal: Goal): string {
   if (goal === "O-O") return "castle kingside";
@@ -1121,14 +1121,13 @@ export const stepWords = (goal: Goal): string => (isBreak(goal) ? `pawn break: $
 /** What's still to do, one after the other. */
 export const stepsLeft = (goals: Goal[]): string => goals.map(goalWords).join(", ").replace(/^then /, "");
 
-/** What the coach says when a game kept to its setup but didn't finish it by move 12 (`missing`: what never came). */
+/** What the coach says when a game kept to its setup but didn't finish it by move 12 (`missing`: what never came).
+ *  A pawn break comes after everything else, so it's only spoken of once the rest is there: then as the usual plan,
+ *  as nobody has looked at the position yet (`breakWords` in repertoire.ts once Stockfish has). */
 export function setupLeft(label: string, missing: Goal[]): string {
-  const [only, more] = missing;
-  if (isBreak(only) && !more) {
-    const squares = only[1] as string[];
-    return `Your ${label} setup was in place by move 12. The next step was a pawn to ${squares.join(" or ")}${squares.every((s) => /^[cde]/.test(s)) ? ", to challenge the centre" : ", to open lines"}.`;
-  }
-  const words = missing.slice(0, 3).map((goal) => (isBreak(goal) ? `the pawn break (${(goal[1] as string[]).join(" or ")})` : goalWords(goal).replace(/^castle/, "castling")));
+  const rest = missing.filter((goal) => !isBreak(goal));
+  if (!rest.length) return `Your ${label} setup was in place. The usual plan from here is a pawn break: ${(missing[0][1] as string[]).join(" or ")}.`;
+  const words = rest.slice(0, 3).map((goal) => goalWords(goal).replace(/^castle/, "castling"));
   return `You kept to the ${label}. Missing by move 12: ${words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0]}.`;
 }
 

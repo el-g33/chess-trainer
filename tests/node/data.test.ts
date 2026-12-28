@@ -10,7 +10,7 @@ import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
 import type { NormalMove } from "chessops/types";
 import {
-  addToRepertoire, checkOpening, groupOf, inRepertoire, intendedOpening, loadRepertoire, openingsForSlot,
+  addToRepertoire, checkOpening, judgeBreak, groupOf, inRepertoire, intendedOpening, loadRepertoire, openingsForSlot,
   removeFromRepertoire, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
 } from "../../src/repertoire";
 import { REPERTOIRE, firstMoveOf, openingNamed } from "../../src/openings";
@@ -122,7 +122,7 @@ export default async function run() {
       next.play(move);
       list.push(next);
     }
-    return { list, first: firstMoveOf(Chess.default(), moves as never) };
+    return { list, moves: moves as never, first: firstMoveOf(Chess.default(), moves as never) };
   };
   const lion = openingNamed("Black Lion")!;
   const pirc = positionsOf("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7");
@@ -150,6 +150,20 @@ export default async function run() {
   localStorage.setItem("chess-trainer-repertoire", JSON.stringify({ white: { opening: "London" }, white2: { opening: "Jobava" } }));
   expect("repertoire: the older way of storing it still reads", JSON.stringify(loadRepertoire()) === '{"white":[{"opening":"London"},{"opening":"Jobava"}]}',
     JSON.stringify(loadRepertoire()));
+  // A pawn break that never came: Stockfish's word on it (a stand-in here, scoring the break and the rest)
+  const quiet = positionsOf("e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O O-O a6 h3 b6 Re1 h6");
+  const slow = checkOpening(quiet.list, "black", REPERTOIRE.find((o) => o.name === "Pirc")!, quiet.first);
+  const standIn = (push: number, other: number) => ({
+    analyse: async () => [{ score: { cp: Math.min(push, other) }, pv: [] }],
+    moveScore: async (_: unknown, move: { to: number }) => ({ cp: move.to === 36 ? push : move.to === 34 ? 400 : other }),
+  });
+  const onBreak = (push: number, other: number) => judgeBreak(standIn(push, other), quiet.list, quiet.moves, slow);
+  expect("break: only the break is missing", slow.missing.length === 1 && !slow.drift);
+  const moment = await onBreak(0, 80);
+  expect("break: better than what you played", moment.kind === "moment" && moment.move === 6 && moment.square === "e5", JSON.stringify(moment));
+  expect("break: as good as what you played", (await onBreak(20, 20)).kind === "good");
+  expect("break: not right yet", (await onBreak(300, 20)).kind === "early");
+  expect("break: only just playable", (await onBreak(55, 20)).kind === "playable");
   const jobava = positionsOf("d4 d5 Nc3 Nf6 Bf4 e6 e3 Bd6 Nf3 O-O Bd3 c5");
   const london = positionsOf("d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 c3 O-O Bd3 c5");
   expect("repertoire: with two White openings, a Jobava game is judged as the Jobava",
