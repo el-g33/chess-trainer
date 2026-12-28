@@ -36,7 +36,7 @@ import { markShapes } from "./drawMarks";
 import { type Said, showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
-import { controlledSquares, dangerAfter, ignoredThreat, moveInWords, narrateMove, quietReason, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
+import { controlledSquares, dangerAfter, ignoredThreat, midFight, moveInWords, narrateMove, quietReason, reallyChased, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
 import {
   type OpeningInfo, firstMoveOf, goalWords, isStartPosition, mainFamily, popularName, systemFor,
@@ -1042,7 +1042,7 @@ export function linePages(start: Chess, line: NormalMove[], viewer: Color | null
     const piece = position.board.get(move.from);
     const chaser = last && position.board.get(last.to);
     if (!last || !piece || !chaser || chaser.color === piece.color || position.board.get(move.to) || piece.role === "pawn" || piece.role === "king") return;
-    if (!attacks(chaser, last.to, position.board.occupied).has(move.from) || positionAfter(position, move).isCheck()) return;
+    if (!attacks(chaser, last.to, position.board.occupied).has(move.from) || !reallyChased(position, last.to, move.from) || positionAfter(position, move).isCheck()) return;
     story.texts[i] = `This forces ${whose(piece.color, viewer)} ${NAME[piece.role]} to move out of the way.`;
   });
   return { frames, texts: story.texts };
@@ -1231,6 +1231,16 @@ export async function slipStory(c: SlipInput): Promise<SlipPages> {
     const didnt = viewer === null ? `${colourName(mover)}'s move doesn't deal with it.` : mine ? "Your move doesn't deal with it." : "Their move doesn't deal with it.";
     add("The threat", [{ position: after, shapes }], [mine && viewer !== null ? `${didnt} Before every move, ask: what does their last move want?` : didnt]);
   }
+  // Nothing to point at (a small difference, no reason): said as it is, with no line that would look like one
+  if (mine && viewer !== null && !threat && /^[^.]* was a little more accurate\.$/.test(c.said.trim())) {
+    add("A small difference", [{ position: after, shapes }], ["Nothing went wrong here: your move doesn't lose anything I can point to. It's a small difference, not one to worry about."]);
+    const move = review.bestSan ? parseSan(before, review.bestSan) as NormalMove | undefined : undefined;
+    if (move && c.better !== false) {
+      const then = positionAfter(before, move);
+      add("Your better option", [{ position: then, shapes: movePicture(before, then, move, mine, viewer, true), last: move, from: before }], [betterWords(before, after, move, reply, viewer, mine, c.beforeEval)]);
+    }
+    return { frames, texts, chapterOf, chapters };
+  }
   let error: unknown;
   try {
     await (async () => {
@@ -1257,7 +1267,7 @@ export async function slipStory(c: SlipInput): Promise<SlipPages> {
           const promised = danger ? promisedGain(danger.text) : 0;
           const won = promised ? lineToGain(after, pv, opposite(mover), promised) : undefined;
           const plain = wholeLine(after, pv, castled ? 7 : 3);
-          const line = won && won.length > plain.length ? won : plain;
+          const line = await settled(after, won && won.length > plain.length ? won : plain, stale);
           const pages = linePages(after, line, viewer);
           // King safety: the lines it opens in front of the mover's king
           const end = line.reduce((position, move) => positionAfter(position, move), after);
@@ -1358,6 +1368,7 @@ export async function slipStory(c: SlipInput): Promise<SlipPages> {
         add("The idea", [idea.frame], [idea.text]);
         return;
       }
+      line = await settled(before, line, stale);
       const pages = linePages(afterBest, line.slice(1), viewer);
       if (better) endWith(pages.texts, lineOutcome(before, line, better.score, mover, viewer));
       add("How it goes on", pages.frames, pages.texts);
@@ -1626,6 +1637,19 @@ export function wholeLine(start: Chess, pv: NormalMove[], count: number): Normal
     walk = positionAfter(walk, move);
   }
   return line;
+}
+
+/** A line that would stop in the middle of a fight (a fork just played, say) goes on until it's over. */
+async function settled(start: Chess, line: NormalMove[], stale?: () => boolean): Promise<NormalMove[]> {
+  const whole = [...line];
+  let end = whole.reduce((position, move) => positionAfter(position, move), start);
+  while (whole.length < line.length + 6 && !end.isEnd() && midFight(end) && !stale?.()) {
+    const [next] = (await bestLine(end, 1, 0.5, stale))?.pv ?? [];
+    if (!next) break;
+    whole.push(next);
+    end = positionAfter(end, next);
+  }
+  return whole;
 }
 
 /** "your" / "their" from the viewer's side, or "White's" / "Black's" when watching. */

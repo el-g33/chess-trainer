@@ -706,6 +706,28 @@ export function pieceReach(position: Chess, square: number): { centre: number[];
   return { centre: [], lines };
 }
 
+/** Is the side to move in the middle of something: a piece attacked by a smaller one, or with nothing guarding it,
+ *  or the queens facing each other? (a line that stops here tells half the story) */
+export function midFight(position: Chess): boolean {
+  const side = position.turn;
+  if (position.isCheck()) return true;
+  return [...position.board[side]].some((sq) => {
+    const piece = position.board.get(sq)!;
+    if (piece.role === "pawn" || piece.role === "king") return false;
+    const by = [...position.kingAttackers(sq, opposite(side), position.board.occupied)].map((from) => position.board.get(from)!.role);
+    if (!by.length) return false;
+    return by.some((role) => PIECE_VALUES[role] < PIECE_VALUES[piece.role]) || (piece.role === "queen" && by.includes("queen"))
+      || position.kingAttackers(sq, side, position.board.occupied).isEmpty();
+  });
+}
+
+/** Does the piece just moved to `chaser` really make theirs on `square` move: worth more, or nothing guarding it? */
+export function reallyChased(position: Chess, chaser: number, square: number): boolean {
+  const piece = position.board.get(square)!;
+  const by = position.board.get(chaser)!;
+  return by.role !== "king" && (PIECE_VALUES[by.role] < PIECE_VALUES[piece.role] || position.kingAttackers(square, piece.color, position.board.occupied).isEmpty());
+}
+
 /** What a quiet piece move points at: a man of yours it guards that they were after (nothing guarded it
  *  before), the pieces it attacks, else something of theirs it puts pressure on (a pawn beside their king first). */
 export function pointsAt(before: Chess, move: NormalMove): { guards?: number; hits: number[]; presses?: number } {
@@ -746,7 +768,11 @@ export function whyMove(before: Chess, move: NormalMove, listener: Color | null)
   if (piece.role === "king") {
     if (before.isCheck()) return "it gets the king out of check";
     const queens = before.board.pieces("white", "queen").size() + before.board.pieces("black", "queen").size();
-    return queens ? "it moves the king to a safer square" : "it brings the king into the game";
+    if (!queens) return "it brings the king into the game";
+    // (safer only when fewer squares around it are theirs: otherwise just where it goes)
+    const covered = (position: Chess, king: number) => [...attacks(piece, king, position.board.occupied)]
+      .filter((sq) => position.kingAttackers(sq, them, position.board.occupied).nonEmpty()).length;
+    return covered(after, move.to) < covered(before, move.from) ? "it moves the king to a safer square" : `it moves ${yours} king to ${makeSquare(move.to)}`;
   }
   if (victim && victim.color !== piece.color) {
     // can they take back?
