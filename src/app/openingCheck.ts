@@ -18,8 +18,8 @@ import { moveReviews } from "./ratings";
 import { addMistakes, loadMistakes } from "../mistakes";
 import { type Goal, type Opening, firstMoveOf, goalWords, isBreak, isStartPosition, setupLeft, stepWords, systemFor } from "../openings";
 import {
-  type BreakJudgement, type DriftJudgement, type OpeningCheck, breakWords, checkOpening, intendedOpening, judgeBreak, judgeDrift, openingsForSlot, setGamePlan,
-  slotOf,
+  type DriftJudgement, type OpeningCheck, type SetupJudgement, checkOpening, intendedOpening, judgeDrift, judgeSetup, openingsForSlot, setGamePlan,
+  setupWords, slotOf,
 } from "../repertoire";
 
 import { element, listener, reviewComeBack } from "./coach";
@@ -31,8 +31,8 @@ import { game, gameHeaders, set } from "./state";
 
 // Stockfish's word on each game's drift, by game and opening
 const judged = new Map<string, DriftJudgement | "checking">();
-// ...and on the pawn break that never came
-const breaks = new Map<string, BreakJudgement | "checking">();
+// ...and on what the setup was still missing
+const setups = new Map<string, SetupJudgement | "checking">();
 
 const ROLE_WORDS: Record<string, string> = { pawn: "pawn", knight: "knight", bishop: "bishop", rook: "rook", queen: "queen", king: "king" };
 
@@ -77,17 +77,17 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
   // What the coach says
   const say = element("p", "oc-say");
   const verdict = check.drift ? judgement(check, positions, key, redraw) : undefined;
-  const onlyBreak = !check.drift && check.missing.length === 1 && isBreak(check.missing[0]);
-  const onBreak = onlyBreak ? breakJudgement(check, positions, key, redraw) : undefined;
-  say.textContent = (onBreak && onBreak !== "checking" && breakWords(check.system.label, onBreak)) || coachWords(check, positions, verdict);
+  const looked = check.missing.length ? setupJudgement(check, positions, key, redraw) : undefined;
+  const onSetup = looked === "checking" ? undefined : looked;
+  say.textContent = (!check.drift && onSetup && setupWords(check, onSetup)) || coachWords(check, positions, verdict);
   card.append(say);
 
   // The setup, ticked off
   const list = element("ul", "oc-goals");
   for (const goal of check.system.setup) {
     const done = check.reached.includes(goal);
-    // (a pawn break is only a miss when it was the move to play)
-    const wait = !done && isBreak(goal) && !(onBreak && onBreak !== "checking" && onBreak.kind === "moment");
+    // (a step is only a miss when the position called for it: better than what was played)
+    const wait = !done && !onSetup?.steps.some((s) => s.goal === goal && s.kind === "moment");
     const item = element("li", done ? "done" : wait ? "wait" : "todo");
     item.append(element("span", "oc-mark", done ? "✓" : wait ? "–" : "✗"), document.createTextNode(capital(stepWords(goal))));
     list.append(item);
@@ -304,15 +304,15 @@ function judgement(check: OpeningCheck, positions: Chess[], key: string, redraw:
   return "checking";
 }
 
-/** Stockfish's word on a pawn break that never came: from memory, or started now. */
-function breakJudgement(check: OpeningCheck, positions: Chess[], key: string, redraw: () => void): BreakJudgement | "checking" {
+/** Stockfish's word on the steps that never came: from memory, or started now. */
+function setupJudgement(check: OpeningCheck, positions: Chess[], key: string, redraw: () => void): SetupJudgement | "checking" {
   const id = `${key}|${check.opening.name}`;
-  const known = breaks.get(id);
+  const known = setups.get(id);
   if (known) return known;
   // (once the review has looked at every move: what it says of a move goes first, so the two never disagree)
   const ratings = moveReviews();
   if (ratings.length < game.length || ratings.some((r) => !r)) return "checking";
-  breaks.set(id, "checking");
+  setups.set(id, "checking");
   const seen = (ply: number) => {
     const before = analyser.evals.get(fenOf(positions[ply]));
     const after = positions[ply + 1] && analyser.evals.get(fenOf(positions[ply + 1]));
@@ -321,9 +321,9 @@ function breakJudgement(check: OpeningCheck, positions: Chess[], key: string, re
       cost: before && after ? winningChance(before.score, check.colour) - winningChance(after.score, check.colour) : undefined,
     };
   };
-  judgeBreak(coachAnalysis, positions, gameMoves(), check, seen)
-    .then((result) => breaks.set(id, result))
-    .catch(() => breaks.set(id, { kind: "late" }))
+  judgeSetup(coachAnalysis, positions, gameMoves(), check, seen)
+    .then((result) => setups.set(id, result))
+    .catch(() => setups.set(id, { steps: [] }))
     .finally(redraw);
   return "checking";
 }

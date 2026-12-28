@@ -16,7 +16,7 @@ import { makeSquare, makeUci } from "chessops/util";
 
 import {
   type Goal, type Opening, type OpeningSystem, REPERTOIRE, adaptationMoves, goalMet, openingNamed, setupMoves,
-  currentName, isBreak, systemFor,
+  currentName, goalWords, isBreak, systemFor,
 } from "./openings";
 import { winningChance } from "./review";
 import type { CoachEngine } from "./strategy";
@@ -279,7 +279,7 @@ export interface BreakJudgement {
  *  `seen`: what the review found for a move already (the best move there, and what yours cost). */
 export async function judgeBreak(
   engine: CoachEngine, positions: Chess[], moves: NormalMove[], check: OpeningCheck,
-  seen: (ply: number) => { best?: NormalMove; cost?: number } = () => ({}),
+  seen: Seen = () => ({}),
 ): Promise<BreakJudgement> {
   const { colour, system, plies } = check;
   const goal = system.setup.find(isBreak);
@@ -340,7 +340,110 @@ export async function judgeBreak(
   return result;
 }
 
-/** ...in the coach's words. */
+/** A setup step that never came, on its own: was it ever a better move than the one you played? */
+export interface StepJudgement {
+  goal: Goal;
+  /** "moment": yes; "never": no; "blocked": it couldn't be played on any of your moves */
+  kind: "moment" | "never" | "blocked";
+  move?: number;
+  square?: string; // where the piece would have gone
+  top?: boolean; // it was the best move there
+  gain?: number; // how much better than yours (winning chance, %)
+}
+
+/** What Stockfish says of everything a setup was still missing by move 12. */
+export interface SetupJudgement {
+  steps: StepJudgement[]; // in the setup's order
+  onBreak?: BreakJudgement; // when only the pawn break was left
+}
+
+type Seen = (ply: number) => { best?: NormalMove; cost?: number };
+
+/** The position with the side to move having played one more move, and it's their turn again. */
+function withMove(before: Chess, move: NormalMove): Chess {
+  const next = before.clone();
+  next.play(move);
+  next.turn = before.turn;
+  next.epSquare = undefined;
+  return next;
+}
+
+export async function judgeSetup(engine: CoachEngine, positions: Chess[], moves: NormalMove[], check: OpeningCheck, seen: Seen = () => ({})): Promise<SetupJudgement> {
+  const { colour, plies, missing } = check;
+  const turns = Array.from({ length: plies }, (_, ply) => ply).filter((ply) => positions[ply].turn === colour);
+  const tops = new Map<string, ReturnType<CoachEngine["analyse"]>>(); // (several steps look at the same position)
+  const topOf = (ply: number, seconds: number) => {
+    const key = `${ply}|${seconds}`;
+    if (!tops.has(key)) tops.set(key, engine.analyse(positions[ply], seconds));
+    return tops.get(key)!;
+  };
+  const steps: StepJudgement[] = [];
+  for (const goal of missing) {
+    // (a pawn break comes after everything else: only looked at when it's all that's left)
+    if (isBreak(goal)) {
+      if (missing.length > 1) steps.push({ goal, kind: "never" });
+      continue;
+    }
+    let step: StepJudgement = { goal, kind: "blocked" };
+    for (const ply of turns) {
+      const before = positions[ply];
+      const options = setupMoves(before, [goal]);
+      if (!options.length) continue;
+      if (step.kind === "blocked") step = { goal, kind: "never" };
+      const known = seen(ply);
+      // (your own move cost next to nothing: no other was really better)
+      if ((known.cost !== undefined && known.cost < GOOD_BREAK) || !engine.moveScore || !moves[ply]) continue;
+      for (const move of options) {
+        const look = async (seconds: number) => {
+          const [top] = await topOf(ply, seconds);
+          if (!top) return undefined;
+          const best = winningChance(top.score, colour);
+          const first = makeUci(known.best ?? top.pv[0] ?? move) === makeUci(move) && !!(known.best ?? top.pv[0]);
+          const loss = first ? 0 : Math.max(0, best - winningChance(await engine.moveScore!(before, move, seconds), colour));
+          if (loss >= PLAYABLE) return undefined;
+          const cost = known.cost ?? best - winningChance(await engine.moveScore!(before, moves[ply], seconds), colour);
+          return cost - loss >= GOOD_BREAK ? { first, gain: cost - loss } : undefined;
+        };
+        let found = await look(BREAK_SECONDS);
+        if (found && !found.first) found = await look(SURE_SECONDS);
+        if (found && found.gain > (step.gain ?? 0)) step = { goal, kind: "moment", move: Math.floor(ply / 2) + 1, gain: found.gain, square: makeSquare(move.to), ...(found.first ? { top: true } : {}) };
+      }
+    }
+    // A step only an earlier miss kept you from (the bishop to g7, with the g-pawn still at home) is missed with it
+    if (step.kind === "blocked") {
+      const missed = steps.filter((s) => s.kind === "moment");
+      const follows = turns.some((ply) => missed.some((s) => setupMoves(positions[ply], [s.goal]).some((move) => setupMoves(withMove(positions[ply], move), [goal]).length)));
+      if (follows) step = { goal, kind: "moment" };
+    }
+    steps.push(step);
+  }
+  if (missing.length !== 1 || !isBreak(missing[0]) || check.drift) return { steps };
+  const onBreak = await judgeBreak(engine, positions, moves, check, seen);
+  return { steps: [{ goal: missing[0], kind: onBreak.kind === "moment" ? "moment" : "never" }], onBreak };
+}
+
+/** "castling", "knight to f6" */
+const stepNoun = (goal: Goal, square?: string) =>
+  goalWords(typeof goal !== "string" && square ? [goal[0], [square]] : goal).replace(/^castle/, "castling");
+
+/** ...in the coach's words: the step you'd have gained most from, or that nothing was missed. */
+export function setupWords(check: OpeningCheck, said: SetupJudgement): string | undefined {
+  const label = check.system.label;
+  if (said.onBreak) return breakWords(label, said.onBreak);
+  const start = check.reached.length >= check.system.setup.length / 2 ? `You kept to the ${label}.` : `Only part of the ${label} setup by move 12.`;
+  const missed = said.steps.filter((s) => s.kind === "moment" && s.move).sort((a, b) => b.gain! - a.gain!)[0];
+  if (missed) {
+    const noun = stepNoun(missed.goal, missed.square);
+    return missed.top ? `${start} On move ${missed.move}, ${noun} was the best move.` : `${start} Move ${missed.move} was a good moment ${typeof missed.goal === "string" ? `to ${goalWords(missed.goal)}` : `for ${noun}`}.`;
+  }
+  const rest = said.steps.filter((s) => !isBreak(s.goal));
+  if (!rest.length) return undefined;
+  if (rest.length > 1) return `${start} The rest was never better than what you played.`;
+  const noun = stepNoun(rest[0].goal);
+  return `${start} ${noun[0].toUpperCase()}${noun.slice(1)} ${rest[0].kind === "blocked" ? "wasn't possible by move 12" : "was never better than what you played"}.`;
+}
+
+/** ...of a pawn break. */
 export function breakWords(label: string, said: BreakJudgement): string | undefined {
   const start = `Your ${label} setup was in place.`;
   switch (said.kind) {

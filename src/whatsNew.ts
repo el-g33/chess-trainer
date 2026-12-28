@@ -17,7 +17,7 @@ export const RELEASES: Release[] = [
       { icon: "target", title: "Four new drawings", text: "A skewer, a trapped piece (with a cross on the squares it can't safely go to), a discovered attack, and removing the defender. Smaller ideas are drawn too, like guarding a piece, taking an open file or offering a trade." },
       { icon: "flag", title: "Your opponent's slips, drawn", text: "Tap Why? on one of their mistakes to see what you could have won, in green, or the chance they missed." },
       { icon: "hazard", title: "What your move lost as well", text: "When the main reason is a better move you missed, Why? now also checks if your own move lost something. The coach spots more discovered attacks too." },
-      { icon: "book", title: "Was it time for the pawn break?", text: "In a game's stats, the opening card now checks your own position before it mentions a pawn break. It names the move when the break was right, and says so when waiting was fine. A dash in the list means it wasn't a miss." },
+      { icon: "book", title: "Your setup, judged by your position", text: "In a game's stats, the opening card now checks the position before it counts a setup move or a pawn break as missed. A cross means it was better than a move you played, and the coach names that move. A dash means your position didn't call for it." },
     ],
   },
   {

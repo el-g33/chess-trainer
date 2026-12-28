@@ -10,7 +10,7 @@ import { Chess } from "chessops/chess";
 import { parseSan } from "chessops/san";
 import type { NormalMove } from "chessops/types";
 import {
-  addToRepertoire, checkOpening, judgeBreak, groupOf, inRepertoire, intendedOpening, loadRepertoire, openingsForSlot,
+  addToRepertoire, checkOpening, judgeBreak, judgeSetup, setupWords, groupOf, inRepertoire, intendedOpening, loadRepertoire, openingsForSlot,
   removeFromRepertoire, saveRepertoire, setGamePlan, slotOf, whiteOpeningOf,
 } from "../../src/repertoire";
 import { REPERTOIRE, firstMoveOf, openingNamed } from "../../src/openings";
@@ -164,6 +164,19 @@ export default async function run() {
   expect("break: as good as what you played", (await onBreak(20, 20)).kind === "good");
   expect("break: not right yet", (await onBreak(300, 20)).kind === "early");
   expect("break: only just playable", (await onBreak(55, 20)).kind === "playable");
+  // ...and on the rest of a setup: castling here, and the bishop to g7 with the g-pawn still at home
+  const slower = positionsOf("e4 d6 d4 Nf6 Nc3 a6 Nf3 h6 Be2 b6 O-O Bb7 Re1 Nbd7 a3 a5 h3 c6");
+  const part = checkOpening(slower.list, "black", REPERTOIRE.find((o) => o.name === "Pirc")!, slower.first);
+  const steps = async (g6: number, cost?: number) => judgeSetup({
+    analyse: async () => [{ score: { cp: Math.min(g6, 100) }, pv: [] }],
+    moveScore: async (_: unknown, move: { to: number }) => ({ cp: move.to === 46 ? g6 : 100 }),
+  }, slower.list, slower.moves, part, () => ({ cost }));
+  const crossed = (said: Awaited<ReturnType<typeof steps>>) => said.steps.filter((s) => s.kind === "moment").map((s) => JSON.stringify(s.goal)).join();
+  const missed = await steps(0);
+  expect("setup: a step better than what you played is a miss, and what it held up with it", crossed(missed) === '["P",["g6"]],["B",["g7"]]', crossed(missed));
+  expect("setup: ...in words", setupWords(part, missed) === "Only part of the Pirc setup by move 12. Move 1 was a good moment for pawn to g6.", setupWords(part, missed));
+  expect("setup: too costly there, so not a miss", crossed(await steps(400)) === "");
+  expect("setup: your moves were as good, so not a miss", crossed(await steps(0, 0.5)) === "");
   const jobava = positionsOf("d4 d5 Nc3 Nf6 Bf4 e6 e3 Bd6 Nf3 O-O Bd3 c5");
   const london = positionsOf("d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 c3 O-O Bd3 c5");
   expect("repertoire: with two White openings, a Jobava game is judged as the Jobava",
