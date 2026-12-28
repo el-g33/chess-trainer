@@ -342,10 +342,15 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     // (the puzzle button in place of Strategy: the strip keeps its size, so the words keep their room)
     buttons.splice(0, buttons.length, { ico: "puzzle", label: "Try them now", run: practiseGameSlips, kind: "accent" }, more ?? STRATEGY);
   }
+  // (their reply is on the board: the same words, not typed again, and no arrow about a square it changed)
+  if (ply !== currentPly()) {
+    const { from, to } = game.moves[currentPly() - 1].move as NormalMove;
+    arrows = arrows.filter((a) => ![a.from, a.to].some((square) => square === from || square === to));
+  }
   if (asked) return whySays(ply, review, asked, { text, arrows, steps, slip, theirSlip });
   const drawn = slip && !steps && reviewing && !(saved?.plies.length && ply === game.length) ? drawnSteps(slip, text, before, played, now, reply) : undefined;
   const step = (drawn ?? steps) && !(saved?.plies.length && ply === game.length) ? { steps: (drawn ?? steps)!, text: (drawn ?? steps)!.map((s) => s.text).join(" ") } : { text };
-  return { mood: moodForRating(review.rating), buttons, arrows, ...step, ...(last ? { below: belowButtons(ply, review, "grade") } : {}) };
+  return { mood: moodForRating(review.rating), buttons, arrows, key: `${ply}:${step.text}`, ...step, ...(last ? { below: belowButtons(ply, review, "grade") } : {}) };
 }
 
 // -- A review, one question at a time: the grade first, then Why? and Show best ------
@@ -759,6 +764,10 @@ export function tapBubble() {
   if (leaving) return;
   if (tagSaid()) {
     if (speech.index + 1 < speech.pieces.length) showPiece(speech.index + 1);
+  } else if (stripTyper.typed && match && !reviewing) {
+    if (speech.index + 1 < speech.pieces.length) return showPiece(speech.index + 1);
+    clearTimeout(speech.hold);
+    speech.done = true; // (read: their reply needn't wait any longer)
   } else stripTyper.finish();
 }
 
@@ -937,6 +946,8 @@ export function openMore() {
 
 // Ratings where the coach shows the better move
 export const WORTH_SHOWING = new Set(["Inaccuracy", "Mistake", "Miss", "Missed Win", "Blunder"]);
+/** The slips whose words are worth waiting for in a game. */
+export const SLIPS_SAID = new Set([...WORTH_SHOWING, "Playable"]);
 
 /** Tell me more about a move. A slip (inaccuracy, mistake, miss, blunder)
  *  gets a story in three parts: why it isn't the best, what it allows (played

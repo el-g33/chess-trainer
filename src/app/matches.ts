@@ -15,7 +15,7 @@ import { Game, type Outcome } from "../game";
 import { LEVELS, OPPONENT_MIN_DELAY, shortName } from "../levels";
 import { startLoadAnimation } from "../loading";
 import {
-  NO_OPENING, STOCKFISH_DECIDES, type Spar, analyser, bookReady, currentPly, engine, gameMoves, ground, openingEngine, reviewCache,
+  NO_OPENING, STOCKFISH_DECIDES, type Spar, ratingsOn, analyser, bookReady, currentPly, engine, gameMoves, ground, openingEngine, reviewCache,
 } from "../main";
 import {
   type Opening, REPERTOIRE, chooseOpeningMove, coachOpeningMove, firstMoveOf, menuName, suggestedFor,
@@ -24,7 +24,7 @@ import { today } from "../pgn";
 import { type Review, fenOf } from "../review";
 import { play } from "../sounds";
 
-import { applyView, closeOverlay, explainMove, onHome, recordGame } from "./coach";
+import { SLIPS_SAID, applyView, closeOverlay, explainMove, overlayOpen, onHome, recordGame } from "./coach";
 import {
   $, colourBox, levelBox, myOpeningBox, reviewDepthBox, sfOpeningBox, tcIncrement, tcMinutes,
   timeControlBox,
@@ -32,7 +32,7 @@ import {
 import { courseHooks } from "./courseHooks";
 import { refresh } from "./draw";
 import { goTo, playPremove } from "./moves";
-import { labelsLeft } from "./ratings";
+import { CHECKING, labelsLeft } from "./ratings";
 import { beginSettling, checkSettling } from "./settling";
 import { legalMoveCount, playerName } from "./playerBars";
 import { message } from "./popups";
@@ -40,9 +40,9 @@ import { openingInfo } from "./ratings";
 import { moveSound } from "./startMenu";
 import { hideMenu, resetBoard } from "./startScreens";
 import {
-  book, canReview, clock, clockHistory, clockTimes, deepMoves, deepNeeded,
-  comeBack, game, gameHeaders, gradeJump, match, matchCounter, mode, plyNotes, prepProgress, prepWatch, prepWorked, preparing,
-  preparingSince, reviewSide, reviewTitle, reviewing, set, silentJump, stepper, stopLoading, thinking,
+  analysis, book, canReview, clock, clockHistory, clockTimes, deepMoves, deepNeeded,
+  comeBack, game, gameHeaders, gradeJump, lastReviews, match, matchCounter, mode, plyNotes, prepProgress, prepWatch, prepWorked, preparing,
+  preparingSince, reviewSide, reviewTitle, reviewing, set, silentJump, speech, stepper, stopLoading, thinking, viewPly, menuOpen,
 } from "./state";
 
 // The sparring line of the latest game against the coach (none: an ordinary game), for Play again
@@ -186,6 +186,32 @@ export function afterMove() {
   }
 }
 
+/** Your slip, with the coach on: their reply waits until you've read what's wrong with it (a tap on the words once
+ *  they're all there goes on sooner; a card or a look back holds it too). You can take the move back meanwhile. */
+const RATED_WITHIN_MS = 2000; // (how long a reply waits for the move's rating)
+const READ_WITHIN_MS = 15_000;
+let holding = 0;
+async function slipRead(id: number, position: Chess): Promise<boolean> {
+  const mine = ++holding;
+  const fen = fenOf(position);
+  const here = () => mine === holding && match?.id === id && fenOf(game.position) === fen;
+  if (!ratingsOn() || clock || match?.spar?.course) return here();
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
+  const rating = () => lastReviews[game.length - 1]?.rating;
+  let since = performance.now();
+  while (here() && (!rating() || rating() === CHECKING) && performance.now() - since < RATED_WITHIN_MS) await pause();
+  if (!here() || !SLIPS_SAID.has(rating() ?? "")) return here();
+  set.thinking(false); // (so it can be taken back)
+  refresh();
+  since = performance.now();
+  for (;;) {
+    await pause();
+    if (!here()) return false;
+    if (viewPly !== null || overlayOpen() || stepper || analysis || menuOpen) since = performance.now();
+    else if (speech.done || performance.now() - since > READ_WITHIN_MS) return true;
+  }
+}
+
 export async function maybeOpponentMove() {
   if (!match || thinking || game.position.turn === match.user || game.outcome()) return;
   if (match.spar?.course && courseHooks.hold?.()) {
@@ -261,6 +287,7 @@ export async function maybeOpponentMove() {
       const wait = OPPONENT_MIN_DELAY * 1000 - (performance.now() - started);
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     }
+    if (match?.id === id && fenOf(game.position) === fenOf(position) && !(await slipRead(id, position))) return;
     // Ignore a move meant for a match that has since been stopped or changed (Undo)
     if (match?.id !== id || fenOf(game.position) !== fenOf(position)) {
       set.thinking(false);

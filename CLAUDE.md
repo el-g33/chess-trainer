@@ -46,6 +46,8 @@ npm run build          # production build into dist/ (+ offline copy)
   leaving early keeps what's found. Today's game waits for everything (`prepHooks.whole`)
   Labels don't depend on which look finishes first: a position's own look and the look at the move that led to it are kept apart (`own`, `from`,
   `isJudged` in `src/analyser.ts`), and the closer looks go in rounds (`round` in `src/app/ratings.ts`)
+- In a coached game without a clock, the reply to your slip waits until you've read the coach's words (`slipRead` in `src/app/matches.ts`): a tap on the words
+  goes on sooner, a card or a look back holds it, and the move can be taken back meanwhile; the words aren't typed again when the reply comes
 - `src/openingSummary.ts` My openings (scores, move tables, sparring lines); `src/openingStory.ts` what checked
   games say (practice sets, how games go, one game's story); `src/app/gameChecks.ts` checks your games in the
   background; `src/app/newGames.ts` the quick check after an import (its loading screen) and full reviews ahead of time (a switch); `src/app/playOut.ts` playing a practised position on for 5 moves
