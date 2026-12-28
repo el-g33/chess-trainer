@@ -15,6 +15,7 @@ export const RELEASES: Release[] = [
     items: [
       { icon: "school", title: "What if? in the opening lessons", text: "Wondering what to do if your opponent leaves the lesson? Tap What if? at the bottom of any opening lesson and play any move for them. The coach shows your best answer with arrows, and tells you whether to carry on with your setup or change plan. Tap Play on to keep going, try an answer of your own, or go back to the lesson. Start again is now the round arrow at the top." },
       { icon: "eye", title: "Show best is easier to follow", text: "While you look at the better move, the coach says which move it replaces and the list of moves fades. The back and forward arrows and Back to my move all put your own move back first; tap again to go on through the game. Only one piece moves at a time." },
+      { icon: "hazard", title: "Time to read what went wrong", text: "In a game with the coach and no clock, your opponent now waits after a mistake until you have had time to read why. Tap the words to go on sooner, or take the move back while they wait. A game that ends in checkmate no longer leaves the king lying down in the next lesson." },
     ],
   },
   {

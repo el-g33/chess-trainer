@@ -359,8 +359,8 @@ export function advanceFall() {
 export function showFallFrame() {
   if (!fall) return;
   const url = fallenKing(fall.colour, FALL_ANGLES[fall.step]);
-  // (more specific than the normal piece pictures, so it wins)
-  fallStyle.textContent = url ? `:root[data-pieces] .cg-wrap cg-board piece.king.${fall.colour} { background-image: url("${url}"); }` : "";
+  // (more specific than the normal piece pictures, so it wins; the game board only: a lesson has a board of its own)
+  fallStyle.textContent = url ? `#board cg-board piece.king.${fall.colour} { background-image: url("${url}"); }` : "";
 }
 
 /** A slip on the board: what it cost, as a slice of the bar in the grade's colour. */
