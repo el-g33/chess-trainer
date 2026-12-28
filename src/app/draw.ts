@@ -293,6 +293,7 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
   const movesFrom = quizWaiting() ? quiz!.threat!.passed! : position;
   boardShapes = () => (playingIn ? [] : stepper ? stepperShapes() : drill ? drillShapes() : practice ? practiceShapes() : puzzle ? puzzleShapes() : editor ? [] : demo ? demoShapes() : reviewShapes(reviews, info));
   if (editor || demo?.intro) last = undefined;
+  onePiece(position, !playingIn && !stepper && !quizLine && !(plan && preview) && !analysis && !editor && !demo ? boardSaid()?.from ?? (currentPly() > 0 && !boardSaid() ? game.positionAt(currentPly() - 1) : undefined) : undefined);
   ground.set({
     fen: fenOf(position),
     orientation,
@@ -308,6 +309,21 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
   // In analysis the board gets a blue frame, so it's clear the moves aren't the game
   $("board").classList.toggle("analysis", analysis !== null);
   drawFallingKing(position);
+}
+
+/** From one move to another from the same position (the better move, or your own again): that position first, at
+ *  once, so only the piece being shown moves, not both. */
+let onBoard: { fen: string; from?: string } = { fen: "" };
+function onePiece(position: Chess, from: Chess | undefined) {
+  const next = { fen: fenOf(position), from: from && fenOf(from) };
+  const was = onBoard;
+  onBoard = next;
+  const { animation } = ground.state;
+  if (!animation.enabled || !next.from || next.from !== was.from || next.fen === was.fen) return;
+  animation.enabled = false;
+  animation.current = undefined;
+  ground.set({ fen: next.from, lastMove: undefined });
+  animation.enabled = true;
 }
 
 // -- The checkmated king falls over ---------------------------------------------

@@ -89,6 +89,8 @@ npm run build          # production build into dist/ (+ offline copy)
   (add new ones with `node tools/story-answers.mjs`); `src/app/storyLesson.ts` the course page, the lesson screen (its
   own board in the menu), Training's Openings tab (My repertoire: `src/repertoire.ts`, edited in `src/app/repertoireSettings.ts`; the opening you tap opens as a card with its board and Start, `openingCard`; Other openings: full courses, then `src/demos.ts` as quick guides; scores from `src/app/openingGames.ts`); `src/coursePlay.ts` + `src/app/coursePlay.ts` its last chapter: games against the coach, nudges
   when a course idea slips by (`IDEAS`, a list for each course), and the look back
+- `src/whatIf.ts` + `src/app/whatIf.ts` What if? in an opening lesson: play any move for the other side and see your best answer (the course's own move first, then a
+  setup move that's as good as Stockfish's first choice, then that choice) and whether your setup still works ("Carry on with your setup", "Answer this, then carry on", "Change plan here")
 - `src/stories/middlegame.ts` the middlegame lessons you play (`PLANS` in `src/storyLessons.ts`, not an opening course), listed in Training, Middlegame, Principles by an entry with `story` in `src/lessons.ts`; new positions mustn't repeat a course's
 - `src/lessons.ts` lessons; `src/whatsNew.ts` release notes shown in the app
 - `public/puzzles/` Lichess puzzles (CC0): per phase/level, `themes.json`, `by-opening.json`

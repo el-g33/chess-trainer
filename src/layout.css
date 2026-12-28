@@ -5923,6 +5923,18 @@ html body.sidebar.today-walk #coach-strip {
 #story-play { display: none; }
 .done #story-play:not([hidden]) { display: block; }
 .done #story-pause { display: none; }
+.story-again { justify-self: end; }
+/* What if? (src/app/whatIf.ts): their move is yours to play, so the lesson's own buttons make way */
+.what-buttons { display: none; }
+.whatif > .what-buttons { display: flex; }
+.whatif > .story-buttons:not(.what-buttons) { display: none; }
+.whatif > .story-nav { visibility: hidden; }
+.whatif .story-again { visibility: hidden; }
+.whatif .story-prompt { color: var(--accent); font-weight: 700; visibility: visible; }
+.whatif .story-bubble { cursor: default; }
+.what-tag { display: block; width: fit-content; margin-bottom: 3px; padding: 1px 10px; border-radius: 99px; font-size: 0.82rem; font-weight: 700; color: var(--tag, var(--accent)); background: color-mix(in srgb, var(--tag, var(--accent)) 16%, transparent); }
+.what-tag.on, .what-tag.first, .what-tag.good { --tag: var(--r-best); }
+.what-tag.change, .what-tag.slip { --tag: var(--r-mistake); }
 .story-panel {
   position: fixed;
   z-index: 5;
@@ -5962,7 +5974,7 @@ html body.sidebar.today-walk #coach-strip {
   .story-board { grid-area: board; width: round(down, clamp(280px, 100dvh - 320px, 560px), 8px); }
   .story-prompt { grid-area: prompt; }
   .screen[data-screen="story"] > .story-nav { grid-area: dots; }
-  .screen[data-screen="story"] > .story-buttons { grid-area: buttons; }
+  .screen[data-screen="story"] > .story-buttons { grid-area: buttons; align-self: start; }
   .story-panel {
     grid-area: panel;
     position: static;

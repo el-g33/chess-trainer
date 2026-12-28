@@ -5,6 +5,7 @@ import type { NormalMove } from "chessops/types";
 import { parseUci } from "chessops/util";
 
 import { Chess } from "chessops/chess";
+import { makeSan, parseSan } from "chessops/san";
 import { parseFen } from "chessops/fen";
 
 import { betterCard } from "../../src/better";
@@ -35,7 +36,10 @@ import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 import { splitToFit } from "../../src/talk";
 import { chainFrom, drawingOf } from "../../src/drawings";
 import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tacticSteps, tradeSteps } from "../../src/later";
-import { type Goal, setupLeft } from "../../src/openings";
+import { answerSays, courseMoves, pickAnswer, planAfter } from "../../src/whatIf";
+import { COURSES } from "../../src/storyLessons";
+import { positionKey } from "../../src/coursePlay";
+import { type Goal, openingNamed, setupLeft, systemFor } from "../../src/openings";
 import { turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
@@ -552,6 +556,39 @@ export default async function run() {
   check("Tactic: a trapped piece, with the squares it can't go to", tactic("trapped", "That lets them trap your bishop with pawn to c4.", "r1bqr1k1/3n1ppp/p2p1n2/1pp5/2B1P3/2N5/PPPQ1PPP/R1B1R1K1 w - - 0 12", "c4b3", "c4f1", "c5c4 d2d6 c4b3 a2b3 c8b7"), "played: Your bishop is trapped: square b3 c4-b3 shut a4");
   check("Tactic: a discovered attack, the check and then the line", tactic("discovered", "That allows bishop taking on h2, a discovered attack on your queen on d4.", "r2q1rk1/ppp2ppp/3b4/8/8/2N5/PPP2PPP/R1BQ1RK1 w - - 0 12", "d1d4", "d1f3", "d6h2 g1h2 d8d4 h2g1"), "played: Bishop takes on h2, check: square g1 h2-g1 / Discovered attack on your queen: square d4 d8-d4");
   check("Tactic: the defender removed", tactic("guardTaken", "They can remove the defender: take the knight that guards your bishop on d4, then win it.", "rn1q1rk1/pp4pp/2p2p2/8/6b1/2B2N2/PPP1QPPP/R4RK1 w - - 0 13", "c3d4", "e2c4", "g4f3 e2f3 d8d4 a1d1"), "played: The knight guards the bishop: square f3 f3-d4 g4-f3 / Now nothing guards the bishop (1): square d4 d8-d4");
+  // -- What if? in an opening lesson
+  const after_ = (sans: string) => { const at = Chess.default(); for (const san of sans.split(" ")) at.play(parseSan(at, san)!); return at; };
+  const answerTo = (sans: string, best: string) => { const at = after_(sans); return answerSays(at, parseSan(at, best) as NormalMove, "").words; };
+  check("What if: a free pawn", answerTo("d4 d5 Nc3 Nf6 Bf4 e5", "dxe5"), "Pawn takes on e5. That pawn is free.");
+  check("What if: your bishop steps away", answerTo("d4 d5 Nc3 Nf6 Bf4 Nh5", "Be5"), "Bishop to e5. Your bishop gets away from their knight.");
+  check("What if: an even trade", answerTo("d4 d5 Nc3 Nf6 Bf4 Ne4", "Nxe4"), "Knight takes on e4. An even trade.");
+  check("What if: mate", answerTo("f3 e5 g4", "Qh4"), "Queen to h4 is checkmate!");
+  const jobava = COURSES.find((c) => c.id === "jobava")!;
+  const lionCourse = COURSES.find((c) => c.id === "lion")!;
+  // (a stand-in for Stockfish: every move but the first choice costs `cost`)
+  const engineOf = (cost: number) => ({
+    analyse: async (at: Chess) => [{ score: { cp: 0 }, pv: [[...at.allDests()].flatMap(([from, to]) => [...to].map((square) => ({ from, to: square })))[0]] }],
+    moveScore: async (at: Chess) => ({ cp: at.turn === "white" ? -cost : cost }),
+  });
+  const before_ = after_("d4 d5 Nc3 Nf6 Bf4");
+  const theirs_ = after_("d4 d5 Nc3 Nf6 Bf4 e5");
+  const system_ = systemFor(openingNamed("Jobava")!, "d4 d5");
+  const top_ = parseSan(theirs_, "dxe5") as NormalMove;
+  const picked = async (cost: number) => { const p = await pickAnswer(engineOf(cost), { ...jobava, chapters: [] , id: "jobava" }, before_, after_("d4 d5 Nc3 Nf6 Bf4 b5"), system_, parseSan(after_("d4 d5 Nc3 Nf6 Bf4 b5"), "h4") as NormalMove, { cp: 0 }); return `${makeSan(after_("d4 d5 Nc3 Nf6 Bf4 b5"), p.move)} ${p.yours}`; };
+  check("What if: a setup move just as good is the one shown", await picked(5), "e3 true");
+  check("What if: ...but not when it costs you", await picked(200), "h4 false");
+  const quietLine = (at: Chess) => (at.turn === "white" ? ["Qd3", "Qd4"] : ["a6", "a5"]).map((san) => parseSan(at, san) as NormalMove).filter(Boolean);
+  const lionPick = await pickAnswer(engineOf(200), lionCourse, Chess.default(), after_("g4"), systemFor(openingNamed("Black Lion")!, ""), parseSan(after_("g4"), "d5") as NormalMove, { cp: 0 });
+  check("What if: d5 on move one isn't the Lion's own", String(lionPick.yours), "false");
+  const planOf = (cost: number) => planAfter({ ...engineOf(cost), analyse: async (at: Chess) => {
+    const [mine] = quietLine(at);
+    const next = at.clone();
+    next.play(mine);
+    return [{ score: { cp: 0 }, pv: [mine, ...quietLine(next)] }];
+  } }, before_, theirs_, system_, top_, "d4e5 f6h5", { cp: 0 });
+  check("What if: the setup still works", String(await planOf(5)), "on");
+  check("What if: it doesn't", String(await planOf(300)), "change");
+  check("What if: the Lion course's own reply to the king's pawn", courseMoves(lionCourse).get(positionKey(after_("e4"))) ?? "", "d7d6");
   const pawnBreak: Goal = ["P", ["e5", "c5"], "break"];
   check("Setup: only the pawn break left", setupLeft("Pirc", [pawnBreak]), "Your Pirc setup was in place. The usual plan from here is a pawn break: e5 or c5.");
   check("Setup: ...and with something else", setupLeft("Pirc", ["O-O", pawnBreak]), "You kept to the Pirc. Missing by move 12: castling kingside.");

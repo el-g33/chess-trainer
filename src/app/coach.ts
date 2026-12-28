@@ -359,6 +359,18 @@ const ask = (ply: number, what: Asked) => () => {
   asking = { move: moveKey(ply), what };
   refresh();
 };
+/** Off to another move: this one starts again from its grade when you come back to it. */
+export function forgetAsked() {
+  asking = { move: "", what: "grade" };
+}
+/** Back, while another move is shown in place of the one played: only back to the one played. */
+export function backToPlayed(): boolean {
+  if (!reviewing || askedOf(currentPly()) === "grade" || !(leaving || boardSaid())) return false;
+  stopLeaving();
+  forgetAsked();
+  refresh();
+  return true;
+}
 /** Is the better move being shown in place of the one played? (it gets the Top move badge) */
 export const showingBest = (): NormalMove | undefined => {
   const ply = currentPly();

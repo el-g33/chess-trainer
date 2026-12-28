@@ -18,6 +18,7 @@ import {
   type Ask, type Beat, COURSES, aboutOf, courseOf, type Course, GRADE_WORDS, type Story, type StoryGrade, answerWords, askCount, courseRecord, courseSection, courseStories,
   gradeAnswer, nextStory, played, replyOf, scoreOf, storyById, storyMove, storyRecord,
 } from "../storyLessons";
+import { moveWords } from "../openingSummary";
 import { REPERTOIRE, openingNamed } from "../openings";
 import {
   REPERTOIRE_KEY, type Slot, addToRepertoire, inRepertoire, loadRepertoire, mainSlot, removeFromRepertoire, saveRepertoire,
@@ -28,6 +29,7 @@ import { element, setFace } from "./coach";
 import { $, menu, menuCard, movingPiecesBox, themeBox } from "./dom";
 import { startSpar } from "./matches";
 import { openPlay } from "./coursePlay";
+import { closeWhatIf, inWhatIf, openWhatIf } from "./whatIf";
 import { openRepertoire } from "./repertoireSettings";
 import { showMenu } from "./startMenu";
 import { drawHome, openGuide, showScreen } from "./startScreens";
@@ -48,7 +50,11 @@ let run = 0; // a new lesson (or leaving) stops the one before
 let paused = false;
 let skip: (() => void) | null = null; // go on now
 /** Each line told so far (and each question), to go back to: where it was, and the board then. */
-interface Stop { beat: number; position: Chess; kept: Chess | null; lastMove: [string, string] | undefined }
+interface Stop { beat: number; position: Chess; kept: Chess | null; lastMove: [string, string] | undefined; theirs: Theirs | null; keptTheirs: Theirs | null }
+/** Their latest turn in the line: the board they had, for What if? */
+interface Theirs { position: Chess; lastMove: [string, string] | undefined; played?: string }
+let theirs: Theirs | null = null;
+let keptTheirs: Theirs | null = null;
 let trail: Stop[] = [];
 let aside = false; // past the line itself: its moves are playing, or a wrong move is being shown
 let stepping = false; // stepped here with ‹ or ›: it waits at the next line
@@ -174,8 +180,8 @@ function guidePicture(opening: string): Pictured {
 function drawArrows(on: Api, does: string[] = [], plans: string[] = []) {
   on.state.drawable.brushes = board.state.drawable.brushes; // (the same colours, colour-blind friendly ones too)
   const arrow = (brush: string) => (uci: string): DrawShape => ({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush });
-  const theirs = (uci: string) => (on.state.pieces.get(uci.slice(0, 2) as Key) ?? on.state.pieces.get(uci.slice(2, 4) as Key))?.color === (on.state.orientation === "white" ? "black" : "white");
-  on.setAutoShapes(bendKnightArrows([...does.map((uci) => arrow(theirs(uci) ? "pointThreat" : "point")(uci)), ...plans.map(arrow("idea"))], on));
+  const isTheirs = (uci: string) => (on.state.pieces.get(uci.slice(0, 2) as Key) ?? on.state.pieces.get(uci.slice(2, 4) as Key))?.color === (on.state.orientation === "white" ? "black" : "white");
+  on.setAutoShapes(bendKnightArrows([...does.map((uci) => arrow(isTheirs(uci) ? "pointThreat" : "point")(uci)), ...plans.map(arrow("idea"))], on));
 }
 
 type Pictured = Pick<Course, "id" | "user" | "board">;
@@ -514,6 +520,7 @@ function drawCourse() {
 
 export function setupStories() {
   $("story-back").addEventListener("click", () => {
+    if (inWhatIf()) return backFromWhatIf();
     stop();
     if (storyFrom) storyFrom();
     else if (course) openCourse(course);
@@ -530,10 +537,43 @@ export function setupStories() {
     if (!paused) skip?.();
   });
   $("story-play").addEventListener("click", playOn);
+  $("story-whatif").addEventListener("click", whatIf);
+}
+
+/** What if they play something else? Any move of theirs, from the board they have now (or had a move ago). */
+function whatIf() {
+  const at = position.turn !== story!.user ? { position, lastMove } : theirs;
+  if (!at || at.position.isEnd()) return;
+  const told = story!;
+  stop();
+  openWhatIf({
+    ground: ground!, user: told.user, opening: openingNamed(courseOf(told).opening)!, position: at.position.clone(), lastMove: at.lastMove,
+    first: firstMovesOf(told), played: "played" in at ? at.played : undefined, course: courseOf(told), back: backFromWhatIf,
+  });
+}
+
+/** The lesson's first moves, which decide the setup you're playing: "e4 c6". */
+function firstMovesOf(told: Story): string {
+  const walk = Chess.default();
+  return told.beats.flatMap((beat) => ("move" in beat ? [beat.move] : [])).slice(0, 2).map((uci) => {
+    const found = storyMove(walk, uci)!;
+    const san = makeSan(walk, found);
+    walk.play(found);
+    return san;
+  }).join(" ");
+}
+
+/** Back to the line (or question) the lesson was at. */
+function backFromWhatIf() {
+  closeWhatIf();
+  const at = trail[trail.length - 1];
+  if (at) resume(at);
+  else begin();
 }
 
 function stop() {
   run++;
+  closeWhatIf();
   skip = null;
   answered = null;
   known = null;
@@ -545,11 +585,16 @@ const before = (): Stop | undefined => trail[trail.length - (aside ? 1 : 2)];
 
 function goBack() {
   const to = before();
-  if (!to) return;
+  if (to) resume(to);
+}
+
+function resume(to: Stop) {
   trail = trail.slice(0, trail.indexOf(to));
   stop();
   position = to.position.clone();
   kept = to.kept?.clone() ?? null;
+  theirs = to.theirs;
+  keptTheirs = to.keptTheirs;
   lastMove = to.lastMove;
   paused = false;
   stepping = true;
@@ -560,6 +605,7 @@ function goBack() {
 
 /** On to the next line: straight away, and one at a time once you're stepping. */
 function goOn() {
+  if (inWhatIf()) return;
   if (root().classList.contains("asking")) {
     if (known) answered?.(known);
     return;
@@ -575,6 +621,9 @@ function goOn() {
 function drawNav() {
   $<HTMLButtonElement>("story-prev").disabled = !before();
   $<HTMLButtonElement>("story-next").disabled = root().classList.contains("done") || (root().classList.contains("asking") && !known);
+  // (their first move has to have come up; the middlegame plans aren't an opening)
+  $<HTMLButtonElement>("story-whatif").disabled = position.turn === story!.user && !theirs;
+  $("story-whatif").hidden = !COURSES.includes(courseOf(story!));
 }
 
 export function openStory(which: Story, from: (() => void) | null = null) {
@@ -633,7 +682,8 @@ function show(marks: Marks = {}, last?: [string, string]) {
     orientation: story!.user, lastMove: last as Key[] | undefined,
     animation: { enabled: movingPiecesBox.checked, duration: 350 },
     highlight: { lastMove: true, check: true, custom },
-    movable: { color: undefined, dests: new Map() },
+    // (What if? takes the board over: it answers to the lesson again)
+    movable: { color: undefined, dests: new Map(), events: { after: (from, to) => answered?.(from + to) } },
   });
   drawArrows(ground!, marks.arrows, marks.plan);
 }
@@ -643,11 +693,13 @@ async function move(me: number, uci: string, marks: Marks = {}, quick = false) {
   const found = storyMove(position, uci);
   if (!found) return;
   const san = makeSan(position, found);
-  const theirs = position.turn !== story!.user;
+  const byThem = position.turn !== story!.user;
+  if (byThem) theirs = { position: position.clone(), lastMove, played: moveWords(position, found) };
   position.play(found);
   lastMove = [uci.slice(0, 2), uci.slice(2, 4)];
   show(marks, lastMove);
-  void play(soundForMove(san), theirs);
+  void play(soundForMove(san), byThem);
+  drawNav();
   await wait(me, quick ? 420 : 750);
 }
 
@@ -659,7 +711,7 @@ async function tell(me: number, beats: Beat[], from = 0, main = false) {
     await gate(me);
     if (main) {
       const line = "say" in beat || "ask" in beat;
-      if (line) trail.push({ beat: i, position: position.clone(), kept: kept?.clone() ?? null, lastMove });
+      if (line) trail.push({ beat: i, position: position.clone(), kept: kept?.clone() ?? null, lastMove, theirs, keptTheirs });
       aside = !line;
       drawNav();
     }
@@ -673,9 +725,15 @@ async function tell(me: number, beats: Beat[], from = 0, main = false) {
         drawPause();
       }
       await wait(me, readingTime(beat.say), true);
-    } else if ("keep" in beat) kept = position.clone();
+    } else if ("keep" in beat) {
+      kept = position.clone();
+      keptTheirs = theirs;
+    }
     else if ("back" in beat) {
-      if (kept) position = kept.clone();
+      if (kept) {
+        position = kept.clone();
+        theirs = keptTheirs;
+      }
       lastMove = undefined;
       show();
       await wait(me, 500);
@@ -712,6 +770,7 @@ async function ask(me: number, question: Ask, n: number, main?: string) {
     if (graded.grade === "best" && (!main || storyMove(position, main)?.to === storyMove(position, uci)?.to && main.slice(0, 2) === uci.slice(0, 2))) return;
     const before = position.clone();
     const lastBefore = lastMove;
+    const theirsBefore = theirs;
     aside = true;
     drawNav();
     await move(me, uci, { look: question.look });
@@ -729,6 +788,7 @@ async function ask(me: number, question: Ask, n: number, main?: string) {
     }
     position = before;
     lastMove = lastBefore;
+    theirs = theirsBefore;
     aside = false;
     show({ look: question.look }, lastMove);
     if (good) return;
@@ -782,6 +842,7 @@ function begin() {
   aside = stepping = false;
   position = Chess.default();
   kept = null;
+  theirs = keptTheirs = null;
   lastMove = undefined;
   grades = [];
   paused = false;
