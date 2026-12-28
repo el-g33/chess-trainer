@@ -16,7 +16,7 @@ import { type Phase, THEME_WORDS, chanceOf, planGameOf } from "../plan";
 import { OPENING_PLIES } from "../repertoire";
 import { moveReviews } from "./ratings";
 import { addMistakes, loadMistakes } from "../mistakes";
-import { type Goal, type Opening, firstMoveOf, goalWords, isStartPosition } from "../openings";
+import { type Goal, type Opening, firstMoveOf, goalWords, isStartPosition, setupLeft, stepWords } from "../openings";
 import {
   type DriftJudgement, type OpeningCheck, checkOpening, intendedOpening, judgeDrift, openingsForSlot, setGamePlan,
   slotOf,
@@ -83,7 +83,7 @@ export function openingCheckCard(redraw: () => void): HTMLElement | null {
   for (const goal of check.system.setup) {
     const done = check.reached.includes(goal);
     const item = element("li", done ? "done" : "todo");
-    item.append(element("span", "oc-mark", done ? "✓" : "✗"), document.createTextNode(capital(goalWords(goal))));
+    item.append(element("span", "oc-mark", done ? "✓" : "✗"), document.createTextNode(capital(stepWords(goal))));
     list.append(item);
   }
   card.append(element("p", "oc-list-title", `${opening.name} setup by move 12`), list);
@@ -279,8 +279,8 @@ function coachWords(check: OpeningCheck, positions: Chess[], verdict: DriftJudge
     return `${first} Your opponent's moves made the ${name} setup impossible here. That's not on you.`;
   }
   if (!check.missing.length) return `You played the ${name} setup in full. Well done.`;
-  const todo = check.missing.slice(0, 3).map((goal: Goal) => goalWords(goal)).join(", ");
-  if (check.reached.length >= check.system.setup.length / 2) return `You kept to the ${name}. Still to do by move 12: ${todo}.`;
+  const todo = check.missing.slice(0, 3).map((goal: Goal) => stepWords(goal)).join(", ");
+  if (check.reached.length >= check.system.setup.length / 2) return setupLeft(name, check.missing);
   return `Only part of the ${name} setup by move 12. Missing: ${todo}.`;
 }
 

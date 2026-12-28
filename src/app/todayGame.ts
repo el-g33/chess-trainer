@@ -13,7 +13,7 @@ import { makeSquare, makeUci, parseUci } from "chessops/util";
 import { analyser } from "../main";
 import { addMistakes, loadMistakes, today as dayNumber } from "../mistakes";
 import { type GameCheck, gameStory } from "../openingStory";
-import { firstMoveOf, goalWords, isStartPosition, popularName } from "../openings";
+import { firstMoveOf, goalWords, isStartPosition, popularName, stepsLeft } from "../openings";
 import { chanceOf } from "../plan";
 import { checkOpening, intendedOpening, whiteOpeningOf } from "../repertoire";
 import { fenOf } from "../review";
@@ -274,7 +274,7 @@ function openingWords(w: Walk) {
     if (setup && setup.met === setup.of) parts.push(`Your whole setup was on the board by move ${setup.move}.`);
     else if (setup) {
       const missing = checked.missing[0];
-      parts.push(missing ? `${capital(goalWords(missing))} never came.` : `By move ${setup.move} you had ${setup.met} of your ${setup.of} setup moves.`);
+      parts.push(missing ? `${capital(stepsLeft([missing]))} never came.` : `By move ${setup.move} you had ${setup.met} of your ${setup.of} setup moves.`);
     }
     if (checked.drift) {
       const ply = checked.drift.ply;

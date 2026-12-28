@@ -21,7 +21,7 @@ import {
   today as dayNumber, dueMistakes, loadMistakes, mistakeCounts, mistakeId, recordAttempt, saveLines,
 } from "../mistakes";
 import { dangerAfter, pieceReach, pointsAt, moveInWords, narrateMove, ratingWords, targetsOf } from "../narrate";
-import { type Opening, REPERTOIRE, firstMoveOf, goalWords, menuName, setupProgress, systemFor } from "../openings";
+import { type Opening, REPERTOIRE, firstMoveOf, menuName, setupProgress, stepWords, stepsLeft, systemFor } from "../openings";
 import { type Mark, chainOf, whatYouGet } from "../outlook";
 import { readPgn, today } from "../pgn";
 import {
@@ -664,7 +664,7 @@ export function goalDone(before: Chess, move: NormalMove): string | undefined {
   const [, missingBefore] = setupProgress(before, d.user, setup);
   const [, missingAfter] = setupProgress(positionAfter(before, move), d.user, setup);
   const done = missingBefore.find((goal) => !missingAfter.includes(goal));
-  return done ? goalWords(done) : undefined;
+  return done ? stepsLeft([done]) : undefined;
 }
 
 /** The opening system the drill's line uses (its setup is the checklist). */
@@ -789,7 +789,7 @@ export function drawDrillSetup() {
     const chip = document.createElement("span");
     chip.className = "setup-chip";
     chip.classList.toggle("done", !missing.includes(goal));
-    chip.title = goalWords(goal);
+    chip.title = stepWords(goal);
     if (typeof goal === "string") {
       chip.innerHTML = `<span class="mini-piece king ${colour}"></span><span>castle</span>`;
     } else {

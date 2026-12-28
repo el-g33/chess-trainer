@@ -6939,7 +6939,7 @@
    "level": 6,
    "result": {
     "move": "e8g8",
-    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: the pawn break e5 or c5.",
     "finished": false
    }
   },
@@ -7243,7 +7243,7 @@
    "level": 6,
    "result": {
     "move": "e8g8",
-    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: then the pawn break e5 or c5.",
+    "note": "No King's Indian theory for this position, so Stockfish keeps building its setup with O-O. Still to do: the pawn break e5 or c5.",
     "finished": false
    }
   },

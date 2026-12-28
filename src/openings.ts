@@ -1115,6 +1115,23 @@ export function goalWords(goal: Goal): string {
   return isBreak(goal) ? `then the pawn break ${goal[1].join(" or ")}` : words;
 }
 
+/** The same on its own, not at the end of a list: "pawn break: e5 or c5". */
+export const stepWords = (goal: Goal): string => (isBreak(goal) ? `pawn break: ${(goal[1] as string[]).join(" or ")}` : goalWords(goal));
+
+/** What's still to do, one after the other. */
+export const stepsLeft = (goals: Goal[]): string => goals.map(goalWords).join(", ").replace(/^then /, "");
+
+/** What the coach says when a game kept to its setup but didn't finish it by move 12 (`missing`: what never came). */
+export function setupLeft(label: string, missing: Goal[]): string {
+  const [only, more] = missing;
+  if (isBreak(only) && !more) {
+    const squares = only[1] as string[];
+    return `Your ${label} setup was in place by move 12. The next step was a pawn to ${squares.join(" or ")}${squares.every((s) => /^[cde]/.test(s)) ? ", to challenge the centre" : ", to open lines"}.`;
+  }
+  const words = missing.slice(0, 3).map((goal) => (isBreak(goal) ? `the pawn break (${(goal[1] as string[]).join(" or ")})` : goalWords(goal).replace(/^castle/, "castling")));
+  return `You kept to the ${label}. Missing by move 12: ${words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0]}.`;
+}
+
 /** For each goal, whether it is met. A pawn break only counts once everything
  *  else is in place. */
 function metGoals(position: Chess, colour: Color, setup: Goal[]): boolean[] {
@@ -1285,7 +1302,7 @@ export async function chooseOpeningMove(
     const move = goodSetup[0][1];
     const san = makeSan(position, move);
     const [, still] = setupProgress(afterMove(position, move), colour, system.setup);
-    const todo = still.length ? ` Still to do: ${still.map(goalWords).join(", ")}.` : " Setup complete.";
+    const todo = still.length ? ` Still to do: ${stepsLeft(still)}.` : " Setup complete.";
     if (bookScored.length) {
       const usual = makeSan(position, bookScored[0][1]);
       return { move, finished: false,
@@ -1328,7 +1345,7 @@ export function coachOpeningMove(
   const san = makeSan(position, move);
   const [, still] = setupProgress(afterMove(position, move), colour, system.setup);
   const todo = still.length
-    ? ` Still to do: ${still.map(goalWords).join(", ")}.`
+    ? ` Still to do: ${stepsLeft(still)}.`
     : ` Your ${label} setup is complete: now follow the plan.`;
 
   if (bookHere.has(makeUci(move))) return `Book move: ${san} is ${label} theory.${todo}`;

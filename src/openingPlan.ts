@@ -20,7 +20,7 @@ import { moveTactics } from "./ideas";
 import {
   OPENING_MOVES,
   adaptationMoves,
-  goalWords,
+  stepsLeft,
   setupMoves,
   setupProgress,
   systemFor,
@@ -252,7 +252,7 @@ export async function openingPlanAhead(
   const setupLeft = setupProgress(current, you, system.setup)[1];
   lines.push(
     setupLeft.length
-      ? `Still to do for your setup after this: ${setupLeft.map(goalWords).join(", ")}.`
+      ? `Still to do for your setup after this: ${stepsLeft(setupLeft)}.`
       : `Your ${system.label} setup would be complete.`,
   );
   lines.push(`Stockfish's verdict now: ${verdictWords(score)} (${formatScore(score)}).`);
