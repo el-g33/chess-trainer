@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.129",
+    items: [
+      { icon: "eye", title: "Reviews open straight away", text: "No more waiting for the whole game to be checked. Each move gets its grade as you reach it, and your accuracy and turning points fill in while you read. A move that looks like a slip says Checking until it's had a second look." },
+      { icon: "target", title: "Why? and Show best", text: "The coach gives the grade first. Tap Why? under the board to see what the move allowed, or Show best to see the top move played, with its own Why?. Play it out goes through the moves. The better move no longer appears by itself." },
+      { icon: "flag", title: "What a slip cost", text: "The coloured slice on the bar beside the board is how much of your chances the move gave away." },
+      { icon: "puzzle", title: "A new icon for each grade", text: "A star for a masterstroke, a key for the key move, a crown for the top move and ticks for good moves. Then a wobble for imprecise, an arrow down for a mistake, a cross for a blunder and a target for a missed chance." },
+    ],
+  },
+  {
     version: "3.128",
     items: [
       { icon: "eye", title: "Your move, then their reply", text: "After a better move is shown, tapping forward puts your own move back on the board for a moment, then plays their reply by itself. Tap again to skip the pause." },
