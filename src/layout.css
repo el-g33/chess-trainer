@@ -2927,6 +2927,67 @@ body.cb-arrows cg-container svg.cg-shapes line[stroke="#B26B00" i] {
   color: var(--bad, #ff7b7b);
 }
 
+/* A review: the move's grade above its line, and Why? and Show best under the board */
+#strip-text[style*="--tag"]::before {
+  color: color-mix(in srgb, var(--tag) 62%, var(--text));
+}
+html body.practice.grading #game {
+  --coach-h: 78px;
+}
+body.grading .coach-bubble.fixed {
+  height: 72px;
+}
+body.grading #strip-text {
+  -webkit-line-clamp: 3;
+}
+.grade-actions {
+  display: flex;
+  gap: 8px;
+  height: 46px;
+  margin-top: 6px;
+}
+.grade-actions[hidden] {
+  display: none;
+}
+.grade-actions button.round {
+  flex: 1;
+  width: auto;
+  height: 46px;
+  padding: 0 8px;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.grade-actions button.round svg {
+  display: none;
+}
+/* (a finger leaves no hover behind) */
+.grade-actions button.round.accent:hover:not(:disabled) {
+  background: var(--accent);
+}
+.grade-actions button.round.soft:hover:not(:disabled) {
+  background: var(--button);
+}
+/* a short phone: the buttons take the players' names' room, so nothing scrolls */
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 760px) {
+  html body.practice.grading #game {
+    --coach-h: 66px;
+    --board: min(calc(100vw - 2 * var(--gutter) - 20px), max(240px, calc(100dvh - 346px)));
+  }
+  body.grading .coach-bubble.fixed {
+    height: 62px;
+  }
+  body.grading .grade-actions,
+  body.grading .grade-actions button.round {
+    height: 40px;
+  }
+  body.grading #bar-top,
+  body.grading #bar-bottom {
+    display: none;
+  }
+}
+
 /* Phones on their side (and small tablets in landscape): the board and its
    bars on the left, the coach and everything else on the right */
 @media (max-width: 1000px) and (orientation: landscape) and (max-height: 560px) {

@@ -10,7 +10,7 @@ import { makeBoardFen } from "chessops/fen";
 import type { NormalMove } from "chessops/types";
 import { makeSquare, makeUci, parseSquare } from "chessops/util";
 
-import { badgeSvg } from "../badge";
+import { RATING_COLOUR, badgeSvg } from "../badge";
 import { isCastling, afterMove as positionAfter } from "../coach";
 import { demoFor } from "../demos";
 import { syncDropdowns } from "../dropdown";
@@ -27,7 +27,7 @@ import { type Review, fenOf, formatScore, isDrawnPosition } from "../review";
 
 import {
   applyView, drawButtons, drawCoach, drawCoachFace, drawMoveStrip, drawTurn, listener, pointShapes, stepperShapes,
-  boardSaid, insteadShown,
+  WORTH_SHOWING, boardSaid, insteadShown, showingBest,
 } from "./coach";
 import {
   $, coachPanel, demoPanel, evalBar, modeTitle, planModeRow, reviewArea, showDemoButton, undoButton,
@@ -39,7 +39,7 @@ import { drawWhatIf, movableColour, premoveColour } from "./moves";
 import { checkDeeper, demoShapes, drawDemo, drawDrillSetup, drillShapes, practiceShapes } from "./openingDemos";
 import { clockShouldPause, drawClocks, drawMoveList, drawPlayerBars, drawReview } from "./playerBars";
 import { analysisReview, moveReviews, openingInfo, requestEval, reviewPly } from "./ratings";
-import {
+import { lastReviews, reviewing,
   orientation, analysis, clock, demo, drill, editor, fall, game, lastFraction, match, mode, practice, preview,
   puzzle, quiz, replaying, set, stepper, viewPly,
 } from "./state";
@@ -61,7 +61,13 @@ export function refresh() {
   drawMoveList(reviews, info);
   drawReview(reviews, info);
   drawTodayHead(); // (first: the coach's words are measured in the room it leaves)
+  const was = boardSaid()?.position;
   drawCoachFace(reviews);
+  if (boardSaid()?.position !== was) { // (what the coach says now has a board of its own)
+    drawBoard(reviews, info);
+    drawPlayerBars();
+    drawEvalBar();
+  }
   drawShapes();
   drawEditor();
   drawDrillSetup();
@@ -176,6 +182,8 @@ export function arrowShapes(): DrawShape[] {
 
 /** The rating badge on the piece that made the move being reviewed. */
 export function badgeShapes(reviews: (Review | undefined)[], info: OpeningInfo[]): DrawShape[] {
+  const better = showingBest();
+  if (better && !preview) return [{ orig: arrowEnd(game.positionAt(currentPly() - 1), better), customSvg: { html: badgeSvg("Best") } }];
   if (preview || !ratingsOn() || insteadShown()) return [];
   let rating: string;
   let square: string;
@@ -339,6 +347,20 @@ export function showFallFrame() {
   fallStyle.textContent = url ? `:root[data-pieces] .cg-wrap cg-board piece.king.${fall.colour} { background-image: url("${url}"); }` : "";
 }
 
+/** A slip on the board: what it cost, as a slice of the bar in the grade's colour. */
+function drawCost(now: number | undefined) {
+  const slice = evalBar.querySelector<HTMLElement>(".eval-cost")!;
+  const ply = currentPly();
+  const review = reviewing && !analysis && !preview && !stepper && ply ? lastReviews[ply - 1] : undefined;
+  const was = review && WORTH_SHOWING.has(review.rating) && !openingInfo()[ply - 1]?.book ? analyser.from(game.positionAt(ply - 1))?.score : undefined;
+  slice.hidden = !was || now === undefined;
+  if (!was || now === undefined) return;
+  const before = was.mate !== undefined ? (was.mate > 0 ? 1 : 0) : 1 / (1 + Math.exp(-0.00368208 * was.cp));
+  slice.style.setProperty("--from", `${Math.min(before, now) * 100}%`);
+  slice.style.setProperty("--size", `${Math.abs(before - now) * 100}%`);
+  slice.style.background = RATING_COLOUR[review!.rating];
+}
+
 /** Stockfish's verdict on the position on screen, as White's share of the bar. */
 export function drawEvalBar() {
   if (!evalOn()) return;
@@ -363,6 +385,8 @@ export function drawEvalBar() {
     }
   }
   if (fraction === undefined) [fraction, label] = [lastFraction, "..."];
+  const other = boardSaid(); // (their reply to your move is still about your move; the better move isn't)
+  drawCost(other && (!other.from || fenOf(other.from) !== fenOf(game.positionAt(currentPly()))) ? undefined : fraction);
   set.lastFraction(fraction);
   // White's share sits on White's side of the board
   evalBar.classList.toggle("flipped", orientation === "black");

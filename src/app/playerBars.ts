@@ -320,7 +320,7 @@ export const ratingClass = (rating: string) => "r-" + rating.toLowerCase().repla
 /** The ratings worth stopping at in the move list, and their marks (every
  *  other graded move gets a coloured dot instead). */
 export const MOVE_MARKS: Record<string, string> = {
-  Brilliant: "!!", Great: "!", Inaccuracy: "?!", Mistake: "?", Miss: "⊘", "Missed Win": "⊘", Blunder: "??",
+  Brilliant: "!!", Great: "!", Inaccuracy: "?!", Mistake: "?", Miss: "◎", "Missed Win": "◎", Blunder: "??",
 };
 
 export function drawReview(reviews: (Review | undefined)[], info: OpeningInfo[]) {

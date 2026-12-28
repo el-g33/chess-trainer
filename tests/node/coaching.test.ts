@@ -8,6 +8,9 @@ import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 
 import { betterCard } from "../../src/better";
+import { RATING_COLOUR, badgeSvg } from "../../src/badge";
+import { aboutPlayed, betterReason, goodIdea, gradeWords, nothingFalls } from "../../src/grades";
+import { RATING_NAMES } from "../../src/ratingNames";
 import { materialWords } from "../../src/materialWords";
 import { pieceRoute } from "../../src/plans";
 import { isSacrifice } from "../../src/review";
@@ -587,5 +590,27 @@ export default async function run() {
   check("Count: in words", countWords({ attackers: 3, guards: 2 }), "attacked three times and guarded only twice");
   check("Idea: outnumbered by the time it's taken", how("3r2k1/5ppp/8/3p4/8/8/3R1PPP/R5K1 w - - 0 30", "a1d1 g8f8 d2d5", 2), ", which ends up attacked twice and guarded only once");
   check("Idea: nothing guards it", how("6k1/5ppp/8/p7/8/8/5PPP/R5K1 w - - 0 30", "g1f1 h7h6 a1a5", 2), ", which nothing guards");
+  // A review's first word: the grade's set line, by what the move did to the game
+  const line = (rating: string, was: number, is: number, teller: "yours" | "theirs" | "watching" = "yours", ply = 1) => gradeWords({ rating, symbol: "", chanceBefore: was, chanceAfter: is }, ply, teller);
+  check("Grade: a mistake that lets them back", line("Mistake", 70, 55), "That lets them back in the game.");
+  check("Grade: ...still winning", line("Blunder", 95, 70), "You're still ahead, but by less.");
+  check("Grade: ...turned round", line("Blunder", 70, 20), "That turns the game around.");
+  check("Grade: ...from level", line("Mistake", 50, 35), "Now they're on top.");
+  check("Grade: ...already worse", line("Mistake", 30, 18), "That makes it harder to hold.");
+  check("Grade: ...theirs, said to you", line("Mistake", 50, 35, "theirs"), "Now you're on top.");
+  check("Grade: two in a row don't sound alike", line("Best", 50, 50, "yours", 1) === line("Best", 50, 50, "yours", 3), false);
+  check("Grade: checkmate", gradeWords({ rating: "Best", symbol: "#", chanceBefore: 100, chanceAfter: 100 }, 1, "yours"), "Checkmate!");
+  const graded = Object.keys(RATING_NAMES).filter((r) => r !== "Checking");
+  check("Grade: every grade has a line for each listener", graded.filter((r) => (["yours", "theirs", "watching"] as const).some((who) => !line(r, 50, 30, who))), []);
+  check("Grade: every grade has a badge", [...Object.keys(RATING_NAMES), "Checkmate"].filter((r) => !RATING_COLOUR[r] || /undefined/.test(badgeSvg(r))), []);
+  const idea = (id: string, words: string) => ({ id, words, share: 1 }) as never;
+  check("Why?: about the move played", aboutPlayed(idea("hanging", "You left your knight on f3 hanging: their bishop can take it.")), true);
+  check("Why?: ...about the better one", aboutPlayed(idea("guards", "Rook to d8 was better: it guards your knight.")), false);
+  check("Why?: ...or about both", aboutPlayed(idea("either", "Your e3 pawn falls either way, but rook to f2 wins their f4 pawn back, so you lose nothing overall.")), false);
+  check("Why?: the better move's reason, said on its own board", betterReason(idea("guards", "Rook to d8 was better: it guards your knight.")), "It guards your knight.");
+  check("Why?: ...it's", betterReason(idea("breaks", "Pawn to d5 was better: it's the pawn break, challenging their e4 pawn.")), "It's the pawn break, challenging their e4 pawn.");
+  check("Why?: ...left as it is when it's a whole sentence", betterReason(idea("fork", "Knight to c7 would have forked their king and rook.")), "Knight to c7 would have forked their king and rook.");
+  check("Why?: a small difference, said as it is", nothingFalls(idea("level", "Pawn to h4 was a little more accurate."), false), "Nothing went wrong here. It's a small difference.");
+  check("Why?: a good move isn't only what it gives up", goodIdea("Gives up your knight for a pawn."), "It gives something up, and gets more back a few moves on.");
   return { name: "Coaching reasons", checks, failures };
 }

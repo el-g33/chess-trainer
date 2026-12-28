@@ -407,6 +407,22 @@ body.practice #game {
   border-top: 1px solid #9a9a9a;
 }
 
+/* what a slip cost: from one share to the other */
+.eval-cost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--from);
+  height: var(--size);
+}
+.eval-cost[hidden] {
+  display: none;
+}
+#eval-bar.flipped .eval-cost {
+  bottom: auto;
+  top: var(--from);
+}
+
 #eval-bar.flipped .eval-white {
   bottom: auto;
   top: 0;

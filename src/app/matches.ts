@@ -416,7 +416,8 @@ export function drawPrep(list: (Review | undefined)[]) {
   // Every move has had its quick look: the closer looks go on behind the open
   // review (settling.ts). Today's game goes through it its own way: all of it first.
   const all = done >= total && !labelsLeft() && !deepNeeded.length && !deepMoves.length;
-  const finished = (all || (!prepHooks.whole && analyser.scored)) && list.every(Boolean);
+  // (any other review opens at once, each move graded as its look comes in)
+  const finished = !prepHooks.whole || (all && list.every(Boolean));
   if (!finished) {
     set.prepWorked(true);
     $("prep-progress").textContent = `Checked ${Math.min(done, total)} of ${total} positions` +
@@ -435,7 +436,7 @@ export function drawPrep(list: (Review | undefined)[]) {
     setTimeout(refresh, wait);
     return;
   }
-  keepAnalysis();
+  if (list.every(Boolean)) keepAnalysis();
   stopPreparing();
   beginSettling();
   if (!prepHooks.done?.()) set.currentView("stats");

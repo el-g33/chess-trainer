@@ -22,6 +22,7 @@ import { type Score, colourName, isCastling, pawns, scoreLeader, afterMove as po
 import { DEMOS, demoSteps } from "../demos";
 import type { LikelyMove } from "../explore";
 import { Game } from "../game";
+import { type Teller, aboutPlayed, betterReason, goodIdea, gradeWords, nothingFalls } from "../grades";
 import { icon } from "../icons";
 import { LESSONS } from "../lessons";
 import { LEVELS, shortName } from "../levels";
@@ -33,7 +34,7 @@ import { drawingOf } from "../drawings";
 import { turned } from "../futures";
 import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tradeSteps } from "../later";
 import { markShapes } from "./drawMarks";
-import { type Said, showsReply, slipSays } from "../phrasebook";
+import { PHRASES, type Said, showsReply, slipSays } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, midFight, moveInWords, narrateMove, quietReason, reallyChased, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
@@ -44,6 +45,7 @@ import {
 import { SOURCE_NAMES, type Source } from "../online";
 import { materialWords } from "../materialWords";
 import { readPgn, writePgn } from "../pgn";
+import { RATING_COLOUR } from "../badge";
 import { ratingName } from "../ratingNames";
 import { type Evaluation, type Review, fenOf, isDrawnPosition, isSacrifice, verdictWords, winningChance } from "../review";
 import { pieceRoute } from "../plans";
@@ -112,6 +114,8 @@ export interface CoachSay {
   arrows?: PointArrow[]; // what the words point out, on the board
   steps?: PlayableStep[]; // said one at a time, each with its own board and arrows (in place of the text)
   key?: string; // a new key means "say it (again)"; by default the move and the words
+  label?: { text: string; colour: string }; // above the words: the move's grade
+  below?: CoachButton[]; // under the board: Why? and Show best (a review)
 }
 
 export const faces = new Map<HTMLElement, string>(); // what each face shows, so it's only redrawn on a change
@@ -286,8 +290,14 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   const review = reviews[ply - 1];
   if (!review) return { mood: "think", text: "Let me check that move…", buttons: [STRATEGY] };
   if (review.rating === CHECKING) return { mood: "think", text: "I'm checking this move more closely.", buttons: [STRATEGY], key: `checking:${ply}` };
+  const last = reviewing && savedFromReview?.key === gameKey() && savedFromReview.plies.length > 0 && ply === game.length; // (your slips are offered at the end of the game)
+  const asked = reviewing && !(last && askedOf(ply) === "grade") ? askedOf(ply) : undefined;
+  if (asked === "grade" || asked === "best") {
+    if (WORTH_SHOWING.has(review.rating) || review.rating === "Great") prepareSlip(ply, review); // (its card worked out while you read)
+    return asked === "best" ? bestSays(ply, review) : gradeSays(ply, review);
+  }
   // (your slip, while the coach works out the reason: nothing said that would be taken back)
-  if (reviewing && whyPending(ply)) return { mood: moodForRating(review.rating), text: "Let me see why…", buttons: [STRATEGY], key: `why:${ply}` };
+  if (reviewing && whyPending(ply)) return { mood: moodForRating(review.rating), text: "Let me see why…", buttons: [STRATEGY], key: `why:${ply}`, ...(asked ? { label: gradeLabel(ply, review), below: belowButtons(ply, review, asked) } : {}) };
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
   let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.from(before), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
@@ -300,7 +310,8 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   if (POINTED.has(review.rating) && !/^Good(,| for them,) but/.test(text)) {
     const point = mainPoint(before, played, watching() ? null : listener(), reply?.line);
     // (a word of praise, then the point: the bubble is small, and the badge says the rating too)
-    if (point) text = `${POINTED.get(review.rating)} ${point.words}`;
+    if (point) text = asked ? point.words : `${POINTED.get(review.rating)} ${point.words}`;
+    else if (asked) text = goodIdea(ideaWords(before, played, watching() ? null : listener()));
     arrows = point?.arrows ?? [];
   } else if (!watching() && listener() === before.turn) {
     // (their reply in red, when it's what the words are about)
@@ -321,7 +332,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   // Your slips saved as puzzles: said once, at the first, and offered at the end of the game
   const saved = reviewing && savedFromReview?.key === gameKey() ? savedFromReview : null;
   if (saved?.plies[0] === ply) text += " I've saved it to Your mistakes, with any others.";
-  if (saved?.plies.length && ply === game.length) {
+  if (saved?.plies.length && ply === game.length && !asked) {
     const count = saved.plies.length;
     // (the end of the game: the offer alone, not a verdict on the last move as well)
     text = `That's the game. Try ${count === 1 ? "your slip" : `your ${count} slips`} now, while ${count === 1 ? "it's" : "they're"} fresh?`;
@@ -329,10 +340,136 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     // (the puzzle button in place of Strategy: the strip keeps its size, so the words keep their room)
     buttons.splice(0, buttons.length, { ico: "puzzle", label: "Try them now", run: practiseGameSlips, kind: "accent" }, more ?? STRATEGY);
   }
+  if (asked) return whySays(ply, review, asked, { text, arrows, steps, slip });
   const drawn = slip && !steps && reviewing && !(saved?.plies.length && ply === game.length) ? drawnSteps(slip, text, before, played, now, reply) : undefined;
   const step = (drawn ?? steps) && !(saved?.plies.length && ply === game.length) ? { steps: (drawn ?? steps)!, text: (drawn ?? steps)!.map((s) => s.text).join(" ") } : { text };
-  return { mood: moodForRating(review.rating), buttons, arrows, ...step };
+  return { mood: moodForRating(review.rating), buttons, arrows, ...step, ...(last ? { below: belowButtons(ply, review, "grade") } : {}) };
 }
+
+// -- A review, one question at a time: the grade first, then Why? and Show best ------
+
+type Asked = "grade" | "why" | "best" | "bestWhy";
+let asking: { move: string; what: Asked } = { move: "", what: "grade" };
+const moveKey = (ply: number) => `${gameKey()}:${ply}`;
+/** What you've asked about the move on the board (another move: its grade again). */
+const askedOf = (ply: number): Asked => (asking.move === moveKey(ply) ? asking.what : "grade");
+const ask = (ply: number, what: Asked) => () => {
+  asking = { move: moveKey(ply), what };
+  refresh();
+};
+/** Is the better move being shown in place of the one played? (it gets the Top move badge) */
+export const showingBest = (): NormalMove | undefined => {
+  const ply = currentPly();
+  const what = askedOf(ply);
+  if (!saying || saying.ply !== ply || leaving || (what !== "best" && what !== "bestWhy")) return undefined;
+  const board = boardSaid();
+  const best = betterMove(ply, lastReviews[ply - 1]);
+  return board?.last && best && makeUci(board.last) === makeUci(best) && board.from && fenOf(board.from) === fenOf(game.positionAt(ply - 1)) ? best : undefined;
+};
+
+/** The better move, when there is one worth showing. */
+function betterMove(ply: number, review: Review | undefined): NormalMove | undefined {
+  if (!review?.bestSan || !(WORTH_SHOWING.has(review.rating) || review.rating === "Playable" || notTheBest(ply, review))) return undefined;
+  const best = parseSan(game.positionAt(ply - 1), review.bestSan) as NormalMove | undefined;
+  const played = game.moves[ply - 1].move as NormalMove;
+  return best && makeUci(best) !== makeUci(played) ? best : undefined;
+}
+
+const tellerOf = (ply: number): Teller => (watching() ? "watching" : listener() === game.moverOf(ply) ? "yours" : "theirs");
+const inBook = (ply: number) => !!openingInfo()[ply - 1]?.book;
+function gradeLabel(ply: number, review: Review): CoachSay["label"] {
+  const rating = review.symbol === "#" ? "Checkmate" : inBook(ply) ? "Book" : review.rating;
+  return { text: ratingName(rating), colour: RATING_COLOUR[rating] };
+}
+const TOP_MOVE = () => ({ text: ratingName("Best"), colour: RATING_COLOUR.Best });
+
+/** The buttons under the board, for what's been asked. */
+function belowButtons(ply: number, review: Review, asked: Asked): CoachButton[] {
+  const book = inBook(ply);
+  const best = book ? undefined : betterMove(ply, review);
+  const back: CoachButton = { ico: "back", label: "Back", run: ask(ply, asked === "bestWhy" ? "best" : "grade"), kind: "soft" };
+  const show: CoachButton = { ico: "star", label: "Show best", run: ask(ply, "best"), kind: "accent" };
+  // (the moves played out on a card of their own)
+  const more = book ? null : moveButton(ply, review);
+  const out = (run: () => void): CoachButton => ({ ico: "play", label: "Play it out", run, kind: "soft" });
+  if (asked === "grade") {
+    if (review.symbol === "#" || review.rating === "Forced") return [];
+    return [{ ico: "bulb", label: "Why?", run: review.rating === "Brilliant" ? () => openMore() : ask(ply, "why"), kind: best ? "soft" : "accent" }, ...(best ? [show] : [])];
+  }
+  if (asked === "why") return [back, ...(more && review.rating !== "Playable" && (!best || WORTH_SHOWING.has(review.rating)) ? [out(more.run)] : []), ...(best ? [show] : [])];
+  if (asked === "best") return [{ ...back, label: tellerOf(ply) === "yours" ? "Back to my move" : "Back to their move" }, { ico: "bulb", label: "Why?", run: ask(ply, "bestWhy"), kind: "accent" }];
+  return [back, out(() => void showBestLine(ply, WORTH_SHOWING.has(review.rating))), ...(ply < game.length ? [{ ico: "next", label: "Next move", run: () => goTo(ply + 1), kind: "accent" } satisfies CoachButton] : [])];
+}
+
+/** The grade, and its set line. */
+function gradeSays(ply: number, review: Review): CoachSay {
+  const before = game.positionAt(ply - 1);
+  const after = game.positionAt(ply);
+  const rating = inBook(ply) ? "Book" : review.rating;
+  let text = gradeWords({ ...review, rating }, ply, tellerOf(ply));
+  if (["Good", "Excellent"].includes(rating)) {
+    // (a good move that let a checkmate slip by: the one thing worth knowing)
+    const said = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.from(before));
+    if (/^Good(,| for them,) but/.test(said)) text = said;
+  }
+  return { mood: moodForRating(rating), text, buttons: [STRATEGY], arrows: [], label: gradeLabel(ply, review), below: belowButtons(ply, review, "grade"), key: `grade:${ply}:${rating}:${text}` };
+}
+
+/** The better move, played on the board. */
+function bestSays(ply: number, review: Review): CoachSay {
+  const before = game.positionAt(ply - 1);
+  const best = betterMove(ply, review);
+  if (!best) return gradeSays(ply, review);
+  const text = `${bestNamed(before, best)}.`;
+  const step: PlayableStep = { text, board: bestBoard(before, best), arrows: isCastling(before, best) ? [] : [{ from: best.from, to: best.to, kind: "point" }] };
+  return { mood: "talk", text, steps: [step], buttons: [STRATEGY], label: TOP_MOVE(), below: belowButtons(ply, review, "best"), key: `best:${ply}:${text}` };
+}
+const bestBoard = (before: Chess, best: NormalMove) => ({ position: positionAfter(before, best), last: best, from: before, worth: before });
+/** "Pawn takes on e4", "Knight to f3", "Castle". */
+function bestNamed(before: Chess, best: NormalMove): string {
+  if (isCastling(before, best)) return "Castle";
+  const piece = before.board.get(best.from)!.role;
+  const takes = !!before.board.get(best.to) || (piece === "pawn" && (best.from & 7) !== (best.to & 7));
+  return `${cap(piece)} ${takes ? "takes on" : "to"} ${makeSquare(best.to)}`;
+}
+
+/** The reason, for the move played or for the better one. */
+function whySays(ply: number, review: Review, asked: "why" | "bestWhy", c: { text: string; arrows: PointArrow[]; steps?: PlayableStep[]; slip?: Said }): CoachSay {
+  const before = game.positionAt(ply - 1);
+  const after = game.positionAt(ply);
+  const played = game.moves[ply - 1].move as NormalMove;
+  const [now, reply] = [analyser.from(before), analyser.evals.get(fenOf(after))];
+  const viewer: Color | null = watching() ? null : listener();
+  const best = asked === "bestWhy" ? betterMove(ply, review) : undefined;
+  const say = (steps: PlayableStep[]): CoachSay => ({
+    mood: moodForRating(asked === "why" ? review.rating : "Best"), text: steps.map((s) => s.text).join(" "), steps, buttons: [STRATEGY],
+    label: asked === "why" ? gradeLabel(ply, review) : TOP_MOVE(), below: belowButtons(ply, review, asked), key: `${asked}:${ply}:${steps.map((s) => s.text).join(" ")}`,
+  });
+  // (gone through step by step already: their reply and what it costs, then the better move)
+  if (c.steps) return say(asked === "why" ? c.steps.slice(1, 3) : c.steps.slice(3));
+  const drawn = c.slip && drawnSteps(c.slip, asked === "bestWhy" ? betterReason(c.slip) : c.slip.words, before, played, now, reply);
+  // (one picture: with its sentence at once. Moves played out: a tap at a time)
+  const shown = drawn && (drawn.length > 2 ? drawn : drawn.slice(-1));
+  if (best) {
+    const board = bestBoard(before, best);
+    if (c.slip && !aboutPlayed(c.slip)) return say(shown ?? [{ text: betterReason(c.slip), board, arrows: mainPoint(before, best, viewer, restOf(now))?.arrows ?? [] }]);
+    const point = mainPoint(before, best, viewer, restOf(now));
+    // (your slip lost something: with the better move it doesn't)
+    if (point) return say([{ text: point.words, board, arrows: point.arrows }]);
+    return say([{ text: c.slip ? "This way, that doesn't happen." : goodIdea(ideaWords(before, best, viewer)), board, arrows: [] }]);
+  }
+  if (c.slip && !aboutPlayed(c.slip)) {
+    // the reason is all in the better move: what their best reply does now, if it wasn't their answer to that too
+    const answer = reply?.best;
+    const both = now?.best && answer && (analyser.evals.get(fenOf(positionAfter(before, now.best)))?.line ?? restOf(now) ?? "").split(" ")[0] === makeUci(answer);
+    const point = c.slip.id !== "level" && answer && !both && after.isLegal(answer) ? mainPoint(after, answer, viewer, restOf(reply)) : undefined;
+    if (point?.arrows.some((a) => a.kind === "threat")) return say([{ text: point.words, board: { position: positionAfter(after, answer!), last: answer!, from: after }, arrows: point.arrows }]);
+    return say([{ text: nothingFalls(c.slip, PHRASES[c.slip.id].group === "missed"), arrows: [] }]);
+  }
+  return say(shown ?? [{ text: c.text, arrows: c.arrows }]);
+}
+/** A look's line after its first move. */
+const restOf = (look?: Evaluation) => look?.line?.split(" ").slice(1).join(" ");
 
 /** What Stockfish says of the position had you passed (looked at for your quiet slips). */
 export function passEval(before: Chess) {
@@ -402,9 +539,8 @@ function stepSaid(): PlayableStep | undefined {
 }
 /** ...and its board, when it isn't the game's own. */
 export const boardSaid = (): PlayableStep["board"] => {
-  const at = beat();
-  if (at === "played" || leaving) return undefined;
-  return at === "before" ? { position: game.positionAt(currentPly() - 1), worth: game.positionAt(currentPly() - 1) } : answerFirst() ?? stepSaid()?.board;
+  if (leaving) return undefined;
+  return answerFirst() ?? stepSaid()?.board;
 };
 
 /** A step a few moves on: the answer that leads to it (or every move up to it) is played by itself first. */
@@ -430,35 +566,6 @@ function answerFirst(): NonNullable<PlayableStep["via"]>[number] | undefined {
   return via[answer.at];
 }
 
-/** A better move drawn: first your own move, then the board as it was before it, with
- *  nothing on it, for a moment. A tap goes straight to the drawing. */
-type Beat = "played" | "before" | "drawn";
-const PLAYED_MS = 1500;
-const BEFORE_MS = 1500; // (short: it was on the board a move ago)
-let seen: { move: string; beat: Beat } = { move: "", beat: "drawn" };
-function beat(): Beat {
-  const step = stepSaid();
-  if (!step?.drawing || !step.board || speech.stepOf?.[speech.index]) return "drawn"; // (only before the first picture)
-  const move = `${gameKey()}:${currentPly()}`;
-  if (seen.move !== move) {
-    const now: typeof seen = { move, beat: "played" };
-    seen = now;
-    const next = (to: Beat) => {
-      if (seen !== now || now.beat === "drawn") return;
-      toBeat(to);
-      if (to === "before") window.setTimeout(next, BEFORE_MS, "drawn");
-    };
-    // (what goes wrong after your own move is shown on from it: no going back first)
-    window.setTimeout(next, PLAYED_MS, step.drawing.tag === "Better move" ? "before" : "drawn");
-  }
-  return seen.beat;
-}
-function toBeat(to: Beat) {
-  seen.beat = to;
-  refresh();
-  drawTag();
-  if (stepSaid()) stripTyper.type(beatWords() ?? speech.pieces[speech.index], true);
-}
 /** Going on from a better move's board: your own move comes back first, for a moment, so their
  *  reply is seen on its own. True: it's being shown, and `then` follows (another tap: at once). */
 const LEAVING_MS = 700; // (the move itself takes about a quarter of a second)
@@ -478,7 +585,7 @@ export function yoursFirst(then: () => void): boolean {
   }, LEAVING_MS);
   refresh();
   drawTag();
-  stripTyper.type(beatWords() ?? speech.pieces[speech.index], true);
+  stripTyper.type(leavingWords() ?? speech.pieces[speech.index], true);
   return true;
 }
 /** (Going anywhere else: nothing's waiting any more.) */
@@ -487,18 +594,16 @@ export function stopLeaving() {
   leaving = 0;
 }
 
-/** The words that go with the board while the drawing waits. */
-function beatWords(): string | undefined {
-  const at = leaving ? "played" : beat();
-  if (at === "before") return "What's better here?";
-  const review = at === "played" ? lastReviews[currentPly() - 1] : undefined;
+/** Your own move back on the board for a moment: its grade. */
+function leavingWords(): string | undefined {
+  const review = leaving ? lastReviews[currentPly() - 1] : undefined;
   return review && ratingName(review.rating);
 }
 /** Is the board showing another move in place of the one played? (its badge belongs to the one played) */
-export const insteadShown = () => !!stepSaid()?.drawing && !!boardSaid();
+export const insteadShown = () => !!boardSaid();
 
 export const pointShapes = (): DrawShape[] => {
-  if (leaving || beat() !== "drawn" || answerFirst()) return [];
+  if (leaving || answerFirst()) return [];
   const step = stepSaid();
   if (step?.drawing) return markShapes(step.drawing.marks);
   return (step?.arrows ?? pointed).map(({ from, to, kind }) => ({ orig: makeSquare(from) as Key, dest: makeSquare(to) as Key, brush: POINT_BRUSH[kind] }));
@@ -566,13 +671,15 @@ export function drawCoachFace(reviews: (Review | undefined)[]) {
   const say = coachSays(reviews);
   pointed = say.arrows ?? [];
   saying = say.steps ? { steps: say.steps, ply: currentPly() } : undefined;
-  if (!saying) seen = { move: "", beat: "drawn" }; // (come back to: your move is seen first again)
+  saidLabel = say.label;
   setFace($("strip-face"), say.mood, 46);
   set.stripButtons(say.buttons);
   drawStripActions(true); // first, so the words are measured against the room the buttons leave
+  drawTag(say.steps?.[0]?.drawing?.tag); // (so the words are measured under it)
   speak(say.text, say.key ?? `${currentPly()}:${say.text}`, say.steps?.map((s) => s.text));
   drawTag();
   drawStripActions();
+  drawBelow(say.below);
   drawStepper();
 }
 
@@ -592,24 +699,27 @@ export const stripTyper = new Typer($("strip-text"), () => pieceTyped());
 /** Naming the idea that's drawn: whose move the board shows, above the name. */
 const tagSaid = () => {
   const tag = stepSaid()?.drawing?.tag;
-  return tag && { played: "Your move", before: "Before your move", drawn: tag }[leaving ? "played" : beat()];
+  return tag && (leaving ? "Your move" : tag);
 };
-function drawTag() {
+let saidLabel: CoachSay["label"];
+function drawTag(first?: string) {
   const text = $("strip-text");
-  const tag = tagSaid();
+  const step = first ?? tagSaid();
+  const tag = step ?? (leaving ? "Your move" : saidLabel?.text);
+  if (!step && !leaving && saidLabel) text.style.setProperty("--tag", saidLabel.colour);
+  else text.style.removeProperty("--tag");
   if (tag) text.dataset.tag = tag;
   else delete text.dataset.tag;
   text.classList.toggle("theirs", tag === "Your move");
   // how far along, when the moves are played out
-  const at = tag && !leaving && beat() === "drawn" ? stepSaid()?.drawing?.at : undefined;
+  const at = tag && !leaving ? stepSaid()?.drawing?.at : undefined;
   if (at) text.dataset.steps = "\u25cf".repeat(at[0] + 1) + "\u25cb".repeat(at[1] - at[0] - 1);
   else delete text.dataset.steps;
 }
 /** A tap on the bubble: the whole sentence at once, or the words behind a drawing. */
 export function tapBubble() {
   if (leaving) return;
-  if (beat() !== "drawn") toBeat("drawn");
-  else if (tagSaid()) showPiece(speech.index + 1);
+  if (tagSaid()) showPiece(speech.index + 1);
   else stripTyper.finish();
 }
 
@@ -622,7 +732,7 @@ export function speak(text: string, key: string, steps?: string[]) {
   const fit = (words: string) => splitToFit(words, (piece) => fitsIn(box, piece));
   const each = steps?.map(fit);
   set.speech({ key, pieces: each?.flat() ?? fit(text), index: 0, hold: 0, done: false, ...(each ? { stepOf: each.flatMap((pieces, i) => pieces.map(() => i)) } : {}) });
-  stripTyper.type(beatWords() ?? speech.pieces[0], true);
+  stripTyper.type(leavingWords() ?? speech.pieces[0], true);
 }
 
 export function pieceTyped() {
@@ -657,7 +767,7 @@ export function drawStripActions(roomForNav = false) {
   const nav: HTMLButtonElement[] = [];
   if (speech.pieces.length > 1 || roomForNav) {
     const back = iconButton({ ico: "back", label: "Back a sentence", run: () => showPiece(speech.index - 1), kind: "soft" }, 16);
-    const next = iconButton({ ico: "next", label: "Next sentence", run: () => (beat() !== "drawn" ? toBeat("drawn") : showPiece(speech.index + 1)), kind: "soft" }, 16);
+    const next = iconButton({ ico: "next", label: "Next sentence", run: () => showPiece(speech.index + 1), kind: "soft" }, 16);
     back.disabled = speech.index === 0;
     next.disabled = speech.index + 1 >= speech.pieces.length;
     back.classList.add("piece-nav");
@@ -667,6 +777,20 @@ export function drawStripActions(roomForNav = false) {
   // (under the board there's room for every word: no ‹ ›, and every button says what it does)
   const below = coachBelow();
   $("strip-actions").replaceChildren(...(below ? [] : nav), ...stripButtons.map((b) => labelledButton(below ? { ...b, labelled: true } : b)));
+}
+
+let belowNow = "";
+/** Under the board, in a review: Why? and Show best. (The row keeps its place when there's nothing to ask.) */
+function drawBelow(buttons?: CoachButton[]) {
+  const row = $("grade-actions");
+  const on = reviewing && currentView === "board" && !analysis && !stepper && !todayOn() && !quiz && !preview;
+  document.body.classList.toggle("grading", on);
+  row.hidden = !on;
+  // (only when they change: a button redrawn under a finger misses the tap)
+  const sign = `${gameKey()}:${currentPly()}:${askedOf(currentPly())}:${(buttons ?? []).map((b) => b.label).join("|")}`;
+  if (sign === belowNow) return;
+  belowNow = sign;
+  row.replaceChildren(...(buttons ?? []).map((b) => labelledButton({ ...b, labelled: true })));
 }
 
 /** Everything in the bubble has been said: a demo or a replay moves on. */

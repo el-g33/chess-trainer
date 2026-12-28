@@ -44,6 +44,11 @@ export const HARSH = new Set(["Inaccuracy", "Mistake", "Blunder", "Miss", "Misse
 // A drop in the mover's winning chance this big (lichess's measure) also gets the second look
 export const BIG_DROP = 8;
 
+// ...and so does a good move this close to being a slip: a quick look puts about one in six
+// of them on the wrong side of the line
+const NEAR = 3;
+const nearTheLine = (review: Review) => review.rating === "Good" && review.chanceBefore - review.chanceAfter >= NEAR;
+
 export function rateMove(before: Chess, move: NormalMove): Review | undefined {
   // (kept for these scores only: a closer look at either position rates the move again)
   const [was, is] = [analyser.evals.get(fenOf(before)), analyser.evals.get(fenOf(positionAfter(before, move)))];
@@ -57,7 +62,7 @@ export function rateMove(before: Chess, move: NormalMove): Review | undefined {
     const checked = analyser.isJudged(before, move) || after.isEnd() || isDrawnPosition(after);
     // a piece offered up may be a brilliant sacrifice the quick look misjudged
     const offered = isSacrifice(before, move, after);
-    const suspicious = HARSH.has(review.rating) || bigDrop(before, after) || offered !== undefined;
+    const suspicious = HARSH.has(review.rating) || nearTheLine(review) || bigDrop(before, after) || offered !== undefined;
     if (!suspicious || checked) reviewCache.set(key, review);
     else deepMoves.push({ before, move, after, offered });
   }
@@ -144,7 +149,7 @@ export function moveReviews(): (Review | undefined)[] {
     }
   });
   reviews.forEach((review, i) => {
-    if (review && HARSH.has(review.rating) && unsure(i)) checking.add(i);
+    if (review && (HARSH.has(review.rating) || nearTheLine(review)) && unsure(i)) checking.add(i);
   });
   // In rounds, so the labels don't depend on which look finishes first: everything the last
   // round asked for is in before the next is chosen
@@ -189,7 +194,7 @@ export function moveReviews(): (Review | undefined)[] {
   // (the reasons come after the labels, starting with the slip on the screen: only that one doesn't wait for them)
   if (!reviewing || !labels) deepNeeded.push(...[...reasons].sort(([a], [b]) => Number(b === here) - Number(a === here)).flatMap(([, positions]) => positions));
   // ...and those only a hard-to-find reply makes slips are Playable (unless you're coached on the top move)
-  const labelled = labelling() ? reviews.map((review, i) => (review && checking.has(i) && HARSH.has(review.rating) ? { ...review, rating: CHECKING, symbol: "" } : review)) : reviews;
+  const labelled = labelling() ? reviews.map((review, i) => (review && checking.has(i) && (HARSH.has(review.rating) || nearTheLine(review)) ? { ...review, rating: CHECKING, symbol: "" } : review)) : reviews;
   if (coachFocusBox.value === "everything") return labelled;
   return labelled.map((review, i) => {
     const before = game.positionAt(i);

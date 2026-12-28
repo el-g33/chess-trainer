@@ -1,5 +1,6 @@
-// A review opens as soon as every move has had its quick look; the rest is
-// done behind it, while you read:
+// A review opens at once; everything is done behind it, while you read (the move on
+// the screen first):
+//   0. a quick look at every move: its grade shows as soon as it's in
 //   1. the closer looks at the slips (yours first): until then a move that
 //      looks like a slip is only "Checking", so nobody is told off for a move
 //      the closer look clears
@@ -77,20 +78,23 @@ export function nothingNew(): boolean {
   const list = moveReviews();
   requestEval();
   const ply = currentPly();
-  const stage = now!.labelled ? "labelled" : "checking";
+  const stage = now!.labelled ? "labelled" : analyser.scored ? "checking" : "looking";
   const sign = currentView === "stats" ? stage : [stage, currentView, ply, whyPending(ply), evalOn() ? JSON.stringify(analyser.evals.get(fenOf(game.positionAt(ply)))?.score) : "",
-    ...list.map((review) => review?.rating)].join("|");
+    ...(analyser.scored ? list : [list[ply - 1]]).map((review) => review?.rating)].join("|");
+  now!.last = withBook(list);
   if (sign !== now!.sign || !labelsLeft() !== now!.labelled || (now!.labelled && !whyLeft())) {
     now!.sign = sign;
     return false;
   }
-  now!.last = withBook(list);
   const count = document.getElementById("checking-left");
   if (count) count.textContent = checkingWords(labelsLeft());
+  const fill = document.querySelector<HTMLElement>(".stats-progress-fill");
+  const { done, total } = analyser.progress();
+  if (fill && total) fill.style.width = `${Math.round((done / total) * 100)}%`;
   return true;
 }
 
-export const checkingWords = (left: number) => (left > 1 ? `Double-checking ${left} moves, then the turning points appear here.` : "Double-checking one last move, then the turning points appear here.");
+export const checkingWords = (left: number) => (!analyser.scored ? "Checking every move, then the turning points appear here." : left > 1 ? `Double-checking ${left} moves, then the turning points appear here.` : "Double-checking one last move, then the turning points appear here.");
 
 /** Leaving before it's done: the slips already checked are saved, and the looks kept for next time. */
 export function leaveSettling() {
@@ -102,7 +106,7 @@ export function leaveSettling() {
   set.reviewing(true); // (whose game it was is asked of the review)
   set.mode("practice");
   keepAnalysis();
-  if (!mine.labelled && mine.last.length) {
+  if (!mine.labelled && mine.last.length && mine.last.every(Boolean)) {
     saveGameMistakes(mine.last, true);
     saveGameSummary(mine.last);
     noteAccuracy();
