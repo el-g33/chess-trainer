@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.131",
+    items: [
+      { icon: "school", title: "What if? in the opening lessons", text: "Wondering what to do if your opponent leaves the lesson? Tap What if? at the bottom of any opening lesson and play any move for them. The coach shows your best answer with arrows, and tells you whether to carry on with your setup or change plan. Tap Play on to keep going, try an answer of your own, or go back to the lesson. Start again is now the round arrow at the top." },
+      { icon: "eye", title: "Show best is easier to follow", text: "While you look at the better move, the coach says which move it replaces and the list of moves fades. The back and forward arrows and Back to my move all put your own move back first; tap again to go on through the game. Only one piece moves at a time." },
+    ],
+  },
+  {
     version: "3.130",
     items: [
       { icon: "eye", title: "The arrows tell the story", text: "Tap Why? in a review and the coach says a few words while the board shows the rest. When there's more than one picture, tap the bubble for the next." },
