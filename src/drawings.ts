@@ -91,11 +91,14 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
   // their next move: the arrow, and the piece where it lands
   const arrives = (move: NormalMove): Mark[] => [arrow(move.from, move.to, "bad"), { kind: "piece", at: move.to, role: move.promotion ?? after.board.get(move.from)!.role, color: them }];
 
+  const goesAfter = (what: string) => lookingAt(better, best.to, named(better, what, them), "good", (role) => `Goes after their ${role}`);
+
   switch (id) {
     case "hanging": case "unsafe": case "unguarded": case "opened": {
       if (!answer || !after.board.get(answer.to)) return undefined;
-      const title = { hanging: "Hanging piece", unsafe: "Unsafe square", unguarded: "Guard moved away", opened: "Open to attack" }[id];
-      return { title: id === "hanging" && after.board.get(answer.to)!.role === "pawn" ? "Hanging pawn" : title, on: "played", marks: [square(answer.to, "bad"), arrow(answer.from, answer.to, "bad")] };
+      const it = after.board.get(answer.to)!.role;
+      const title = { hanging: `Your ${it} is hanging`, unsafe: `Not safe on ${makeSquare(answer.to)}`, unguarded: `Your ${it} lost its guard`, opened: `Your ${it} is open to attack` }[id];
+      return { title, on: "played", marks: [square(answer.to, "bad"), arrow(answer.from, answer.to, "bad")] };
     }
     case "outnumbered": {
       if (!answer || !after.board.get(answer.to)) return undefined;
@@ -110,7 +113,7 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       // what you could take, still standing there
       const prize = before.board.get(best.to);
       if (!prize || !words.includes(prize.role === "pawn" ? `${makeSquare(best.to)} pawn` : `${prize.role} on ${makeSquare(best.to)}`)) return undefined;
-      if (id === "free") return { title: prize.role === "pawn" ? "Free pawn" : "Free piece", on: "before", marks: [square(best.to, "good"), arrow(best.from, best.to, "good")] };
+      if (id === "free") return { title: `Free ${prize.role}`, on: "before", marks: [square(best.to, "good"), arrow(best.from, best.to, "good")] };
       const [attack, guard] = [bearers(before, you, best.to), bearers(before, them, best.to)];
       const every = attack.length + guard.length <= MOST_ARROWS;
       return {
@@ -120,25 +123,30 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
     }
     case "fork": {
       const hits = forked(better, best.to, part(/forked their (.+)\.$/)?.[0] ?? "", forkOf(before, best)?.hits.map((h) => h.square));
-      return hits && { title: "Fork", on: "better", marks: hits.flatMap((s) => [arrow(best.to, s, "good"), ring(s, "good")]) };
+      return hits && { title: `Fork: ${part(/forked their (.+)\.$/)![0]}`, on: "better", marks: hits.flatMap((s) => [arrow(best.to, s, "good"), ring(s, "good")]) };
     }
     case "forked": {
       if (!answer) return undefined;
       const hits = forked(afterMove(after, answer), answer.to, part(/forking your (.+)\.$/)?.[0] ?? "");
-      return hits && { title: "They get a fork", on: "played", marks: [...arrives(answer), ...hits.flatMap((s) => [arrow(answer.to, s, "bad", { thin: true }), ring(s, "bad")])] };
+      return hits && { title: `They fork ${part(/forking your (.+)\.$/)![0]}`, on: "played", marks: [...arrives(answer), ...hits.flatMap((s) => [arrow(answer.to, s, "bad", { thin: true }), ring(s, "bad")])] };
     }
     case "pin": case "pins": {
+      if (/which is pinned to their king\.$/.test(words)) return held(better, best.to, them, "good", "better");
       const [role, behind] = part(id === "pin" ? /pinned their (\w+) to their (king)/ : /pins their (\w+) to the (\w+)\.$/) ?? [];
       const line = role ? pinned(better, best.to, role, behind) : undefined;
-      return line && { title: "Pin", on: "better", marks: [square(line[0], "good"), arrow(best.to, line[0], "good"), arrow(line[0], line[1], "good", { dashed: true, bare: true }), ring(line[1], "good")] };
+      return line && { title: `Pins their ${role}`, on: "better", marks: [square(line[0], "good"), arrow(best.to, line[0], "good"), arrow(line[0], line[1], "good", { dashed: true, bare: true }), ring(line[1], "good")] };
     }
     case "pinned": {
+      if (/which is pinned to your king\.$/.test(words)) return answer && held(after, answer.to, you, "bad", "played", answer);
       const role = part(/pinning your (\w+) to your king/)?.[0];
       const line = role && answer ? pinned(afterMove(after, answer), answer.to, role, "king") : undefined;
-      return line && { title: "They get a pin", on: "played", marks: [square(line[0], "bad"), ...arrives(answer!), arrow(answer!.to, line[0], "bad", { thin: true }), arrow(line[0], line[1], "bad", { dashed: true, bare: true }), ring(line[1], "bad")] };
+      return line && { title: `They pin your ${role}`, on: "played", marks: [square(line[0], "bad"), ...arrives(answer!), arrow(answer!.to, line[0], "bad", { thin: true }), arrow(line[0], line[1], "bad", { dashed: true, bare: true }), ring(line[1], "bad")] };
     }
     case "breaks": case "window": case "lostTempo": {
-      if (id === "lostTempo" && !/pawn break/.test(words)) return undefined;
+      if (id === "lostTempo" && !/pawn break/.test(words)) {
+        const what = part(/goes after their (.+)\.$/)?.[0];
+        return what ? goesAfter(what) : undefined;
+      }
       const met = [...attacks({ role: "pawn", color: you }, best.to, better.board.occupied).intersect(better.board.pieces(them, "pawn"))];
       const named = part(/challenging their ([a-h][1-8]) pawn/)?.[0];
       const hit = named ? met.find((s) => makeSquare(s) === named) : met[0];
@@ -272,6 +280,67 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       }
       return /^pushing their passed pawn$/.test(aim) ? { title: "Their passed pawn runs", on: "played", marks: arrives(answer) } : undefined;
     }
+    case "retake": return before.board.get(best.from) && { title: `Take with the ${before.board.get(best.from)!.role}`, on: "before", marks: [arrow(best.from, best.to, "good")] };
+    case "castle": {
+      if (!isCastling(before, best)) return undefined;
+      const king = better.board.kingOf(you)!;
+      return { title: "Time to castle", on: "better", marks: [arrow(best.from, king, "good"), ring(king, "good")] };
+    }
+    case "freesThem": {
+      if (!reply || !/time to castle\.$/.test(words) || !after.isLegal(reply) || !isCastling(after, reply)) return undefined;
+      const end = (reply.from & ~7) + (reply.to > reply.from ? 6 : 2);
+      return { title: "They get to castle", on: "played", marks: [arrow(reply.from, end, "bad"), { kind: "piece", at: end, role: "king", color: them }] };
+    }
+    case "attack": return goesAfter(part(/goes after their (.+)\.$/)?.[0] ?? "");
+    case "swap": {
+      const what = part(/for their more active one on ([a-h][1-8])\.$/)?.[0];
+      const role = part(/offers to trade (\w+)s,/)?.[0];
+      const spot = what ? [...better.board[them]].find((s) => makeSquare(s) === what) : role ? target(better, best.to, role) : undefined;
+      return lookingAt(better, best.to, spot, "good", (r) => `Offers to trade ${r}s`, true);
+    }
+    case "safer": case "ready": case "guards": {
+      const shut = part(/it keeps their king out of ([a-h][1-8])\.$/)?.[0];
+      if (shut) {
+        const at = "abcdefgh".indexOf(shut[0]) + 8 * (Number(shut[1]) - 1);
+        const king = better.board.kingOf(them)!;
+        if (!attacks(better.board.get(best.to)!, best.to, better.board.occupied).has(at) || !attacks({ role: "king", color: them }, king, better.board.occupied).has(at)) return undefined;
+        return { title: `Keeps their king off ${shut}`, on: "better", marks: [arrow(king, at, "plan", { dashed: true, bare: true }), arrow(best.to, at, "good"), { kind: "stop", at }] };
+      }
+      const what = part(/it guards your ([a-h][1-8] pawn|\w+ on [a-h][1-8]|\w+)(?:,| from|\.)/)?.[0];
+      if (!what) return undefined;
+      const mine = [...attacks(better.board.get(best.to)!, best.to, better.board.occupied).intersect(better.board[you])].filter((s) => better.board.get(s)!.role === what);
+      return lookingAt(better, best.to, named(better, what, you) ?? (mine.length === 1 ? mine[0] : undefined), "good", (role) => `Guards your ${role}`);
+    }
+    case "file": {
+      const file = part(/takes the open ([a-h])-file\.$/)?.[0];
+      const down = [...attacks(better.board.get(best.to)!, best.to, better.board.occupied)].filter((s) => (s & 7) === (best.to & 7) && (you === "white" ? s > best.to : s < best.to));
+      return file && down.length ? { title: `Takes the ${file}-file`, on: "better", marks: [arrow(best.to, you === "white" ? Math.max(...down) : Math.min(...down), "good", { thin: true })] } : undefined;
+    }
     default: return undefined;
   }
+}
+
+/** One piece bearing on another: an arrow between them. */
+function lookingAt(at: Chess, from: number, to: number | undefined, tone: Tone, title: (role: Role) => string, ringed = false): Drawing | undefined {
+  const it = to === undefined ? undefined : at.board.get(to);
+  if (!it || !attacks(at.board.get(from)!, from, at.board.occupied).has(to!)) return undefined;
+  return { title: title(it.role), on: "better", marks: [{ kind: ringed ? "ring" : "square", at: to!, tone }, { kind: "arrow", from, to: to!, tone }] };
+}
+
+/** A piece pinned to its king already, and the move that goes after it (`by`: that move, when it's still to come). */
+function held(at: Chess, from: number, side: Color, tone: Tone, on: Drawing["on"], by?: NormalMove): Drawing | undefined {
+  const then = by ? afterMove(at, by) : at;
+  const king = then.board.kingOf(side);
+  if (king === undefined) return undefined;
+  const hits = [...attacks(then.board.get(from)!, from, then.board.occupied).intersect(then.board[side])].flatMap((s) => {
+    const pinner = [...then.board[opposite(side)]].find((p) => ["bishop", "rook", "queen"].includes(then.board.get(p)!.role) && attacks(then.board.get(p)!, p, then.board.occupied).has(s) && between(p, king).has(s) && between(s, king).intersect(then.board.occupied).isEmpty());
+    return pinner === undefined || s === king ? [] : [{ s, pinner }];
+  });
+  if (hits.length !== 1) return undefined;
+  const [{ s, pinner }] = hits;
+  return {
+    title: `${tone === "good" ? "Their" : "Your"} pinned ${then.board.get(s)!.role} can't run`, on,
+    marks: [{ kind: "square", at: s, tone }, ...(by ? [{ kind: "arrow", from: by.from, to: by.to, tone } as Mark, { kind: "piece", at: by.to, role: then.board.get(from)!.role, color: opposite(side) } as Mark] : []),
+      { kind: "arrow", from, to: s, tone, ...(by ? { thin: true } : {}) }, { kind: "arrow", from: pinner, to: king, tone, thin: true, dashed: true, bare: true }, { kind: "ring", at: king, tone }],
+  };
 }

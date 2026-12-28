@@ -34,7 +34,8 @@ import { allowed, wouldHave } from "../../src/whyWorse";
 import { turningMove, verdictWords, yourMoveAt } from "../../src/whereWrong";
 import { splitToFit } from "../../src/talk";
 import { chainFrom, drawingOf } from "../../src/drawings";
-import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tradeSteps } from "../../src/later";
+import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tacticSteps, tradeSteps } from "../../src/later";
+import { turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
@@ -501,7 +502,7 @@ export default async function run() {
     const it = drawingOf({ id, words, share: 1 }, pos(fen), uci(played), uci(best), reply ? uci(reply) : undefined, next ? uci(next) : undefined);
     return it && `${it.title} (${it.on}): ${it.marks.map((m) => (m.kind === "arrow" ? `${m.dashed ? "dashed " : ""}${m.tone} ${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((s) => makeSquare(s)).join("-")}`)).join(", ")}`;
   };
-  check("Drawing: a hanging piece", drew("hanging", "You left your knight on d5 hanging: their rook can take it.", "3r2k1/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5e3", "d8d5"), "Hanging piece (played): square d5, bad d8-d5");
+  check("Drawing: a hanging piece", drew("hanging", "You left your knight on d5 hanging: their rook can take it.", "3r2k1/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5e3", "d8d5"), "Your knight is hanging (played): square d5, bad d8-d5");
   check("Drawing: attackers and guards counted", drew("outnumbered", "Your d4 pawn is attacked twice and guarded only once, so they can win it.", "3r2k1/3r1ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d4d5", "d7d4"), "Attacked 2, guarded 1 (played): square d4, bad d7-d4, bad d8-d4, good d1-d4");
   check("Drawing: a threat to take a piece", drew("threatens", "Rook to d1 was better: it threatens to take their knight on d5.", "6k1/5ppp/8/3n4/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1d1", undefined, "d1d5"), "Threat on their knight (better): square d5, good d1-d5");
   check("Drawing: ...not when it isn't the move that comes next", drew("threatens", "Rook to d1 was better: it threatens to take their knight on d5.", "6k1/5ppp/8/3n4/8/8/5PPP/R5K1 w - - 0 30", "h2h3", "a1d1", undefined, "d1d2"), undefined);
@@ -542,6 +543,17 @@ export default async function run() {
   check("Trade: ...not when the words name other pieces", traded("badSwap", "That gives up your bishop for their pawn.", givesKnight, "c3d5", "h2h3", "e6d5 g1f1 g8f8 f1e2"), undefined);
   check("Trade: the exchange, a few moves on", traded("swapSoon", "That loses the exchange a few moves on, starting with bishop to g5: your rook for a bishop.", "6k1/5ppp/5b2/8/8/1N6/5PPP/2R3K1 w - - 0 30", "h2h3", "c1c8", "f6g5 g1h2 g5c1 b3c1 g8f8 c1d3"), "played: Watch your rook: ring c1 f6-g5 / Rook for a bishop (1): ring c1 g5-c1 / 5 points for 3 (1): square c1");
   check("Trade: one you missed", traded("goodSwap", "Bishop taking on f8 would have won the exchange: their rook for your bishop.", "5rk1/5ppp/3B4/8/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d6f8", "g8f8 g1f1 f8e7"), "before: Rook for a bishop: square f8 d6-f8 / 5 points for 3 (1): square f8");
+  // a skewer, a trapped piece, a discovered attack, the defender removed
+  const tactic = (id: PhraseId, words: string, fen: string, played: string, best: string, line: string) => told(tacticSteps({ id, words, share: 1 }, pos(fen), uci(played), uci(best), line));
+  const skewerFen = "rnbq1rk1/p4ppp/1pp5/8/3P4/5N2/PP3PPP/R1BQ1RK1 w - - 0 12";
+  check("Tactic: a skewer, through the queen to the rook", tactic("skewered", "That allows bishop to a6, skewering your queen and the rook behind it.", skewerFen, "d1d3", "f1e1", "c8a6 d3c2 a6f1 g1f1 d8d5"), "played: Skewer: queen, then rook: square d3 a6-f1 ring f1");
+  check("Tactic: ...not when the words name another piece", tactic("skewered", "That allows bishop to a6, skewering your queen and the knight behind it.", skewerFen, "d1d3", "f1e1", "c8a6 d3c2 a6f1 g1f1 d8d5"), undefined);
+  check("Tactic: a trapped piece, with the squares it can't go to", tactic("trapped", "That lets them trap your bishop with pawn to c4.", "r1bqr1k1/3n1ppp/p2p1n2/1pp5/2B1P3/2N5/PPPQ1PPP/R1B1R1K1 w - - 0 12", "c4b3", "c4f1", "c5c4 d2d6 c4b3 a2b3 c8b7"), "played: Your bishop is trapped: square b3 c4-b3 shut a4");
+  check("Tactic: a discovered attack, the check and then the line", tactic("discovered", "That allows bishop taking on h2, a discovered attack on your queen on d4.", "r2q1rk1/ppp2ppp/3b4/8/8/2N5/PPP2PPP/R1BQ1RK1 w - - 0 12", "d1d4", "d1f3", "d6h2 g1h2 d8d4 h2g1"), "played: Bishop takes on h2, check: square g1 h2-g1 / Discovered attack on your queen: square d4 d8-d4");
+  check("Tactic: the defender removed", tactic("guardTaken", "They can remove the defender: take the knight that guards your bishop on d4, then win it.", "rn1q1rk1/pp4pp/2p2p2/8/6b1/2B2N2/PPP1QPPP/R4RK1 w - - 0 13", "c3d4", "e2c4", "g4f3 e2f3 d8d4 a1d1"), "played: The knight guards the bishop: square f3 f3-d4 g4-f3 / Now nothing guards the bishop (1): square d4 d8-d4");
+  check("Their slip: the words turned round", [turnWords("You left your knight on d5 hanging: their rook can take it."), turnWords("They fork king and rook"), turnWords("That lets them checkmate you with rook to a1.")], ["They left their knight on d5 hanging: your rook can take it.", "You fork king and rook", "That lets you checkmate them with rook to a1."]);
+  check("Their slip: ...and the colours", turnMarks([{ kind: "arrow", from: 0, to: 1, tone: "bad" }, { kind: "stop", at: 1 }]), [{ kind: "arrow", from: 0, to: 1, tone: "good" }, { kind: "stop", at: 1 }]);
+  check("Trade: ...and a piece that was trapped for it", traded("swapSoon", "That loses your bishop for a pawn a few moves on, starting with pawn to c4.", "r1bqr1k1/3n1ppp/p2p1n2/1pp5/2B1P3/2N5/PPPQ1PPP/R1B1R1K1 w - - 0 12", "c4b3", "c4f1", "c5c4 b3c4 b5c4 d2d6 a8b8 a1b1"), "played: Your bishop is trapped: square b3 c4-b3 shut a4 / Bishop for a pawn: ring b3 b3-c4 / 3 points for 1 (1): square c4");
   const followed = (id: PhraseId, words: string, fen: string, best: string, line: string) => told(nextSteps({ id, words, share: 1 }, pos(fen), uci(best), line));
   check("Next: ...then your answer, and what it hits", followed("offer", "Rook taking on d5 was better: it works because if their queen takes it, knight to c3 comes next, hitting their queen.", "3q2k1/5ppp/8/3n4/8/8/4NPPP/3R2K1 w - - 0 30", "d1d5", "d8d5 e2c3 d5a5 g1f1"), "better: What if they take?: d8-d5 / Hits their queen (1): square d5 c3-d5");
   check("Next: it hits a piece, then takes a pawn", followed("tempo", "Knight to g5 was better: it hits their queen, then your knight takes their f7 pawn.", "6k1/5ppp/4q3/8/8/5N2/5PPP/6K1 w - - 0 30", "f3g5", "e6d7 g5f7 g8f7 g1f1 f7f6"), "better: Hits their queen: square e6 g5-e6 / Takes the f7 pawn (1): square f7");
@@ -568,11 +580,11 @@ export default async function run() {
   check("Count: ...and nothing is left once it's crossed off", lostOutright(knightTraded, "white").length + lostOutright(knightTraded, "black").length, 0);
   check("Count: taken on the spot, not a few moves on", atThatMoment(future(pos("6k1/5ppp/8/8/7b/8/5PPP/r1N3K1 w - - 0 30"), "h2h3 a1c1 g1h2 g8f8 h2g1 f8e8"), "white", 1, "your knight")?.net, 3);
   check("Count: ...and one that falls later isn't", atThatMoment(future(pos("6k1/5ppp/8/8/7b/8/5PPP/r1N3K1 w - - 0 30"), "h2h3 g8f8 g1h2 a1c1 h2g1 f8e8"), "white", 1, "your knight"), undefined);
-  check("Drawing: a free piece, on the board as you had it", drew("free", "Their knight on d5 was free: your rook could take it.", "6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d5"), "Free piece (before): square d5, good d1-d5");
+  check("Drawing: a free piece, on the board as you had it", drew("free", "Their knight on d5 was free: your rook could take it.", "6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 30", "h2h3", "d1d5"), "Free knight (before): square d5, good d1-d5");
   check("Drawing: a piece of theirs with too few guards", drew("weakSpot", "Their d5 pawn was attacked twice and guarded only once, so you could win it.", "3r2k1/5ppp/8/3p4/8/8/3R1PPP/3R2K1 w - - 0 30", "h2h3", "d2d5"), "Attacked 2, guarded 1 (before): square d5, good d2-d5, good d1-d5, bad d8-d5");
-  check("Drawing: a fork", drew("fork", "Knight to c7 would have forked their king and rook.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), "Fork (better): good c7-e8, ring e8, good c7-a8, ring a8");
+  check("Drawing: a fork", drew("fork", "Knight to c7 would have forked their king and rook.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), "Fork: king and rook (better): good c7-e8, ring e8, good c7-a8, ring a8");
   check("Drawing: ...not when the words name something it doesn't hit", drew("fork", "Knight to c7 would have forked their king and queen.", "r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w - - 0 30", "h2h3", "d5c7"), undefined);
-  check("Drawing: a pin", drew("pins", "Bishop to b5 was better: it pins their knight to the king.", "4k3/5ppp/2n5/8/8/8/5PPP/4KB2 w - - 0 30", "h2h3", "f1b5"), "Pin (better): square c6, good b5-c6, dashed good c6-e8, ring e8");
+  check("Drawing: a pin", drew("pins", "Bishop to b5 was better: it pins their knight to the king.", "4k3/5ppp/2n5/8/8/8/5PPP/4KB2 w - - 0 30", "h2h3", "f1b5"), "Pins their knight (better): square c6, good b5-c6, dashed good c6-e8, ring e8");
   check("Drawing: ...not with something else in between", drew("pins", "Bishop to b5 was better: it pins their knight to the king.", "4k3/3p1ppp/2n5/8/8/8/5PPP/4KB2 w - - 0 30", "h2h3", "f1b5"), undefined);
   check("Drawing: a pawn break, and the chain it hits", drew("breaks", "Pawn to c4 was better: it's the pawn break, challenging their d5 pawn.", "4k3/1p3ppp/2p5/3p4/8/8/2P2PPP/4K3 w - - 0 30", "h2h3", "c2c4"), "Pawn break (better): chain d5-c6-b7, good c4-d5");
   check("Drawing: ...the longest way back", chainFrom(pos("4k3/5p2/2p1p3/3p4/8/8/8/4K3 w - - 0 30"), 35).map(makeSquare).join("-"), "d5-e6-f7");
@@ -610,7 +622,7 @@ export default async function run() {
   check("Why?: the better move's reason, said on its own board", betterReason(idea("guards", "Rook to d8 was better: it guards your knight.")), "It guards your knight.");
   check("Why?: ...it's", betterReason(idea("breaks", "Pawn to d5 was better: it's the pawn break, challenging their e4 pawn.")), "It's the pawn break, challenging their e4 pawn.");
   check("Why?: ...left as it is when it's a whole sentence", betterReason(idea("fork", "Knight to c7 would have forked their king and rook.")), "Knight to c7 would have forked their king and rook.");
-  check("Why?: a small difference, said as it is", nothingFalls(idea("level", "Pawn to h4 was a little more accurate."), false), "Nothing went wrong here. It's a small difference.");
+  check("Why?: a small difference, said as it is", nothingFalls(idea("level", "Pawn to h4 was a little more accurate."), false), "Just a small difference.");
   check("Why?: a good move isn't only what it gives up", goodIdea("Gives up your knight for a pawn."), "It gives something up, and gets more back a few moves on.");
   return { name: "Coaching reasons", checks, failures };
 }

@@ -323,27 +323,33 @@ export function atThatMoment(f: Future, side: Color, ply: 0 | 1, what: string | 
   return { fall, net: VALUE[fall.role] - (back ? VALUE[back.role] : 0), ...(back ? { paid: back.role } : {}) };
 }
 
-/** The easy ideas: mate, or something that falls in one line and not in the other. */
-export function easy(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, plain = false): Said | undefined {
+/** What the winning side gave up for it a move earlier: the piece whose discovered attack this is, taken where it went. */
+function decoy({ haul: { fall }, f, line }: Case): number {
+  const given = f.falls.find((t) => t.ply === fall.ply - 1 && t.side !== fall.side && t.square === f.moves[fall.ply - 2]?.to);
+  return given && ideaOf(f.at[0], line, fall.ply)?.kind === "uncover" ? VALUE[given.role] : 0;
+}
+
+/** The easy ideas: mate, or something that falls in one line and not in the other. (`mine`: only what your own move lost) */
+export function easy(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, plain = false, mine = false): Said | undefined {
   const you = before.turn;
   const b = afterMove(before, best);
   const move = called(before, best);
-  if (b.isCheckmate()) return { id: "mate", words: fill("mate", { move }), share: 2 };
-  const { better, played: mine } = looks;
-  if (!better || !mine) return undefined;
+  if (b.isCheckmate() && !mine) return { id: "mate", words: fill("mate", { move }), share: 2 };
+  const { better, played: now } = looks;
+  if (!better || !now) return undefined;
   const sign = you === "white" ? 1 : -1;
   const mate = (n: number | undefined) => (n === undefined ? 0 : n * sign);
-  const worse = future(before, `${uci(played)} ${mine.line ?? ""}`);
+  const worse = future(before, `${uci(played)} ${now.line ?? ""}`);
   const good = future(before, `${uci(best)} ${better.line ?? ""}`);
   const reply = worse.moves[1];
-  if (mate(mine.score.mate) < 0 && mate(better.score.mate) >= 0 && reply) {
-    const id = mine.score.mate! * sign === -1 ? "mated" : "matedSoon";
+  if (mate(now.score.mate) < 0 && mate(better.score.mate) >= 0 && reply) {
+    const id = now.score.mate! * sign === -1 ? "mated" : "matedSoon";
     return { id, words: fill(id, { move: called(worse.at[1], reply) }), share: 2 };
   }
   const n = mate(better.score.mate);
-  if (n > 0 && mate(mine.score.mate) <= 0 && n < 6) return { id: "mateSoon", words: fill("mateSoon", { n: ["", "two", "three", "four", "five", "six"][n], move }), share: 2 };
+  if (!mine && n > 0 && mate(now.score.mate) <= 0 && n < 6) return { id: "mateSoon", words: fill("mateSoon", { n: ["", "two", "three", "four", "five", "six"][n], move }), share: 2 };
   // (how much of the slip a piece is worth: a pawn isn't why a move costs a rook)
-  const down = better.score.cp === undefined || mine.score.cp === undefined ? undefined : sign * (better.score.cp - mine.score.cp);
+  const down = better.score.cp === undefined || now.score.cp === undefined ? undefined : sign * (better.score.cp - now.score.cp);
   // (a line that ends early never settles: the count at the end will do, when it's a clear one)
   const ends = worth(good, you, good.end) - worth(worse, you, worse.end);
   const when = settles(good, worse, you) ?? (plain && ends >= 1 ? { ply: 8, gap: ends } : undefined);
@@ -353,11 +359,11 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
   const real = (h: Haul, f: Future) => (h.net < 2.5 || h.fall.ply <= 1 || costsPiece(looks)) && !givenUp(h, f, looks);
   const least = plain && (down === undefined || down >= 150) ? 0.2 : 0.3;
   const list = [
-    ...(down !== undefined && down < 50 ? [] : cases(before, worse, good, uci(played) + " " + (mine.line ?? ""), "you", until)).map((c) => ({ ...c, side: "you" as const })),
+    ...(down !== undefined && down < 50 ? [] : cases(before, worse, good, uci(played) + " " + (now.line ?? ""), "you", until)).map((c) => ({ ...c, side: "you" as const })),
     ...(down !== undefined && down < 50 ? [] : cases(before, good, worse, uci(best) + " " + (better.line ?? ""), "them", until)).map((c) => ({ ...c, side: "them" as const })),
-  ].filter((c) => (when ? c.haul.net <= when.gap + 1 : false) && share(c.haul.net) >= least && real(c.haul, c.f));
+  ].filter((c) => (when ? c.haul.net - decoy(c) <= when.gap + 1 : false) && share(c.haul.net) >= least && real(c.haul, c.f));
   // what's taken on the spot, even when the line goes on to give something else back
-  const now = (f: Future, other: Future, text: string, side: "you" | "them", take: NormalMove | undefined, ply: 0 | 1, net: number) => {
+  const onTheSpot = (f: Future, other: Future, text: string, side: "you" | "them", take: NormalMove | undefined, ply: 0 | 1, net: number) => {
     const fall = f.falls.find((t) => t.ply === ply);
     if (!take || !fall || net < 1 || share(VALUE[fall.role]) < least || (down !== undefined && down < 50)) return;
     const from = fates(before, f).find((t) => t.ply === ply)?.from;
@@ -370,8 +376,8 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
     if (paid && VALUE[paid] >= VALUE[fall.role]) return;
     list.push({ haul: { net, fall, ...(paid ? { paid } : {}) }, from, f, line: text, side });
   };
-  if (!isCastling(before, best) && best.to !== played.to) now(good, worse, `${uci(best)} ${better.line ?? ""}`, "them", best, 0, before.board.get(best.to) ? exchangeGain(before, best) : 0);
-  if (reply && !isCastling(worse.at[1], reply)) now(worse, good, `${uci(played)} ${mine.line ?? ""}`, "you", reply, 1, worse.at[1].board.get(reply.to) ? replyWins(before, played, worse.at[1], reply) : 0);
+  if (!isCastling(before, best) && best.to !== played.to) onTheSpot(good, worse, `${uci(best)} ${better.line ?? ""}`, "them", best, 0, before.board.get(best.to) ? exchangeGain(before, best) : 0);
+  if (reply && !isCastling(worse.at[1], reply)) onTheSpot(worse, good, `${uci(played)} ${now.line ?? ""}`, "you", reply, 1, worse.at[1].board.get(reply.to) ? replyWins(before, played, worse.at[1], reply) : 0);
   // (nothing settled: what can simply be taken, and Stockfish takes it)
   if (!list.length && plain) {
     const spot = (f: Future, other: Future, text: string, side: "you" | "them", ply: 0 | 1, net: number) => {
@@ -379,12 +385,13 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
       const from = fall && fates(before, f).find((t) => t.ply === ply)?.from;
       if (fall && from !== undefined && net >= VALUE[fall.role] && share(net) >= least && !fates(before, other).some((t) => t.from === from && t.ply <= ply + 2)) list.push({ haul: { net, fall }, from, f, line: text, side });
     };
-    if (reply && !isCastling(worse.at[1], reply) && worse.at[1].board.get(reply.to)) spot(worse, good, `${uci(played)} ${mine.line ?? ""}`, "you", 1, replyWins(before, played, worse.at[1], reply));
+    if (reply && !isCastling(worse.at[1], reply) && worse.at[1].board.get(reply.to)) spot(worse, good, `${uci(played)} ${now.line ?? ""}`, "you", 1, replyWins(before, played, worse.at[1], reply));
     if (!isCastling(before, best) && best.to !== played.to && before.board.get(best.to)) spot(good, worse, `${uci(best)} ${better.line ?? ""}`, "them", 0, exchangeGain(before, best));
   }
   // (the most first; then what happens first)
   list.sort((x, y) => y.haul.net - x.haul.net || x.haul.fall.ply - y.haul.fall.ply);
   for (const c of list) {
+    if (mine && c.side !== "you") continue;
     // (a piece that only comes back for one already gone isn't won, or lost)
     const { fall, net } = c.haul;
     if (net >= 2.5 && fall.ply > 1 && (c.side === "you" ? -1 : 1) * worth(c.f, you, fall.ply + 1) < 1) continue;
@@ -795,6 +802,10 @@ export function slipSays(rating: string, before: Chess, played: NormalMove, was:
   // (the look before the move has the better line in it already)
   const better = looks.better ?? { score: was.score, line: (was.line ?? "").split(" ").slice(1).join(" ") };
   return phrase(before, played, was.best, { ...looks, better }, old);
+}
+/** What your move lost as well, when the coach's reason is all in the better one. */
+export function lostToo(before: Chess, played: NormalMove, best: NormalMove, better: Look | undefined, after: Look | undefined): Said | undefined {
+  return better && after && easy(before, played, best, { better, played: after }, false, true);
 }
 /** Does it take more looks (what if you'd passed, what if they had) to tell the reason? */
 export const wantsLooks = (said: Said) => !["lost", "missed"].includes(PHRASES[said.id].group);

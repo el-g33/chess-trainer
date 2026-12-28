@@ -13,7 +13,7 @@ import { type Mark, type Tone, forked, named, target } from "./drawings";
 import { type Fall, type Future, castled, fates, future, hauls, lostBy, lostOutright } from "./futures";
 import type { Said } from "./phrasebook";
 import { forkOf } from "./tactics";
-import { type Idea, ideaOf } from "./winIdea";
+import { type Idea, bearers, ideaOf, stuck } from "./winIdea";
 
 /** A board of the line: the position, the move that led there, and the position that move was played in. */
 export interface Shown { position: Chess; last: NormalMove; from: Chess }
@@ -54,6 +54,75 @@ function prizeOf(said: Said, before: Chess, moved: NormalMove, f: ReturnType<typ
   // (a pawn for a pawn on the way: no telling which one was won)
   if (same.length !== 1 || (role === "pawn" && f.falls.some((t) => t.side !== side && t.role === "pawn"))) return undefined;
   return all.find((t) => t.ply === same[0].ply);
+}
+
+/** A trapped piece, what goes after it, and a cross on each empty square it could go to: it would be taken there too. */
+const trapMarks = (at: Chess, by: number, spot: number, tone: Tone): Mark[] =>
+  [{ kind: "square", at: spot, tone }, { kind: "arrow", from: by, to: spot, tone }, ...[...at.dests(spot)].filter((s) => !at.board.get(s)).map((s): Mark => ({ kind: "shut", at: s, tone }))];
+
+/** A piece won by a tactic on the very next move: a skewer, a piece trapped, a discovered attack (the piece that moves away,
+ *  then the line it opens) or the defender removed (what it guards, then the piece left without it). */
+export function tacticSteps(said: Said, before: Chess, played: NormalMove, best: NormalMove, line: string | undefined): Later | undefined {
+  const lost = ["skewered", "discovered", "guardTaken", "trapped"].includes(said.id);
+  if (!lost && !["skewer", "discovery", "takeGuard", "trap"].includes(said.id)) return undefined;
+  const f = future(before, `${makeUci(lost ? played : best)} ${line ?? ""}`);
+  const setup = lost ? 1 : 0;
+  const side = lost ? before.turn : opposite(before.turn);
+  const fall = f.falls.find((t) => t.ply === setup + 2 && t.side === side);
+  const idea = fall && ideaOf(before, f.moves.map((m) => makeUci(m)).join(" "), fall.ply);
+  if (!fall || !idea) return undefined;
+  const [move, , take] = f.moves.slice(setup);
+  const [was, then] = [f.at[setup], f.at[setup + 1]];
+  const tone: Tone = lost ? "bad" : "good";
+  const whose = lost ? "your" : "their";
+  const on = lost ? "played" : "better";
+  const arrow = (from: number, to: number, how: { thin?: boolean; dashed?: boolean } = {}): Mark => ({ kind: "arrow", from, to, tone, ...how });
+  const mark = (kind: "square" | "ring", at: number): Mark => ({ kind, at, tone });
+  const shown = (i: number): Shown => ({ position: f.at[i], last: f.moves[i - 1], from: f.at[i - 1] });
+  const board = shown(setup + 1);
+  const sees = (from: number, to: number) => attacks(then.board.get(from)!, from, then.board.occupied).has(to);
+  const spot = take.to;
+  const role = fall.role;
+  if (!said.words.includes(role === "pawn" ? `${makeSquare(spot)} pawn` : role)) return undefined;
+  switch (idea.kind) {
+    case "skewer": {
+      const front = [...between(move.to, spot).intersect(then.board.occupied)];
+      if (!/^skewer/.test(said.id) || front.length !== 1 || then.board.get(front[0])!.role !== idea.front) return undefined;
+      return { on, steps: [{ title: `Skewer: ${idea.front}, then ${role}`, board, marks: [mark("square", front[0]), arrow(move.to, spot), mark("ring", spot)] }] };
+    }
+    case "trap": {
+      if (!/^trap/.test(said.id) || !sees(take.from, spot)) return undefined;
+      return { on, steps: [{ title: `${cap(whose)} ${role} is trapped`, board, marks: trapMarks(then, take.from, spot, tone) }] };
+    }
+    case "uncover": case "check": {
+      if (!/^discover/.test(said.id)) return undefined;
+      const king = then.board.kingOf(side)!;
+      if (idea.kind === "check") {
+        const from = [...then.ctx().checkers].find((s) => s !== move.to);
+        return from === undefined || !sees(move.to, spot) ? undefined : { on, steps: [{ title: "Discovered check", board, marks: [arrow(from, king), mark("ring", king), mark("square", spot), arrow(move.to, spot)] }] };
+      }
+      if (!sees(take.from, spot)) return undefined;
+      const opens: Step = { title: `Discovered attack on ${whose} ${role}`, board, marks: [mark("square", spot), arrow(take.from, spot)] };
+      // what the piece in front does as it goes: a check or a capture (else there's only the line to see)
+      const check = sees(move.to, king);
+      if (!check && !was.board.get(move.to)) return { on, steps: [opens] };
+      return { on, steps: [{ title: `${moveName(was, move, "")}${check ? ", check" : ""}`, board, marks: check ? [mark("square", king), arrow(move.to, king)] : [mark("square", move.to)] }, opens] };
+    }
+    case "guard": {
+      if (!/guard/i.test(said.id) || !f.at[setup + 2]) return undefined;
+      const now = f.at[setup + 2];
+      const alone = !bearers(now, side, spot).length;
+      const guards: Mark = { kind: "arrow", from: move.to, to: spot, tone: lost ? "good" : "bad", dashed: true };
+      return {
+        on: lost ? "played" : "before",
+        steps: [
+          { title: `The ${idea.guard} guards the ${role}`, marks: [mark("square", move.to), guards, arrow(move.from, move.to)] },
+          { title: alone ? `Now nothing guards the ${role}` : `Now the ${role} falls`, board: shown(setup + 2), via: [board], marks: [mark("square", spot), arrow(take.from, spot)] },
+        ],
+      };
+    }
+    default: return undefined;
+  }
 }
 
 /** A move as a step's name. */
@@ -161,11 +230,14 @@ export function tradeSteps(said: Said, before: Chess, played: NormalMove, best: 
     spots.push(spot);
   }
   if ([1, open].some((i) => f.at[i].board.get(spots[i])?.role !== role || f.at[i].board.get(spots[i])?.color !== side)) return undefined;
+  // (their first move leaves it nowhere to go: a pawn for it is the best you get)
+  const [two, by] = [f.at[2], f.moves[1].to];
+  const trapped = role !== "pawn" && !two.isCheck() && two.turn === side && attacks(two.board.get(by)!, by, two.board.occupied).has(spots[2]) && stuck(two, spots[2]);
   return {
     on: "played",
     steps: [
-      { title: `Watch your ${role}`, marks: [{ kind: "ring", at: spots[1], tone }, goes(f, 1, tone)] },
-      { title: name, board: shown(open), via: upTo(2, open), marks: [{ kind: "ring", at: spots[open], tone }, goes(f, open, f.at[open].turn === side ? "plan" : tone)] },
+      trapped ? { title: `Your ${role} is trapped`, board: shown(2), marks: trapMarks(two, by, spots[2], tone) } : { title: `Watch your ${role}`, marks: [{ kind: "ring", at: spots[1], tone }, goes(f, 1, tone)] },
+      { title: name, board: shown(open), via: upTo(trapped ? 3 : 2, open), marks: [{ kind: "ring", at: spots[open], tone }, goes(f, open, f.at[open].turn === side ? "plan" : tone)] },
       { ...count, via: upTo(open + 1, close + 1) },
     ],
   };
@@ -297,11 +369,15 @@ function walk(f: Future, { ply, role, spots }: { ply: number; role: Role; spots:
     const taker = f.moves[ply].from;
     const it = at.board.get(taker);
     const hit = setup && it !== undefined && it.color !== side && target === spots[ply] && attacks(it, taker, at.board.occupied).has(target);
-    const name = setup ? ideaName(idea, at, target, lost, hit) : undefined;
-    const marks: Mark[] = [ring(target)];
     const landed = f.moves[i].to;
+    // (a skewer the piece in front didn't run from at once is still one on the board)
+    const through = !(setup && /^(fork|skewer|uncover|check)$/.test(idea?.kind ?? "")) && taker === landed && target === spots[ply] && role !== "pawn" ? [...between(landed, target).intersect(at.board.occupied)] : [];
+    const front = through.length === 1 ? at.board.get(through[0]) : undefined;
+    const skewer = front?.color === side && POINTS[front.role] > POINTS[role] && it !== undefined && attacks(it, landed, at.board.occupied).has(through[0]);
+    const name = skewer ? ideaName({ kind: "skewer", by: it.role, front: front.role }, at, target, lost, hit) : setup ? ideaName(idea, at, target, lost, hit) : undefined;
+    const marks: Mark[] = [ring(target)];
     const fork = name && idea?.kind === "fork" ? forkOf(f.at[i], f.moves[i]) : undefined;
-    if (name && idea?.kind === "skewer") {
+    if (name && (skewer || idea?.kind === "skewer")) {
       const front = [...between(landed, target).intersect(at.board.occupied)][0];
       marks.push(arrow(landed, front), { ...arrow(front, target), dashed: true, bare: true } as Mark);
     } else if (fork && idea?.kind === "fork") {

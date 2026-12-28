@@ -89,6 +89,16 @@ export function ideaOf(from: Chess, line: string, ply: number): Idea | undefined
   return alone ? { kind: "loose" } : undefined;
 }
 
+/** Is every square this piece could go to one where it's lost as well? (it's its side's move) */
+export function stuck(at: Chess, square: number): boolean {
+  return ![...at.dests(square)].some((to) => {
+    const away = { from: square, to };
+    const next = afterMove(at, away);
+    const won = Math.max(0, exchangeGain(at, away));
+    return ![...next.board[next.turn]].some((f) => next.isLegal({ from: f, to }) && exchangeGain(next, { from: f, to }) > won);
+  });
+}
+
 function tacticOf(from: Chess, line: string, ply: number): Idea | undefined {
   const { at, moves } = walk(from, line);
   const take = moves[ply];
@@ -144,13 +154,7 @@ function tacticOf(from: Chess, line: string, ply: number): Idea | undefined {
     && attacks(mover, setup.to, then.board.occupied).has(take.to) && then.ctx().blockers.has(take.to)) return { kind: "pin", by: mover.role };
   // attacked, with nowhere to go
   if (prize.role !== "pawn" && prize.role !== "king" && !then.isCheck() && exchangeGain(turned(then, winner), take) >= 1 && !(was.isLegal(take) && exchangeGain(was, take) >= 1)) {
-    const dests = [...then.dests(take.to)];
-    const safe = dests.some((to) => {
-      const away = { from: take.to, to };
-      const next = afterMove(then, away);
-      const won = Math.max(0, exchangeGain(then, away));
-      return ![...next.board[winner]].some((f) => next.isLegal({ from: f, to }) && exchangeGain(next, { from: f, to }) > won);
-    });
+    const safe = !stuck(then, take.to);
     if (!safe && then.ctx().blockers.has(take.to)) return { kind: "held", role: prize.role };
     if (!safe) return { kind: "trap", role: prize.role };
   }

@@ -66,10 +66,12 @@ npm run build          # production build into dist/ (+ offline copy)
   Say things the way players do: tempo, pawn break, outpost, prophylactic, the exchange, backward pawn; each only when the board shows it
 - `src/drawings.ts` reasons you can see: the phrasebook's idea drawn on the board (worked out again from the position; no drawing when it doesn't
   agree with the sentence), drawn by `src/app/drawMarks.ts`; the bubble names the idea and whose move it is, a tap gives the sentence (`drawnSteps` in `coach.ts`)
+- Why? says a few words and lets the drawing tell it; the whole sentence is the last tap (`whySays`, `shown`). Every drawing's title is short and names the pieces ("Fork: king and rook").
+  Their slips get the same drawings, worked out for them and turned round (`src/otherSide.ts`), only when something falls or could have; `lostToo` in `phrasebook.ts` what your move lost when the reason is all in the better one
 - `src/later.ts` "a few moves later": what's lost or could have been won later on, played out a tap at a time with a ring on the piece
   to watch (their answer plays by itself first, `via`; so do all the moves in between when it falls much later); a step is named after an idea only when the board shows it (`playedOutSteps` in `coach.ts`);
   `failsSteps` the same for a move of theirs that no longer works after the better one
-  `tradeSteps` a trade counted in points, `nextSteps` a better move they can take, or that hits a piece: their answer, then your next move; `mateSteps` a checkmate with a cross on every square the king can't go to
+  `tacticSteps` a skewer, a trapped piece, a discovered attack, the defender removed; `tradeSteps` a trade counted in points, `nextSteps` a better move they can take, or that hits a piece: their answer, then your next move; `mateSteps` a checkmate with a cross on every square the king can't go to
 - `src/winIdea.ts` how a piece gets won in a line (fork, pin, skewer, discovered attack or check, guard taken, trapped, outnumbered, unguarded), read off the moves; used by
   `lineWords` in `narrate.ts` and by `futures.ts`
 - `src/trades.ts` what a trade did for the side that took back, and what a quiet move is for when it attacks nothing (used by `quietMove.ts`)

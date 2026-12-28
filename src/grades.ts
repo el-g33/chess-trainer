@@ -92,7 +92,7 @@ export const aboutPlayed = (said: Said) => said.id !== "either" && /^(That |Your
 /** The better move's reason, once its board is showing: "Rook to d8 was better: it guards
  *  your knight." needs no more than "It guards your knight." */
 export function betterReason(said: Said): string {
-  if (said.id === "level") return "It's only a little more accurate. Nothing to worry about.";
+  if (said.id === "level") return "Only a little more accurate.";
   const why = / was (?:better|the prophylactic move): (it(?:'s)? .*)$/.exec(said.words)?.[1];
   return why ? why.charAt(0).toUpperCase() + why.slice(1) : said.words;
 }
@@ -103,6 +103,6 @@ export const goodIdea = (words: string) => (/^Gives up/.test(words) ? "It gives 
 
 /** Your own move, when the reason is all in the better one. */
 export function nothingFalls(said: Said | undefined, missed: boolean): string {
-  if (said?.id === "level") return "Nothing went wrong here. It's a small difference.";
-  return missed ? "The cost is what you passed up. Show best has it." : "Nothing falls at once. The better move simply does more.";
+  if (said?.id === "level") return "Just a small difference.";
+  return missed ? "You passed up a chance. Tap Show best." : "Nothing falls. The better move does more.";
 }
