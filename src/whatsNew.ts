@@ -16,6 +16,7 @@ export const RELEASES: Release[] = [
       { icon: "eye", title: "Your move, then their reply", text: "After a better move is shown, tapping forward puts your own move back on the board for a moment, then plays their reply by itself. Tap again to skip the pause." },
       { icon: "target", title: "What if they take?", text: "When a better move can be taken, a review now shows them taking it, and the next tap shows what you do about it, like hitting their queen." },
       { icon: "flag", title: "Gaining a tempo, drawn", text: "When a better move hits a piece, that piece is marked. Tap on, and it moves away while you play your next move." },
+      { icon: "book", title: "Small differences, said plainly", text: "When a move was only a little less accurate and there's no real reason to give, the coach says so instead of playing out a line. Lines it does play now carry on until the fight is over." },
       { icon: "school", title: "Which pawn?", text: "Your better option now names the pawn or piece it guards or puts pressure on, and the arrows point straight at it." },
     ],
   },
