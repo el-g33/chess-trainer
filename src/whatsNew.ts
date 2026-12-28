@@ -13,7 +13,7 @@ export const RELEASES: Release[] = [
   {
     version: "3.130",
     items: [
-      { icon: "eye", title: "The arrows tell the story", text: "Tap Why? in a review and the coach says a few words while the board shows the rest. For the whole sentence, tap the bubble until the last picture has played." },
+      { icon: "eye", title: "The arrows tell the story", text: "Tap Why? in a review and the coach says a few words while the board shows the rest. When there's more than one picture, tap the bubble for the next." },
       { icon: "target", title: "Four new drawings", text: "A skewer, a trapped piece (with a cross on the squares it can't safely go to), a discovered attack, and removing the defender. Smaller ideas are drawn too, like guarding a piece, taking an open file or offering a trade." },
       { icon: "flag", title: "Your opponent's slips, drawn", text: "Tap Why? on one of their mistakes to see what you could have won, in green, or the chance they missed." },
       { icon: "hazard", title: "What your move lost as well", text: "When the main reason is a better move you missed, Why? now also checks if your own move lost something. The coach spots more discovered attacks too." },

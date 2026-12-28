@@ -458,14 +458,15 @@ function whySays(ply: number, review: Review, asked: "why" | "bestWhy", c: { tex
     if (too && aboutPlayed(too)) return whySays(ply, review, asked, { ...c, slip: too, text: told(too.words), arrows: [] });
   }
   const drawn = c.slip && drawnSteps(c.slip, asked === "bestWhy" ? betterReason(c.slip) : c.slip.words, before, played, now, reply);
-  // (the picture tells it, with a few words; the whole sentence is the last tap away)
-  const shown = drawn?.map((step): PlayableStep => ({
+  // (the picture tells it, with a few words: the sentence after it would only say the same again)
+  const shown = drawn?.slice(0, -1).map((step): PlayableStep => ({
     ...step, text: told(step.text),
     ...(step.drawing ? { drawing: { ...step.drawing, marks: c.theirSlip ? turnMarks(step.drawing.marks) : step.drawing.marks, ...(step.drawing.tag ? { tag: label!.text } : {}) } } : {}),
   }));
   if (best) {
     const board = bestBoard(before, best);
     if (c.slip && !aboutPlayed(c.slip)) return say(shown ?? [{ text: told(betterReason(c.slip)), board, arrows: mainPoint(before, best, viewer, restOf(now))?.arrows ?? [] }]);
+    if (c.slip?.id === "lostTempo" && shown) return say(shown);
     const point = mainPoint(before, best, viewer, restOf(now));
     // (your slip lost something: with the better move it doesn't)
     if (point) return say([{ text: point.words, board, arrows: point.arrows }]);
@@ -479,6 +480,8 @@ function whySays(ply: number, review: Review, asked: "why" | "bestWhy", c: { tex
     if (point?.arrows.some((a) => a.kind === "threat")) return say([{ text: point.words, board: { position: positionAfter(after, answer!), last: answer!, from: after }, arrows: point.arrows }]);
     return say([{ text: told(nothingFalls(c.slip, PHRASES[c.slip.id].group === "missed")), arrows: [] }]);
   }
+  // (what the better move does with the tempo is in Show best)
+  if (c.slip?.id === "lostTempo") return say([{ text: c.slip.words.replace(/^(That loses a tempo\.) .*/, "$1"), arrows: [] }]);
   // (their slip, with nothing to point at: no more than that)
   if (!shown && /^(A loose move|Not their best)/.test(c.text)) return say([{ text: nothingFalls(undefined, false), arrows: [] }]);
   return say(shown ?? [{ text: c.text, arrows: c.arrows }]);
@@ -736,11 +739,12 @@ function drawTag(first?: string) {
   if (at) text.dataset.steps = "\u25cf".repeat(at[0] + 1) + "\u25cb".repeat(at[1] - at[0] - 1);
   else delete text.dataset.steps;
 }
-/** A tap on the bubble: the whole sentence at once, or the words behind a drawing. */
+/** A tap on the bubble: the whole sentence at once, or the next picture. */
 export function tapBubble() {
   if (leaving) return;
-  if (tagSaid()) showPiece(speech.index + 1);
-  else stripTyper.finish();
+  if (tagSaid()) {
+    if (speech.index + 1 < speech.pieces.length) showPiece(speech.index + 1);
+  } else stripTyper.finish();
 }
 
 /** Say something in the bubble. Long words are cut into pieces that fit; each

@@ -593,7 +593,7 @@ export default async function run() {
   check("Drawing: a pawn break, and the chain it hits", drew("breaks", "Pawn to c4 was better: it's the pawn break, challenging their d5 pawn.", "4k3/1p3ppp/2p5/3p4/8/8/2P2PPP/4K3 w - - 0 30", "h2h3", "c2c4"), "Pawn break (better): chain d5-c6-b7, good c4-d5");
   check("Drawing: ...the longest way back", chainFrom(pos("4k3/5p2/2p1p3/3p4/8/8/8/4K3 w - - 0 30"), 35).map(makeSquare).join("-"), "d5-e6-f7");
   check("Drawing: a plan stopped", drew("blocksIt", "Pawn to a4 was the prophylactic move: it stops pawn to b5, which would chase your bishop on c4.", "4k3/1p3ppp/8/8/2B5/8/P4PPP/4K3 w - - 0 30", "h2h3", "a2a4", "b7b5"), "Prophylactic move (better): square c4, dashed plan b5-c4, dashed plan b7-b5, stop b5");
-  check("Drawing: a hole", drew("weakness", "That leaves a hole on e3: no pawn of yours can ever guard it now.", "4k3/5ppp/8/8/8/3P4/5PPP/4K3 w - - 0 30", "f2f4", "h2h3"), "Hole on e3 (played): ring e3");
+  check("Drawing: a hole", drew("weakness", "That leaves a hole on e3: no pawn of yours can ever guard it now.", "4k3/5ppp/8/8/8/3P4/5PPP/4K3 w - - 0 30", "f2f4", "h2h3"), "Hole on e3: no pawn can guard it (played): ring e3");
   check("Drawing: they develop with tempo", drew("letTempo", "That lets them develop with tempo: knight to c6 hits your queen.", "rn2k3/5ppp/8/8/8/8/3Q1PPP/4K3 w - - 0 12", "d2d4", "h2h3", "b8c6"), "They gain a tempo (played): square d4, bad b8-c6, piece c6, bad c6-d4");
   check("Drawing: nothing to show, nothing drawn", drew("level", "Pawn to h4 was a little more accurate.", "6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 30", "g1f1", "h2h4", "g8f8"), undefined);
   // More pieces on it than guard it

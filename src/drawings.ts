@@ -188,7 +188,7 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
     case "weakness": {
       const hole = part(/hole on ([a-h][1-8])/)?.[0];
       if (!hole) return undefined;
-      return { title: `Hole on ${hole}`, on: "played", marks: [{ kind: "ring", at: "abcdefgh".indexOf(hole[0]) + 8 * (Number(hole[1]) - 1), tone: "bad", dashed: true }] };
+      return { title: `Hole on ${hole}: no pawn can guard it`, on: "played", marks: [{ kind: "ring", at: "abcdefgh".indexOf(hole[0]) + 8 * (Number(hole[1]) - 1), tone: "bad", dashed: true }] };
     }
     case "withTempo": {
       const hit = target(better, best.to, part(/hitting their (\w+)\.$/)?.[0] ?? "king");
@@ -296,7 +296,7 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       const what = part(/for their more active one on ([a-h][1-8])\.$/)?.[0];
       const role = part(/offers to trade (\w+)s,/)?.[0];
       const spot = what ? [...better.board[them]].find((s) => makeSquare(s) === what) : role ? target(better, best.to, role) : undefined;
-      return lookingAt(better, best.to, spot, "good", (r) => `Offers to trade ${r}s`, true);
+      return lookingAt(better, best.to, spot, "good", (r) => (/when you're ahead\.$/.test(words) ? `Trade ${r}s: you're ahead` : `Offers to trade ${r}s`), true);
     }
     case "safer": case "ready": case "guards": {
       const shut = part(/it keeps their king out of ([a-h][1-8])\.$/)?.[0];
