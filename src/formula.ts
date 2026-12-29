@@ -217,6 +217,8 @@ export function formula(asked: "why" | "bestWhy", said: Said | undefined, before
   if (said.id === "lostTempo") {
     return asked === "why" ? done("does", { move: called(before, played), does: "makes no threat, so they get a free move", target: "", cost: NOTHING, soft: true }, ["move", "does"]) : general();
   }
+  const left = /^Your (\w+) guarded ([a-h][1-8])\. Now (.*) can come, (.*)\.$/.exec(said.words);
+  if (left) return asked === "why" ? quiet(left[3], `can come now that your ${left[1]} no longer guards ${left[2]}, ${left[4]}`, "allows") : general();
   // (about your own move: "That lets them play rook to e8, hitting your rook")
   const lets = /^That lets them play ([^,]*), (.*)\.$/.exec(said.words) ?? /^That lets them (develop with tempo): (.*)\.$/.exec(said.words);
   if (asked === "why") {

@@ -11,12 +11,15 @@ import { type Looks, questions } from "../src/futures";
 import { type Said, slipSays } from "../src/phrasebook";
 import { verdict } from "../src/narrate";
 import { type Evaluation, type Review, fenOf, winningChance } from "../src/review";
+import { aboutPlayed } from "../src/grades";
+import type { PlayableStep } from "../src/playable";
 import { emptyReason, whySteps } from "../src/why";
 
 export interface Slip { fen: string; played: string; best: string | NormalMove; rating: string; own: boolean; looks: Looks }
-export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; formula: Formula }
+export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; wrong: boolean; formula: Formula }
 
-export function check(slip: Slip): Checked[] {
+/** `seen`: called with the steps themselves (for looking at the drawings). */
+export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said | undefined, steps: PlayableStep[]) => void): Checked[] {
   const before = Chess.fromSetup(parseFen(slip.fen).unwrap()).unwrap();
   const played = parseUci(slip.played) as NormalMove;
   const best = typeof slip.best === "string" ? (parseUci(slip.best) as NormalMove) : slip.best;
@@ -36,9 +39,13 @@ export function check(slip: Slip): Checked[] {
   const said: Said | undefined = slipSays(slip.rating, before, played, now, find, old);
   return (["why", "bestWhy"] as const).map((asked) => {
     const steps = whySteps({ asked, before, played, best, now, find, viewer: before.turn, tag: slip.rating, text: said?.words ?? old, arrows: [], slip: said });
+    seen?.(asked, said, steps);
     return {
       fen: slip.fen, played: slip.played, best: makeUci(best), rating: slip.rating, own: slip.own, id: said?.id ?? "none", asked, shows: steps.map((s) => s.text),
-      empty: steps.every((s) => emptyReason(s.text)), drawn: steps.some((s) => s.drawing?.marks.length || s.arrows.length), formula: formula(asked, said, before, played, best, slip.looks),
+      empty: steps.every((s) => emptyReason(s.text)), drawn: steps.some((s) => s.drawing?.marks.length || s.arrows.length), 
+      // (the reason is in the better move, and all it shows is what they do after yours)
+      wrong: !!said && !aboutPlayed(said) && steps.length === 1 && !steps[0].board && /^Their /.test(steps[0].text),
+      formula: formula(asked, said, before, played, best, slip.looks),
     };
   });
 }

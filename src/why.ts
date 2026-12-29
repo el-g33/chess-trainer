@@ -2,17 +2,18 @@
 // (`whySays` in src/app/coach.ts) and the check for empty reasons (tools/why-check) both get it from here. Pure.
 import type { Chess } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
-import { makeUci } from "chessops/util";
 
 import { ideaWords } from "./better";
 import { afterMove, isCastling } from "./coach";
-import { drawingOf } from "./drawings";
+import { type Mark, drawingOf, withLines } from "./drawings";
 import { formula } from "./formula";
 import { looksAt, turned } from "./futures";
 import { aboutPlayed, betterReason, goodIdea, nothingFalls } from "./grades";
 import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tacticSteps, tradeSteps } from "./later";
 import { nameWords, turnMarks, turnWords } from "./otherSide";
-import { PHRASES, type Said, lostToo } from "./phrasebook";
+import { type Said, lostToo } from "./phrasebook";
+import { pictureOf } from "./pictures";
+import { plainWords, spelled } from "./plainWords";
 import type { PlayableStep } from "./playable";
 import { type PointArrow, mainPoint } from "./pointArrows";
 import type { Evaluation } from "./review";
@@ -36,67 +37,79 @@ export interface WhyAsked {
   theirSlip?: boolean;
 }
 
-/** The steps Why? goes through: a few words each, with its board and its drawing. When they'd say nothing about
- *  the board, the formula's plain sentence instead (src/formula.ts). */
+/** The steps Why? goes through. First what happened, in a coach's words ("You moved the guard away."), with the board
+ *  marked to show which pieces; then what falls later is played out a tap at a time, or one more tap spells it out.
+ *  Under Show best the picture comes with the sentence at once. */
 export function whySteps(c: WhyAsked): PlayableStep[] {
-  const steps = stepsOf(c);
-  return steps.every((s) => emptyReason(s.text)) ? plainStep(c) ?? steps : steps;
+  // (gone through step by step already: their reply and what it costs, then the better move)
+  if (c.steps) return c.asked === "why" ? c.steps.slice(1, 3) : c.steps.slice(3);
+  return (c.slip && c.now?.best ? toldBy(c, c.slip, c.now.best) : undefined) ?? unnamed(c);
 }
-function plainStep({ asked, before, played, now, find, viewer, theirSlip, slip }: WhyAsked): PlayableStep[] | undefined {
-  const best = now?.best;
-  const reply = find(afterMove(before, played))?.best;
-  if (!best) return undefined;
-  const looks = looksAt(before, played, best, reply, find);
-  const it = formula(asked, slip, before, played, best, { ...looks, better: looks.better ?? { score: now.score, line: restOf(now) } });
-  if (it.missing.includes("does") || it.missing.includes("target")) return undefined;
-  const text = viewer === null ? nameWords(it.words, before.turn) : theirSlip ? turnWords(it.words) : it.words;
-  if (it.about === "allows") return [{ text, arrows: reply ? [{ from: reply.from, to: reply.to, kind: theirSlip ? "point" : "threat" }] : [] }];
-  if (it.about === "does" && asked === "why") return [{ text, arrows: [] }];
-  const arrows: PointArrow[] = isCastling(before, best) ? [] : [{ from: best.from, to: best.to, kind: theirSlip ? "threat" : "point" }];
-  return [{ text, arrows, board: asked === "why" ? { position: before } : bestBoard(before, best) }];
-}
-function stepsOf(c: WhyAsked): PlayableStep[] {
-  const { asked, before, played, now, find, viewer, tag } = c;
+
+/** Ideas whose plain line says it all: nothing to spell out after it. */
+const WHOLE = new Set(["castle", "lostTempo", "weakness", "king"]);
+/** Ideas that are about a line: the squares the arrow runs over are coloured in. */
+const LINES = new Set(["discovery", "discovered", "skewer", "skewered", "pin", "pinned", "threatens", "lostSoon", "winSoon", "linedUp"]);
+
+function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | undefined {
+  const { asked, before, played, now, find, viewer } = c;
   const after = afterMove(before, played);
   const reply = find(after);
-  const best = asked === "bestWhy" ? c.best : undefined;
-  const told = (words: string) => (viewer === null ? nameWords(words, before.turn) : c.theirSlip ? turnWords(words) : words); // (worked out for the side that slipped)
-  // (gone through step by step already: their reply and what it costs, then the better move)
-  if (c.steps) return asked === "why" ? c.steps.slice(1, 3) : c.steps.slice(3);
-  if (asked === "why" && c.slip && !aboutPlayed(c.slip) && now?.best) {
+  let slip = first;
+  if (asked === "why" && !aboutPlayed(slip)) {
     // (the reason is in the better move: but did this one lose something too?)
-    const better = find(afterMove(before, now.best)) ?? { score: now.score, line: restOf(now) };
-    const too = lostToo(before, played, now.best, better, reply);
-    if (too && aboutPlayed(too)) return stepsOf({ ...c, slip: too, text: told(too.words), arrows: [] });
+    const too = lostToo(before, played, best, find(afterMove(before, best)) ?? { score: now!.score, line: restOf(now) }, reply);
+    if (too && aboutPlayed(too)) slip = too;
   }
-  const drawn = c.slip && drawnSteps(c.slip, asked === "bestWhy" ? betterReason(c.slip) : c.slip.words, before, played, find, now, reply);
-  // (the picture tells it, with a few words: the sentence after it would only say the same again)
-  const shown = drawn?.slice(0, -1).map((step): PlayableStep => ({
-    ...step, text: told(step.text),
-    ...(step.drawing ? { drawing: { ...step.drawing, marks: c.theirSlip ? turnMarks(step.drawing.marks) : step.drawing.marks, ...(step.drawing.tag ? { tag: tag } : {}) } } : {}),
-  }));
+  const yours = aboutPlayed(slip);
+  const told = (words: string) => (viewer === null ? nameWords(words, before.turn) : c.theirSlip ? turnWords(words) : words); // (worked out for the side that slipped)
+  const drawing = (marks: Mark[], at?: [number, number]) => ({ marks: c.theirSlip ? turnMarks(marks) : marks, tag: c.tag, ...(at ? { at } : {}) });
+
+  const looks = looksAt(before, played, best, reply?.best, find);
+  const it = formula(asked, slip, before, played, best, { ...looks, better: looks.better ?? { score: now!.score, line: restOf(now) } });
+  const whole = !it.missing.includes("does") && !it.missing.includes("target");
+  const detail = whole ? spelled(it) : undefined;
+  const plain = plainWords(slip, played.to + best.to + before.fullmoves);
+
+  // the better move, when the slip lost something: what it does about that
+  if (asked === "bestWhy" && yours) {
+    if (!detail || slip.id === "lostTempo") return undefined;
+    return [{ text: told(detail), arrows: [], board: bestBoard(before, best), drawing: drawing(pictureOf(before, best, `${it.does} ${it.target}`, true, before.turn)) }];
+  }
+  const steps = (drawnSteps(slip, slip.words, before, played, find, now, reply) ?? []).slice(0, -1);
+  const lined = (step: PlayableStep): Mark[] => (LINES.has(slip.id) ? withLines(step.board?.position ?? after, step.drawing!.marks) : step.drawing!.marks);
+  if (steps.length > 1) {
+    // (played out: the plain line stands where the idea's name was)
+    return steps.map((step, i) => ({ ...step, text: told(i === 0 && asked === "why" && !/ is trapped$/.test(step.text) ? plain : step.text), drawing: drawing(lined(step), step.drawing!.at) }));
+  }
+  const picture = slip.id === "file" ? undefined : steps[0]; // (an open file: the whole of it)
+  const allows = it.about === "allows" || (it.about === "does" && yours);
+  const move = allows ? reply?.best : best;
+  if (!picture && !move) return undefined;
+  // (where the piece came from, seen through, when it's what it does from its new square that counts)
+  const came: Mark[] = ["fork", "threatens"].includes(slip.id) && picture?.board && !isCastling(before, best) && !picture.board.position.board.get(best.from) ? [{ kind: "piece", at: best.from, role: before.board.get(best.from)!.role, color: before.turn }] : [];
+  const marks = picture ? [...came, ...lined(picture)] : pictureOf(allows ? after : before, move!, whole ? `${it.does} ${it.target}` : slip.words, !allows, before.turn);
+  const board = picture ? picture.board : allows ? undefined : bestBoard(before, best);
+  const say = [...(asked === "why" ? [plain] : []), ...(detail && !(asked === "why" && WHOLE.has(slip.id)) ? [detail] : [])].filter((words, i, all) => !(i === 0 && all[1] && sameAgain(words, all[1])));
+  const words = say.length ? say : [detail ?? betterReason(slip)];
+  return words.map((text, i) => ({ text: told(text), arrows: [], ...(board ? { board } : {}), drawing: drawing(marks, words.length > 1 ? [i, words.length] : undefined) }));
+}
+/** "The better move guards your knight." before "Bishop to d7 guards your knight.": once is enough. */
+const sameAgain = (plain: string, detail: string) => plain.startsWith("The better move ") && detail.includes(plain.slice("The better move ".length, -1));
+
+/** No reason worked out for it (a good move, or a slip of theirs with nothing falling): what the coach's other checks said. */
+function unnamed(c: WhyAsked): PlayableStep[] {
+  const { asked, before, now, viewer } = c;
+  const best = asked === "bestWhy" ? c.best : undefined;
   if (best) {
     const board = bestBoard(before, best);
-    if (c.slip && !aboutPlayed(c.slip)) return shown ?? [{ text: told(betterReason(c.slip)), board, arrows: mainPoint(before, best, viewer, restOf(now))?.arrows ?? [] }];
-    if (c.slip?.id === "lostTempo" && shown) return shown;
     const point = mainPoint(before, best, viewer, restOf(now));
-    // (your slip lost something: with the better move it doesn't)
     if (point) return [{ text: point.words, board, arrows: point.arrows }];
-    return [{ text: c.slip ? "This way, that doesn't happen." : goodIdea(ideaWords(before, best, viewer)), board, arrows: [] }];
+    return [{ text: goodIdea(ideaWords(before, best, viewer)), board, arrows: isCastling(before, best) ? [] : [{ from: best.from, to: best.to, kind: c.theirSlip ? "threat" : "point" }] }];
   }
-  if (c.slip && !aboutPlayed(c.slip)) {
-    // the reason is all in the better move: what their best reply does now, if it wasn't their answer to that too
-    const answer = reply?.best;
-    const both = now?.best && answer && (find(afterMove(before, now.best))?.line ?? restOf(now) ?? "").split(" ")[0] === makeUci(answer);
-    const point = !c.theirSlip && c.slip.id !== "level" && answer && !both && after.isLegal(answer) ? mainPoint(after, answer, viewer, restOf(reply)) : undefined;
-    if (point?.arrows.some((a) => a.kind === "threat")) return [{ text: point.words, board: { position: afterMove(after, answer!), last: answer!, from: after }, arrows: point.arrows }];
-    return [{ text: told(nothingFalls(c.slip, PHRASES[c.slip.id].group === "missed")), arrows: [] }];
-  }
-  // (what the better move does with the tempo is in Show best)
-  if (c.slip?.id === "lostTempo") return [{ text: told(c.slip.words.replace(/^(That loses a tempo\.) .*/, "$1")), arrows: [] }];
   // (their slip, with nothing to point at: no more than that)
-  if (!shown && /^(A loose move|Not their best)/.test(c.text)) return [{ text: nothingFalls(undefined, false), arrows: [] }];
-  return shown ?? [{ text: c.text, arrows: c.arrows }];
+  if (/^(A loose move|Not their best)/.test(c.text)) return [{ text: nothingFalls(undefined, false), arrows: [] }];
+  return [{ text: c.text, arrows: c.arrows }];
 }
 /** A look's line after its first move. */
 const restOf = (look?: Evaluation) => look?.line?.split(" ").slice(1).join(" ");
@@ -146,5 +159,6 @@ function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalM
 }
 
 /** Words that tell you nothing about the board: true of any slip, or only that there was something better. */
-const EMPTY = /^(Nothing falls\. The better move does more|You passed up a chance|This way, that doesn't happen|Just a small difference|Only a little more accurate)|was a little more accurate\.$| kept (you|the game|a bigger)| gave you the better chances|^(A loose move|Not (the|their) best|A small slip)/;
+const EMPTY = /^(Nothing falls\. The better move does more|You passed up a chance|This way, that doesn't happen|Just a small difference|Only a little more accurate)|was a little more accurate\.$| kept (you|the game|a bigger)| gave you the better chances|^(A loose move|Not (the|their) best|A small slip|Only a small difference|The game turned here)/;
+/** (once it has been said that the difference is small, or that the game turned, what the better move does is all there is to add) */
 export const emptyReason = (words: string) => EMPTY.test(words);

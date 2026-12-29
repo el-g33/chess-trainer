@@ -177,6 +177,7 @@ export const PHRASES = {
     "{Move} was better: it gets behind your {file}-pawn, ready to push it to {square}.",
   ] },
   letsThem: { group: "quiet", title: "It lets them do something useful", says: "That lets them play {reply}, {aim}.", proof: "It's their best reply to your move, it has a point you can see, and it isn't their best reply to the better move." },
+  leaves: { group: "quiet", title: "It leaves a key square", says: "Your {piece} guarded {square}. Now {reply} can come, {aim}.", proof: "The piece you moved guarded that square and nothing of yours guards it as well now, their move there comes in Stockfish's line, it goes after something, and it doesn't come as soon after the better move." },
   weakness: { group: "quiet", title: "A lasting weakness", says: "That leaves a hole on {square}: no pawn of yours can ever guard it now.", proof: "Your move makes the weakness, and the better move doesn't.", or: [
     "That opens the {file}-file in front of your king.",
     "That leaves a hole on {square}, right in front of your king.",
@@ -658,7 +659,7 @@ function slow(before: Chess, played: NormalMove): boolean {
 
 /** The one idea to say about a slip, in the terms players use for it. */
 export function phrase(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, old = ""): Said {
-  const said = idea(before, played, best, looks, old);
+  const said = overKing(before, played, best, looks, idea(before, played, best, looks, old));
   const move = cap(called(before, best));
   if (["tempo", "threatens", "attack", "develop"].includes(said.id) && !/taking on|checkmate|threatens|taking|takes/.test(said.words)) {
     const hit = withTempo(before, best);
@@ -673,6 +674,56 @@ export function phrase(before: Chess, played: NormalMove, best: NormalMove, look
     if (PHRASES[said.id].group === "habit") return { ...said, id: "lostTempo", words: `That loses a tempo. ${said.words.replace(" was better: it's", " is").replace(" was better: it", "")}` };
   }
   return said;
+}
+const roleOf = (at: Chess, move: NormalMove) => at.board.get(move.from)!.role;
+/** Could you castle as it is? */
+const castleNow = (at: Chess): boolean => {
+  const king = at.board.kingOf(at.turn)!;
+  return [...at.dests(king)].some((to) => isCastling(at, { from: king, to }));
+};
+/** Two things a quiet reason about the king has to get right. Your move opens the file your king still stands on: that's
+ *  the reason. And their best reply goes after something at once: that comes before how safe the king will be later. */
+function overKing(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, said: Said): Said {
+  if (["lost", "missed"].includes(PHRASES[said.id].group)) return said;
+  const you = before.turn;
+  const worse = future(before, `${uci(played)} ${looks.played?.line ?? ""}`);
+  const good = future(before, `${uci(best)} ${looks.better?.line ?? ""}`);
+  const [, a, then] = worse.at;
+  const king = before.board.kingOf(you);
+  const home = you === "white" ? 0 : 7;
+  if (a && then && king !== undefined && king >> 3 === home && [3, 4].includes(king & 7) && a.board.kingOf(you) === king) {
+    const seen = (p: Chess) => [...p.board[opposite(you)]].filter((s) => (s & 7) === (king & 7) && ["rook", "queen"].includes(p.board.get(s)!.role) && between(s, king).intersect(p.board.occupied).isEmpty());
+    // (a line that opened: the piece on it hasn't just come there)
+    const on = seen(then).find((s) => s !== worse.moves[1].to && before.board.get(s)?.color === opposite(you));
+    if (on !== undefined && !seen(before).length && !(good.at[2] && seen(good.at[2]).includes(on) && good.at[2].board.kingOf(you) === king)) return { id: "weakness", words: `That opens the ${"abcdefgh"[king & 7]}-file in front of your king.`, share: 0.6 };
+  }
+  const reply = worse.moves[1];
+  // (the square your piece guarded, that they use a little later)
+  if ((said.id === "kingSafety" && !isCastling(before, best)) || said.id === "level" || said.id === "turned") {
+    const left = leavesSquare(before, played, worse, good);
+    if (left) return left;
+    if (said.id === "kingSafety") said = { ...said, id: "tempo", words: `${cap(called(before, best))} was better: it clears the way to castle, which comes next.` };
+  }
+  if (said.id === "kingSafety" && a && reply && !isCastling(a, reply) && (looks.better?.line ?? "").split(" ")[0] !== uci(reply)) {
+    const aim = purpose(a, reply);
+    if (aim && /^(hitting|chasing|forking)/.test(aim)) return { id: "letsThem", words: fill("letsThem", { reply: called(a, reply), aim: theirs(aim) }), share: 0.6 };
+  }
+  return said;
+}
+/** Your piece left a square it guarded, and in Stockfish's line one of theirs soon goes there to hit something. */
+function leavesSquare(before: Chess, played: NormalMove, worse: Future, good: Future): Said | undefined {
+  const piece = before.board.get(played.from)!;
+  const held = attacks(piece, played.from, before.board.occupied);
+  for (const i of [1, 3, 5, 7]) {
+    const [at, move] = [worse.at[i], worse.moves[i]];
+    if (!at || !move || isCastling(at, move)) continue;
+    // (the piece you moved still there, and that square let go)
+    if (at.board.get(played.to)?.role !== piece.role || !held.has(move.to) || attacks(piece, played.to, at.board.occupied).has(move.to)) continue;
+    if (good.moves.some((m, k) => k % 2 === 1 && k <= i + 1 && m && m.to === move.to && good.at[k].board.get(m.from)?.role === at.board.get(move.from)!.role)) continue;
+    const aim = purpose(at, move);
+    if (aim && /^(hitting|chasing|forking)/.test(aim)) return { id: "leaves", words: fill("leaves", { piece: piece.role, square: makeSquare(move.to), reply: called(at, move), aim: theirs(aim) }), share: 0.5 };
+  }
+  return undefined;
 }
 /** The one idea to say about a slip: an easy one when something falls, else the strongest quiet one. */
 function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks, old: string): Said {
@@ -740,6 +791,11 @@ function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks,
     const words = `${cap(move)} was better: it ${r.words}.`;
     // (nothing outside the phrasebook)
     if (!fits(id, words)) continue;
+    // (your king is safe in time when you castle, or when this is what lets you castle next)
+    if (id === "kingSafety" && !isCastling(before, best) && roleOf(before, best) !== "king") {
+      const next = good.moves[2];
+      if (!next || !isCastling(good.at[2], next) || castleNow(before)) continue;
+    }
     if (chase && (r.kind === "ledger" || bare(r) || (r.kind === "chases" && !/trade/.test(r.words)))) break;
     if (bare(r)) { later ??= { id, words, share: r.share }; continue; }
     return { id, words, share: r.share };

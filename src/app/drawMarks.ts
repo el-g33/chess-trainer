@@ -20,8 +20,9 @@ function away(from: number, to: number): [number, number] {
 const drawn = (at: number, html: string, below = false): DrawShape => ({ orig: key(at), customSvg: { html: `<g transform="translate(50 50)">${html}</g>` }, ...(below ? { below } : {}) });
 
 export function markShapes(marks: Mark[]): DrawShape[] {
-  return marks.map((mark): DrawShape => {
+  return marks.flatMap((mark): DrawShape | DrawShape[] => {
     switch (mark.kind) {
+      case "path": return mark.at.map((s) => drawn(s, `<rect x="-50" y="-50" width="100" height="100" fill="${colourOf(mark.tone)}" opacity="0.38"/>`, true));
       case "square": return drawn(mark.at, `<rect x="-50" y="-50" width="100" height="100" fill="${colourOf(mark.tone)}" opacity="0.6"/>`, true);
       case "ring": {
         const colour = colourOf(mark.tone);

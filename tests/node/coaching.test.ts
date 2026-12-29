@@ -41,6 +41,8 @@ import { COURSES } from "../../src/storyLessons";
 import { positionKey } from "../../src/coursePlay";
 import { type Goal, openingNamed, setupLeft, systemFor } from "../../src/openings";
 import { formula } from "../../src/formula";
+import { pictureOf } from "../../src/pictures";
+import { plainWords, spelled } from "../../src/plainWords";
 import { emptyReason } from "../../src/why";
 import { nameWords, turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
@@ -595,6 +597,26 @@ export default async function run() {
   check("Setup: only the pawn break left", setupLeft("Pirc", [pawnBreak]), "Your Pirc setup was in place. The usual plan from here is a pawn break: e5 or c5.");
   check("Setup: ...and with something else", setupLeft("Pirc", ["O-O", pawnBreak]), "You kept to the Pirc. Missing by move 12: castling kingside.");
   check("Their slip: the words turned round", [turnWords("You left your knight on d5 hanging: their rook can take it."), turnWords("They fork king and rook"), turnWords("That lets them checkmate you with rook to a1.")], ["They left their knight on d5 hanging: your rook can take it.", "You fork king and rook", "That lets you checkmate them with rook to a1."]);
+  // Why?: a coach's line first, one more tap spells it out, and always something drawn (made-up positions)
+  const plain = (id: PhraseId, words: string, turn = 0) => plainWords({ id, words, share: 1 }, turn);
+  check("Plain: the piece is named", plain("lostSoon", "That loses your queen a few moves on, starting with rook to e1."), "Your queen falls, but only a few moves on.");
+  check("Plain: ...another way of saying it next time", plain("lostSoon", "That loses your queen a few moves on, starting with rook to e1.", 1), "Look a few moves ahead: your queen falls.");
+  check("Plain: ...and not when it's two of them", plain("lostSoon", "That loses two pawns a few moves on, starting with rook to e1.") !== "Your pawn falls, but only a few moves on.", true);
+  check("Plain: no reason, and it says so", plain("level", "Rook to e1 was a little more accurate."), "Only a small difference.");
+  check("Plain: every idea has one, and it's short", (Object.keys(PHRASES) as PhraseId[]).filter((id) => plain(id, "Rook to e1 was better: it guards your knight.").length > 72), []);
+  check("Plain: a game between two others", nameWords("They attack your knight more times than you guard it.", "white"), "Black attacks White's knight more times than White guards it.");
+  check("Plain: ...what's past stays past", nameWords("You gave them a move they wanted.", "white"), "White gave Black a move Black wanted.");
+  check("Plain: ...and your opponent's slip", turnWords("The better move gets you ready to castle."), "The better move gets them ready to castle.");
+  const spell = (move: string, does: string, target = "", cost = "nothing falls yet", because?: string) => spelled({ about: "misses", move, does, target, cost, because, missing: [], words: "" } as unknown as Parameters<typeof spelled>[0]);
+  check("Spelled: a piece that takes something", spell("rook taking on d5", "takes", "their knight on d5", "a knight", "nothing guards it"), "Your rook takes their knight on d5. Nothing guards it.");
+  check("Spelled: a fork, and what it wins", spell("bishop to d3", "attacks two things at once:", "their king and rook", "a rook"), "Bishop to d3 attacks their king and rook. You win a rook.");
+  check("Spelled: the wrong piece took back", spell("rook taking on f2", "takes back with the rook instead of the queen"), "Your rook should take back on f2, not your queen.");
+  const marked = (marks: ReturnType<typeof pictureOf>) => marks.map((m) => (m.kind === "arrow" ? `${m.tone} ${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((s) => makeSquare(s)).join("-")}`)).join(", ");
+  check("Picture: what it guards", marked(pictureOf(pos("4k3/8/8/8/8/2N5/8/3BK3 w - - 0 30"), uci("d1f3"), "guards your king on e1", true, "white")), "ring e1");
+  check("Picture: the whole file", marked(pictureOf(pos("4k3/8/8/8/8/8/PPP5/R5K1 w - - 0 30"), uci("a1d1"), "takes the open d-file", true, "white")), "path d2-d3-d4-d5-d6-d7-d8");
+  check("Picture: nothing named, so the move and the centre it holds", marked(pictureOf(pos("4k3/8/8/8/8/8/PPP5/1N4K1 w - - 0 30"), uci("b1c3"), "develops your knight", true, "white")), "path e4-d5, good b1-c3");
+  // (your king still at home, and the file in front of it opens; the square your piece let go of)
+  check("Phrasebook: the file in front of your king", book("4q1k1/5ppp/4p3/3p4/4P3/8/PPP2PPP/R3K2R w KQ - 0 14", "e4d5", "e1g1", { played: score(-120, "e6d5 e1f1 d5d4"), better: score(-20, "d5e4 f1e1 f7f5 a2a3") }).words, "That opens the e-file in front of your king.");
   // The formula: which move, what it does, to what, why, and what it costs (made-up positions)
   const filled = (asked: "why" | "bestWhy", fen: string, played: string, best: string, mine: string, better: string, id: PhraseId, words: string, scores = [-300, 0]) =>
     formula(asked, { id, words, share: 1 }, pos(fen), uci(played), uci(best), { played: { score: { cp: scores[0] }, line: mine }, better: { score: { cp: scores[1] }, line: better } });

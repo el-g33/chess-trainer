@@ -77,9 +77,12 @@ npm run build          # production build into dist/ (+ offline copy)
 - Why? says a few words and lets the drawing tell it, with no sentence after it saying the same again (`whySays`, `shown`). Every drawing's title is short and names the pieces ("Fork: king and rook").
   Their slips get the same drawings, worked out for them and turned round (`src/otherSide.ts`), only when something falls or could have; `lostToo` in `phrasebook.ts` what your move lost when the reason is all in the better one
 - `src/why.ts` what Why? shows (`whySteps`, shared by the screen and the check); `emptyReason` the words that are no reason. When it would say one, the formula speaks instead
+- Why? opens with a coach's line for the idea ("You moved the guard away.", `src/plainWords.ts`: one to three for each idea in the phrasebook) with the pieces marked on the
+  board; one more tap spells it out (`spelled`, from the formula). What falls later is played out a tap at a time. A reason that's in the better move shows the better move, never their reply.
+  An idea without a drawing of its own gets one from the pieces and squares its sentence names (`src/pictures.ts`), so nothing is said without something to see
 - `src/formula.ts` the formula every reason has to fit: which move, what it does, to what, why, what it costs; blanks filled from the board and Stockfish's two lines, always the
   same plain sentence ("Allows pawn to e5. It attacks your knight on f6. It can't move: your queen is behind it. You lose a knight."). `soft`: true of many moves
-- `node tools/why-check.mjs` runs both over the saved slips (`batch/slips.json`, in the data repo) and counts silent answers, missing drawings and blanks, idea by idea; it fails above 1% silent.
+- `node tools/why-check.mjs` runs both over the saved slips (`batch/slips.json`, in the data repo) and counts silent answers, missing drawings, answers about the wrong move and blanks, idea by idea; it fails above 1% silent.
   Run it after any change to the coach's words
 - A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts
   White and Black in place of "you" and "they"

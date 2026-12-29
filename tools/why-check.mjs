@@ -29,6 +29,7 @@ for (const asked of ["why", "bestWhy"]) {
   console.log(`  says nothing: ${share(list.filter((c) => c.empty).length, list.length)}`);
   if (list.filter((c) => c.empty).length > (LIMIT / 100) * list.length) silent = true;
   console.log(`  words but no drawing: ${share(list.filter((c) => !c.empty && !c.drawn).length, list.length)}`);
+  console.log(`  about their reply, when the reason is in the better move: ${share(list.filter((c) => c.wrong).length, list.length)}`);
   console.log(`  formula complete: ${share(list.filter((c) => !c.formula.missing.length && !c.formula.soft).length, list.length)}; true of many moves: ${list.filter((c) => c.formula.soft && !c.formula.missing.length).length}`);
   const blanks = {};
   for (const c of list) for (const b of c.formula.missing) blanks[b] = (blanks[b] ?? 0) + 1;

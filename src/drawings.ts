@@ -20,6 +20,7 @@ export type Mark =
   | { kind: "arrow"; from: number; to: number; tone: Tone; thin?: boolean; dashed?: boolean; bare?: boolean } // (bare: no head)
   | { kind: "square"; at: number; tone: Tone } // a piece that falls, or the one it's all about
   | { kind: "ring"; at: number; tone: Tone; dashed?: boolean } // a target (dashed: a hole)
+  | { kind: "path"; at: number[]; tone: Tone } // squares in a row: an open line, a rank taken over, squares it controls
   | { kind: "chain"; at: number[] } // a line with a dot behind each pawn
   | { kind: "piece"; at: number; role: Role; color: Color } // see-through: where it goes next
   | { kind: "stop"; at: number } // a cross where a plan ends
@@ -98,7 +99,11 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       if (!answer || !after.board.get(answer.to)) return undefined;
       const it = after.board.get(answer.to)!.role;
       const title = { hanging: `Your ${it} is hanging`, unsafe: `Not safe on ${makeSquare(answer.to)}`, unguarded: `Your ${it} lost its guard`, opened: `Your ${it} is open to attack` }[id];
-      return { title, on: "played", marks: [square(answer.to, "bad"), arrow(answer.from, answer.to, "bad")] };
+      // (the piece you moved used to guard it: where it stood, and what it held)
+      const guard = before.board.get(played.from)!;
+      const held = id === "unguarded" && attacks(guard, played.from, before.board.occupied).has(answer.to) && !after.board.get(played.from);
+      const gone: Mark[] = held ? [{ kind: "ring", at: played.from, tone: "plan", dashed: true }, { kind: "piece", at: played.from, role: guard.role, color: you }, arrow(played.from, answer.to, "plan", { thin: true, dashed: true, bare: true })] : [];
+      return { title, on: "played", marks: [square(answer.to, "bad"), ...gone, arrow(answer.from, answer.to, "bad")] };
     }
     case "outnumbered": {
       if (!answer || !after.board.get(answer.to)) return undefined;
@@ -164,6 +169,9 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       if (!castles && !words.includes(`${mover.role} ${after.board.get(reply.to) ? "taking on" : "to"} ${makeSquare(reply.to)}`)) return undefined;
       const end = castles ? (reply.from & ~7) + (reply.to > reply.from ? 6 : 2) : reply.to;
       const marks: Mark[] = [arrow(reply.from, end, "plan", { dashed: true, bare: true }), { kind: "stop", at: end }];
+      // the line your piece holds, right through the square they wanted
+      const wall = isCastling(before, best) ? [] : lineThrough(better, best.to, end);
+      if (wall.length > 1) marks.unshift({ kind: "path", at: wall, tone: "good" });
       // what it was going for, when the words say so
       const aim = part(/, which would .*\byour (?:([a-h][1-8]) pawn|\w+ on ([a-h][1-8]))/);
       const spot = aim && [...better.board[you]].find((s) => makeSquare(s) === (aim[0] ?? aim[1]));
@@ -188,6 +196,18 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       return { title: "Room to castle", on: "better", marks: [arrow(king, king + 2 * side, "plan"), { kind: "piece", at: king + 2 * side, role: "king", color: you }] };
     }
     case "weakness": {
+      const file = part(/^That opens the ([a-h])-file in front of your king\.$/)?.[0];
+      if (file) {
+        const king = after.board.kingOf(you)!;
+        const then = answer ? afterMove(after, answer) : after;
+        const from = [...then.board[them]].find((s) => (s & 7) === (king & 7) && ["rook", "queen"].includes(then.board.get(s)!.role) && attacks(then.board.get(s)!, s, then.board.occupied).has(king));
+        if (from === undefined || "abcdefgh"[king & 7] !== file) return undefined;
+        const safe = isCastling(before, best) ? better.board.kingOf(you) : undefined;
+        return { title: "Your king is on an open file", on: "played", marks: [
+          { kind: "path", at: [...between(from, king)], tone: "bad" }, square(king, "bad"), ...(answer && answer.from !== from ? [arrow(answer.from, answer.to, "bad", { thin: true })] : []), arrow(from, king, "bad", { dashed: true }),
+          ...(safe === undefined ? [] : [{ kind: "ring", at: safe, tone: "good", dashed: true } as Mark, ...(after.board.get(safe) ? [] : [{ kind: "piece", at: safe, role: "king", color: you } as Mark])]),
+        ] };
+      }
       const hole = part(/hole on ([a-h][1-8])/)?.[0];
       if (!hole) return undefined;
       return { title: `Hole on ${hole}: no pawn can guard it`, on: "played", marks: [{ kind: "ring", at: "abcdefgh".indexOf(hole[0]) + 8 * (Number(hole[1]) - 1), tone: "bad", dashed: true }] };
@@ -320,6 +340,23 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
     }
     default: return undefined;
   }
+}
+
+/** The squares a rook, bishop or queen holds in one direction, when `over` is one of them. */
+export function lineThrough(at: Chess, from: number, over: number): number[] {
+  const piece = at.board.get(from)!;
+  const seen = attacks(piece, from, at.board.occupied);
+  if (!["bishop", "rook", "queen"].includes(piece.role) || !seen.has(over)) return [];
+  return [...ray(from, over).intersect(seen)].filter((s) => s === over || between(from, s).has(over) || between(from, over).has(s)).filter((s) => !at.board.get(s));
+}
+/** The line each long arrow runs along, coloured in (it opened up, or it goes through one piece to another). */
+export function withLines(at: Chess, marks: Mark[]): Mark[] {
+  const lines = marks.flatMap((m): Mark[] => {
+    if (m.kind !== "arrow" || !["bishop", "rook", "queen"].includes(at.board.get(m.from)?.role ?? "")) return [];
+    const way = [...between(m.from, m.to)];
+    return way.length ? [{ kind: "path", at: way, tone: m.tone }] : [];
+  });
+  return [...lines, ...marks];
 }
 
 /** One piece bearing on another: an arrow between them. */
