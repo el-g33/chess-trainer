@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.133",
+    items: [
+      { icon: "target", title: "Why? always looks for a real reason", text: "Where the coach used to say things like \"You passed up a chance\", Why? now tells you which move, what it does, to what, why it can't be answered, and what you win or lose. The sentences are plain for now, and will sound more natural over time." },
+      { icon: "eye", title: "Small differences are called small", text: "When the better move is only slightly better and nothing is won or lost, the coach now says it's a small difference." },
+    ],
+  },
+  {
     version: "3.132",
     items: [
       { icon: "eye", title: "Mute the coach's words", text: "An experiment: review a game with arrows and drawings only, and see if the board tells the story by itself. Switch it on in Settings, Gameplay, Game reviews. Tap the empty bubble for the next picture. Switch it off and the words come straight back." },
