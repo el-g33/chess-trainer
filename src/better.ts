@@ -239,7 +239,7 @@ export function betterCard(before: Chess, played: NormalMove, best: NormalMove, 
     } else if ((check || hits.length) && !after.isCheck()) {
       // (not the answer to your own check: that one is forced)
       const what = whyMove(after, reply, viewer).replace(/^it /, "").replace(/^gives check(, and | and |$)/, "");
-      return { tier: "allowed", pages: [{ text: `That lets them answer with ${movePhrase(after, reply, them)}${check}${what ? `: it ${what}` : ""}.`, show: "reply" }, second] };
+      return { tier: "allowed", pages: [{ text: `That lets ${viewer === null ? colourName(opposite(mover)) : mine ? "them" : "you"} answer with ${movePhrase(after, reply, viewer === null ? "their" : them)}${check}${what ? `: it ${what}` : ""}.`, show: "reply" }, second] };
     }
   }
   const kind = kindOf(bestClause);

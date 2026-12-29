@@ -164,7 +164,7 @@ export function moveReviews(): (Review | undefined)[] {
     set.deepNeeded(ready ? [...(round?.positions ?? []), ...follow] : []);
   } else deepNeeded.push(...follow);
   labels = Math.max(checking.size, deepMoves.length, deepNeeded.length || !ready ? 1 : 0);
-  // Your own slips: when nothing simply falls, what if you'd passed, and what if they had? (It tells the coach why the move was marked down.)
+  // Your own slips (a game between two others: both sides'): when nothing simply falls, what if you'd passed, and what if they had? (It tells the coach why the move was marked down.)
   const you = watching() ? undefined : listener();
   // (the move on the screen first, the rest in the game's order: two slips in a row share a position, so the order counts)
   const here = currentPly() - 1;
@@ -172,7 +172,7 @@ export function moveReviews(): (Review | undefined)[] {
   deepMoves.sort((a, b) => shownFirst(a) - shownFirst(b));
   const wonder = (i: number, positions: Chess[]) => reasons.set(i, [...(reasons.get(i) ?? []), ...positions]);
   reviews.forEach((review, i) => {
-    if (!review || !HARSH.has(review.rating) || game.positionAt(i).turn !== you) return;
+    if (!review || !HARSH.has(review.rating) || (!watching() && game.positionAt(i).turn !== you)) return;
     const other = asksWhy(review.rating) ? passed(game.positionAt(i)) : undefined;
     if (other && !analyser.isDeep(other)) return void wonder(i, [other]);
     const [before, after] = [game.positionAt(i), game.positionAt(i + 1)];

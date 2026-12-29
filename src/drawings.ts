@@ -131,13 +131,15 @@ export function drawingOf(said: Said, before: Chess, played: NormalMove, best: N
       return hits && { title: `They fork ${part(/forking your (.+)\.$/)![0]}`, on: "played", marks: [...arrives(answer), ...hits.flatMap((s) => [arrow(answer.to, s, "bad", { thin: true }), ring(s, "bad")])] };
     }
     case "pin": case "pins": {
-      if (/which is pinned to their king\.$/.test(words)) return held(better, best.to, them, "good", "better");
+      const front = part(/which is pinned to their (\w+)\.$/)?.[0] as Role | undefined;
+      if (front) return held(better, best.to, them, front, "good", "better");
       const [role, behind] = part(id === "pin" ? /pinned their (\w+) to their (king)/ : /pins their (\w+) to the (\w+)\.$/) ?? [];
       const line = role ? pinned(better, best.to, role, behind) : undefined;
       return line && { title: `Pins their ${role}`, on: "better", marks: [square(line[0], "good"), arrow(best.to, line[0], "good"), arrow(line[0], line[1], "good", { dashed: true, bare: true }), ring(line[1], "good")] };
     }
     case "pinned": {
-      if (/which is pinned to your king\.$/.test(words)) return answer && held(after, answer.to, you, "bad", "played", answer);
+      const front = part(/which is pinned to your (\w+)\.$/)?.[0] as Role | undefined;
+      if (front) return answer && held(after, answer.to, you, front, "bad", "played", answer);
       const role = part(/pinning your (\w+) to your king/)?.[0];
       const line = role && answer ? pinned(afterMove(after, answer), answer.to, role, "king") : undefined;
       return line && { title: `They pin your ${role}`, on: "played", marks: [square(line[0], "bad"), ...arrives(answer!), arrow(answer!.to, line[0], "bad", { thin: true }), arrow(line[0], line[1], "bad", { dashed: true, bare: true }), ring(line[1], "bad")] };
@@ -327,17 +329,15 @@ function lookingAt(at: Chess, from: number, to: number | undefined, tone: Tone, 
   return { title: title(it.role), on: "better", marks: [{ kind: ringed ? "ring" : "square", at: to!, tone }, { kind: "arrow", from, to: to!, tone }] };
 }
 
-/** A piece pinned to its king already, and the move that goes after it (`by`: that move, when it's still to come). */
-function held(at: Chess, from: number, side: Color, tone: Tone, on: Drawing["on"], by?: NormalMove): Drawing | undefined {
+/** A piece pinned already to its king, or to something dearer (`role`), and the move that goes after it (`by`: that move, when it's still to come). */
+function held(at: Chess, from: number, side: Color, role: Role, tone: Tone, on: Drawing["on"], by?: NormalMove): Drawing | undefined {
   const then = by ? afterMove(at, by) : at;
-  const king = then.board.kingOf(side);
-  if (king === undefined) return undefined;
-  const hits = [...attacks(then.board.get(from)!, from, then.board.occupied).intersect(then.board[side])].flatMap((s) => {
+  const hits = [...attacks(then.board.get(from)!, from, then.board.occupied).intersect(then.board[side])].flatMap((s) => [...then.board.pieces(side, role)].flatMap((king) => {
     const pinner = [...then.board[opposite(side)]].find((p) => ["bishop", "rook", "queen"].includes(then.board.get(p)!.role) && attacks(then.board.get(p)!, p, then.board.occupied).has(s) && between(p, king).has(s) && between(s, king).intersect(then.board.occupied).isEmpty());
-    return pinner === undefined || s === king ? [] : [{ s, pinner }];
-  });
+    return pinner === undefined || s === king ? [] : [{ s, pinner, king }];
+  }));
   if (hits.length !== 1) return undefined;
-  const [{ s, pinner }] = hits;
+  const [{ s, pinner, king }] = hits;
   return {
     title: `${tone === "good" ? "Their" : "Your"} pinned ${then.board.get(s)!.role} can't run`, on,
     marks: [{ kind: "square", at: s, tone }, ...(by ? [{ kind: "arrow", from: by.from, to: by.to, tone } as Mark, { kind: "piece", at: by.to, role: then.board.get(from)!.role, color: opposite(side) } as Mark] : []),

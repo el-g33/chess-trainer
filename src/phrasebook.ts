@@ -14,7 +14,7 @@ import { afterMove, isCastling } from "./coach";
 import { type Fall, type Future, type Haul, type Looks, type Reason, castled, fates, future, hauls, looksAt, purpose, reasons, settles, theirs, turned, withFuture, worth } from "./futures";
 import { winningChance } from "./review";
 import { exchangeGain, forkOf, replyWins } from "./tactics";
-import { type Idea as Tactic, countWords, ideaOf, outnumbered } from "./winIdea";
+import { type Idea as Tactic, countWords, hitsPinned, ideaOf, outnumbered } from "./winIdea";
 
 export type Group = "lost" | "missed" | "quiet" | "habit" | "turn" | "level";
 /** `says`: the sentence, its blanks in braces; `proof`: what has to be true first, in plain words;
@@ -35,7 +35,7 @@ export const PHRASES = {
   ] },
   forked: { group: "lost", title: "You allowed a fork", says: "That allows {move}, forking your {hits}.", proof: "In Stockfish's line that move hits both pieces, and the same piece then takes one." },
   pinned: { group: "lost", title: "You allowed a pin", says: "That allows {move}, pinning your {piece} to your king.", proof: "The piece can't move without exposing the king, and the line then takes it.", or: [
-    "That allows {move}, going after your {piece}, which is pinned to your king.",
+    "That allows {move}, going after your {piece}, which is pinned to your {behind}.",
   ] },
   skewered: { group: "lost", title: "You allowed a skewer", says: "That allows {move}, skewering your {front} and the {piece} behind it.", proof: "The piece in front has to move, and the line takes the one behind." },
   discovered: { group: "lost", title: "You allowed a discovered attack", says: "That allows {move}, a discovered attack on your {thing}.", proof: "One piece moves away, and the piece behind it takes yours." },
@@ -56,7 +56,7 @@ export const PHRASES = {
   ] },
   fork: { group: "missed", title: "You missed a fork", says: "{Move} would have forked their {hits}.", proof: "The move hits both, and in Stockfish's line the same piece then takes one." },
   pin: { group: "missed", title: "You missed a pin", says: "{Move} would have pinned their {piece} to their king, and won it.", proof: "The piece can't move without exposing the king, and the line then takes it.", or: [
-    "{Move} would have won their {piece}, which is pinned to their king.",
+    "{Move} would have won their {piece}, which is pinned to their {behind}.",
   ] },
   skewer: { group: "missed", title: "You missed a skewer", says: "{Move} would have skewered their {front} and the {piece} behind it.", proof: "The piece in front has to move, and the line takes the one behind." },
   discovery: { group: "missed", title: "You missed a discovered attack", says: "{Move} would have been a discovered attack on their {thing}.", proof: "One piece moves away, and the piece behind it takes theirs." },
@@ -387,6 +387,14 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
     };
     if (reply && !isCastling(worse.at[1], reply) && worse.at[1].board.get(reply.to)) spot(worse, good, `${uci(played)} ${now.line ?? ""}`, "you", 1, replyWins(before, played, worse.at[1], reply));
     if (!isCastling(before, best) && best.to !== played.to && before.board.get(best.to)) spot(good, worse, `${uci(best)} ${better.line ?? ""}`, "them", 0, exchangeGain(before, best));
+  }
+  // A piece that's pinned already, and the move that goes after it: said before what the line gives up elsewhere because of it
+  if (down === undefined || down >= 120) {
+    const least = (gain: number) => !list.some((c) => c.haul.net > gain + 1.5) && share(gain) >= 0.2;
+    const hit = reply && hitsPinned(worse.at[1], reply);
+    if (hit && least(hit.gain) && !(b.isLegal(reply) && hitsPinned(b, reply))) return { id: "pinned", words: `That allows ${called(worse.at[1], reply)}, going after your ${worse.at[1].board.get(hit.square)!.role}, which is pinned to your ${worse.at[1].board.get(hit.behind)!.role}.`, share: share(hit.gain) };
+    const chance = mine ? undefined : hitsPinned(before, best);
+    if (chance && least(chance.gain)) return { id: "pin", words: `${cap(move)} would have won their ${before.board.get(chance.square)!.role}, which is pinned to their ${before.board.get(chance.behind)!.role}.`, share: share(chance.gain) };
   }
   // (the most first; then what happens first)
   list.sort((x, y) => y.haul.net - x.haul.net || x.haul.fall.ply - y.haul.fall.ply);

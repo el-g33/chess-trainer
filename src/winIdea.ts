@@ -26,6 +26,38 @@ export type Idea =
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
 const SLIDERS: Role[] = ["bishop", "rook", "queen"];
 
+/** A quiet move that goes after a piece worth more, which can't run: it's pinned already, to the king or to something
+ *  dearer (a pawn hits the knight in front of the queen). What it goes after, what stands behind, and what pins it. */
+export function hitsPinned(at: Chess, move: NormalMove): { square: number; behind: number; pinner: number; gain: number } | undefined {
+  if (isCastling(at, move) || at.board.get(move.to)) return undefined;
+  const them = at.turn; // (the side going after it)
+  const you = opposite(them);
+  const now = afterMove(at, move);
+  if (now.isCheck()) return undefined;
+  const hitter = now.board.get(move.to)!;
+  const bestTake = (p: Chess) => Math.max(0, ...[...p.allDests()].flatMap(([from, to]) => [...to.intersect(p.board[opposite(p.turn)])].map((s) => exchangeGain(p, { from, to: s }))));
+  const free = turned(now, them);
+  for (const square of attacks(hitter, move.to, now.board.occupied).intersect(now.board[you])) {
+    const piece = now.board.get(square)!;
+    if (piece.role === "king" || VALUE[piece.role] - VALUE[hitter.role] < 1.5) continue;
+    const take: NormalMove = { from: move.to, to: square };
+    const gain = free.isLegal(take) ? exchangeGain(free, take) : 0;
+    if (gain < 1.5) continue;
+    for (const pinner of now.board[them]) {
+      const slider = now.board.get(pinner)!;
+      if (!SLIDERS.includes(slider.role) || pinner === move.to || !attacks(slider, pinner, now.board.occupied).has(square)) continue;
+      const behind = [...attacks(slider, pinner, now.board.occupied.without(square)).intersect(now.board[you])].find((s) => between(pinner, s).has(square));
+      if (behind === undefined || VALUE[now.board.get(behind)!.role] <= VALUE[piece.role]) continue;
+      // you can't take the piece that hits it, or the one that pins it, for as much
+      if (bestTake(now) >= gain - 0.5) continue;
+      // ...and wherever it goes, as much falls
+      const saved = [...now.dests(square)].some((to) => bestTake(afterMove(now, { from: square, to })) - VALUE[now.board.get(to)?.role ?? "king"] % 100 < gain - 0.5);
+      if (!saved) return { square, behind, pinner, gain };
+    }
+  }
+  return undefined;
+}
+
 /** The positions of a line, as far as it can be played. */
 function walk(from: Chess, line: string) {
   const at = [from];

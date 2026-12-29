@@ -33,7 +33,7 @@ import {
 import { drawingOf } from "../drawings";
 import { turned } from "../futures";
 import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tacticSteps, tradeSteps } from "../later";
-import { turnMarks, turnWords } from "../otherSide";
+import { nameWords, turnMarks, turnWords } from "../otherSide";
 import { markShapes } from "./drawMarks";
 import { PHRASES, type Said, lostToo, showsReply, slipSays, wantsLooks } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
@@ -303,8 +303,8 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   const after = game.positionAt(ply);
   let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.from(before), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
   const slip = saysSlip(text, review, before, game.moves[ply - 1].move as NormalMove);
-  const theirSlip = !!slip && listener() !== before.turn;
-  if (slip) text = theirSlip ? turnWords(slip.words) : slip.words;
+  const theirSlip = !!slip && !watching() && listener() !== before.turn;
+  if (slip) text = watching() ? nameWords(slip.words, before.turn) : theirSlip ? turnWords(slip.words) : slip.words;
   // a good move's main point (or what a slip of yours allows), in words and in arrows
   let arrows: PointArrow[] = [];
   const played = game.moves[ply - 1].move as NormalMove;
@@ -315,7 +315,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     if (point) text = asked ? point.words : `${POINTED.get(review.rating)} ${point.words}`;
     else if (asked) text = goodIdea(ideaWords(before, played, watching() ? null : listener()));
     arrows = point?.arrows ?? [];
-  } else if (!watching() && listener() === before.turn) {
+  } else if (watching() ? slip : listener() === before.turn) {
     // (their reply in red, when it's what the words are about)
     if (slip) arrows = reply?.best && showsReply(slip) ? [{ from: reply.best.from, to: reply.best.to, kind: "threat" }] : [];
     else arrows = slipArrow(after, reply?.best, text);
@@ -463,7 +463,7 @@ function whySays(ply: number, review: Review, asked: "why" | "bestWhy", c: { tex
   const [now, reply] = [analyser.from(before), analyser.evals.get(fenOf(after))];
   const viewer: Color | null = watching() ? null : listener();
   const best = asked === "bestWhy" ? betterMove(ply, review) : undefined;
-  const told = (words: string) => (c.theirSlip ? turnWords(words) : words); // (worked out for the side that slipped)
+  const told = (words: string) => (watching() ? nameWords(words, before.turn) : c.theirSlip ? turnWords(words) : words); // (worked out for the side that slipped)
   const label = asked === "why" ? gradeLabel(ply, review) : TOP_MOVE();
   const say = (steps: PlayableStep[]): CoachSay => ({
     mood: moodForRating(asked === "why" ? review.rating : "Best"), text: steps.map((s) => s.text).join(" "), steps, buttons: [STRATEGY],
@@ -501,7 +501,7 @@ function whySays(ply: number, review: Review, asked: "why" | "bestWhy", c: { tex
     return say([{ text: told(nothingFalls(c.slip, PHRASES[c.slip.id].group === "missed")), arrows: [] }]);
   }
   // (what the better move does with the tempo is in Show best)
-  if (c.slip?.id === "lostTempo") return say([{ text: c.slip.words.replace(/^(That loses a tempo\.) .*/, "$1"), arrows: [] }]);
+  if (c.slip?.id === "lostTempo") return say([{ text: told(c.slip.words.replace(/^(That loses a tempo\.) .*/, "$1")), arrows: [] }]);
   // (their slip, with nothing to point at: no more than that)
   if (!shown && /^(A loose move|Not their best)/.test(c.text)) return say([{ text: nothingFalls(undefined, false), arrows: [] }]);
   return say(shown ?? [{ text: c.text, arrows: c.arrows }]);
@@ -515,12 +515,17 @@ export function passEval(before: Chess) {
   return other && analyser.evals.get(fenOf(other));
 }
 
-/** The phrasebook's words on your own slip (`old`: what the other checks said). */
+/** The phrasebook's words on your own slip (`old`: what the other checks said). A game between two others: on either side's. */
 function saysSlip(old: string, review: Review, before: Chess, played: NormalMove) {
-  if (watching()) return undefined;
+  const ask = (said: string) => slipSays(review.rating, before, played, analyser.from(before), (p) => analyser.evals.get(fenOf(p)), said);
+  if (watching()) {
+    if (!reviewing) return undefined;
+    const after = positionAfter(before, played);
+    return ask(verdict(review, before, after, analyser.evals.get(fenOf(after)), before.turn, 0, false, analyser.from(before), undefined, passEval(before)));
+  }
   const theirs = listener() !== before.turn;
   if (theirs && !reviewing) return undefined;
-  const said = slipSays(review.rating, before, played, analyser.from(before), (p) => analyser.evals.get(fenOf(p)), old);
+  const said = ask(old);
   // (their slip: only when something falls, or could have; what's behind a quiet one takes looks we only spend on yours)
   return theirs && said && (wantsLooks(said) || said.id === "either") ? undefined : said;
 }
@@ -1322,7 +1327,7 @@ export async function explainSlip(ply: number, review: Review, token?: number) {
   if (!card.dry) moveSound(makeSan(before, played), before.turn);
   const basics = fundamentalsOn() && !theirSlip ? fundamentalEvents(reviews()).find((event) => event.ply === ply) : undefined;
   const old = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.from(before), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
-  const said = saysSlip(old, review, before, played as NormalMove)?.words ?? old;
+  const said = (watching() ? undefined : saysSlip(old, review, before, played as NormalMove))?.words ?? old;
   const story = await slipStory({
     before, after, played: played as NormalMove, review, viewer, stale,
     beforeEval: analyser.from(before), afterEval: analyser.evals.get(fenOf(after)),

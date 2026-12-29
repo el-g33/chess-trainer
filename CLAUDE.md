@@ -76,6 +76,9 @@ npm run build          # production build into dist/ (+ offline copy)
   agree with the sentence), drawn by `src/app/drawMarks.ts`; the bubble names the idea and whose move it is, a tap gives the sentence (`drawnSteps` in `coach.ts`)
 - Why? says a few words and lets the drawing tell it, with no sentence after it saying the same again (`whySays`, `shown`). Every drawing's title is short and names the pieces ("Fork: king and rook").
   Their slips get the same drawings, worked out for them and turned round (`src/otherSide.ts`), only when something falls or could have; `lostToo` in `phrasebook.ts` what your move lost when the reason is all in the better one
+- A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts
+  White and Black in place of "you" and "they"
+- A piece pinned already, to the king or to something dearer, and a quiet move that goes after it: `hitsPinned` in `src/winIdea.ts`
 - `src/later.ts` "a few moves later": what's lost or could have been won later on, played out a tap at a time with a ring on the piece
   to watch (their answer plays by itself first, `via`; so do all the moves in between when it falls much later); a step is named after an idea only when the board shows it (`playedOutSteps` in `coach.ts`);
   `failsSteps` the same for a move of theirs that no longer works after the better one

@@ -28,7 +28,7 @@ import { sidesteps } from "../../src/trades";
 import { afterMove } from "../../src/coach";
 import { future, hauls, lacksReason, lostBy, lostOutright, withFuture } from "../../src/futures";
 import { totals } from "../../src/ledger";
-import { asEvent, countWords, ideaOf, outnumbered, withIdea } from "../../src/winIdea";
+import { asEvent, countWords, hitsPinned, ideaOf, outnumbered, withIdea } from "../../src/winIdea";
 import { costWords, playableReply, playableSteps } from "../../src/playable";
 import { asksWhy, betterPlan, causeOf, onlyAim, passed, quietWords } from "../../src/quietMove";
 import { allowed, wouldHave } from "../../src/whyWorse";
@@ -40,7 +40,7 @@ import { answerSays, courseMoves, pickAnswer, planAfter } from "../../src/whatIf
 import { COURSES } from "../../src/storyLessons";
 import { positionKey } from "../../src/coursePlay";
 import { type Goal, openingNamed, setupLeft, systemFor } from "../../src/openings";
-import { turnMarks, turnWords } from "../../src/otherSide";
+import { nameWords, turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
 const uci = (move: string) => parseUci(move) as NormalMove;
@@ -593,6 +593,21 @@ export default async function run() {
   check("Setup: only the pawn break left", setupLeft("Pirc", [pawnBreak]), "Your Pirc setup was in place. The usual plan from here is a pawn break: e5 or c5.");
   check("Setup: ...and with something else", setupLeft("Pirc", ["O-O", pawnBreak]), "You kept to the Pirc. Missing by move 12: castling kingside.");
   check("Their slip: the words turned round", [turnWords("You left your knight on d5 hanging: their rook can take it."), turnWords("They fork king and rook"), turnWords("That lets them checkmate you with rook to a1.")], ["They left their knight on d5 hanging: your rook can take it.", "You fork king and rook", "That lets you checkmate them with rook to a1."]);
+  // (a made-up position: the knight in front of the queen, and a pawn that hits it)
+  const pinnedFen = "4k3/pp3ppp/8/4p3/6b1/4PN2/PP3PPP/3Q2K1 b - - 0 20";
+  const hit = hitsPinned(pos(pinnedFen), uci("e5e4"));
+  check("Pinned to the queen: the pawn that hits it", hit && [hit.square, hit.behind, hit.pinner].map(makeSquare).join(" "), "f3 d1 g4");
+  check("Pinned: ...not when the bishop can be taken", hitsPinned(pos(pinnedFen.replace("PP3PPP", "PP3PP1").replace("4PN2", "4PN1P")), uci("e5e4")), undefined);
+  check("Pinned: ...nor when nothing stands behind it", hitsPinned(pos(pinnedFen.replace("3Q2K1", "Q5K1")), uci("e5e4")), undefined);
+  const named: [string, "white" | "black", string][] = [
+    ["You left your knight on d5 hanging: their rook can take it.", "white", "White left their knight on d5 hanging: Black's rook can take it."],
+    ["That loses a tempo: it makes no threat, so they get a free move.", "black", "That loses a tempo: it makes no threat, so White gets a free move."],
+    ["That lets them checkmate you with rook to a1.", "white", "That lets Black checkmate White with rook to a1."],
+    ["Queen to d4 kept you winning. Now they're back in it.", "black", "Queen to d4 kept Black winning. Now White is back in it."],
+    ["Queen taking on d4 was better: it offers to trade queens, which suits you when you're ahead.", "white", "Queen taking on d4 was better: it offers to trade queens, which suits White when White is ahead."],
+    ["What if they take?", "white", "What if Black takes?"], ["They pin your knight", "white", "Black pins White's knight"],
+  ];
+  for (const [words, mover, want] of named) check(`Two other players: ${words}`, nameWords(words, mover), want);
   check("Their slip: ...and the colours", turnMarks([{ kind: "arrow", from: 0, to: 1, tone: "bad" }, { kind: "stop", at: 1 }]), [{ kind: "arrow", from: 0, to: 1, tone: "good" }, { kind: "stop", at: 1 }]);
   check("Trade: ...and a piece that was trapped for it", traded("swapSoon", "That loses your bishop for a pawn a few moves on, starting with pawn to c4.", "r1bqr1k1/3n1ppp/p2p1n2/1pp5/2B1P3/2N5/PPPQ1PPP/R1B1R1K1 w - - 0 12", "c4b3", "c4f1", "c5c4 b3c4 b5c4 d2d6 a8b8 a1b1"), "played: Your bishop is trapped: square b3 c4-b3 shut a4 / Bishop for a pawn: ring b3 b3-c4 / 3 points for 1 (1): square c4");
   const followed = (id: PhraseId, words: string, fen: string, best: string, line: string) => told(nextSteps({ id, words, share: 1 }, pos(fen), uci(best), line));
