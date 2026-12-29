@@ -15,6 +15,7 @@ export const RELEASES: Release[] = [
     items: [
       { icon: "eye", title: "Mute the coach's words", text: "An experiment: review a game with arrows and drawings only, and see if the board tells the story by itself. Switch it on in Settings, Gameplay, Game reviews. Tap the empty bubble for the next picture. Switch it off and the words come straight back." },
       { icon: "target", title: "Play it out shows it's working", text: "The button now pulses while the coach gets the moves ready." },
+      { icon: "flag", title: "Show best plays the move properly", text: "The move from the game is now taken back first, then the better move is played, so you can see what changes. Going back works the same way." },
     ],
   },
   {
