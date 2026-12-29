@@ -76,6 +76,11 @@ npm run build          # production build into dist/ (+ offline copy)
   agree with the sentence), drawn by `src/app/drawMarks.ts`; the bubble names the idea and whose move it is, a tap gives the sentence (`drawnSteps` in `coach.ts`)
 - Why? says a few words and lets the drawing tell it, with no sentence after it saying the same again (`whySays`, `shown`). Every drawing's title is short and names the pieces ("Fork: king and rook").
   Their slips get the same drawings, worked out for them and turned round (`src/otherSide.ts`), only when something falls or could have; `lostToo` in `phrasebook.ts` what your move lost when the reason is all in the better one
+- `src/why.ts` what Why? shows (`whySteps`, shared by the screen and the check); `emptyReason` the words that are no reason. When it would say one, the formula speaks instead
+- `src/formula.ts` the formula every reason has to fit: which move, what it does, to what, why, what it costs; blanks filled from the board and Stockfish's two lines, always the
+  same plain sentence ("Allows pawn to e5. It attacks your knight on f6. It can't move: your queen is behind it. You lose a knight."). `soft`: true of many moves
+- `node tools/why-check.mjs` runs both over the saved slips (`batch/slips.json`, in the data repo) and counts silent answers, missing drawings and blanks, idea by idea; it fails above 1% silent.
+  Run it after any change to the coach's words
 - A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts
   White and Black in place of "you" and "they"
 - A piece pinned already, to the king or to something dearer, and a quiet move that goes after it: `hitsPinned` in `src/winIdea.ts`

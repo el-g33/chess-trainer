@@ -245,7 +245,9 @@ export const PHRASES = {
   level: { group: "level", title: "Nothing to point at", says: "{Move} was a little more accurate.", proof: "No other check holds, and the slip changes little." },
 } as const satisfies Record<string, Phrase>;
 export type PhraseId = keyof typeof PHRASES;
-export interface Said { id: PhraseId; words: string; share: number }
+/** `cause`: the piece it's about, when one falls: where it stood, and when and where it's taken in the line. */
+export interface Cause { ply: number; role: Role; square: number; from: number; paid?: Role }
+export interface Said { id: PhraseId; words: string; share: number; cause?: Cause }
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
@@ -263,12 +265,12 @@ export function fits(id: PhraseId, words: string): boolean {
   return [says, ...or].some((form) => new RegExp(`^${form.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\w+)\}/g, "[^,]+?")}$`).test(words));
 }
 /** "knight to e5", "bishop taking on c6", "castling" */
-function called(at: Chess, move: NormalMove): string {
+export function called(at: Chess, move: NormalMove): string {
   if (isCastling(at, move)) return "castling";
   return `${at.board.get(move.from)!.role} ${at.board.get(move.to) ? "taking on" : "to"} ${makeSquare(move.to)}`;
 }
 /** "e5 pawn", "knight on f3" (where it stood when you had to decide) */
-const thing = (role: Role, square: number) => (role === "pawn" ? `${makeSquare(square)} pawn` : `${role} on ${makeSquare(square)}`);
+export const thing = (role: Role, square: number) => (role === "pawn" ? `${makeSquare(square)} pawn` : `${role} on ${makeSquare(square)}`);
 const pair = (roles: Role[]) => (roles[0] === roles[1] ? `two ${roles[0]}s` : roles.join(" and "));
 
 interface Case { haul: Haul; from?: number; f: Future; line: string }
@@ -392,9 +394,9 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
   if (down === undefined || down >= 120) {
     const least = (gain: number) => !list.some((c) => c.haul.net > gain + 1.5) && share(gain) >= 0.2;
     const hit = reply && hitsPinned(worse.at[1], reply);
-    if (hit && least(hit.gain) && !(b.isLegal(reply) && hitsPinned(b, reply))) return { id: "pinned", words: `That allows ${called(worse.at[1], reply)}, going after your ${worse.at[1].board.get(hit.square)!.role}, which is pinned to your ${worse.at[1].board.get(hit.behind)!.role}.`, share: share(hit.gain) };
+    if (hit && least(hit.gain) && !(b.isLegal(reply) && hitsPinned(b, reply))) return { id: "pinned", words: `That allows ${called(worse.at[1], reply)}, going after your ${worse.at[1].board.get(hit.square)!.role}, which is pinned to your ${worse.at[1].board.get(hit.behind)!.role}.`, share: share(hit.gain), cause: pinnedCause(worse.at[1].board.get(hit.square)!.role, hit.square, 3) };
     const chance = mine ? undefined : hitsPinned(before, best);
-    if (chance && least(chance.gain)) return { id: "pin", words: `${cap(move)} would have won their ${before.board.get(chance.square)!.role}, which is pinned to their ${before.board.get(chance.behind)!.role}.`, share: share(chance.gain) };
+    if (chance && least(chance.gain)) return { id: "pin", words: `${cap(move)} would have won their ${before.board.get(chance.square)!.role}, which is pinned to their ${before.board.get(chance.behind)!.role}.`, share: share(chance.gain), cause: pinnedCause(before.board.get(chance.square)!.role, chance.square, 2) };
   }
   // (the most first; then what happens first)
   list.sort((x, y) => y.haul.net - x.haul.net || x.haul.fall.ply - y.haul.fall.ply);
@@ -404,10 +406,13 @@ export function easy(before: Chess, played: NormalMove, best: NormalMove, looks:
     const { fall, net } = c.haul;
     if (net >= 2.5 && fall.ply > 1 && (c.side === "you" ? -1 : 1) * worth(c.f, you, fall.ply + 1) < 1) continue;
     const said = c.side === "you" ? lost(before, played, c) : missed(before, best, c);
-    if (said) return { ...said, share: share(c.haul.net) };
+    if (said) return { ...said, share: share(c.haul.net), cause: causeOf(c) };
   }
   return undefined;
 }
+
+const pinnedCause = (role: Role, square: number, ply: number): Cause => ({ ply, role, square, from: square });
+const causeOf = ({ haul: { fall, paid }, from }: Case): Cause => ({ ply: fall.ply, role: fall.role, square: fall.square, from: from!, ...(paid ? { paid } : {}) });
 
 function lost(before: Chess, played: NormalMove, { haul: { fall, paid }, from, f, line }: Case): Omit<Said, "share"> | undefined {
   const say = (id: PhraseId, blanks: Record<string, string>) => ({ id, words: fill(id, blanks) });
@@ -706,7 +711,7 @@ function idea(before: Chess, played: NormalMove, best: NormalMove, looks: Looks,
       const from = fates(before, f).find((t) => t.ply === spot.fall.ply)?.from;
       const c: Case = { haul: spot, from, f, line: text };
       const said = spot.net >= 1 && from !== undefined ? (count.kind === "wins" ? missed(before, best, c) : lost(before, played, c)) : undefined;
-      if (said) return { ...said, share: count.share };
+      if (said) return { ...said, share: count.share, cause: causeOf(c) };
     }
     // (nothing falls a few moves on, or it's only swapped: the quiet reasons)
     if (spot || (count.kind === "wins" ? tradedOff(line, opposite(before.turn), what) : tradedOff(mine, before.turn, what))) { /* go on */ }

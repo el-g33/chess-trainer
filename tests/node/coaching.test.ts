@@ -40,6 +40,8 @@ import { answerSays, courseMoves, pickAnswer, planAfter } from "../../src/whatIf
 import { COURSES } from "../../src/storyLessons";
 import { positionKey } from "../../src/coursePlay";
 import { type Goal, openingNamed, setupLeft, systemFor } from "../../src/openings";
+import { formula } from "../../src/formula";
+import { emptyReason } from "../../src/why";
 import { nameWords, turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
@@ -593,6 +595,17 @@ export default async function run() {
   check("Setup: only the pawn break left", setupLeft("Pirc", [pawnBreak]), "Your Pirc setup was in place. The usual plan from here is a pawn break: e5 or c5.");
   check("Setup: ...and with something else", setupLeft("Pirc", ["O-O", pawnBreak]), "You kept to the Pirc. Missing by move 12: castling kingside.");
   check("Their slip: the words turned round", [turnWords("You left your knight on d5 hanging: their rook can take it."), turnWords("They fork king and rook"), turnWords("That lets them checkmate you with rook to a1.")], ["They left their knight on d5 hanging: your rook can take it.", "You fork king and rook", "That lets you checkmate them with rook to a1."]);
+  // The formula: which move, what it does, to what, why, and what it costs (made-up positions)
+  const filled = (asked: "why" | "bestWhy", fen: string, played: string, best: string, mine: string, better: string, id: PhraseId, words: string, scores = [-300, 0]) =>
+    formula(asked, { id, words, share: 1 }, pos(fen), uci(played), uci(best), { played: { score: { cp: scores[0] }, line: mine }, better: { score: { cp: scores[1] }, line: better } });
+  const freeRook = ["6k1/5ppp/8/3r4/8/2N5/5PPP/3R2K1 w - - 0 30", "g2g3", "c3d5", "d5d1 c3d1 g8f8", "g8f8 d5c7", "free", "Their rook on d5 was free: your knight could take it."] as const;
+  check("Formula: a free piece missed", filled("why", ...freeRook).words, "Misses knight taking on d5. It takes their rook on d5. Nothing guards it. You win a rook.");
+  check("Formula: ...and in the better move", filled("bestWhy", ...freeRook).words, "Knight taking on d5. It takes their rook on d5. Nothing guards it. You win a rook.");
+  check("Formula: every blank filled", filled("why", ...freeRook).missing.length, 0);
+  const smallOne = ["6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 30", "g2g3", "d1d7", "g8f8 g1g2", "g8f8 g1g2"] as const;
+  check("Formula: nothing to point at is said to be small", /It's a small difference\.$/.test(filled("why", ...smallOne, "level", "Rook to d7 was a little more accurate.").words), true);
+  for (const words of ["Nothing falls. The better move does more.", "You passed up a chance. Tap Show best.", "This way, that doesn't happen.", "Rook to a1 kept you in the game."]) check(`No reason: ${words}`, emptyReason(words), true);
+  check("No reason: ...but this is one", emptyReason("Your pinned knight can't run"), false);
   // (a made-up position: the knight in front of the queen, and a pawn that hits it)
   const pinnedFen = "4k3/pp3ppp/8/4p3/6b1/4PN2/PP3PPP/3Q2K1 b - - 0 20";
   const hit = hitsPinned(pos(pinnedFen), uci("e5e4"));

@@ -1,0 +1,44 @@
+// The check for empty reasons, run in Node by tools/why-check.mjs: for every saved slip, what the app shows under
+// Why? and under Show best, Why? (the same code: src/why.ts), and the formula's blanks for it (src/formula.ts).
+import { Chess } from "chessops/chess";
+import { parseFen } from "chessops/fen";
+import type { NormalMove } from "chessops/types";
+import { makeUci, parseUci } from "chessops/util";
+
+import { afterMove } from "../src/coach";
+import { type Formula, formula } from "../src/formula";
+import { type Looks, questions } from "../src/futures";
+import { type Said, slipSays } from "../src/phrasebook";
+import { verdict } from "../src/narrate";
+import { type Evaluation, type Review, fenOf, winningChance } from "../src/review";
+import { emptyReason, whySteps } from "../src/why";
+
+export interface Slip { fen: string; played: string; best: string | NormalMove; rating: string; own: boolean; looks: Looks }
+export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; formula: Formula }
+
+export function check(slip: Slip): Checked[] {
+  const before = Chess.fromSetup(parseFen(slip.fen).unwrap()).unwrap();
+  const played = parseUci(slip.played) as NormalMove;
+  const best = typeof slip.best === "string" ? (parseUci(slip.best) as NormalMove) : slip.best;
+  const after = afterMove(before, played);
+  const first = parseUci((slip.looks.played?.line ?? "").split(" ")[0]) as NormalMove | undefined;
+  const reply = first && after.isLegal(first) ? first : undefined;
+  const known = new Map<string, Evaluation>();
+  for (const [name, position] of Object.entries(questions(before, played, best, reply))) {
+    const look = slip.looks[name as keyof Looks];
+    const move = parseUci((look?.line ?? "").split(" ")[0]) as NormalMove | undefined;
+    if (position && look) known.set(fenOf(position), { ...look, ...(move ? { best: move } : {}) } as Evaluation);
+  }
+  const find = (position: Chess) => known.get(fenOf(position));
+  const now = { score: slip.looks.better!.score, line: `${makeUci(best)} ${slip.looks.better!.line ?? ""}`, best } as Evaluation;
+  const review = { rating: slip.rating, bestSan: "", symbol: "", chanceBefore: winningChance(now.score, before.turn), chanceAfter: winningChance(find(after)!.score, before.turn) } as unknown as Review;
+  const old = verdict(review, before, after, find(after), before.turn, 1, false, now);
+  const said: Said | undefined = slipSays(slip.rating, before, played, now, find, old);
+  return (["why", "bestWhy"] as const).map((asked) => {
+    const steps = whySteps({ asked, before, played, best, now, find, viewer: before.turn, tag: slip.rating, text: said?.words ?? old, arrows: [], slip: said });
+    return {
+      fen: slip.fen, played: slip.played, best: makeUci(best), rating: slip.rating, own: slip.own, id: said?.id ?? "none", asked, shows: steps.map((s) => s.text),
+      empty: steps.every((s) => emptyReason(s.text)), drawn: steps.some((s) => s.drawing?.marks.length || s.arrows.length), formula: formula(asked, said, before, played, best, slip.looks),
+    };
+  });
+}

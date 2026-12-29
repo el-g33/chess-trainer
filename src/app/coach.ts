@@ -22,7 +22,7 @@ import { type Score, colourName, isCastling, pawns, scoreLeader, afterMove as po
 import { DEMOS, demoSteps } from "../demos";
 import type { LikelyMove } from "../explore";
 import { Game } from "../game";
-import { type Teller, aboutPlayed, betterReason, goodIdea, gradeWords, nothingFalls } from "../grades";
+import { type Teller, goodIdea, gradeWords } from "../grades";
 import { icon } from "../icons";
 import { LESSONS } from "../lessons";
 import { LEVELS, shortName } from "../levels";
@@ -30,13 +30,11 @@ import {
   HINT_TEXT, type Mode, analyser, base, bestLine, brilliantShown, coachAnalysis, coachLine, currentPly, gameMoves, insights,
   previewPlan, quizLinePositions, quizScore, quizWaiting, ratingsOn,
 } from "../main";
-import { drawingOf } from "../drawings";
-import { turned } from "../futures";
-import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tacticSteps, tradeSteps } from "../later";
-import { nameWords, turnMarks, turnWords } from "../otherSide";
+import { nameWords, turnWords } from "../otherSide";
 import { markShapes } from "./drawMarks";
-import { PHRASES, type Said, lostToo, showsReply, slipSays, wantsLooks } from "../phrasebook";
+import { type Said, showsReply, slipSays, wantsLooks } from "../phrasebook";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
+import { drawnSteps, whySteps } from "../why";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, midFight, moveInWords, narrateMove, quietReason, reallyChased, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
@@ -348,7 +346,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
     arrows = arrows.filter((a) => ![a.from, a.to].some((square) => square === from || square === to));
   }
   if (asked) return whySays(ply, review, asked, { text, arrows, steps, slip, theirSlip });
-  const drawn = slip && !steps && reviewing && !(saved?.plies.length && ply === game.length) ? drawnSteps(slip, text, before, played, now, reply) : undefined;
+  const drawn = slip && !steps && reviewing && !(saved?.plies.length && ply === game.length) ? drawnSteps(slip, text, before, played, lookedAt, now, reply) : undefined;
   const step = (drawn ?? steps) && !(saved?.plies.length && ply === game.length) ? { steps: (drawn ?? steps)!, text: (drawn ?? steps)!.map((s) => s.text).join(" ") } : { text };
   return { mood: moodForRating(review.rating), buttons, arrows, key: `${ply}:${step.text}`, ...step, ...(last ? { below: belowButtons(ply, review, "grade") } : {}) };
 }
@@ -455,59 +453,21 @@ function bestNamed(before: Chess, best: NormalMove): string {
   return `${cap(piece)} ${takes ? "takes on" : "to"} ${makeSquare(best.to)}`;
 }
 
-/** The reason, for the move played or for the better one. */
+/** The reason, for the move played or for the better one (worked out in `src/why.ts`, so tools/why-check can run it too). */
 function whySays(ply: number, review: Review, asked: "why" | "bestWhy", c: { text: string; arrows: PointArrow[]; steps?: PlayableStep[]; slip?: Said; theirSlip?: boolean }): CoachSay {
   const before = game.positionAt(ply - 1);
-  const after = game.positionAt(ply);
-  const played = game.moves[ply - 1].move as NormalMove;
-  const [now, reply] = [analyser.from(before), analyser.evals.get(fenOf(after))];
-  const viewer: Color | null = watching() ? null : listener();
-  const best = asked === "bestWhy" ? betterMove(ply, review) : undefined;
-  const told = (words: string) => (watching() ? nameWords(words, before.turn) : c.theirSlip ? turnWords(words) : words); // (worked out for the side that slipped)
   const label = asked === "why" ? gradeLabel(ply, review) : TOP_MOVE();
-  const say = (steps: PlayableStep[]): CoachSay => ({
+  const steps = whySteps({
+    ...c, asked, before, played: game.moves[ply - 1].move as NormalMove, best: betterMove(ply, review), now: analyser.from(before), find: lookedAt,
+    viewer: watching() ? null : listener(), tag: label!.text,
+  });
+  return {
     mood: moodForRating(asked === "why" ? review.rating : "Best"), text: steps.map((s) => s.text).join(" "), steps, buttons: [STRATEGY],
     label, below: belowButtons(ply, review, asked), key: `${asked}:${ply}:${steps.map((s) => s.text).join(" ")}`,
-  });
-  // (gone through step by step already: their reply and what it costs, then the better move)
-  if (c.steps) return say(asked === "why" ? c.steps.slice(1, 3) : c.steps.slice(3));
-  if (asked === "why" && c.slip && !aboutPlayed(c.slip) && now?.best) {
-    // (the reason is in the better move: but did this one lose something too?)
-    const better = analyser.evals.get(fenOf(positionAfter(before, now.best))) ?? { score: now.score, line: restOf(now) };
-    const too = lostToo(before, played, now.best, better, reply);
-    if (too && aboutPlayed(too)) return whySays(ply, review, asked, { ...c, slip: too, text: told(too.words), arrows: [] });
-  }
-  const drawn = c.slip && drawnSteps(c.slip, asked === "bestWhy" ? betterReason(c.slip) : c.slip.words, before, played, now, reply);
-  // (the picture tells it, with a few words: the sentence after it would only say the same again)
-  const shown = drawn?.slice(0, -1).map((step): PlayableStep => ({
-    ...step, text: told(step.text),
-    ...(step.drawing ? { drawing: { ...step.drawing, marks: c.theirSlip ? turnMarks(step.drawing.marks) : step.drawing.marks, ...(step.drawing.tag ? { tag: label!.text } : {}) } } : {}),
-  }));
-  if (best) {
-    const board = bestBoard(before, best);
-    if (c.slip && !aboutPlayed(c.slip)) return say(shown ?? [{ text: told(betterReason(c.slip)), board, arrows: mainPoint(before, best, viewer, restOf(now))?.arrows ?? [] }]);
-    if (c.slip?.id === "lostTempo" && shown) return say(shown);
-    const point = mainPoint(before, best, viewer, restOf(now));
-    // (your slip lost something: with the better move it doesn't)
-    if (point) return say([{ text: point.words, board, arrows: point.arrows }]);
-    return say([{ text: c.slip ? "This way, that doesn't happen." : goodIdea(ideaWords(before, best, viewer)), board, arrows: [] }]);
-  }
-  if (c.slip && !aboutPlayed(c.slip)) {
-    // the reason is all in the better move: what their best reply does now, if it wasn't their answer to that too
-    const answer = reply?.best;
-    const both = now?.best && answer && (analyser.evals.get(fenOf(positionAfter(before, now.best)))?.line ?? restOf(now) ?? "").split(" ")[0] === makeUci(answer);
-    const point = !c.theirSlip && c.slip.id !== "level" && answer && !both && after.isLegal(answer) ? mainPoint(after, answer, viewer, restOf(reply)) : undefined;
-    if (point?.arrows.some((a) => a.kind === "threat")) return say([{ text: point.words, board: { position: positionAfter(after, answer!), last: answer!, from: after }, arrows: point.arrows }]);
-    return say([{ text: told(nothingFalls(c.slip, PHRASES[c.slip.id].group === "missed")), arrows: [] }]);
-  }
-  // (what the better move does with the tempo is in Show best)
-  if (c.slip?.id === "lostTempo") return say([{ text: told(c.slip.words.replace(/^(That loses a tempo\.) .*/, "$1")), arrows: [] }]);
-  // (their slip, with nothing to point at: no more than that)
-  if (!shown && /^(A loose move|Not their best)/.test(c.text)) return say([{ text: nothingFalls(undefined, false), arrows: [] }]);
-  return say(shown ?? [{ text: c.text, arrows: c.arrows }]);
+  };
 }
-/** A look's line after its first move. */
-const restOf = (look?: Evaluation) => look?.line?.split(" ").slice(1).join(" ");
+/** Stockfish's look at a position, if it has had one. */
+const lookedAt = (position: Chess) => analyser.evals.get(fenOf(position));
 
 /** What Stockfish says of the position had you passed (looked at for your quiet slips). */
 export function passEval(before: Chess) {
@@ -528,49 +488,6 @@ function saysSlip(old: string, review: Review, before: Chess, played: NormalMove
   const said = ask(old);
   // (their slip: only when something falls, or could have; what's behind a quiet one takes looks we only spend on yours)
   return theirs && said && (wantsLooks(said) || said.id === "either") ? undefined : said;
-}
-
-/** The reason drawn on the board, only its name in the bubble; then, a tap away, the sentence. */
-function drawnSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
-  const later = playedOutSteps(slip, text, before, played, now, reply);
-  if (later) return later;
-  // (what you'd play next after the better move, if they did nothing: looked at for the reason already)
-  const next = now?.best && analyser.evals.get(fenOf(turned(positionAfter(before, now.best), before.turn)))?.best;
-  const picture = now?.best && drawingOf(slip, before, played, now.best, reply?.best, next);
-  if (!picture) return undefined;
-  const better = picture.on !== "played";
-  const board = picture.on === "better" ? { position: positionAfter(before, now!.best!), last: now!.best!, from: before } : { position: before };
-  const step = { arrows: [], ...(better ? { board } : {}) };
-  return [
-    { text: picture.title, ...step, drawing: { marks: picture.marks, tag: better ? "Better move" : "Your move" } },
-    { text, ...step, drawing: { marks: picture.marks } },
-  ];
-}
-
-/** Ideas played out from your own move (the others from the better one). */
-const YOURS = new Set(["lostSoon", "badSwap", "swapSoon", "mated", "matedSoon", "skewered", "discovered", "guardTaken", "trapped"]);
-
-/** What falls a few moves on, a trade or a checkmate: the moves played out, a tap at a time, then the sentence. */
-function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalMove, now?: Evaluation, reply?: Evaluation): PlayableStep[] | undefined {
-  if (!now?.best) return undefined;
-  // (the same line the sentence comes from)
-  const better = analyser.evals.get(fenOf(positionAfter(before, now.best)))?.line ?? now.line?.split(" ").slice(1).join(" ");
-  const after = positionAfter(before, now.best);
-  const tried = slip.id === "stopsIt" && reply?.best && after.isLegal(reply.best) ? positionAfter(after, reply.best) : undefined; // (their move, tried after the better one)
-  const later = tried ? failsSteps(slip, before, now.best, reply!.best, analyser.evals.get(fenOf(tried))?.line)
-    : [tacticSteps, laterSteps, tradeSteps, mateSteps, (said: Said, at: Chess, _: NormalMove, best: NormalMove, line?: string) => nextSteps(said, at, best, line)].reduce<Later | undefined>((found, steps) => found ?? steps(slip, before, played, now.best!, YOURS.has(slip.id) ? reply?.line : better), undefined);
-  if (!later) return undefined;
-  const lost = later.on === "played";
-  const worth = lost ? positionAfter(before, played) : tried ?? before;
-  const tag = lost ? "Your move" : "Better move";
-  const steps = later.steps.map(({ title, board, via, marks }, i): PlayableStep => ({
-    text: title, arrows: [],
-    ...(board ? { board: { ...board, worth } } : lost ? {} : { board: later.on === "better" ? { position: after, last: now.best!, from: before } : { position: before } }),
-    ...(via ? { via: via.map((v) => ({ ...v, worth })) } : {}),
-    drawing: { marks, tag, at: [i, later.steps.length] },
-  }));
-  const last = steps[steps.length - 1];
-  return [...steps, { text, arrows: [], board: last.board, drawing: { marks: last.drawing!.marks } }];
 }
 
 /** Good moves, whose main point is worth saying (a masterstroke has its own words). */
