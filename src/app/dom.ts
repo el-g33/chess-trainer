@@ -13,6 +13,7 @@ export const timeControlBox = $<HTMLSelectElement>("time-control");
 export const tcMinutes = $<HTMLInputElement>("tc-minutes");
 export const tcIncrement = $<HTMLInputElement>("tc-increment");
 export const clockTickBox = $<HTMLInputElement>("clock-tick");
+export const coachMuteBox = $<HTMLInputElement>("coach-mute"); // reviews without the coach's words (an experiment)
 export const movingPiecesBox = $<HTMLInputElement>("moving-pieces");
 export const autoReviewBox = $<HTMLInputElement>("auto-review");
 export const artBox = $<HTMLInputElement>("art-check");

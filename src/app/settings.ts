@@ -3,7 +3,7 @@
 import type { Mode } from "../main";
 
 import {
-  arrowStyleBox, artBox, autoReviewBox, chesscomUserBox, clockTickBox, movingPiecesBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, lichessUserBox, myOpeningBox,
+  arrowStyleBox, artBox, coachMuteBox, autoReviewBox, chesscomUserBox, clockTickBox, movingPiecesBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, lichessUserBox, myOpeningBox,
   opponentBox, piecesBox,
   planModeBox, playerNameBox, reviewDepthBox, sfOpeningBox, soundOn, soundStyleBox, soundVolume,
   tcIncrement, tcMinutes, themeBox, timeControlBox, uiThemeBox,
@@ -28,6 +28,7 @@ export interface Settings {
   arrowStyle?: string;
   coachSpeed?: string;
   coachFocus?: string;
+  coachMuted?: boolean;
   puzzleLevel?: string;
   soundOn?: boolean;
   soundVolume?: number;
@@ -69,6 +70,7 @@ export function saveSettings() {
     arrowStyle: arrowStyleBox.value,
     coachSpeed: coachSpeedBox.value,
     coachFocus: coachFocusBox.value,
+    coachMuted: coachMuteBox.checked,
     puzzleLevel,
     soundOn: soundOn.checked,
     soundVolume: Number(soundVolume.value),

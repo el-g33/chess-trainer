@@ -2944,6 +2944,27 @@ body.grading .coach-bubble.fixed {
 body.grading #strip-text {
   -webkit-line-clamp: 3;
 }
+/* An experiment (Settings, Game reviews): no words from the coach, only how far along the pictures are */
+body.coach-muted #strip-text,
+body.coach-muted #strip-text .typer-rest,
+body.coach-muted #step-text {
+  color: transparent;
+}
+body.coach-muted #strip-text::before {
+  content: "";
+}
+body.coach-muted #strip-text[data-steps]::before {
+  content: attr(data-steps);
+}
+body.coach-muted.coach-working #strip-text::before {
+  content: "…";
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--muted);
+}
+body.coach-muted #step-chapters {
+  visibility: hidden;
+}
 .grade-actions {
   display: flex;
   gap: 8px;

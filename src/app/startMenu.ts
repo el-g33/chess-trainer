@@ -13,7 +13,7 @@ import { SOUND_STYLES, type SoundStyle, play, setSound, soundForMove } from "../
 import { setTypeSpeed } from "../talk";
 
 import {
-  $, arrowStyleBox, artBox, autoReviewBox, clockTickBox, movingPiecesBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, menu, menuCard, myOpeningBox,
+  $, arrowStyleBox, artBox, coachMuteBox, autoReviewBox, clockTickBox, movingPiecesBox, coachFocusBox, coachSpeedBox, colourBox, evalCheck, levelBox, menu, menuCard, myOpeningBox,
   opponentBox, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox, reviewDepthBox,
   sfOpeningBox, soundOn,
   soundStyleBox, soundVolume, tcIncrement, tcMinutes, themeBox, timeControlBox, uiThemeBox,
@@ -81,6 +81,7 @@ export function buildMenu() {
   if (saved.clockTick !== undefined) clockTickBox.checked = saved.clockTick;
   // Moving pieces: on, unless you've turned it off or your device asks for less motion
   movingPiecesBox.checked = saved.movingPieces ?? !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  coachMuteBox.checked = saved.coachMuted ?? false;
   artBox.checked = saved.art ?? true;
   autoReviewBox.checked = saved.autoReview ?? false;
   applyLook();

@@ -57,7 +57,7 @@ import { Typer, fitsIn, readingTime, splitToFit } from "../talk";
 
 import { courseHooks } from "./courseHooks";
 import {
-  $, coachText, exitAnalysisButton, gameInfo, lineBack, lineExit, lineForward, newButton, planModeBox,
+  coachMuteBox, $, coachText, exitAnalysisButton, gameInfo, lineBack, lineExit, lineForward, newButton, planModeBox,
   quizScoreLabel, resignButton, reviewButton, toolButtons, turnLabel, undoButton,
 } from "./dom";
 import { arrowEnd, refresh } from "./draw";
@@ -711,6 +711,9 @@ export function drawCoachFace(reviews: (Review | undefined)[]) {
   set.lastReviews(reviews);
   placeCoach(coachBelow());
   const say = coachSays(reviews);
+  // (the experiment: a review with no words at all; not where the coach asks you something)
+  document.body.classList.toggle("coach-muted", coachMuteBox.checked && reviewing && !todayOn() && !quiz && !guessSays() && !say.key?.startsWith("find:"));
+  document.body.classList.toggle("coach-working", /^(checking|why):\d+$/.test(say.key ?? "")); // (still being worked out: "…")
   pointed = say.arrows ?? [];
   saying = say.steps ? { steps: say.steps, ply: currentPly() } : undefined;
   saidLabel = say.label;

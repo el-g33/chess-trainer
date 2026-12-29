@@ -17,7 +17,7 @@ import {
 import { drawLookRows } from "./lookPickers";
 import { addPgnToHistory, openProfile, setupOnlineGames } from "./onlineGames";
 import {
-  $, arrowStyleBox, artBox, autoReviewBox, coachFocusBox, movingPiecesBox, coachSpeedBox, demoPick, demoPlay, evalCheck, exitAnalysisButton, fenInput, lineBack, lineExit,
+  $, arrowStyleBox, artBox, coachMuteBox, autoReviewBox, coachFocusBox, movingPiecesBox, coachSpeedBox, demoPick, demoPlay, evalCheck, exitAnalysisButton, fenInput, lineBack, lineExit,
   lineForward, navButtons, newButton, piecesBox, planModeBox, playerNameBox, lichessUserBox, chesscomUserBox,
   replyButton, resignButton,
   profileDialog, reviewButton, reviewDepthBox, settingsDialog, showDemoButton, soundOn, soundStyleBox, soundVolume, themeBox,
@@ -217,6 +217,10 @@ export function wireButtons() {
   reviewDepthBox.addEventListener("change", saveSettings); // (used from the next review)
   arrowStyleBox.addEventListener("change", () => {
     applyArrowStyle();
+    saveSettings();
+    refresh();
+  });
+  coachMuteBox.addEventListener("change", () => {
     saveSettings();
     refresh();
   });
