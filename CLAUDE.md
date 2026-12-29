@@ -42,7 +42,7 @@ npm run build          # production build into dist/ (+ offline copy)
 - Mute the coach's words (Settings, Game reviews; off by default): the owner's experiment (29 December 2026) to see if the drawings tell the story without words. CSS only
   (`body.coach-muted`, set in `drawCoachFace`); to remove it, take out `coachMuteBox` and those rules
 - Show best is a step aside from the game (`aside`, `backToPlayed` in `coach.ts`): the move strip dims, and ‹, › and Back to my move all just put the played
-  move back; one tap, one thing, and only one piece slides (`onePiece` in `src/app/draw.ts`)
+  move back; one tap, one thing, and only one piece slides at a time: the move on the board is taken back, a beat, then the other is played (`rollBack` in `src/app/draw.ts`)
 - `src/app/settling.ts` a review opens at once and grades each move as its look comes in; the closer looks (good moves close to the line too, `nearTheLine`) (a likely slip shows "Checking" until its own is in),
   then the coach's "what if" looks, go on behind it, the move on the screen first. Slips are saved and turning points shown once the labels are final;
   leaving early keeps what's found. Today's game waits for everything (`prepHooks.whole`)

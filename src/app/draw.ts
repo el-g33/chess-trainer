@@ -291,9 +291,13 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
   const colour = movableColour();
   const premoving = colour ? undefined : premoveColour(); // your move set up while the coach thinks
   const movesFrom = quizWaiting() ? quiz!.threat!.passed! : position;
-  boardShapes = () => (playingIn ? [] : stepper ? stepperShapes() : drill ? drillShapes() : practice ? practiceShapes() : puzzle ? puzzleShapes() : editor ? [] : demo ? demoShapes() : reviewShapes(reviews, info));
+  boardShapes = () => (playingIn || rolling ? [] : stepper ? stepperShapes() : drill ? drillShapes() : practice ? practiceShapes() : puzzle ? puzzleShapes() : editor ? [] : demo ? demoShapes() : reviewShapes(reviews, info));
   if (editor || demo?.intro) last = undefined;
-  onePiece(position, !playingIn && !stepper && !quizLine && !(plan && preview) && !analysis && !editor && !demo ? boardSaid()?.from ?? (currentPly() > 0 && !boardSaid() ? game.positionAt(currentPly() - 1) : undefined) : undefined);
+  const before = !playingIn && !stepper && !quizLine && !(plan && preview) && !analysis && !editor && !demo ? boardSaid()?.from ?? (currentPly() > 0 && !boardSaid() ? game.positionAt(currentPly() - 1) : undefined) : undefined;
+  if (rollBack(position, before)) {
+    position = before!;
+    last = undefined;
+  }
   ground.set({
     fen: fenOf(position),
     orientation,
@@ -302,7 +306,7 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
     check: quizWaiting() ? false : position.isCheck(),
     movable: editor && !editor.pick
       ? { color: "both", free: true, showDests: false }
-      : { color: colour ?? premoving, free: false, showDests: true, dests: colour ? chessgroundDests(movesFrom) : new Map() },
+      : { color: rolling ? undefined : colour ?? premoving, free: false, showDests: true, dests: colour ? chessgroundDests(movesFrom) : new Map() },
     premovable: { enabled: !!premoving || (!!colour && !!clock && mode === "play" && !!match) },
     draggable: { deleteOnDropOff: !!editor && !editor.pick },
   });
@@ -311,19 +315,24 @@ export function drawBoard(reviews: (Review | undefined)[], info: OpeningInfo[]) 
   drawFallingKing(position);
 }
 
-/** From one move to another from the same position (the better move, or your own again): that position first, at
- *  once, so only the piece being shown moves, not both. */
+/** From one move to another from the same position (the better move, or your own again): the first is taken back, a
+ *  short beat, then the other is played. True while it's being taken back (the board shows `from`). */
+const ROLL_BACK_MS = 420; // (the slide back is 220 of it)
 let onBoard: { fen: string; from?: string } = { fen: "" };
-function onePiece(position: Chess, from: Chess | undefined) {
+let rolling = 0;
+function rollBack(position: Chess, from: Chess | undefined): boolean {
   const next = { fen: fenOf(position), from: from && fenOf(from) };
   const was = onBoard;
   onBoard = next;
-  const { animation } = ground.state;
-  if (!animation.enabled || !next.from || next.from !== was.from || next.fen === was.fen) return;
-  animation.enabled = false;
-  animation.current = undefined;
-  ground.set({ fen: next.from, lastMove: undefined });
-  animation.enabled = true;
+  if (rolling && next.from === was.from) return true; // (on its way: whichever is wanted by then is played)
+  window.clearTimeout(rolling);
+  rolling = 0;
+  if (!ground.state.animation.enabled || !next.from || next.from !== was.from || next.fen === was.fen) return false;
+  rolling = window.setTimeout(() => {
+    rolling = 0;
+    refresh();
+  }, ROLL_BACK_MS);
+  return true;
 }
 
 // -- The checkmated king falls over ---------------------------------------------
