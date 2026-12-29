@@ -412,7 +412,7 @@ function belowButtons(ply: number, review: Review, asked: Asked): CoachButton[] 
   const show: CoachButton = { ico: "star", label: "Show best", run: ask(ply, "best"), kind: "accent" };
   // (the moves played out on a card of their own)
   const more = book ? null : moveButton(ply, review);
-  const out = (run: () => void, kind: "soft" | "accent" = "soft"): CoachButton => ({ ico: "play", label: "Play it out", run, kind });
+  const out = (run: () => void, kind: "soft" | "accent" = "soft"): CoachButton => ({ ico: "play", label: "Play it out", run, kind, more: true }); // (it pulses while its card is worked out)
   if (asked === "grade") {
     if (review.symbol === "#" || review.rating === "Forced") return [];
     return [{ ico: "bulb", label: "Why?", run: review.rating === "Brilliant" ? () => openMore() : ask(ply, "why"), kind: best ? "soft" : "accent" }, ...(best ? [show] : [])];
