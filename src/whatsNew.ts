@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.132",
+    items: [
+      { icon: "eye", title: "Mute the coach's words", text: "An experiment: review a game with arrows and drawings only, and see if the board tells the story by itself. Switch it on in Settings, Gameplay, Game reviews. Tap the empty bubble for the next picture. Switch it off and the words come straight back." },
+      { icon: "target", title: "Play it out shows it's working", text: "The button now pulses while the coach gets the moves ready." },
+    ],
+  },
+  {
     version: "3.131",
     items: [
       { icon: "school", title: "What if? in the opening lessons", text: "Wondering what to do if your opponent leaves the lesson? Tap What if? at the bottom of any opening lesson and play any move for them. The coach shows your best answer with arrows, and tells you whether to carry on with your setup or change plan. Tap Play on to keep going, try an answer of your own, or go back to the lesson. Start again is now the round arrow at the top." },
