@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.134",
+    items: [
+      { icon: "target", title: "Why? in a few words, with the board telling the story", text: "Tap Why? in a review and the coach says one short line, like \"You moved the guard away\", while arrows and coloured squares show you where. Tap once more for the full sentence. Every reason now has a drawing." },
+      { icon: "flag", title: "A few moves later, a tap at a time", text: "When a piece only falls later on, the coach names it and plays the moves out as you tap." },
+      { icon: "eye", title: "What you missed, not what they did", text: "When the reason is that there was something better, Why? now shows you that better move. Before, it sometimes talked about their reply instead." },
+      { icon: "hazard", title: "Better reasons about your king and key squares", text: "The coach now spots when a file opens in front of a king still in the middle, and when your piece stops guarding a square they want." },
+    ],
+  },
+  {
     version: "3.133",
     items: [
       { icon: "target", title: "Why? always looks for a real reason", text: "Where the coach used to say things like \"You passed up a chance\", Why? now tells you which move, what it does, to what, why it can't be answered, and what you win or lose. The sentences are plain for now, and will sound more natural over time." },
