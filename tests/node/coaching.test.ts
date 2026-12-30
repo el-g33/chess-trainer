@@ -633,8 +633,12 @@ export default async function run() {
     const m = (u: string) => parseUci(u) as NormalMove;
     const said = { id: "threatens" as const, words: "", share: 1 };
     const does = "threatens to take their knight on e4";
-    check("Your move: what it gives them time for", ofYourMove(said, at, m("d7b5"), m("d7e6"), m("b1c3"), "d2d3", does)?.text, "Now knight to c3 comes, chasing your queen.");
-    check("Your move: not when they'd play it anyway", ofYourMove(said, at, m("d7b5"), m("d7e6"), m("b1c3"), "b1c3", does)?.text, "You missed a chance to go after their knight on e4.");
+    check("Your move: what it gives them time for", ofYourMove(said, at, m("d7b5"), m("d7e6"), { best: m("b1c3"), score: { cp: 10 } }, "d2d3", does)?.text, "Now knight to c3 comes, chasing your queen.");
+    check("Your move: not when they'd play it anyway", ofYourMove(said, at, m("d7b5"), m("d7e6"), { best: m("b1c3"), score: { cp: 10 } }, "b1c3", does)?.text, "You missed a chance to go after their knight on e4.");
+    const level = { best: m("d2d3"), score: { cp: 12 }, second: m("b1c3") };
+    check("Your move: their second choice, as good and easier to see", ofYourMove(said, at, m("d7b5"), m("d7e6"), { ...level, secondScore: { cp: 10 } }, "d2d3", does)?.text, "Now knight to c3 comes, chasing your queen.");
+    check("Your move: ...a missed fork matters more", ofYourMove(said, at, m("d7b5"), m("d7e6"), { best: m("b1c3"), score: { cp: 10 } }, "d2d3", "threatens to take their knight on e4, forking king and rook")?.text, "You missed a chance to go after their knight on e4, forking king and rook.");
+    check("Your move: ...not when it's worse than their first", ofYourMove(said, at, m("d7b5"), m("d7e6"), { ...level, secondScore: { cp: -60 } }, "d2d3", does)?.text, "You missed a chance to go after their knight on e4.");
     check("Your move: what it doesn't do", ofYourMove(said, at, m("d7b5"), m("d7e6"), undefined, undefined, "guards f4, so queen to f4 no longer works")?.text, "Your move still allows queen to f4.");
     check("Your move: two things at once", ofYourMove(said, at, m("d7b5"), m("d7e6"), undefined, undefined, "guards your d5 pawn and puts pressure on their knight")?.text, "You missed a chance to guard your d5 pawn and put pressure on their knight.");
   }

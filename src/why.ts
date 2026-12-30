@@ -78,7 +78,7 @@ function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | un
   }
   // the reason is all in the better move: Why? says what that means for the one played, and leaves the better move to Show best
   if (asked === "why" && aboutBetter(slip) && whole) {
-    const own = ofYourMove(slip, before, played, best, reply?.best, find(afterMove(before, best))?.line ?? restOf(now), `${it.does}${it.target ? ` ${it.target}` : ""}`);
+    const own = ofYourMove(slip, before, played, best, reply, find(afterMove(before, best))?.line ?? restOf(now), `${it.does}${it.target ? ` ${it.target}` : ""}`);
     if (own) return [{ text: told(own.text), arrows: [], drawing: drawing(own.marks.length ? own.marks : [{ kind: "square", at: played.to, tone: "bad" }]) }];
   }
   const steps = (drawnSteps(slip, slip.words, before, played, find, now, reply) ?? []).slice(0, -1);

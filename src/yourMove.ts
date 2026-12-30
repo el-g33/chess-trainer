@@ -12,6 +12,7 @@ import type { Mark } from "./drawings";
 import { purpose, theirs } from "./futures";
 import type { PhraseId, Said } from "./phrasebook";
 import { pictureOf } from "./pictures";
+import { type Evaluation, winningChance } from "./review";
 
 /** Reasons that are about the better move alone (the others say what your move lost, or a prize you could have had). */
 const BETTER = new Set<PhraseId>(["threatens", "prepares", "level", "turned", "safer", "tempo", "blocksIt", "breaks", "pawns", "attack", "develop", "covers", "swap", "activity", "denies", "file", "helps", "centre", "stopsIt",
@@ -104,10 +105,20 @@ function without(does: string, a: Chess, you: Chess["turn"]): string | undefined
   return `You missed a chance to ${base(verb)} ${rest.join(" ").replace(/ and (\w+s) /g, (all, v: string) => (/^(hits|attacks|guards|opens|goes|stops|takes|puts|gives|keeps|makes|clears|brings|covers)$/.test(v) ? ` and ${base(v)} ` : all))}.`;
 }
 
+/** Their second choice, when Stockfish has it level with the first: worth showing if it does something you can see and the first doesn't. */
+const LEVEL = 2; // (per cent of winning chance: too small to lose a grade over)
+function asGood(reply: Evaluation | undefined, a: Chess): NormalMove | undefined {
+  if (!reply?.second || !reply.secondScore) return undefined;
+  const [first, second] = [reply.own ?? reply.score, reply.secondScore].map((s) => winningChance(s, a.turn));
+  return first - second <= LEVEL ? reply.second : undefined;
+}
+
 /** What Why? says of your own move, when the reason is all in the better one. `does`: what the better move does. */
-export function ofYourMove(said: Said, before: Chess, played: NormalMove, best: NormalMove, reply: NormalMove | undefined, better: string | undefined, does: string): Told | undefined {
+export function ofYourMove(said: Said, before: Chess, played: NormalMove, best: NormalMove, reply: Evaluation | undefined, better: string | undefined, does: string): Told | undefined {
   const a = afterMove(before, played);
-  const it = nowThey(before, played, best, reply, better) ?? (() => {
+  // (a fork, a win or a checkmate that went by matters more than what they can do now)
+  const big = /checkmate|winning|forking/.test(does);
+  const it = (big ? undefined : nowThey(before, played, best, reply?.best, better) ?? nowThey(before, played, best, asGood(reply, a), better)) ?? (() => {
     const text = without(does, a, before.turn);
     return text ? { text, marks: named(a, text, before.turn) } : undefined;
   })();
