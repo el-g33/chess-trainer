@@ -80,7 +80,7 @@ npm run build          # production build into dist/ (+ offline copy)
 - Why? opens with a coach's line for the idea ("You moved the guard away.", `src/plainWords.ts`: one to three for each idea in the phrasebook) with the pieces marked on the
   board. One picture, one line: a second tap on the same picture only says what the first left out (what it wins, why it can't be helped), and an idea the words
   "there was a threat" don't tell is said in full at once (`overPicture`); `why-check` fails when a second tap adds nothing. What falls later is played out a tap at a time. A reason that's in the better move shows the better move, never their reply.
-  Play it out is only offered under Why? when there's no picture; under Show best it plays the better line.
+  Play it out is only offered under Why? when there's no picture; never under Show best (past the reason it was only good moves in a row); your own slip has Find it yourself there.
   A reason is only said once the looks it's built on are in ("Let me see why…", `whyPending`), and then it stays (`told` in `coach.ts`).
   An idea without a drawing of its own gets one from the pieces and squares its sentence names (`src/pictures.ts`), so nothing is said without something to see
 - `src/formula.ts` the formula every reason has to fit: which move, what it does, to what, why, what it costs; blanks filled from the board and Stockfish's two lines, always the

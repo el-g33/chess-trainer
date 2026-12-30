@@ -17,7 +17,7 @@ export const RELEASES: Release[] = [
       { icon: "flag", title: "A few moves later, a tap at a time", text: "When a piece only falls later on, the coach names it and plays the moves out as you tap." },
       { icon: "eye", title: "What you missed, not what they did", text: "When the reason is that there was something better, Why? now shows you that better move. Before, it sometimes talked about their reply instead." },
       { icon: "hazard", title: "Better reasons about your king and key squares", text: "The coach now spots when a file opens in front of a king still in the middle, and when your piece stops guarding a square they want." },
-      { icon: "book", title: "Each reason said once", text: "One picture, one line. A second tap is only there when it adds something, like what you win. Play it out has moved to Show best, because under Why? the picture already tells you." },
+      { icon: "book", title: "Each reason said once", text: "One picture, one line. A second tap is only there when it adds something, like what you win. Play it out is gone where the picture already tells you; after Show best and Why?, Find it yourself lets you play the better move." },
       { icon: "gear", title: "The reason doesn't change while you read", text: "The coach says \"Let me see why\" until the reason is final, then sticks to it." },
     ],
   },

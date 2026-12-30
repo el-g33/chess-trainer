@@ -412,14 +412,16 @@ function belowButtons(ply: number, review: Review, asked: Asked, shown = false):
   const show: CoachButton = { ico: "star", label: "Show best", run: ask(ply, "best"), kind: "accent" };
   // (the moves played out on a card of their own)
   const more = book ? null : moveButton(ply, review);
-  const out = (run: () => void, kind: "soft" | "accent" = "soft"): CoachButton => ({ ico: "play", label: "Play it out", run, kind, more: true }); // (it pulses while its card is worked out)
+  const out = (run: () => void): CoachButton => ({ ico: "play", label: "Play it out", run, kind: "soft", more: true }); // (it pulses while its card is worked out)
   if (asked === "grade") {
     if (review.symbol === "#" || review.rating === "Forced") return [];
     return [{ ico: "bulb", label: "Why?", run: review.rating === "Brilliant" ? () => openMore() : ask(ply, "why"), kind: best ? "soft" : "accent" }, ...(best ? [show] : [])];
   }
   if (asked === "why") return [back, ...(more && !shown && review.rating !== "Playable" && (!best || WORTH_SHOWING.has(review.rating)) ? [out(more.run)] : []), ...(best ? [show] : [])];
   if (asked === "best") return [back, { ico: "bulb", label: "Why?", run: ask(ply, "bestWhy"), kind: "accent" }];
-  return [back, out(() => void showBestLine(ply, WORTH_SHOWING.has(review.rating)), "accent")];
+  // (no line of moves to play on: past the reason, they'd be good moves with nothing to say about yours)
+  const mine = tellerOf(ply) === "yours" && WORTH_SHOWING.has(review.rating);
+  return [back, ...(mine ? [{ ico: "target", label: "Find it yourself", run: () => findItYourself(ply), kind: "accent" } as CoachButton] : [])];
 }
 
 /** The grade, and its set line. */
