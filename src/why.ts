@@ -17,6 +17,7 @@ import { laterWords, overPicture, plainWords, spelled } from "./plainWords";
 import type { PlayableStep } from "./playable";
 import { type PointArrow, mainPoint } from "./pointArrows";
 import type { Evaluation } from "./review";
+import { aboutBetter, ofYourMove } from "./yourMove";
 
 /** Stockfish's look at a position, if it has had one. */
 export type Find = (position: Chess) => Evaluation | undefined;
@@ -74,6 +75,11 @@ function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | un
   if (asked === "bestWhy" && yours) {
     if (!detail || slip.id === "lostTempo") return undefined;
     return [{ text: told(detail), arrows: [], board: bestBoard(before, best), drawing: drawing(pictureOf(before, best, `${it.does} ${it.target}`, true, before.turn)) }];
+  }
+  // the reason is all in the better move: Why? says what that means for the one played, and leaves the better move to Show best
+  if (asked === "why" && aboutBetter(slip) && whole) {
+    const own = ofYourMove(slip, before, played, best, reply?.best, find(afterMove(before, best))?.line ?? restOf(now), `${it.does}${it.target ? ` ${it.target}` : ""}`);
+    if (own) return [{ text: told(own.text), arrows: [], drawing: drawing(own.marks.length ? own.marks : [{ kind: "square", at: played.to, tone: "bad" }]) }];
   }
   const steps = (drawnSteps(slip, slip.words, before, played, find, now, reply) ?? []).slice(0, -1);
   const lined = (step: PlayableStep): Mark[] => (LINES.has(slip.id) ? withLines(step.board?.position ?? after, step.drawing!.marks) : step.drawing!.marks);

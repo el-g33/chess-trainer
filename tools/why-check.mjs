@@ -48,8 +48,15 @@ for (const asked of ["why", "bestWhy"]) {
   console.log("  by idea: (how many / says nothing / no drawing / formula has a blank)");
   for (const [id, i] of Object.entries(ideas).sort((a, b) => b[1].empty + b[1].blank - a[1].empty - a[1].blank).slice(0, 16)) console.log(`    ${id.padEnd(12)} ${i.n} / ${i.empty} / ${i.undrawn} / ${i.blank}`);
 }
+// Why? is about the move played, Show best about the better one: they mustn't say the same.
+const plain = (words) => words.replace(/^(Only a small difference|The game turned here)\. |^Prophylaxis: /, "").toLowerCase();
+const pairs = {};
+for (const c of all) (pairs[`${c.fen} ${c.played}`] ??= {})[c.asked] = c.shows.map(plain);
+const twice = Object.values(pairs).filter((p) => p.why && p.bestWhy && p.why.includes(p.bestWhy[0])).length;
+console.log(`\nWhy? and Show best say the same: ${share(twice, Object.keys(pairs).length)}`);
+if (twice > 0.02 * Object.keys(pairs).length) silent = true;
 if (broken.length) console.log(`\n${broken.length} broke:\n${broken.slice(0, 5).join("\n")}`);
 await writeFile(`${root}batch/why-check.json`, JSON.stringify(all));
 await server.close();
-if (silent) console.log(`\nFAILED: more than ${LIMIT}% say nothing, or a second tap says the same again.`);
+if (silent) console.log(`\nFAILED: more than ${LIMIT}% say nothing, a second tap says the same again, or Why? says what Show best does.`);
 process.exit(broken.length || silent ? 1 : 0);

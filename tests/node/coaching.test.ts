@@ -1,6 +1,7 @@
 // The coach's reasons: small positions where we know what the coach should
 // spot and say, checked one by one. (A threat they had that the move didn't
 // deal with; the weakness a quiet slip made.)
+import { ofYourMove } from "../../src/yourMove";
 import type { NormalMove } from "chessops/types";
 import { parseUci } from "chessops/util";
 
@@ -626,6 +627,17 @@ export default async function run() {
   check("Play it out: ...nor when the other move wins it too", playOut(looseRook, "d1d5 g8h8 d5e5 h7h6 e5b2 h8h7 g2g3", "d1b3 g8f8 b3b2 h7h6 b2b8 f8f7"), undefined);
   check("Play it out: a checkmate the king is driven into", playOut("8/4k3/R7/8/8/8/6P1/1R4K1 w - - 0 1", "b1b7 e7d8 a6a8"), "Your rook goes to b7 with check. / Your rook goes to a8: checkmate.");
   check("Play it out: a fork the picture has shown already isn't", [2, 4].map((end) => worthPlaying({ played: { at: [], moves: [] }, from: 0, end, payoff: { kind: "material" }, won: 3 }, "fork")).join(), "false,true");
+  {
+    // Why? is about the move you played; the better move is Show best's to tell.
+    const at = Chess.fromSetup(parseFen("rn2kbnr/pp1qpppp/8/3p4/4N3/8/PPPP1PPP/RNBQK2R b KQkq - 1 6").unwrap()).unwrap();
+    const m = (u: string) => parseUci(u) as NormalMove;
+    const said = { id: "threatens" as const, words: "", share: 1 };
+    const does = "threatens to take their knight on e4";
+    check("Your move: what it gives them time for", ofYourMove(said, at, m("d7b5"), m("d7e6"), m("b1c3"), "d2d3", does)?.text, "Now knight to c3 comes, chasing your queen.");
+    check("Your move: not when they'd play it anyway", ofYourMove(said, at, m("d7b5"), m("d7e6"), m("b1c3"), "b1c3", does)?.text, "You missed a chance to go after their knight on e4.");
+    check("Your move: what it doesn't do", ofYourMove(said, at, m("d7b5"), m("d7e6"), undefined, undefined, "guards f4, so queen to f4 no longer works")?.text, "Your move still allows queen to f4.");
+    check("Your move: two things at once", ofYourMove(said, at, m("d7b5"), m("d7e6"), undefined, undefined, "guards your d5 pawn and puts pressure on their knight")?.text, "You missed a chance to guard your d5 pawn and put pressure on their knight.");
+  }
   check("Their slip: the words turned round", turnWords("Pawn to c4 spares you a backward pawn."), "Pawn to c4 spares them a backward pawn.");
   // one picture, one line: a second tap only when it adds something
   const over = (id: PhraseId, words: string, it: object) => overPicture({ id, words, share: 1 }, { about: "misses", move: "", does: "", target: "", cost: "nothing falls yet", missing: [], words: "", ...it } as unknown as Parameters<typeof overPicture>[1], 0).join(" > ");
