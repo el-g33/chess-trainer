@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.135",
+    items: [
+      { icon: "school", title: "Play it out, when the moves teach you something", text: "In a review, tap Why? and then Play it out to go through the moves that show why a move was good or bad, a tap at a time. The button is only there when they lead somewhere: a piece lost, checkmate, an outpost, a passed pawn, a king that can't castle." },
+      { icon: "eye", title: "Why their mistakes were mistakes", text: "Tap Why? on your opponent's weak moves for the same kind of reasons and pictures as your own, like \"They moved the guard away from their pawn\"." },
+    ],
+  },
+  {
     version: "3.134",
     items: [
       { icon: "target", title: "Why? in a few words, with the board telling the story", text: "Tap Why? in a review and the coach says one short line, like \"You moved the guard away\", while arrows and coloured squares show you where. Tap once more for the full sentence. Every reason now has a drawing." },
