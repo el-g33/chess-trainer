@@ -15,6 +15,7 @@ export const RELEASES: Release[] = [
     items: [
       { icon: "school", title: "Play it out, when the moves teach you something", text: "In a review, tap Why? and then Play it out to go through the moves that show why a move was good or bad, a tap at a time. The button is only there when they lead somewhere: a piece lost, checkmate, an outpost, a passed pawn, a king that can't castle." },
       { icon: "eye", title: "Why their mistakes were mistakes", text: "Tap Why? on your opponent's weak moves for the same kind of reasons and pictures as your own, like \"They moved the guard away from their pawn\"." },
+      { icon: "target", title: "Why? and Show best each tell you something different", text: "Why? now stays on the move you played: what it lets them do next, what it doesn't do, or the chance you missed. Show best tells you what the better move does." },
     ],
   },
   {
