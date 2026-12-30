@@ -13,7 +13,7 @@ import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tacticSteps, 
 import { nameWords, turnMarks, turnWords } from "./otherSide";
 import { type Said, lostToo } from "./phrasebook";
 import { pictureOf } from "./pictures";
-import { plainWords, spelled } from "./plainWords";
+import { laterWords, overPicture, plainWords, spelled } from "./plainWords";
 import type { PlayableStep } from "./playable";
 import { type PointArrow, mainPoint } from "./pointArrows";
 import type { Evaluation } from "./review";
@@ -46,8 +46,6 @@ export function whySteps(c: WhyAsked): PlayableStep[] {
   return (c.slip && c.now?.best ? toldBy(c, c.slip, c.now.best) : undefined) ?? unnamed(c);
 }
 
-/** Ideas whose plain line says it all: nothing to spell out after it. */
-const WHOLE = new Set(["castle", "lostTempo", "weakness", "king"]);
 /** Ideas that are about a line: the squares the arrow runs over are coloured in. */
 const LINES = new Set(["discovery", "discovered", "skewer", "skewered", "pin", "pinned", "threatens", "lostSoon", "winSoon", "linedUp"]);
 
@@ -69,7 +67,8 @@ function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | un
   const it = formula(asked, slip, before, played, best, { ...looks, better: looks.better ?? { score: now!.score, line: restOf(now) } });
   const whole = !it.missing.includes("does") && !it.missing.includes("target");
   const detail = whole ? spelled(it) : undefined;
-  const plain = plainWords(slip, played.to + best.to + before.fullmoves);
+  const turn = played.to + best.to + before.fullmoves;
+  const plain = plainWords(slip, turn);
 
   // the better move, when the slip lost something: what it does about that
   if (asked === "bestWhy" && yours) {
@@ -80,7 +79,8 @@ function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | un
   const lined = (step: PlayableStep): Mark[] => (LINES.has(slip.id) ? withLines(step.board?.position ?? after, step.drawing!.marks) : step.drawing!.marks);
   if (steps.length > 1) {
     // (played out: the plain line stands where the idea's name was)
-    return steps.map((step, i) => ({ ...step, text: told(i === 0 && asked === "why" && !/ is trapped$/.test(step.text) ? plain : step.text), drawing: drawing(lined(step), step.drawing!.at) }));
+    const first = asked === "why" && !/ is trapped$/.test(steps[0].text) ? plain : steps[0].text;
+    return steps.map((step, i) => ({ ...step, text: told(i === 0 ? first : laterWords(step.text, first, step.board?.last && step.board.position.board.get(step.board.last.to)?.role)), drawing: drawing(lined(step), step.drawing!.at) }));
   }
   const picture = slip.id === "file" ? undefined : steps[0]; // (an open file: the whole of it)
   const allows = it.about === "allows" || (it.about === "does" && yours);
@@ -90,13 +90,9 @@ function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | un
   const came: Mark[] = ["fork", "threatens"].includes(slip.id) && picture?.board && !isCastling(before, best) && !picture.board.position.board.get(best.from) ? [{ kind: "piece", at: best.from, role: before.board.get(best.from)!.role, color: before.turn }] : [];
   const marks = picture ? [...came, ...lined(picture)] : pictureOf(allows ? after : before, move!, whole ? `${it.does} ${it.target}` : slip.words, !allows, before.turn);
   const board = picture ? picture.board : allows ? undefined : bestBoard(before, best);
-  const say = [...(asked === "why" ? [plain] : []), ...(detail && !(asked === "why" && WHOLE.has(slip.id)) ? [detail] : [])].filter((words, i, all) => !(i === 0 && all[1] && sameAgain(words, all[1])));
-  const words = say.length ? say : [detail ?? betterReason(slip)];
+  const words = asked === "why" ? overPicture(slip, whole ? it : undefined, turn) : [detail ?? betterReason(slip)];
   return words.map((text, i) => ({ text: told(text), arrows: [], ...(board ? { board } : {}), drawing: drawing(marks, words.length > 1 ? [i, words.length] : undefined) }));
 }
-/** "The better move guards your knight." before "Bishop to d7 guards your knight.": once is enough. */
-const sameAgain = (plain: string, detail: string) => plain.startsWith("The better move ") && detail.includes(plain.slice("The better move ".length, -1));
-
 /** No reason worked out for it (a good move, or a slip of theirs with nothing falling): what the coach's other checks said. */
 function unnamed(c: WhyAsked): PlayableStep[] {
   const { asked, before, now, viewer } = c;
@@ -159,6 +155,6 @@ function playedOutSteps(slip: Said, text: string, before: Chess, played: NormalM
 }
 
 /** Words that tell you nothing about the board: true of any slip, or only that there was something better. */
-const EMPTY = /^(Nothing falls\. The better move does more|You passed up a chance|This way, that doesn't happen|Just a small difference|Only a little more accurate)|was a little more accurate\.$| kept (you|the game|a bigger)| gave you the better chances|^(A loose move|Not (the|their) best|A small slip|Only a small difference|The game turned here)/;
+const EMPTY = /^(Nothing falls\. The better move does more|You passed up a chance|This way, that doesn't happen|Just a small difference|Only a little more accurate)|was a little more accurate\.$| kept (you|the game|a bigger)| gave you the better chances|^(A loose move|Not (the|their) best|A small slip|(Only a small difference|The game turned here)\.$)/;
 /** (once it has been said that the difference is small, or that the game turned, what the better move does is all there is to add) */
 export const emptyReason = (words: string) => EMPTY.test(words);

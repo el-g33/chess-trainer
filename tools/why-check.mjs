@@ -30,6 +30,8 @@ for (const asked of ["why", "bestWhy"]) {
   if (list.filter((c) => c.empty).length > (LIMIT / 100) * list.length) silent = true;
   console.log(`  words but no drawing: ${share(list.filter((c) => !c.empty && !c.drawn).length, list.length)}`);
   console.log(`  about their reply, when the reason is in the better move: ${share(list.filter((c) => c.wrong).length, list.length)}`);
+  console.log(`  a second tap that adds nothing: ${share(list.filter((c) => c.again).length, list.length)}`);
+  if (list.some((c) => c.again)) silent = true;
   console.log(`  formula complete: ${share(list.filter((c) => !c.formula.missing.length && !c.formula.soft).length, list.length)}; true of many moves: ${list.filter((c) => c.formula.soft && !c.formula.missing.length).length}`);
   const blanks = {};
   for (const c of list) for (const b of c.formula.missing) blanks[b] = (blanks[b] ?? 0) + 1;
@@ -48,5 +50,5 @@ for (const asked of ["why", "bestWhy"]) {
 if (broken.length) console.log(`\n${broken.length} broke:\n${broken.slice(0, 5).join("\n")}`);
 await writeFile(`${root}batch/why-check.json`, JSON.stringify(all));
 await server.close();
-if (silent) console.log(`\nFAILED: more than ${LIMIT}% say nothing.`);
+if (silent) console.log(`\nFAILED: more than ${LIMIT}% say nothing, or a second tap says the same again.`);
 process.exit(broken.length || silent ? 1 : 0);

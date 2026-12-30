@@ -15,8 +15,11 @@ import { aboutPlayed } from "../src/grades";
 import type { PlayableStep } from "../src/playable";
 import { emptyReason, whySteps } from "../src/why";
 
+/** What a second tap on the same picture may say: why it can't be helped, or what it wins. */
+const ADDS = /^(You (win|lose|keep) |It's attacked |A \w+ is worth more |Its guard |Nothing can take |It can't )/;
+
 export interface Slip { fen: string; played: string; best: string | NormalMove; rating: string; own: boolean; looks: Looks }
-export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; wrong: boolean; formula: Formula }
+export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; wrong: boolean; again: boolean; formula: Formula }
 
 /** `seen`: called with the steps themselves (for looking at the drawings). */
 export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said | undefined, steps: PlayableStep[]) => void): Checked[] {
@@ -45,6 +48,8 @@ export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said |
       empty: steps.every((s) => emptyReason(s.text)), drawn: steps.some((s) => s.drawing?.marks.length || s.arrows.length), 
       // (the reason is in the better move, and all it shows is what they do after yours)
       wrong: !!said && !aboutPlayed(said) && steps.length === 1 && !steps[0].board && /^Their /.test(steps[0].text),
+      // (one picture, two taps: the second has to add something the first left out)
+      again: steps.some((s, i) => i > 0 && !!s.drawing && s.board?.position === steps[i - 1].board?.position && JSON.stringify(s.drawing.marks) === JSON.stringify(steps[i - 1].drawing?.marks) && !ADDS.test(s.text)),
       formula: formula(asked, said, before, played, best, slip.looks),
     };
   });

@@ -190,6 +190,14 @@ export function moveReviews(): (Review | undefined)[] {
     }
     if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) wonder(i, [position]);
   });
+  // The slip on the screen, whoever's it is: the look at the better move too, so its reason is final before it's said
+  const slip = reviewing && here >= 0 && here < game.length ? reviews[here] : undefined;
+  if (slip && HARSH.has(slip.rating) && !checking.has(here)) {
+    const before = game.positionAt(here);
+    const best = analyser.from(before)?.best;
+    const missing = [before, ...(best && analyser.isDeep(before) ? [positionAfter(before, best)] : [])].filter((p) => !analyser.isDeep(p) && !reasons.get(here)?.some((q) => fenOf(q) === fenOf(p)));
+    if (missing.length) wonder(here, missing);
+  }
   urgent = [...(here > 0 && checking.has(here) ? deepNeeded.filter((p) => [here - 1, here, here + 1].some((i) => i <= game.length && fenOf(p) === fenOf(game.positionAt(i)))) : []), ...(reasons.get(here) ?? [])];
   // (the reasons come after the labels, starting with the slip on the screen: only that one doesn't wait for them)
   if (!reviewing || !labels) deepNeeded.push(...[...reasons].sort(([a], [b]) => Number(b === here) - Number(a === here)).flatMap(([, positions]) => positions));

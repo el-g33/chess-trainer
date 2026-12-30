@@ -292,11 +292,12 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   const last = reviewing && savedFromReview?.key === gameKey() && savedFromReview.plies.length > 0 && ply === game.length; // (your slips are offered at the end of the game)
   const asked = reviewing && !(last && askedOf(ply) === "grade") ? askedOf(ply) : undefined;
   if (asked === "grade" || asked === "best") {
-    if (WORTH_SHOWING.has(review.rating) || review.rating === "Great") prepareSlip(ply, review); // (its card worked out while you read)
+    // (a slip of yours has its picture under Why?: no card to get ready)
+    if (review.rating === "Great" || (WORTH_SHOWING.has(review.rating) && !watching() && listener() !== game.moverOf(ply))) prepareSlip(ply, review); // (its card worked out while you read)
     return asked === "best" ? bestSays(ply, review) : gradeSays(ply, review);
   }
   // (your slip, while the coach works out the reason: nothing said that would be taken back)
-  if (reviewing && whyPending(ply)) return { mood: moodForRating(review.rating), text: "Let me see why…", buttons: [STRATEGY], key: `why:${ply}`, ...(asked ? { label: gradeLabel(ply, review), below: belowButtons(ply, review, asked) } : {}) };
+  if (reviewing && whyPending(ply)) return { mood: moodForRating(review.rating), text: "Let me see why…", buttons: [STRATEGY], key: `why:${ply}`, ...(asked ? { label: gradeLabel(ply, review), below: belowButtons(ply, review, asked, true) } : {}) };
   const before = game.positionAt(ply - 1);
   const after = game.positionAt(ply);
   let text = verdict(review, before, after, analyser.evals.get(fenOf(after)), listener(), ply, watching(), analyser.from(before), ply >= 2 ? game.positionAt(ply - 2) : undefined, passEval(before));
@@ -327,7 +328,7 @@ export function coachSays(reviews: (Review | undefined)[]): CoachSay {
   // the move's own button, a sign of what kind of move it was (none for a quiet one)
   const more = moveButton(ply, review);
   // (its card worked out while you read this, so it opens at once)
-  if (more?.more && reviewing && (WORTH_SHOWING.has(review.rating) || review.rating === "Great")) prepareSlip(ply, review);
+  if (more?.more && reviewing && !slip && (WORTH_SHOWING.has(review.rating) || review.rating === "Great")) prepareSlip(ply, review);
   const buttons = more ? [more, STRATEGY] : [STRATEGY];
   // Your slips saved as puzzles: said once, at the first, and offered at the end of the game
   const saved = reviewing && savedFromReview?.key === gameKey() ? savedFromReview : null;
@@ -403,7 +404,8 @@ function gradeLabel(ply: number, review: Review): CoachSay["label"] {
 const TOP_MOVE = () => ({ text: ratingName("Best"), colour: RATING_COLOUR.Best });
 
 /** The buttons under the board, for what's been asked. */
-function belowButtons(ply: number, review: Review, asked: Asked): CoachButton[] {
+/** `shown`: the picture under Why? tells it already (or is still being worked out), so there's nothing to play out. */
+function belowButtons(ply: number, review: Review, asked: Asked, shown = false): CoachButton[] {
   const book = inBook(ply);
   const best = book ? undefined : betterMove(ply, review);
   const back: CoachButton = { ico: "back", label: asked === "why" ? "Back" : tellerOf(ply) === "yours" ? "Back to my move" : "Back to their move", run: ask(ply, "grade"), kind: "soft" };
@@ -415,7 +417,7 @@ function belowButtons(ply: number, review: Review, asked: Asked): CoachButton[] 
     if (review.symbol === "#" || review.rating === "Forced") return [];
     return [{ ico: "bulb", label: "Why?", run: review.rating === "Brilliant" ? () => openMore() : ask(ply, "why"), kind: best ? "soft" : "accent" }, ...(best ? [show] : [])];
   }
-  if (asked === "why") return [back, ...(more && review.rating !== "Playable" && (!best || WORTH_SHOWING.has(review.rating)) ? [out(more.run)] : []), ...(best ? [show] : [])];
+  if (asked === "why") return [back, ...(more && !shown && review.rating !== "Playable" && (!best || WORTH_SHOWING.has(review.rating)) ? [out(more.run)] : []), ...(best ? [show] : [])];
   if (asked === "best") return [back, { ico: "bulb", label: "Why?", run: ask(ply, "bestWhy"), kind: "accent" }];
   return [back, out(() => void showBestLine(ply, WORTH_SHOWING.has(review.rating)), "accent")];
 }
@@ -453,17 +455,23 @@ function bestNamed(before: Chess, best: NormalMove): string {
   return `${cap(piece)} ${takes ? "takes on" : "to"} ${makeSquare(best.to)}`;
 }
 
+let told: { of: Game | null; whys: Map<string, PlayableStep[]> } = { of: null, whys: new Map() };
 /** The reason, for the move played or for the better one (worked out in `src/why.ts`, so tools/why-check can run it too). */
 function whySays(ply: number, review: Review, asked: "why" | "bestWhy", c: { text: string; arrows: PointArrow[]; steps?: PlayableStep[]; slip?: Said; theirSlip?: boolean }): CoachSay {
   const before = game.positionAt(ply - 1);
   const label = asked === "why" ? gradeLabel(ply, review) : TOP_MOVE();
-  const steps = whySteps({
-    ...c, asked, before, played: game.moves[ply - 1].move as NormalMove, best: betterMove(ply, review), now: analyser.from(before), find: lookedAt,
+  // (said once, it stays: a look at a board you step through doesn't change the reason under your finger)
+  const best = betterMove(ply, review);
+  const key = [asked, fenOf(before), game.moves[ply - 1].san, review.rating, best && makeUci(best), analyser.depth, analyser.wantsFull, watching() ? "both" : listener()].join("|");
+  if (told.of !== game) told = { of: game, whys: new Map() };
+  const steps = told.whys.get(key) ?? whySteps({
+    ...c, asked, before, played: game.moves[ply - 1].move as NormalMove, best, now: analyser.from(before), find: lookedAt,
     viewer: watching() ? null : listener(), tag: label!.text,
   });
+  told.whys.set(key, steps);
   return {
     mood: moodForRating(asked === "why" ? review.rating : "Best"), text: steps.map((s) => s.text).join(" "), steps, buttons: [STRATEGY],
-    label, below: belowButtons(ply, review, asked), key: `${asked}:${ply}:${steps.map((s) => s.text).join(" ")}`,
+    label, below: belowButtons(ply, review, asked, steps.some((s) => !!s.drawing)), key: `${asked}:${ply}:${steps.map((s) => s.text).join(" ")}`,
   };
 }
 /** Stockfish's look at a position, if it has had one. */

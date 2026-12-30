@@ -42,7 +42,7 @@ import { positionKey } from "../../src/coursePlay";
 import { type Goal, openingNamed, setupLeft, systemFor } from "../../src/openings";
 import { formula } from "../../src/formula";
 import { pictureOf } from "../../src/pictures";
-import { plainWords, spelled } from "../../src/plainWords";
+import { laterWords, overPicture, plainWords, spelled } from "../../src/plainWords";
 import { emptyReason } from "../../src/why";
 import { nameWords, turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
@@ -611,6 +611,13 @@ export default async function run() {
   check("Spelled: a piece that takes something", spell("rook taking on d5", "takes", "their knight on d5", "a knight", "nothing guards it"), "Your rook takes their knight on d5. Nothing guards it.");
   check("Spelled: a fork, and what it wins", spell("bishop to d3", "attacks two things at once:", "their king and rook", "a rook"), "Bishop to d3 attacks their king and rook. You win a rook.");
   check("Spelled: the wrong piece took back", spell("rook taking on f2", "takes back with the rook instead of the queen"), "Your rook should take back on f2, not your queen.");
+  // one picture, one line: a second tap only when it adds something
+  const over = (id: PhraseId, words: string, it: object) => overPicture({ id, words, share: 1 }, { about: "misses", move: "", does: "", target: "", cost: "nothing falls yet", missing: [], words: "", ...it } as unknown as Parameters<typeof overPicture>[1], 0).join(" > ");
+  check("One picture: a threat is said once", over("threatens", "Queen to e6 was better: it threatens to take their knight on e5.", { move: "queen to e6", does: "threatens to take their knight on e5" }), "Queen to e6 threatens to take their knight on e5.");
+  check("One picture: a piece put where it's taken, once", over("unsafe", "Your knight isn't safe on f7: their king can take it.", { about: "allows", move: "king taking on f7", does: "takes", target: "your knight on f7", because: "nothing guards it", cost: "a knight" }).includes(">"), false);
+  check("One picture: ...what a fork wins is new", over("fork", "Knight to c7 was better: it forks their king and rook.", { move: "knight to c7", does: "attacks two things at once:", target: "their king and rook", because: "nothing guards it", cost: "a rook" }), "One of your pieces could have attacked two of theirs. > You win a rook.");
+  check("One picture: ...a pin names what's behind", over("pinned", "That lets them pin your knight.", { about: "allows", because: "it can't move: your queen is behind it", cost: "a knight" }), "Your knight is pinned to your queen.");
+  check("A few moves later: what falls isn't said twice", laterWords("The pawn falls", "Look a few moves ahead: your pawn falls.", "queen"), "The queen takes it.");
   const marked = (marks: ReturnType<typeof pictureOf>) => marks.map((m) => (m.kind === "arrow" ? `${m.tone} ${makeSquare(m.from)}-${makeSquare(m.to)}` : `${m.kind} ${[m.at].flat().map((s) => makeSquare(s)).join("-")}`)).join(", ");
   check("Picture: what it guards", marked(pictureOf(pos("4k3/8/8/8/8/2N5/8/3BK3 w - - 0 30"), uci("d1f3"), "guards your king on e1", true, "white")), "ring e1");
   check("Picture: the whole file", marked(pictureOf(pos("4k3/8/8/8/8/8/PPP5/R5K1 w - - 0 30"), uci("a1d1"), "takes the open d-file", true, "white")), "path d2-d3-d4-d5-d6-d7-d8");

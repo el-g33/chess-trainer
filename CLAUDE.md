@@ -78,7 +78,10 @@ npm run build          # production build into dist/ (+ offline copy)
   Their slips get the same drawings, worked out for them and turned round (`src/otherSide.ts`), only when something falls or could have; `lostToo` in `phrasebook.ts` what your move lost when the reason is all in the better one
 - `src/why.ts` what Why? shows (`whySteps`, shared by the screen and the check); `emptyReason` the words that are no reason. When it would say one, the formula speaks instead
 - Why? opens with a coach's line for the idea ("You moved the guard away.", `src/plainWords.ts`: one to three for each idea in the phrasebook) with the pieces marked on the
-  board; one more tap spells it out (`spelled`, from the formula). What falls later is played out a tap at a time. A reason that's in the better move shows the better move, never their reply.
+  board. One picture, one line: a second tap on the same picture only says what the first left out (what it wins, why it can't be helped), and an idea the words
+  "there was a threat" don't tell is said in full at once (`overPicture`); `why-check` fails when a second tap adds nothing. What falls later is played out a tap at a time. A reason that's in the better move shows the better move, never their reply.
+  Play it out is only offered under Why? when there's no picture; under Show best it plays the better line.
+  A reason is only said once the looks it's built on are in ("Let me see why…", `whyPending`), and then it stays (`told` in `coach.ts`).
   An idea without a drawing of its own gets one from the pieces and squares its sentence names (`src/pictures.ts`), so nothing is said without something to see
 - `src/formula.ts` the formula every reason has to fit: which move, what it does, to what, why, what it costs; blanks filled from the board and Stockfish's two lines, always the
   same plain sentence ("Allows pawn to e5. It attacks your knight on f6. It can't move: your queen is behind it. You lose a knight."). `soft`: true of many moves

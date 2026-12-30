@@ -12,7 +12,7 @@ const NAMED: Partial<Record<PhraseId, Line[]>> = {
   // you lost something
   unsafe: [(r) => `You put your ${r} where it can be taken.`, (r) => `Your ${r} isn't safe there.`, (r) => `Your ${r} has gone to a square they control.`],
   hanging: [(r) => `Your ${r} was in danger, and you left it there.`, (r) => `You left your ${r} hanging.`, (r) => `Your ${r} needed looking after first.`],
-  unguarded: [() => "You moved the guard away.", (r) => `Your ${r} has lost its guard.`],
+  unguarded: [(r) => `You moved the guard away from your ${r}.`, (r) => `Your ${r} has lost its guard.`],
   opened: [(r) => `Your move left your ${r} open to attack.`],
   outnumbered: [(r) => `They attack your ${r} more times than you guard it.`],
   pinned: [(r) => `Your ${r} is pinned, so it can't run.`],
@@ -95,7 +95,7 @@ export function plainWords(said: Said, turn: number): string {
   if (id === "linedUp") return /pinned/.test(words) ? "You walked into a pin." : "Your piece is in line with one of theirs.";
   if (id === "weakness" && /-file in front of your king/.test(words)) return "Your king is still in the middle, and the file in front of it opens.";
   const swap = id === "swapSoon" && new RegExp(`your ${ROLE} for (?:a|an|their) ${ROLE}`).exec(words);
-  if (swap) return `A few moves on, you lose your ${swap[1]} for a ${swap[2]}.`;
+  if (swap) return `Look a few moves ahead: watch your ${swap[1]}.`;
   // (more than one thing, or no telling which: "the exchange", "two pawns", "a piece")
   const many = /^That loses (the exchange.*?|a piece.*?|(?:two|three) \w+) a few moves on|would have won (the exchange.*?|a piece.*?|(?:two|three) \w+) a few moves on\.$/.exec(words);
   if (many) return many[1] ? `You lose ${many[1]}, but only a few moves on.` : `You could have won ${many[2]}, a few moves on.`;
@@ -107,7 +107,39 @@ export function plainWords(said: Said, turn: number): string {
   return words;
 }
 
+/** Ideas a picture and a few words can't tell alone: which move, and what it does, is the whole point. Said in full at once. */
+const IN_FULL = new Set<PhraseId>(["stopsIt", "covers", "blocksIt", "ready", "threatens", "tempo", "sentBack", "denies", "prepares", "offer", "swap", "safer", "pawns", "kingSafety", "activity", "guards", "helps", "joins", "pins", "noCastle",
+  "letsThem", "withTempo", "letTempo", "leaves", "window", "linedUp", "freesThem", "develop", "centre", "breaks", "file", "attack", "retake", "mateSoon"]);
+/** ...and ideas that win by the way the pieces stand: who guards what isn't the point. */
+const MOVES = new Set<PhraseId>(["fork", "forked", "skewer", "skewered", "discovery", "discovered", "takeGuard", "guardTaken", "trap", "trapped"]);
+/** What Why? says over one picture: one line, and a second only when it adds something ("You win a rook."). */
+export function overPicture(said: Said, it: Formula | undefined, turn: number): string[] {
+  const plain = plainWords(said, turn);
+  if (!it) return [plain];
+  const full = spelled(it);
+  if (said.id === "level" || said.id === "turned") return [`${plain} ${full}`];
+  if (said.id === "weakness" ? !/-file in front/.test(said.words) : IN_FULL.has(said.id)) return [said.id === "blocksIt" && /^(Pawn|Knight|Bishop|Rook|Queen|King) /.test(full) ? `Prophylaxis: ${full[0].toLowerCase()}${full.slice(1)}` : full];
+  // (what the plain line leaves out: why it can't be helped, and what the idea wins; a piece simply taken is there in the picture)
+  const { because = "", cost = "" } = it;
+  const behind = /^it can't move: ((?:your|their) \w+) is behind it$/.exec(because)?.[1];
+  const pinned = behind && /^((?:Your|Their) \w+) (is|was) pinned,/.exec(plain);
+  if (pinned) return [`${pinned[1]} ${pinned[2]} pinned to ${behind}.`];
+  if (said.id === "badSwap" || said.id === "goodSwap") return [/ for /.test(cost) ? `You ${said.id === "badSwap" ? "lose" : "could have won"} ${cost}.` : plain];
+  const why = MOVES.has(said.id) || /^(nothing guards it|only one of them)/.test(because) || (/more times than/.test(plain) && /^it's attacked/.test(because)) ? "" : because;
+  const role = /^an? (\w+)$/.exec(cost)?.[1];
+  const wins = !cost || /nothing|the game/i.test(cost) || (role && plain.includes(role)) || /^(castle|king|lostTempo|mate|mated|matedSoon|unsafe|hanging|unguarded|opened|outnumbered|free|weakSpot)$/.test(said.id) ? "" : `You ${it.about === "allows" ? "lose" : it.about === "avoids" ? "keep" : "win"} ${cost}.`;
+  const more = [why && `${cap(why)}.`, wins].filter(Boolean).join(" ");
+  return more ? [plain, more] : [plain];
+}
+
 const AIMS: Record<string, string> = { hitting: "hits", chasing: "chases", going: "goes", breaking: "breaks", taking: "takes", pushing: "pushes" };
+/** A step further on in a line that's played out: not what the first one said already. */
+export function laterWords(title: string, first: string, taker: string | undefined): string {
+  const falls = /^The (\w+) falls$/.exec(title)?.[1];
+  if (falls && taker && new RegExp(`\\b${falls}\\b`).test(first)) return `The ${taker} takes it.`;
+  return title === "Checkmate" && /checkmate/i.test(first) ? "The king has nowhere to go." : title;
+}
+
 /** The formula's blanks as one natural sentence or two: "Your bishop to d3 attacks their king and rook. You win a rook." */
 export function spelled({ about, move = "", does = "", target = "", because, cost }: Formula): string {
   const [, role, on] = /^(\w+) taking on ([a-h][1-8])$/.exec(move) ?? [];
