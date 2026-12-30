@@ -67,7 +67,7 @@ const PLAIN: Partial<Record<PhraseId, string[]>> = {
   breaks: ["It was time to challenge their pawns."],
   file: ["Rooks like open files, and one was there to take."],
   attack: ["The better move gives them something to worry about."],
-  king: ["In the endgame your king is a strong piece. Use it."],
+  king: ["In the endgame your king should come out and join in."],
   turned: ["The game turned here."],
   level: ["Only a small difference."],
 };

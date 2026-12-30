@@ -30,6 +30,7 @@ for (const asked of ["why", "bestWhy"]) {
   if (list.filter((c) => c.empty).length > (LIMIT / 100) * list.length) silent = true;
   console.log(`  words but no drawing: ${share(list.filter((c) => !c.empty && !c.drawn).length, list.length)}`);
   console.log(`  about their reply, when the reason is in the better move: ${share(list.filter((c) => c.wrong).length, list.length)}`);
+  console.log(`  says nothing when it's their slip: ${share(list.filter((c) => c.theirsEmpty).length, list.length)}`);
   console.log(`  a second tap that adds nothing: ${share(list.filter((c) => c.again).length, list.length)}`);
   if (list.some((c) => c.again)) silent = true;
   console.log(`  formula complete: ${share(list.filter((c) => !c.formula.missing.length && !c.formula.soft).length, list.length)}; true of many moves: ${list.filter((c) => c.formula.soft && !c.formula.missing.length).length}`);

@@ -171,8 +171,10 @@ export function moveReviews(): (Review | undefined)[] {
   const shownFirst = (m: { before: Chess }) => (here >= 0 && fenOf(m.before) === fenOf(game.positionAt(here)) ? 0 : 1);
   deepMoves.sort((a, b) => shownFirst(a) - shownFirst(b));
   const wonder = (i: number, positions: Chess[]) => reasons.set(i, [...(reasons.get(i) ?? []), ...positions]);
+  // (theirs too, but only as you come to them: a review isn't kept waiting for them)
+  const near = (i: number) => reviewing && i >= here && i <= here + 3;
   reviews.forEach((review, i) => {
-    if (!review || !HARSH.has(review.rating) || (!watching() && game.positionAt(i).turn !== you)) return;
+    if (!review || !HARSH.has(review.rating) || (!watching() && game.positionAt(i).turn !== you && !near(i))) return;
     const other = asksWhy(review.rating) ? passed(game.positionAt(i)) : undefined;
     if (other && !analyser.isDeep(other)) return void wonder(i, [other]);
     const [before, after] = [game.positionAt(i), game.positionAt(i + 1)];

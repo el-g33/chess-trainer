@@ -3,7 +3,7 @@
 import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 import type { NormalMove } from "chessops/types";
-import { makeUci, parseUci } from "chessops/util";
+import { makeUci, opposite, parseUci } from "chessops/util";
 
 import { afterMove } from "../src/coach";
 import { type Formula, formula } from "../src/formula";
@@ -12,6 +12,7 @@ import { type Said, slipSays } from "../src/phrasebook";
 import { verdict } from "../src/narrate";
 import { type Evaluation, type Review, fenOf, winningChance } from "../src/review";
 import { aboutPlayed } from "../src/grades";
+import { turnWords } from "../src/otherSide";
 import type { PlayableStep } from "../src/playable";
 import { emptyReason, whySteps } from "../src/why";
 
@@ -19,7 +20,7 @@ import { emptyReason, whySteps } from "../src/why";
 const ADDS = /^(You (win|lose|keep) |It's attacked |A \w+ is worth more |Its guard |Nothing can take |It can't )/;
 
 export interface Slip { fen: string; played: string; best: string | NormalMove; rating: string; own: boolean; looks: Looks }
-export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; wrong: boolean; again: boolean; formula: Formula }
+export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; wrong: boolean; again: boolean; theirs: string[]; theirsEmpty: boolean; formula: Formula }
 
 /** `seen`: called with the steps themselves (for looking at the drawings). */
 export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said | undefined, steps: PlayableStep[]) => void): Checked[] {
@@ -43,8 +44,11 @@ export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said |
   return (["why", "bestWhy"] as const).map((asked) => {
     const steps = whySteps({ asked, before, played, best, now, find, viewer: before.turn, tag: slip.rating, text: said?.words ?? old, arrows: [], slip: said });
     seen?.(asked, said, steps);
+    // (the same slip, made by the other player: the words turned round)
+    const theirs = whySteps({ asked, before, played, best, now, find, viewer: opposite(before.turn), tag: slip.rating, text: said ? turnWords(said.words) : verdict(review, before, after, find(after), opposite(before.turn), 1, false, now), arrows: [], slip: said, theirSlip: true });
     return {
       fen: slip.fen, played: slip.played, best: makeUci(best), rating: slip.rating, own: slip.own, id: said?.id ?? "none", asked, shows: steps.map((s) => s.text),
+      theirs: theirs.map((s) => s.text), theirsEmpty: !said || theirs.every((s) => emptyReason(s.text)),
       empty: steps.every((s) => emptyReason(s.text)), drawn: steps.some((s) => s.drawing?.marks.length || s.arrows.length), 
       // (the reason is in the better move, and all it shows is what they do after yours)
       wrong: !!said && !aboutPlayed(said) && steps.length === 1 && !steps[0].board && /^Their /.test(steps[0].text),

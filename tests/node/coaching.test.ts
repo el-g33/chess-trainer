@@ -42,6 +42,7 @@ import { positionKey } from "../../src/coursePlay";
 import { type Goal, openingNamed, setupLeft, systemFor } from "../../src/openings";
 import { formula } from "../../src/formula";
 import { pictureOf } from "../../src/pictures";
+import { leadsTo, sequenceSteps, worthPlaying } from "../../src/sequence";
 import { laterWords, overPicture, plainWords, spelled } from "../../src/plainWords";
 import { emptyReason } from "../../src/why";
 import { nameWords, turnMarks, turnWords } from "../../src/otherSide";
@@ -611,6 +612,21 @@ export default async function run() {
   check("Spelled: a piece that takes something", spell("rook taking on d5", "takes", "their knight on d5", "a knight", "nothing guards it"), "Your rook takes their knight on d5. Nothing guards it.");
   check("Spelled: a fork, and what it wins", spell("bishop to d3", "attacks two things at once:", "their king and rook", "a rook"), "Bishop to d3 attacks their king and rook. You win a rook.");
   check("Spelled: the wrong piece took back", spell("rook taking on f2", "takes back with the rook instead of the queen"), "Your rook should take back on f2, not your queen.");
+  // Play it out: forcing moves that win something, and nothing else
+  const playOut = (fen: string, line: string, other?: string) => {
+    const at = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
+    const [first, ...rest] = line.split(" ");
+    const it = leadsTo(at, parseUci(first) as NormalMove, rest.join(" "), "white", other ? { move: parseUci(other.split(" ")[0]) as NormalMove, line: other.split(" ").slice(1).join(" ") } : undefined);
+    return it ? sequenceSteps(it, "white", "").map((s) => s.text).join(" / ") : undefined;
+  };
+  const looseRook = "6k1/6pp/8/8/8/8/1r3PPP/3Q2K1 w - - 0 1";
+  check("Play it out: a check, a double threat, and the rook falls", playOut(looseRook, "d1d5 g8h8 d5e5 h7h6 e5b2 h8h7 g2g3"), "Your queen goes to d5 with check. / Your queen goes to e5, hitting their rook. / You win a rook.");
+  check("Play it out: quiet moves too, when they lead somewhere", playOut("8/pp2kppp/8/4P3/8/2N5/5PPP/4K3 w - - 0 1", "c3b5 a7a6 b5d6 b7b5 h2h3 h7h6"), "Your knight now attacks their a7 pawn. / Your knight has an outpost on d6: no pawn can chase it away.");
+  check("Play it out: ...not when a move on the way has nothing to say", playOut(looseRook, "g2g3 h7h6 d1d5 g8h7 d5e5 h7g8 e5b2 g8f7 h2h4"), undefined);
+  check("Play it out: ...nor when the other move wins it too", playOut(looseRook, "d1d5 g8h8 d5e5 h7h6 e5b2 h8h7 g2g3", "d1b3 g8f8 b3b2 h7h6 b2b8 f8f7"), undefined);
+  check("Play it out: a checkmate the king is driven into", playOut("8/4k3/R7/8/8/8/6P1/1R4K1 w - - 0 1", "b1b7 e7d8 a6a8"), "Your rook goes to b7 with check. / Your rook goes to a8: checkmate.");
+  check("Play it out: a fork the picture has shown already isn't", [2, 4].map((end) => worthPlaying({ played: { at: [], moves: [] }, from: 0, end, payoff: { kind: "material" }, won: 3 }, "fork")).join(), "false,true");
+  check("Their slip: the words turned round", turnWords("Pawn to c4 spares you a backward pawn."), "Pawn to c4 spares them a backward pawn.");
   // one picture, one line: a second tap only when it adds something
   const over = (id: PhraseId, words: string, it: object) => overPicture({ id, words, share: 1 }, { about: "misses", move: "", does: "", target: "", cost: "nothing falls yet", missing: [], words: "", ...it } as unknown as Parameters<typeof overPicture>[1], 0).join(" > ");
   check("One picture: a threat is said once", over("threatens", "Queen to e6 was better: it threatens to take their knight on e5.", { move: "queen to e6", does: "threatens to take their knight on e5" }), "Queen to e6 threatens to take their knight on e5.");

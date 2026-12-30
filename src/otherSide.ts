@@ -7,7 +7,7 @@ import type { Mark } from "./drawings";
 const OTHER: Record<string, string> = { your: "their", their: "your", you: "they", they: "you", them: "you", "you're": "they're", "they're": "you're", yours: "theirs", theirs: "yours" };
 
 export const turnWords = (words: string): string =>
-  words.replace(/\b(checkmate|against|for|to|cost|costs|leaves?|gives?|lets?|kept|keeps?|suits|gets?) you\b(?!')/g, "$1 THEM")
+  words.replace(/\b(checkmate|against|for|to|spares?|cost|costs|leaves?|gives?|lets?|kept|keeps?|suits|gets?) you\b(?!')/g, "$1 THEM")
     .replace(/\b(?:you're|they're|yours|theirs|your|their|you|they|them)\b/gi, (word) => {
       if (word === "THEM") return "them";
       const other = OTHER[word.toLowerCase()];
