@@ -235,7 +235,10 @@ function agreed(head: string, yours: Line[], better: Line[]): boolean {
   const you = yours[0].at[0].turn;
   const said = /^(You lose|You missed a chance to (?:gain a tempo and )?win) (a|your|their|two|2|three|several) (pawn|knight|bishop|rook|queen)s?(?: for (a|two|three|several) (pawn|knight|bishop|rook)s?)?$/.exec(head);
   // (a fork or a pin that wins nothing isn't what you missed)
-  if (/^You missed a chance to .*(fork|pin a|skewer|discovered|two pieces)/.test(head)) return most(better.map((line) => whole(line, you) - whole(yours[0], you)), (n) => n >= 1);
+  if (/^You missed a chance to .*(fork|pin a|skewer|discovered|two pieces)/.test(head)) {
+    const more = better.map((line) => whole(line, you) - whole(yours[0], you));
+    return /threaten/.test(head) ? more.every((n) => n >= 1) : most(more, (n) => n >= 1); // (one that's only threatened can be answered: every line has to win something)
+  }
   if (!said) return true;
   const due = Math.max(1, 0.6 * (POINTS[said[3] as Role] * (COUNT[said[2]] ?? 1) - (said[4] ? POINTS[said[5] as Role] * COUNT[said[4]] : 0)));
   // (lines that come to the same position are one line, not two that agree)
