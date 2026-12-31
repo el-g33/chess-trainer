@@ -555,7 +555,7 @@ export function keepAnalysisOf(of: Game, from: Analyser, key: string) {
     const found = from.evals.get(fenOf(position));
     // (the two futures of a slip nothing simpler explains)
     const played = ply < of.length ? of.moves[ply].move as NormalMove : undefined;
-    if (found?.best && played && position.isLegal(found.best)) for (const p of Object.values(questions(position, played, found.best, from.evals.get(fenOf(of.positionAt(ply + 1)))?.best))) if (p && from.evals.has(fenOf(p))) fens.add(fenOf(p));
+    if (found?.best && played && position.isLegal(found.best)) for (const p of Object.values(questions(position, played, found.best, from.evals.get(fenOf(of.positionAt(ply + 1)))?.best, from.evals.get(fenOf(positionAfter(position, found.best)))?.best))) if (p && from.evals.has(fenOf(p))) fens.add(fenOf(p));
     for (const move of [found?.best, found?.second]) if (move && position.isLegal(move)) fens.add(fenOf(positionAfter(position, move)));
   }
   all[key] = from.save(fens);

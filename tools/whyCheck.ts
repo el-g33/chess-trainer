@@ -31,8 +31,9 @@ export function setUp(slip: Slip) {
   const after = afterMove(before, played);
   const first = parseUci((slip.looks.played?.line ?? "").split(" ")[0]) as NormalMove | undefined;
   const reply = first && after.isLegal(first) ? first : undefined;
+  const answer = parseUci((slip.looks.better?.line ?? "").split(" ")[0]) as NormalMove | undefined;
   const known = new Map<string, Evaluation>();
-  for (const [name, position] of Object.entries(questions(before, played, best, reply))) {
+  for (const [name, position] of Object.entries(questions(before, played, best, reply, answer))) {
     const look = slip.looks[name as keyof Looks];
     const move = parseUci((look?.line ?? "").split(" ")[0]) as NormalMove | undefined;
     const second = (look as { second?: { score: Score; line: string } } | undefined)?.second;

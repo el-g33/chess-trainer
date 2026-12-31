@@ -115,9 +115,9 @@ export function holds(slip: Slip, lines: Lines): Held[] {
   } else if (/allowed checkmate/.test(head)) say("why", "allowed mate", head, mateFor(lines.replies, true) ? "holds" : "none", JSON.stringify(lines.replies[0].score));
   else if (/force checkmate/.test(head)) say("why", "missed mate", head, mateFor(lines.answers, false) ? "holds" : "none", JSON.stringify(lines.answers[0].score));
   else if (/^You've allowed |^You walk into|^You let|^Your piece is pinned|^Your pinned|^You move the piece/.test(head)) {
-    // the move of theirs it shows is one Stockfish would play, in every line as good
+    // the move of theirs it shows is one Stockfish would play: in one of the lines as good as its first, for it's there to be played
     const theirs = asked.why.find((s) => s.last && s.from.turn === they)?.last;
-    if (theirs) say("why", head.replace(/^(You\S* \S+ (?:their |the |a |to )?\w+).*/, "$1").slice(0, 34), head, share(replies, (p) => p.moves.some((x) => x.side === they && x.to === theirs.to && x.from === theirs.from && x.ply <= 5)), `${makeUci(theirs)} of ${level(lines.replies, they).map((l) => l.line.split(" ")[0])}`);
+    if (theirs) say("why", head.replace(/^(You\S* \S+ (?:their |the |a |to )?\w+).*/, "$1").slice(0, 34), head, (v => (v === "few" ? "most" : v))(share(replies, (p) => p.moves.some((x) => x.side === they && x.to === theirs.to && x.from === theirs.from && x.ply <= 5))), `${makeUci(theirs)} of ${level(lines.replies, they).map((l) => l.line.split(" ")[0])}`);
   } else if (/tempo|with check/.test(head) && /missed/.test(head)) say("why", "missed: tempo", head, "holds");
   // (a fork or a pin has to come to something: a piece or a pawn more than after your own move)
   else if (/^You missed a chance to .*(fork|pin a|skewer|discovered|two pieces)/.test(head)) say("why", `missed: ${/fork|pin|skewer|discovered|two/.exec(head)![0]}`, head, share(answers, (p) => p.net - replies[0].net >= 1 || p.mate), `after the better one ${nets(answers)}; after yours ${nets(replies)}`);

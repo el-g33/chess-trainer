@@ -804,6 +804,9 @@ export default async function run() {
   check("Lines: a pawn that's gone in all of them is lost", lostPawn("d8d4 g2g3 g7g6 g1g2 g8g7 h2h4", "d8d4 h2h3 g7g6 g1h2 g8g7 h2g3"), "You lose a pawn.");
   check("Lines: ...not one that's won straight back", lostPawn("d8d4 c1c7 g7g6 c7a7 g8g7 g2g3") === "You lose a pawn.", false);
   check("Lines: ...nor one a defence just as good keeps", lostPawn("g7g6 g1f1 d8d4 g2g3 g8g7 f1g2", "g7g6 c1d1 g8g7 g2g3 h7h5 g1g2") === "You lose a pawn.", false);
+  const [gone, gone2, kept_] = ["d8d4 g2g3 g7g6 g1g2 g8g7 h2h4", "d8d4 h2h3 g7g6 g1h2 g8g7 h2g3", "g7g6 c1d1 g8g7 g2g3 h7h5 g1g2"];
+  check("Lines: two in three say it's lost, so it is", lostPawn(gone, gone2, kept_), "You lose a pawn.");
+  check("Lines: ...one in two isn't enough, and the same line twice is still one", [lostPawn(gone, kept_), lostPawn(gone, gone, kept_)].includes("You lose a pawn."), false);
   {
     const [before, one, two] = [pos(thrown), uci("d1c1"), uci("g2g3")];
     const look = (cp: number, line: string, second: number, secondLine: string) => ({ score: { cp }, line, best: uci(line.split(" ")[0]), secondScore: { cp: second }, secondLine });

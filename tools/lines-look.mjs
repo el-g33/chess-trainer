@@ -1,19 +1,21 @@
-// Stockfish's four best lines around every saved slip, for tools/lines-check.mjs: after it (`replies`),
-// after their best reply (`defences`) and after the better move (`answers`).
+// Stockfish's best lines around every saved slip, for tools/lines-check.mjs: after it (`replies`), after their best
+// reply (`defences`), after the better move (`answers`) and after the answer to that (`gains`).
 //
-//   node tools/lines-look.mjs                    (every slip at depth 12, half an hour; it carries on where it stopped)
-//   node tools/lines-look.mjs 16 300 deep.jsonl  (a second opinion: a deeper look at a sample of them)
+//   node tools/lines-look.mjs app [how many]    what the app itself sees: depth 16, two lines (batch/app.jsonl, and
+//                                               batch/slips16.json: the slips with those looks)
+//   node tools/lines-look.mjs exam [how many]   the judge: depth 19, four lines (batch/exam.jsonl; needs the first)
 //
-// The second line of each, and your best defences to their reply, also go into batch/slips.json, where the
-// app's own looks would have put them.
+// It carries on where it stopped. An hour or so for 600 slips, most of it the exam.
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 
 const root = new URL("../", import.meta.url).pathname;
-const [depth, most, name] = [Number(process.argv[2] ?? 12), Number(process.argv[3] ?? Infinity), process.argv[4] ?? "lines.jsonl"];
+const app = process.argv[2] !== "exam";
+const [depth, wide, name] = app ? [16, 2, "app.jsonl"] : [19, 4, "exam.jsonl"];
+const most = Number(process.argv[3] ?? Infinity);
 const out = `${root}batch/${name}`;
-const slips = JSON.parse(readFileSync(`${root}batch/${process.env.FROM ?? "slips.json"}`, "utf-8"));
+const slips = JSON.parse(readFileSync(`${root}batch/${app ? "slips.json" : "slips16.json"}`, "utf-8"));
 const uci = (m) => (typeof m === "string" ? m : "abcdefgh"[m.from & 7] + ((m.from >> 3) + 1) + "abcdefgh"[m.to & 7] + ((m.to >> 3) + 1) + (m.promotion ? { queen: "q", rook: "r", bishop: "b", knight: "n" }[m.promotion] : ""));
 // (castling is saved as the king taking its rook; Stockfish wants the square the king lands on, and stops at anything else)
 const standard = (fen, move) => {
@@ -27,8 +29,7 @@ const standard = (fen, move) => {
 };
 const done = new Set(existsSync(out) ? readFileSync(out, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l).slip) : []);
 // (spread out, so a part of them is a fair sample)
-const only = process.env.SLIPS?.split(",").map(Number); // (or just these)
-const queue = (only ?? slips.map((_, i) => (i * 1777) % slips.length)).slice(0, most).filter((i) => !done.has(i));
+const queue = slips.map((_, i) => (i * 1777) % slips.length).slice(0, most).filter((i) => !done.has(i));
 
 function engine() {
   const child = spawn("node", [`${root}node_modules/stockfish/bin/stockfish-19-lite-single.js`], { stdio: ["pipe", "pipe", "ignore"] });
@@ -43,7 +44,7 @@ function engine() {
     }
   });
   child.on("exit", (code) => code && (console.log(`Stockfish stopped: ${last}`), process.exit(1)));
-  child.stdin.write(`setoption name MultiPV value ${process.env.WIDE ?? 4}\nsetoption name Hash value 32\n`);
+  child.stdin.write(`setoption name MultiPV value ${wide}\nsetoption name Hash value 32\n`);
   return { look: (fen, moves) => new Promise((ok) => {
     [lines, end, last] = [{}, ok, `${fen} ${moves.join(" ")}`];
     child.stdin.write(`position fen ${fen}${moves.length ? ` moves ${moves.join(" ")}` : ""}\ngo depth ${depth}\n`);
@@ -57,22 +58,26 @@ await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }
     const [played, best] = [slips[i].played, uci(slips[i].best)].map((m) => standard(fen, m));
     const it = { slip: i, replies: await e.look(fen, [played]), answers: await e.look(fen, [best]) };
     // (the answer the coach talks about: the one in the saved look)
-    it.reply = ((process.env.WIDE === "2" ? undefined : slips[i].looks.played?.line) ?? it.replies[0]?.line ?? "").split(" ")[0];
+    it.reply = ((app ? undefined : slips[i].looks.played?.line) ?? it.replies[0]?.line ?? "").split(" ")[0];
     it.defences = it.reply ? await e.look(fen, [played, it.reply]) : [];
+    const answer = it.answers[0]?.line.split(" ")[0];
+    if (app) it.gains = answer ? await e.look(fen, [best, answer]) : [];
     appendFileSync(out, `${JSON.stringify(it)}\n`);
   }
   e.stop();
 }));
 
-// (the app asks for these itself; the scores there are White's, Stockfish's are for the side to move)
-if (name === "lines.jsonl") {
+// (Stockfish's scores are for the side to move, the app's are White's)
+if (app) {
   for (const l of readFileSync(out, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l))) {
     const { fen, looks } = slips[l.slip];
     const white = fen.split(" ")[1] === "w";
-    const seen = (it, mover) => it && { score: Object.fromEntries(Object.entries(it.score).map(([k, v]) => [k, mover ? v : -v])), line: it.line };
-    if (looks.played) looks.played.second = seen(l.replies[1], !white);
-    if (looks.better) looks.better.second = seen(l.answers[1], !white);
-    if (l.defences[0] && looks.played?.line.split(" ")[0] === l.reply) looks.defend = { ...seen(l.defences[0], white), second: seen(l.defences[1], white) };
+    const seen = ([first, second] = [], mover) => {
+      const one = (it) => ({ score: Object.fromEntries(Object.entries(it.score).map(([k, v]) => [k, mover ? v : -v])), line: it.line });
+      return first && { depth, ...one(first), ...(second ? { second: one(second) } : {}) };
+    };
+    if (!l.replies.length || !l.answers.length) continue;
+    Object.assign(looks, { played: seen(l.replies, !white), better: seen(l.answers, !white), defend: seen(l.defences, white), win: seen(l.gains, white) });
   }
-  writeFileSync(`${root}batch/slips.json`, JSON.stringify(slips));
+  writeFileSync(`${root}batch/slips16.json`, JSON.stringify(slips));
 }

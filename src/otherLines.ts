@@ -20,13 +20,15 @@ function level(at: Chess, look: Evaluation | undefined): string[] {
 }
 
 /** Every line about as good as the one each move leads to, from the move itself: `yours` with your best defences to their
- *  best answer (when that position has been looked at), `better` with their best answers. The line the coach reads is first. */
+ *  best answer (when that position has been looked at), `better` with their best answers, and how you go on after the first of them. The line the coach reads is first. */
 export function otherLines(before: Chess, played: NormalMove, best: NormalMove, find: (position: Chess) => Evaluation | undefined): { yours: string[]; better: string[] } {
   const [after, good] = [afterMove(before, played), afterMove(before, best)];
   const reply = find(after)?.best;
   const then = reply && after.isLegal(reply) ? afterMove(after, reply) : undefined;
+  const answer = find(good)?.best;
+  const next = answer && good.isLegal(answer) ? afterMove(good, answer) : undefined;
   return {
     yours: then ? level(then, find(then)).map((line) => `${makeUci(played)} ${makeUci(reply!)} ${line}`) : [],
-    better: level(good, find(good)).slice(1).map((line) => `${makeUci(best)} ${line}`),
+    better: level(good, find(good)).slice(1).map((line) => `${makeUci(best)} ${line}`).concat(next ? level(next, find(next)).map((line) => `${makeUci(best)} ${makeUci(answer!)} ${line}`) : []),
   };
 }

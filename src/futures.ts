@@ -35,6 +35,7 @@ export interface Looks {
   meets?: Look; // after the better move, and their answer to yours
   plan?: Look; // after your move and their answer, and you pass
   defend?: Look; // after your move and their answer: your best defences (src/otherLines.ts)
+  win?: Look; // after the better move and their answer: how you go on
 }
 export interface Reason { kind: "mate" | "falls" | "wins" | "threat" | "prevents" | "plan" | "prepares" | "chases" | "next" | "taken" | "room" | "gain" | "ledger"; words: string; share: number; term?: Term }
 
@@ -160,10 +161,10 @@ function name(position: Chess, move: NormalMove, you: Color): string {
 }
 
 /** The positions to ask Stockfish about, after the two moves (none for a question that makes no sense here). */
-export function questions(before: Chess, played: NormalMove, best: NormalMove, reply: NormalMove | undefined): Partial<Record<keyof Looks, Chess>> {
+export function questions(before: Chess, played: NormalMove, best: NormalMove, reply: NormalMove | undefined, answer?: NormalMove): Partial<Record<keyof Looks, Chess>> {
   const a = afterMove(before, played);
   const b = afterMove(before, best);
-  return { played: a, better: b, threat: passed(b), idle: passed(a), ...(reply && b.isLegal(reply) ? { meets: afterMove(b, reply) } : {}), ...(reply && a.isLegal(reply) ? { plan: passed(afterMove(a, reply)), defend: afterMove(a, reply) } : {}) };
+  return { played: a, better: b, threat: passed(b), idle: passed(a), ...(reply && b.isLegal(reply) ? { meets: afterMove(b, reply) } : {}), ...(reply && a.isLegal(reply) ? { plan: passed(afterMove(a, reply)), defend: afterMove(a, reply) } : {}), ...(answer && b.isLegal(answer) ? { win: afterMove(b, answer) } : {}) };
 }
 
 /** Sentences that give no reason, or one true of many moves: the futures are asked instead. */

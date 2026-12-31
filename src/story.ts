@@ -3,6 +3,7 @@
 // the piece is gone, or the tempo is gained. Moves with nothing to say play by themselves on the way to the next. Pure.
 import { attacks } from "chessops/attacks";
 import type { Chess } from "chessops/chess";
+import { makeBoardFen } from "chessops/fen";
 import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, opposite, parseSquare } from "chessops/util";
 
@@ -226,6 +227,7 @@ export function whole(line: Line, side: Color): number {
   const back = Math.max(0, ...[...at.board[at.turn]].filter((from) => at.isLegal({ from, to })).map((from) => exchangeGain(at, { from, to })));
   return net + (at.turn === side ? back : -back);
 }
+const most = (list: number[], so: (n: number) => boolean) => list.filter(so).length * 3 >= list.length * 2;
 const COUNT: Record<string, number> = { a: 1, two: 2, 2: 2, three: 3, several: 2 };
 /** The last question before "you lose" or "you missed a chance to win" is said: do all the lines bear it out, to their ends, and isn't it so
  *  whichever move you play? */
@@ -233,12 +235,15 @@ function agreed(head: string, yours: Line[], better: Line[]): boolean {
   const you = yours[0].at[0].turn;
   const said = /^(You lose|You missed a chance to (?:gain a tempo and )?win) (a|your|their|two|2|three|several) (pawn|knight|bishop|rook|queen)s?(?: for (a|two|three|several) (pawn|knight|bishop|rook)s?)?$/.exec(head);
   // (a fork or a pin that wins nothing isn't what you missed)
-  if (/^You missed a chance to .*(fork|pin a|skewer|discovered|two pieces)/.test(head)) return better.every((line) => whole(line, you) - whole(yours[0], you) >= 1);
+  if (/^You missed a chance to .*(fork|pin a|skewer|discovered|two pieces)/.test(head)) return most(better.map((line) => whole(line, you) - whole(yours[0], you)), (n) => n >= 1);
   if (!said) return true;
   const due = Math.max(1, 0.6 * (POINTS[said[3] as Role] * (COUNT[said[2]] ?? 1) - (said[4] ? POINTS[said[5] as Role] * COUNT[said[4]] : 0)));
-  const [mine, top] = [yours, better].map((lines) => lines.map((line) => whole(line, you)));
-  if (said[1] === "You lose") return mine.every((n) => n <= -due) && !(top.every((n) => n <= -due) && top[0] <= mine[0]);
-  return top.every((n) => n >= due || n - mine[0] >= due) && !(mine.every((n) => n >= due) && mine[0] >= top[0]);
+  // (lines that come to the same position are one line, not two that agree)
+  const apart = (lines: Line[]) => [...new Map(lines.map((line) => [makeBoardFen(line.at[line.moves.length].board), line])).values()];
+  const [mine, top] = [yours, better].map((lines) => apart(lines).map((line) => whole(line, you)));
+  if (COUNT[said[2]] > 1 && (said[1] === "You lose" ? mine : top).length < 2) return false; // (two pawns: not on one line's word)
+  if (said[1] === "You lose") return most(mine, (n) => n <= -due) && !(top.every((n) => n <= -due) && top[0] <= mine[0]);
+  return most(top, (n) => n >= due || n - mine[0] >= due) && !(mine.every((n) => n >= due) && mine[0] >= top[0]);
 }
 
 /** `others`: Stockfish's other lines as good as these (src/otherLines.ts). `head`: the headline; `speaks`: it comes from the reading (`it`); `better`: what else can be said of the better move. */
