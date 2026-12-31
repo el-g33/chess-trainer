@@ -4,6 +4,7 @@
 // each phase opens its own screen with Your stats' questions about that phase.
 // Made from the same checked games as Your stats (src/yourStats.ts). Pure.
 
+import { MIN_PHASE_MOVES, accuracyOf, gaveAway } from "./accuracy";
 import type { Phase, Theme } from "./plan";
 import { type GameRef, type StatGame, type StatsInput, type Tone, type Train, causeOf, phaseAt } from "./yourStats";
 
@@ -16,10 +17,6 @@ const MISSES = new Set<Theme>(["missed-free", "missed-fork", "missed-tactic", "m
 const BLUNDER = 20; // a slip that drops your winning chance more than this (as in the review)
 export const AHEAD = 60; // your winning chance coming out of the opening: ahead from here up
 export const BEHIND = 40; // ...behind from here down
-
-/** A move's accuracy (0-100) from your winning chance before and after it (the usual curve: small drops cost little). */
-export const moveAccuracy = (before: number, after: number) =>
-  Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, before - after)) - 3.1669));
 
 const len = (game: StatGame) => game.chances.length - 1;
 
@@ -74,19 +71,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 function figuresFor(games: StatGame[], phase: Phase): Omit<PhaseFigures, "tone" | "say"> {
   const there = games.filter((g) => reached(g, phase));
-  let sum = 0;
-  let moves = 0;
+  const scores: number[] = [];
   let blunders = 0;
   let mistakes = 0;
   let misses = 0;
   for (const game of there) {
-    const first = game.colour === "white" ? 0 : 1;
-    for (let i = first; i < len(game); i += 2) {
-      const [before, after] = [game.chances[i], game.chances[i + 1]];
-      if (before === undefined || after === undefined || before < 0 || after < 0 || phaseAt(game, i) !== phase) continue;
-      sum += moveAccuracy(before, after);
-      moves++;
-    }
+    // (a few moves at least: one good move at the very end isn't a phase played well)
+    const given = givenIn(game, phase);
+    if (given.length >= MIN_PHASE_MOVES) scores.push(accuracyOf(given)!);
     for (const slip of game.slips) {
       if ((slip.phase ?? phaseAt(game, slip.ply - 1)) !== phase) continue;
       const kind = kindOf(slip);
@@ -98,7 +90,7 @@ function figuresFor(games: StatGame[], phase: Phase): Omit<PhaseFigures, "tone" 
   const n = Math.max(1, there.length);
   const decided = games.filter((g) => g.result === "loss" && decidedIn(g) === phase).map((g) => ({ id: g.id, ply: causeOf(g).ply }));
   const figures: Omit<PhaseFigures, "tone" | "say"> = {
-    phase, games: there.length, ...(moves ? { accuracy: Math.round(sum / moves) } : {}),
+    phase, games: there.length, ...(scores.length ? { accuracy: Math.round(mean(scores)) } : {}),
     blunders: blunders / n, mistakes: mistakes / n, misses: misses / n, decided,
   };
   if (phase === "opening") {
@@ -153,30 +145,29 @@ export function phaseReport(games: StatGame[]): PhaseReport {
       : `Your games turn early: ${turn.decided.length} of your ${losses} losses are decided in the opening.`;
   } else coach = `Your games turn in the ${turn.phase}: ${turn.decided.length} of your ${losses} losses are decided there.`;
   const total = (key: "blunders" | "mistakes" | "misses") => base.reduce((s, f) => s + f[key] * f.games, 0) / n;
-  let sum = 0;
-  let count = 0;
-  for (const f of phases) if (f.accuracy !== undefined) {
-    // (weighted by the moves in each phase: roughly, the games that got there)
-    sum += f.accuracy * f.games;
-    count += f.games;
-  }
+  // (each game counts once, as in the line of your games)
+  const scores = games.map(gameAccuracy).filter((a): a is number => a !== undefined);
   return {
-    games: games.length, results, ...(count ? { accuracy: Math.round(sum / count) } : {}),
+    games: games.length, results, ...(scores.length ? { accuracy: Math.round(mean(scores)) } : {}),
     blunders: total("blunders"), mistakes: total("mistakes"), misses: total("misses"), phases, coach,
   };
 }
 
-/** One game's accuracy: your moves in it (0-100); undefined when none could be measured. */
-export function gameAccuracy(game: StatGame): number | undefined {
-  let sum = 0;
-  let moves = 0;
+/** What each of your moves gave away (in one phase, or the whole game). */
+function givenIn(game: StatGame, phase?: Phase): number[] {
+  const given: number[] = [];
   for (let i = game.colour === "white" ? 0 : 1; i < len(game); i += 2) {
     const [before, after] = [game.chances[i], game.chances[i + 1]];
-    if (before === undefined || after === undefined || before < 0 || after < 0) continue;
-    sum += moveAccuracy(before, after);
-    moves++;
+    if (before === undefined || after === undefined || before < 0 || after < 0 || (phase && phaseAt(game, i) !== phase)) continue;
+    given.push(gaveAway(before, after));
   }
-  return moves ? Math.round(sum / moves) : undefined;
+  return given;
+}
+
+/** One game's accuracy: your moves in it (0-100); undefined when none could be measured. */
+export function gameAccuracy(game: StatGame): number | undefined {
+  const accuracy = accuracyOf(givenIn(game));
+  return accuracy === undefined ? undefined : Math.round(accuracy);
 }
 
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;

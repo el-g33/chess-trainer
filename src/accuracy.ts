@@ -1,13 +1,11 @@
-// Accuracy statistics, calculated the way lichess does (lila's
-// AccuracyPercent.scala and scalachess's Divider.scala, ported):
+// Accuracy, one way everywhere (Home, a time control, a phase, a review):
 //
-//   - each move's accuracy (0-100%) comes from how much winning chance it
-//     gave away;
-//   - a game (or phase) accuracy is the mean of a volatility-weighted mean
-//     and the harmonic mean of the move accuracies, so a blunder isn't
-//     hidden by many easy moves;
+//   - what each of your moves gave away, in winning chance (0-100);
+//   - the average of that over your moves, turned into a score out of 100.
+//     A blunder counts for what it cost, once: it doesn't sink a long game;
 //   - the game is divided into opening, middlegame and endgame by how many
-//     pieces are left and how developed they are.
+//     pieces are left and how developed they are (lichess's way: scalachess's
+//     Divider.scala, ported).
 import type { Chess } from "chessops/chess";
 import type { Color } from "chessops/types";
 
@@ -24,52 +22,36 @@ export function winPercent(score: Score): number {
   return 50 + 50 * Math.max(-1, Math.min(1, chances));
 }
 
-/** One move's accuracy from the mover's winning chance before and after. */
-export function moveAccuracy(before: number, after: number): number {
-  if (after >= before) return 100;
-  const raw = 103.1668100711649 * Math.exp(-0.04354415386753951 * (before - after)) - 3.166924740191411;
-  return Math.max(0, Math.min(100, raw + 1)); // + 1: uncertainty bonus (imperfect analysis)
+const [LOWEST, HIGHEST] = [winPercent({ mate: -1 }), winPercent({ mate: 1 })];
+const within = (chance: number) => Math.max(LOWEST, Math.min(HIGHEST, chance));
+
+/** What a move gave away, from the mover's winning chance before and after it. */
+export const gaveAway = (before: number, after: number) => Math.max(0, within(before) - within(after));
+
+/** Accuracy (0-100) over some moves, from what each gave away. The curve was fitted on 192 real scores (31 December 2026):
+ *  1 point a move is 88, 3 is 77, 5 is 68, 10 is 52. */
+export function accuracyOf(given: number[]): number | undefined {
+  return given.length ? Math.max(0, 100 - 12 * mean(given) ** 0.6) : undefined;
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-
-function standardDeviation(xs: number[]): number {
-  const m = mean(xs);
-  return Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
-}
 
 /** Accuracy of each side over a run of positions: `scores[i]` is the score
  *  of position i (White's view; undefined if unknown), `startColor` the side
  *  to move in position 0. */
 export function gameAccuracy(startColor: Color, scores: (Score | undefined)[]): Partial<Record<Color, number>> {
-  const wins = scores.map((s) => (s ? winPercent(s) : undefined));
-  if (wins.length < 2) return {};
-  const windowSize = Math.max(2, Math.min(8, Math.floor((wins.length - 1) / 10)));
-  const windows: (number | undefined)[][] = [];
-  for (let i = 0; i < Math.min(windowSize, wins.length) - 2; i++) windows.push(wins.slice(0, windowSize));
-  for (let i = 0; i + windowSize <= wins.length; i++) windows.push(wins.slice(i, i + windowSize));
-  const weights = windows.map((w) =>
-    w.every((x) => x !== undefined) ? Math.max(0.5, Math.min(12, standardDeviation(w as number[]))) : undefined,
-  );
-
-  const byColour: Record<Color, { accuracy: number; weight: number }[]> = { white: [], black: [] };
-  for (let i = 0; i + 1 < wins.length; i++) {
-    const colour: Color = (i % 2 === 0) === (startColor === "white") ? "white" : "black";
-    const prev = wins[i];
-    const next = wins[i + 1];
-    const weight = weights[i];
-    if (prev === undefined || next === undefined || weight === undefined) continue;
-    const accuracy = colour === "white" ? moveAccuracy(prev, next) : moveAccuracy(100 - prev, 100 - next);
-    byColour[colour].push({ accuracy, weight });
+  const given: Record<Color, number[]> = { white: [], black: [] };
+  for (let i = 0; i + 1 < scores.length; i++) {
+    const [before, after] = [scores[i], scores[i + 1]];
+    if (!before || !after) continue;
+    const white = (i % 2 === 0) === (startColor === "white");
+    const [was, is] = [winPercent(before), winPercent(after)];
+    given[white ? "white" : "black"].push(white ? gaveAway(was, is) : gaveAway(100 - was, 100 - is));
   }
-
   const result: Partial<Record<Color, number>> = {};
   for (const colour of ["white", "black"] as Color[]) {
-    const moves = byColour[colour];
-    if (!moves.length) continue;
-    const weighted = moves.reduce((a, m) => a + m.accuracy * m.weight, 0) / moves.reduce((a, m) => a + m.weight, 0);
-    const harmonic = moves.length / moves.reduce((a, m) => a + 1 / m.accuracy, 0); // 0 if any move is 0
-    result[colour] = (weighted + harmonic) / 2;
+    const accuracy = accuracyOf(given[colour]);
+    if (accuracy !== undefined) result[colour] = accuracy;
   }
   return result;
 }
@@ -158,9 +140,9 @@ export function divide(positions: Chess[]): Division {
 
 export type Phase = "opening" | "middlegame" | "endgame";
 
-const MIN_PHASE_MOVES = 3; // moves a player needs in a phase for it to be scored
+export const MIN_PHASE_MOVES = 3; // moves a player needs in a phase for it to be scored
 
-/** Accuracy for each phase and side, as lichess does it: each phase's
+/** Accuracy for each phase and side: each phase's
  *  positions (plus the one before, so its first move counts) on their own. */
 export function phaseAccuracy(
   startColor: Color, positions: Chess[], scores: (Score | undefined)[],
@@ -191,15 +173,13 @@ export function phaseAccuracy(
   return result;
 }
 
-/** The rating colour for an accuracy (the Move review's colours). */
+/** The colour for an accuracy: green when you played well, plain for an ordinary game (most are 60 to 80),
+ *  yellow and orange only below that. Never the blunders' red: a score isn't a slip. */
 export function accuracyRating(accuracy: number): string {
-  if (accuracy >= 98) return "Brilliant";
-  if (accuracy >= 95) return "Great";
-  if (accuracy >= 90) return "Best";
-  if (accuracy >= 80) return "Good";
-  if (accuracy >= 70) return "Inaccuracy";
-  if (accuracy >= 55) return "Mistake";
-  return "Blunder";
+  if (accuracy >= 80) return "Best";
+  if (accuracy >= 60) return "Good";
+  if (accuracy >= 45) return "Inaccuracy";
+  return "Mistake";
 }
 
 // --- How well each side played, in words, from how much they gave away ---

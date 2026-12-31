@@ -55,6 +55,8 @@ npm run build          # production build into dist/ (+ offline copy)
   background; `src/app/newGames.ts` the quick check after an import (its loading screen) and full reviews ahead of time (a switch); `src/app/playOut.ts` playing a practised position on for 5 moves
 - `src/app/openingCheck.ts` the opening card in a game's stats; a setup step or pawn break that never came is only a miss (a cross, not a dash) when
   Stockfish says it was better than a move you played (`judgeSetup`, `judgeBreak` in `src/repertoire.ts`; the review's own look goes first, so the two agree)
+- `src/accuracy.ts` accuracy, one way everywhere (`accuracyOf`: 100 less 12 times the average winning chance given away a move, to the power 0.6; fitted on 192 real scores, 31 December 2026); `scale: 2`
+  marks scores kept that way (`SavedGame`, `GameSummary`), older ones aren't shown beside them; its colours never use the blunders' red (`accuracyRating`)
 - `src/app/howDoing.ts` Home (a greeting, one button for what's next, accuracy at each time control; no ratings anywhere on
   it); `src/nextUp.ts` what that button suggests (your most frequent slip; trained
   lately, the next one); `src/app/howPlay.ts` the screens behind it (one time control, How you play); figures in `src/phaseStats.ts`

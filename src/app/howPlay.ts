@@ -82,7 +82,7 @@ const RESULTS: Record<string, [string, string]> = { win: ["W", "Won"], loss: ["L
 
 function gameRow(saved: SavedGame, stats: Stats): HTMLElement {
   const known = stats.games.find((g) => g.id === saved.id);
-  const accuracy = known && gameAccuracy(known);
+  const accuracy = saved.scale === 2 ? saved.accuracy : known && gameAccuracy(known); // (a reviewed game: what its review says)
   const [letter, said] = RESULTS[saved.result ?? ""] ?? ["–", "Not finished"];
   const moves = known ? Math.ceil((known.chances.length - 1) / 2) : 0;
   const row = button("sp-row", () => {

@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.139",
+    items: [
+      { icon: "target", title: "One accuracy score", text: "Accuracy is now worked out the same way everywhere: Home, your game list, each phase and every review. It's based on how much winning chance you give away per move, on average, so one blunder no longer sinks a whole game. Home's figures are lower than before: that's the new measure, not your play." },
+      { icon: "eye", title: "A streamlined look", text: "Gentler colours on accuracy scores for a better experience: green for a game played well, plain for an ordinary one, and no more red." },
+    ],
+  },
+  {
     version: "3.138",
     items: [
       { icon: "target", title: "The square you gave up", text: "When you push a pawn that was guarding a square, and their knight or bishop goes straight there for good, Why? now says so: \"You gave up the f5 square\", with the square marked and their piece landing on it." },

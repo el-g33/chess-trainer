@@ -30,7 +30,10 @@ import { choiceTurn, sinceStart } from "../../src/workingOn";
 import { nearRating, onLichess, puzzleTarget } from "../../src/puzzleLevel";
 import { type StatGame, causeOf, slipKind, topRow, trainRow, yourStats } from "../../src/yourStats";
 import { parseUci } from "chessops/util";
-import { accuracyLine, endgameTrain, gameAccuracy, moveAccuracy, outOfOpening, phaseInput, phaseNote, phaseReport, slipRefs } from "../../src/phaseStats";
+import { accuracyLine, endgameTrain, gameAccuracy, outOfOpening, phaseInput, phaseNote, phaseReport, slipRefs } from "../../src/phaseStats";
+import { accuracyOf, accuracyRating, gameAccuracy as reviewAccuracy, gaveAway } from "../../src/accuracy";
+import type { Score } from "../../src/coach";
+import { winningChance } from "../../src/review";
 
 export default async function run() {
   const failures: string[] = [];
@@ -553,7 +556,7 @@ export default async function run() {
   expect("your stats: Home trains the question most worth working on", trainRow(stats)?.key === "tactics");
 
   // Home by phase
-  expect("phases: a move that keeps your chance is accurate; a big drop is not", moveAccuracy(50, 50) > 99 && moveAccuracy(70, 20) < 20 && moveAccuracy(50, 60) > 99);
+  expect("phases: a move that keeps your chance is accurate; a big drop is not", accuracyOf([gaveAway(50, 50)]) === 100 && accuracyOf([gaveAway(70, 20)])! < 20 && accuracyOf([gaveAway(50, 60)]) === 100);
   const phased = statGames.map((g, i) => ({ ...g, mid: 20, end: 45, ...(i >= 17 ? { chances: [...Array(20).fill(50), ...Array(40).fill(20)] } : {}) }));
   const report = phaseReport(phased);
   const [op, mg, eg] = report.phases;
@@ -644,6 +647,12 @@ export default async function run() {
   const steady = { ...phased[0], colour: "white" as const, chances: Array(21).fill(50), slips: [] };
   const poor = { ...steady, chances: Array.from({ length: 21 }, (_, k) => (k % 2 ? 30 : 50)) };
   expect("accuracy: one game's own", gameAccuracy(steady) === 100 && gameAccuracy(poor)! < 50 && gameAccuracy({ ...steady, chances: [-1, -1] }) === undefined);
+  // (the same game, on Home and in its review, a blunder and a checkmate at the end included)
+  const scored = [30, 30, 60, 60, 10, 10, -400, -400, -380, -380, -900].map((cp): Score => ({ cp }));
+  const ended: Score[] = [...scored, { mate: -1 }];
+  expect("accuracy: Home and the review say the same", gameAccuracy({ ...steady, chances: ended.map((s) => winningChance(s, "white")) }) === Math.round(reviewAccuracy("white", ended).white!));
+  expect("accuracy: one blunder doesn't sink a long game", accuracyOf([50, ...Array(29).fill(1)])! > 70);
+  expect("accuracy: colours: an ordinary game is plain, never a blunder's red", accuracyRating(73) === "Good" && accuracyRating(85) === "Best" && accuracyRating(10) === "Mistake");
   const few = accuracyLine([poor, steady, steady]);
   expect("accuracy: a few games, a point each, oldest first", few.each === 1 && few.points.length === 3 && few.points[0] === 100 && few.points[2] < 50 && few.lately === undefined);
   const plenty = accuracyLine([...Array(10).fill(steady), ...Array(13).fill(poor)]);

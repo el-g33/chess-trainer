@@ -12,6 +12,8 @@ import { makeSan, parseSan } from "chessops/san";
 import type { Color, NormalMove } from "chessops/types";
 import { makeSquare, makeUci, opposite } from "chessops/util";
 
+import { gameAccuracy as checkedAccuracy } from "../phaseStats";
+import { checkedGame } from "./statsScreen";
 import { accuracyRating, divide, gameAccuracy, phaseAccuracy, playedLike } from "../accuracy";
 import { type Mood, avatarSvg, moodForRating } from "../avatar";
 import {
@@ -2439,6 +2441,7 @@ export interface SavedGame {
   timeControl: string;
   result: "win" | "draw" | "loss";
   accuracy?: number;
+  scale?: 2; // how that accuracy was worked out (none: the way before 3.139)
   mode: Mode;
   // Games brought in from Lichess or chess.com
   source?: Source;
@@ -2531,10 +2534,11 @@ export function updateHistoryAccuracy(overall: Partial<Record<Color, number>>, f
   if (!analyser.scored) return;
   const games = loadHistory();
   const entry = games.find((g) => g.id === currentGameId);
-  if (!entry || (entry.accuracy !== undefined && !final)) return;
+  if (!entry || (entry.accuracy !== undefined && entry.scale === 2 && !final)) return;
   const accuracy = overall[entry.user];
   if (accuracy === undefined) return;
   entry.accuracy = Math.round(accuracy);
+  entry.scale = 2;
   saveHistory(games);
 }
 
@@ -2737,6 +2741,14 @@ export function filterHistory(speed: Speed | "all") {
   historyShown = HISTORY_PAGE;
 }
 
+/** A reviewed game's accuracy; one noted the old way is worked out again from its background check. */
+function accuracyShown(saved: SavedGame): string {
+  if (saved.accuracy === undefined) return "";
+  const known = saved.scale === 2 ? saved.accuracy : checkedGame(saved);
+  const accuracy = typeof known === "number" ? known : known && checkedAccuracy(known);
+  return typeof accuracy === "number" ? `${accuracy}%` : "";
+}
+
 /** One game in the history (and on the Analyse a game screen): tap to replay or review it. */
 /** A game in the history; where it came from shows when your games come from more than one place. */
 export function historyRow(saved: SavedGame, showSource = true): HTMLButtonElement {
@@ -2749,7 +2761,7 @@ export function historyRow(saved: SavedGame, showSource = true): HTMLButtonEleme
     : `vs the coach · ${shortName(LEVELS[saved.level] ?? LEVELS[0])}`);
   if (saved.source && showSource) title.append(element("span", `history-tag ${saved.source}`, SOURCE_NAMES[saved.source]));
   text.append(title, element("span", "history-meta", [saved.source ? speedOf(saved) : "", saved.opening ? popularName(saved.opening) : "Game", saved.user === "white" ? "White" : "Black",
-    saved.source ? "" : timeControlLabel(saved.timeControl), saved.accuracy !== undefined ? `${saved.accuracy}%` : ""].filter(Boolean).join(" · ")));
+    saved.source ? "" : timeControlLabel(saved.timeControl), accuracyShown(saved)].filter(Boolean).join(" · ")));
   item.append(mark, text, element("span", "history-date", shortDate(saved.date)));
   item.addEventListener("click", () => {
     const fromHistory = !menuOpen && currentView === "history";

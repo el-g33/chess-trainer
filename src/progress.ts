@@ -14,6 +14,7 @@ export interface GameSummary {
   opponent: string;
   result: "win" | "loss" | "draw" | "unknown";
   accuracy?: number;
+  scale?: 2; // how the accuracies were worked out (none: the way before 3.139, too different to put beside these)
   phases: Partial<Record<GamePhase, number>>;
   slips: SlipKind[]; // one per slip of yours (mistake, miss, blunder)
   opening?: string; // the opening's family name, e.g. "Caro-Kann Defense"
@@ -56,7 +57,7 @@ export function loadSummaries(): GameSummary[] {
 /** Keep a game's summary (a game reviewed again replaces its old one). */
 export function saveSummary(summary: GameSummary) {
   const list = loadSummaries().filter((s) => s.key !== summary.key);
-  list.push(summary);
+  list.push({ ...summary, scale: 2 });
   try {
     localStorage.setItem(KEY, JSON.stringify(list.slice(-KEEP)));
   } catch {
@@ -79,7 +80,7 @@ export interface Picture {
 
 /** What the recent games add up to. */
 export function picture(): Picture {
-  const all = loadSummaries();
+  const all = loadSummaries().map((g): GameSummary => (g.scale === 2 ? g : { ...g, accuracy: undefined, phases: {} }));
   const recent = all.slice(-RECENT);
   const trend = recent.flatMap((g) => (g.accuracy === undefined ? [] : [g.accuracy]));
   const phases: Partial<Record<GamePhase, number>> = {};
