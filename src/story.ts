@@ -1,0 +1,251 @@
+// A slip told on the board: the headline over your move, then Stockfish's moves one tap at a time, each with a line
+// that says what the move does (attacks, takes, opens) and arrows for it. The story stops when the point has been made:
+// the piece is gone, or the tempo is gained. Moves with nothing to say play by themselves on the way to the next. Pure.
+import type { Chess } from "chessops/chess";
+import type { Color, NormalMove, Role } from "chessops/types";
+import { makeSquare, opposite } from "chessops/util";
+
+import { isCastling } from "./coach";
+import { type Answer, danger, does, walk } from "./coachRead";
+import type { Mark } from "./drawings";
+import type { PlayableStep } from "./playable";
+
+const POINTS: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+const FURTHEST = 9; // moves of the line, the first included: what falls later than that is another story
+const MOST = 5; // taps after the first: more, and nobody follows it on a phone
+
+interface Line { at: Chess[]; moves: NormalMove[] }
+interface Beat { ply: number; text: string; marks: Mark[]; takesBack?: boolean; plain?: boolean } // (takesBack: only an answer; plain: true, but nothing anyone has to answer)
+
+const lead = (at: Chess, side: Color) => (Object.keys(POINTS) as Role[]).reduce((sum, role) => sum + POINTS[role] * (at.board.pieces(side, role).size() - at.board.pieces(opposite(side), role).size()), 0);
+const taken = (line: Line, i: number): Role | undefined => {
+  const [at, m] = [line.at[i], line.moves[i]];
+  if (!m || isCastling(at, m)) return undefined;
+  return at.board.get(m.to)?.role ?? (at.board.get(m.from)?.role === "pawn" && (m.from & 7) !== (m.to & 7) ? "pawn" : undefined);
+};
+
+/** Where the material settles: how much `side` is up or down by then, and after how many moves that is so. */
+function settled(line: Line, side: Color): { net: number; ply: number } {
+  const most = Math.min(line.moves.length, FURTHEST);
+  const start = lead(line.at[0], side);
+  const quiet = (i: number) => taken(line, i) === undefined && !line.at[i].isCheck();
+  let end = most;
+  while (end > 1 && !(end < line.moves.length ? quiet(end) : taken(line, end - 1) === undefined)) end--;
+  const net = lead(line.at[end], side) - start;
+  // (the first moment it's so, give or take a pawn or two when a piece goes, with nothing left to take back on that square)
+  const near = (i: number) => {
+    const now = lead(line.at[i], side) - start;
+    return now === net || (Math.abs(now) >= 3 && Math.abs(now - net) <= 2 && now > 0 === net > 0);
+  };
+  const holds = (i: number) => near(i) && !(i < end && taken(line, i) !== undefined && line.moves[i].to === line.moves[i - 1].to);
+  let ply = end;
+  for (let i = end; i >= 1; i--) {
+    if (holds(i)) ply = i;
+    else if (i < line.moves.length && quiet(i)) break;
+  }
+  return { net, ply };
+}
+
+/** "You're a rook down.", "That's a knight for a pawn." What it came to, once the even swaps are crossed off. */
+function outcome(line: Line, side: Color, ply: number): string {
+  if (line.moves.slice(0, ply).some((m) => m.promotion)) return "";
+  const [lost, won]: Role[][] = [[], []];
+  for (let i = 0; i < ply; i++) {
+    const role = taken(line, i);
+    if (role) (line.at[i].turn === side ? won : lost).push(role);
+  }
+  const first = { lost: [...lost], won: [...won] };
+  // (a bishop for a bishop first, then a bishop for a knight)
+  for (const even of [(a: Role, b: Role) => a === b, (a: Role, b: Role) => POINTS[a] === POINTS[b]])
+    for (const role of [...won]) {
+      const same = lost.findIndex((r) => even(r, role));
+      if (same < 0) continue;
+      lost.splice(same, 1);
+      won.splice(won.indexOf(role), 1);
+    }
+  // (one of two small pieces is left: the one that went first is the one it's about)
+  for (const [left, gone] of [[lost, first.lost], [won, first.won]]) if (left.length === 1 && POINTS[left[0]] === 3) left[0] = gone.find((role) => POINTS[role] === 3)!;
+  const list = (roles: Role[], whose: string) => !roles.length ? undefined : (roles.length === 1 ? (roles[0] === "queen" ? `${whose} queen` : `a ${roles[0]}`) : roles.every((r) => r === "pawn") ? `${["", "", "two", "three"][roles.length] ?? "several"} pawns` : undefined);
+  const [a, b] = [list(lost, "your"), list(won, "their")];
+  if (lost.length && !won.length) return a ? `You lose ${a}.` : "You lose more than you win.";
+  if (won.length && !lost.length) return b ? `You win ${b}.` : "You win more than you lose.";
+  if (!a || !b) return "";
+  return lead(line.at[ply], side) < lead(line.at[0], side) ? `You lose ${a} for ${b}.` : `You win ${b} for ${a}.`;
+}
+
+/** What one move of a line does, in a few words with its arrows (undefined: nothing worth a tap). */
+function beat(line: Line, i: number, you: Color): Beat | undefined {
+  const [at, m, next] = [line.at[i], line.moves[i], line.at[i + 1]];
+  const mine = at.turn === you;
+  const [whose, their] = mine ? ["Your", "their"] : ["Their", "your"];
+  const named = mine && i === 0 ? at.board.get(line.moves[i].from)!.role.replace(/^./, (c) => c.toUpperCase()) : undefined; // ("Knight to f3": the better move itself)
+  const [tone, me] = [mine ? "good" : "bad", mine ? "You" : "They"] as const;
+  const role = at.board.get(m.from)!.role;
+  const king = next.board.kingOf(next.turn)!;
+  const check: Mark[] = next.isCheck() ? [{ kind: "ring", at: king, tone }] : [];
+  if (next.isCheckmate()) return { ply: i, text: `${whose} ${role} ${taken(line, i) ? "takes on" : "to"} ${makeSquare(m.to)} is checkmate.`, marks: [{ kind: "arrow", from: m.to, to: king, tone }, ...check] };
+  if (isCastling(at, m)) return { ply: i, text: `${me} castle.`, marks: [], plain: true };
+  if (m.promotion) return { ply: i, text: `${whose} pawn becomes a ${m.promotion}.`, marks: [{ kind: "square", at: m.to, tone }] };
+  const it = does(at, m, you);
+  const targets = it.hits.flatMap((h): Mark[] => [{ kind: "arrow", from: h.by, to: h.s, tone }, { kind: "ring", at: h.s, tone }]);
+  const role2 = taken(line, i);
+  if (role2) {
+    const back = i > 0 && line.moves[i - 1].to === m.to && taken(line, i - 1) !== undefined;
+    const text = back && i > 1 ? `${me} take back.` : `${named ? `The ${role}` : `${whose} ${role}`} takes ${their} ${role2} on ${makeSquare(m.to)}${it.check ? ", with check" : ""}.`;
+    return { ply: i, text, marks: [{ kind: "square", at: m.to, tone }, ...check], ...(back && i > 1 ? { takesBack: true } : {}) };
+  }
+  if (it.first) return { ply: i, text: `${named ?? `${whose} ${role}`} to ${makeSquare(m.to)} ${it.first}.`, marks: [...targets, ...check] };
+  if (role !== "pawn" && danger(at, at.turn).has(m.from)) return { ply: i, text: `${whose} ${role} has to move.`, marks: [], takesBack: true };
+  // (a pawn that queens next)
+  const last = at.turn === "white" ? 6 : 1;
+  if (role === "pawn" && m.to >> 3 === last) return { ply: i, text: `${whose} pawn is one step from queening.`, marks: [{ kind: "square", at: m.to, tone }] };
+  if (role === "pawn" && [27, 28, 35, 36].includes(m.to)) return { ply: i, text: `${named ?? `${whose} pawn`} to ${makeSquare(m.to)} takes space in the centre.`, marks: [{ kind: "square", at: m.to, tone }], plain: true };
+  return undefined;
+}
+
+/** The moves of a line worth a tap each, up to where the point is made. */
+function beats(line: Line, from: number, to: number, you: Color): Beat[] {
+  const all: Beat[] = [];
+  for (let i = from; i < to; i++) {
+    const it = beat(line, i, you);
+    if (it) all.push(it);
+  }
+  // (too many: the ones that only answer go by themselves, then the ones in the middle)
+  const last = all[all.length - 1];
+  let kept = all.length > MOST ? all.filter((b) => !b.takesBack || b === last) : all;
+  if (kept.length > MOST) kept = [...kept.slice(0, MOST - 1), last];
+  return kept;
+}
+
+export interface Told {
+  text: string;
+  ply: number; // the board after this move of the line (0: the move itself)
+  via: number[]; // moves that play by themselves first
+  marks: Mark[];
+}
+export interface Story { why: Told[]; best: Told[] }
+
+/** Sentences that say how it came about, when the moves alone don't (a guard that left, a line that opened). */
+const SHOWN = new Set(["next", "checkFirst", "later", "walked", "badTake", "loose", "fork", "threats", "push", "realLoss", "mate", "queens", "check", "none", "level", "skewer", "discovery"]);
+
+/** `head`: the headline; `speaks`: it comes from the reading (`it`); `better`: what else can be said of the better move. */
+export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean, played: string, best: string, better: { text: string; marks: Mark[] }): Story {
+  const you = before.turn;
+  const [yours, top] = [walk(before, played), walk(before, best)] as Line[];
+  const [bad, good] = [settled(yours, you), settled(top, you)];
+  const allowed = !/^You missed/.test(head);
+
+  // -- your move
+  // (what falls: played out when it does because of this move)
+  const falls = bad.net <= -1 && bad.net <= good.net - 1 && bad.ply > 1 && (allowed || bad.ply <= 3) && it.kind !== "level";
+  let end = falls ? bad.ply : 1;
+  if (!falls && yours.moves.length > 1 && it.kind !== "level") {
+    const reply = beat(yours, 1, you);
+    // (their best answer to the better move too: then it says nothing about this one)
+    const [r, also] = [yours.moves[1], top.moves[1]];
+    const either = !!also && r.from === also.from && r.to === also.to;
+    if (reply && !reply.takesBack && !reply.plain && !(either && (!allowed || !reply.marks.length || taken(yours, 1) === undefined))) end = 2;
+    // (what they allowed themselves: your answer, and the next move that does something)
+    const then = end === 2 && allowed && yours.moves.length > 3 ? beat(yours, 3, you) : undefined;
+    if (then && !then.takesBack && !then.plain) end = 4;
+  }
+  const mate = yours.at.findIndex((at) => at.isCheckmate());
+  if (mate > 0 && mate <= FURTHEST) end = mate;
+  const why = tell(yours, beats(yours, 1, end, you));
+  const fell = falls ? outcome(yours, you, bad.ply) : "";
+  // (the headline names what the board is about to show)
+  if (/^You lose (your|a|two|2|several|material)\b/.test(head) && /^You lose /.test(fell)) head = fell.slice(0, -1);
+  // (what it came to, unless the last picture shows another piece going)
+  const last = taken(yours, end - 1);
+  if (fell && why.length && `${head}.` !== fell && last && fell.includes(last)) why[why.length - 1].text += ` ${fell}`;
+  const first: Told = { text: `${head}.`, ply: 0, via: [], marks: why.length && allowed ? opening(before, yours, end, you) : watch(before, top, you) };
+  if (!first.marks.length) first.marks = named(it.say, yours.at[1], you);
+  // (nothing to point at yet: the piece that had something better to do)
+  const [from, moved] = [top.moves[0].from, yours.moves[0]];
+  if (!first.marks.length && it.kind !== "level") first.marks = [{ kind: "ring", at: from !== moved.from ? from : isCastling(before, moved) ? yours.at[1].board.kingOf(you)! : moved.to, tone: "good" }];
+  const how = speaks && it.show === "played" && !SHOWN.has(it.mech) ? adds(it.say, head) : "";
+
+  // -- the better one
+  const wins = good.net >= 1 && good.net >= bad.net + 1;
+  let until = wins ? good.ply : 1;
+  if (!wins && top.moves.length > 2) {
+    const next = beat(top, 2, you);
+    if (next && !next.takesBack) until = 3; // (what the time is used for: a castled king, a pawn in the centre)
+  }
+  const done = top.at.findIndex((at) => at.isCheckmate());
+  if (done > 0 && done <= FURTHEST) until = done;
+  const start = beat(top, 0, you);
+  const rest = tell(top, beats(top, 1, until, you));
+  const said = speaks && it.show === "best" ? it.kind === "level" ? undefined : it.say.replace(/ After your move, .*$/, "") : undefined;
+  const tells = !said && (!start || start.takesBack || /^You castle/.test(start.text)); // (nothing it attacks or takes: what the phrasebook says of it, with its picture)
+  const lead_: Told = { text: said ?? (!tells ? start!.text : better.text.replace(/^Covers/, `${before.board.get(from)!.role.replace(/^./, (c) => c.toUpperCase())} to ${makeSquare(top.moves[0].to)} covers`)), ply: 0, via: [], marks: tells && better.marks.length ? better.marks : start?.marks.length ? start.marks : [{ kind: "square", at: top.moves[0] && !isCastling(before, top.moves[0]) ? top.moves[0].to : before.board.kingOf(you)!, tone: "good" }] };
+  lead_.text = lead_.text.replace(/ You keep the \w+\.$/, ""); // (another tap, for what the picture shows)
+  const won = wins ? outcome(top, you, good.ply) : "";
+  if (won && rest.length) rest[rest.length - 1].text += ` ${won}`;
+  return { why: [first, ...(how ? [{ ...first, text: how }] : []), ...why], best: [lead_, ...rest] };
+}
+
+/** The pieces a sentence names, ringed where they stand. */
+function named(says: string, at: Chess, you: Color): Mark[] {
+  const squares = [...says.matchAll(/\b([a-h])([1-8])\b/g)].map(([, file, rank]) => "abcdefgh".indexOf(file) + 8 * (Number(rank) - 1));
+  const marks = [...new Set(squares)].flatMap((square): Mark[] => {
+    const it = at.board.get(square);
+    return it ? [{ kind: "ring", at: square, tone: it.color === you ? "bad" : "good" }] : [];
+  });
+  return marks.slice(0, 2);
+}
+/** A sentence, without what the headline has said already ("" when that's all of it). */
+function adds(says: string, head: string): string {
+  const [first, ...more] = says.split(": ");
+  if (more.length && first === head) return more.join(": ").replace(/^./, (c) => c.toUpperCase());
+  const known = new Set(head.toLowerCase().match(/[a-z]+/g));
+  const words = says.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+  return words.filter((w) => known.has(w)).length >= 0.7 * words.length ? "" : says;
+}
+
+/** Each beat's board, with the moves before it that play by themselves. */
+function tell(line: Line, kept: Beat[]): Told[] {
+  let from = 1;
+  return kept.map((b) => {
+    const via = Array.from({ length: b.ply - from }, (_, k) => from + k);
+    from = b.ply + 1;
+    return { text: b.text, ply: b.ply, via, marks: line.at[b.ply + 1] ? b.marks : [] };
+  });
+}
+
+/** Over your own move: the piece it's all about, where it stands now. */
+function opening(before: Chess, line: Line, end: number, you: Color): Mark[] {
+  for (let i = end - 1; i >= 1; i--) {
+    const role = taken(line, i);
+    if (line.at[i].turn === you || !role) continue;
+    let at = line.moves[i].to;
+    for (let j = i - 1; j >= 1; j--) if (line.moves[j].to === at) at = line.moves[j].from;
+    if (line.at[1].board.get(at)?.color === you) return [{ kind: "square", at, tone: "bad" }];
+  }
+  const hit = line.moves[1] && does(line.at[1], line.moves[1], you).hits[0];
+  if (hit && line.at[1].board.get(hit.s)) return [{ kind: "square", at: hit.s, tone: "bad" }];
+  return watch(before, line, you);
+}
+/** The pieces the better move goes after: what there was to see. */
+function watch(before: Chess, line: Line, you: Color): Mark[] {
+  const m = line.moves[0];
+  if (!m || isCastling(before, m)) return [];
+  const it = does(before, m, you);
+  if (taken(line, 0)) return [{ kind: "ring", at: m.to, tone: "good" }];
+  return it.hits.map((h): Mark => ({ kind: "ring", at: h.s, tone: "good" }));
+}
+
+/** The story as the screen goes through it. */
+export function steps(before: Chess, line: string, told: Told[], own: boolean, tag: string): PlayableStep[] {
+  const { at, moves } = walk(before, line) as Line;
+  const board = (i: number) => ({ position: at[i + 1], last: moves[i], from: at[i], worth: at[1] });
+  return told.map((t, i) => ({
+    text: t.text,
+    arrows: [],
+    // (your own move is on the board already)
+    ...(own && t.ply === 0 ? {} : { board: board(t.ply) }),
+    ...(t.via.length ? { via: t.via.map(board) } : {}),
+    drawing: { marks: t.marks, tag, ...(told.length > 1 ? { at: [i, told.length] as [number, number] } : {}) },
+  }));
+}
+export const asLine = (move: string, rest: string | undefined) => `${move} ${rest ?? ""}`.trim();

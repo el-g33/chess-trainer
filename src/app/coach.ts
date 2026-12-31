@@ -35,7 +35,7 @@ import { markShapes } from "./drawMarks";
 import { type PhraseId, type Said, showsReply, slipSays } from "../phrasebook";
 import { leadsTo, sequenceSteps, worthPlaying } from "../sequence";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
-import { drawnSteps, whySteps } from "../why";
+import { type WhyAsked, drawnSteps, storySteps, whySteps } from "../why";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, midFight, moveInWords, narrateMove, quietReason, reallyChased, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
@@ -494,10 +494,12 @@ function whySays(ply: number, review: Review, asked: "why" | "bestWhy", out: boo
   const best = betterMove(ply, review);
   const key = [asked, fenOf(before), game.moves[ply - 1].san, review.rating, best && makeUci(best), analyser.depth, analyser.wantsFull, watching() ? "both" : listener()].join("|");
   if (told.of !== game) told = { of: game, whys: new Map() };
-  const steps = told.whys.get(key) ?? whySteps({
+  const about: WhyAsked = {
     ...c, asked, before, played: game.moves[ply - 1].move as NormalMove, best, now: analyser.from(before), find: lookedAt,
     viewer: watching() ? null : listener(), tag: label!.text,
-  });
+  };
+  // (a slip: a headline, and the board tells the rest)
+  const steps = told.whys.get(key) ?? storySteps(about) ?? whySteps(about);
   told.whys.set(key, steps);
   return {
     mood: moodForRating(asked === "why" ? review.rating : "Best"), text: steps.map((s) => s.text).join(" "), steps, buttons: [STRATEGY],

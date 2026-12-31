@@ -1,6 +1,8 @@
 // The coach's reasons: small positions where we know what the coach should
 // spot and say, checked one by one. (A threat they had that the move didn't
 // deal with; the weakness a quiet slip made.)
+import { headline, readSlip, readingSpeaks } from "../../src/headline";
+import { storyOf } from "../../src/story";
 import { ofYourMove } from "../../src/yourMove";
 import type { NormalMove } from "chessops/types";
 import { parseUci } from "chessops/util";
@@ -754,5 +756,16 @@ export default async function run() {
   check("Why?: ...left as it is when it's a whole sentence", betterReason(idea("fork", "Knight to c7 would have forked their king and rook.")), "Knight to c7 would have forked their king and rook.");
   check("Why?: a small difference, said as it is", nothingFalls(idea("level", "Pawn to h4 was a little more accurate."), false), "Just a small difference.");
   check("Why?: a good move isn't only what it gives up", goodIdea("Gives up your knight for a pawn."), "It gives something up, and gets more back a few moves on.");
+  // A slip as a headline, and the moves that tell the rest
+  const storyTold = (fen: string, played: string, best: string, after: [number, string], better: [number, string], words: string) => {
+    const before = pos(fen);
+    const it = readSlip(before, uci(played), uci(best), { played: { score: { cp: after[0] }, line: after[1] }, better: { score: { cp: better[0] }, line: better[1] } })!;
+    const loss = 30;
+    const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] });
+    return [story.why, story.best].map((list) => list.map((t) => t.text).join(" > ")).join(" || ");
+  };
+  check("Story: a fork missed", storyTold("r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w q - 0 30", "g1f1", "d5c7", [-200, "e8d7 f1e2 a8a2"], [300, "e8d7 c7a8 g7g6 g1f1"], "One of your pieces could have attacked two of theirs."),
+    "You missed a chance to play a fork. || Knight to c7 comes with check and attacks their rook on a8. > Their king to d7 attacks your knight on c7. > Your knight takes their rook on a8. You win a rook.");
+  check("Story: a piece left where a pawn takes it", storyTold("4k3/2p2ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3e4", [300, "c7c6 g1f1 c6d5 f1e2"], [400, "e8e7 g1f1 e7e6"], "Your knight has gone to a square they control.").split(" || ")[0].split(" > ").pop(), "Their pawn takes your knight on d5.");
   return { name: "Coaching reasons", checks, failures };
 }

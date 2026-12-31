@@ -2,12 +2,14 @@
 // (`whySays` in src/app/coach.ts) and the check for empty reasons (tools/why-check) both get it from here. Pure.
 import type { Chess } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
+import { makeUci } from "chessops/util";
 
 import { ideaWords } from "./better";
 import { afterMove, isCastling } from "./coach";
 import { type Mark, drawingOf, withLines } from "./drawings";
 import { formula } from "./formula";
 import { looksAt, turned } from "./futures";
+import { headline, readSlip, readingSpeaks } from "./headline";
 import { aboutPlayed, betterReason, goodIdea, nothingFalls } from "./grades";
 import { type Later, failsSteps, laterSteps, mateSteps, nextSteps, tacticSteps, tradeSteps } from "./later";
 import { nameWords, turnMarks, turnWords } from "./otherSide";
@@ -16,7 +18,9 @@ import { pictureOf } from "./pictures";
 import { laterWords, overPicture, plainWords, spelled } from "./plainWords";
 import type { PlayableStep } from "./playable";
 import { type PointArrow, mainPoint } from "./pointArrows";
-import type { Evaluation } from "./review";
+import { type Evaluation, winningChance } from "./review";
+import { asLine, steps as onBoard, storyOf } from "./story";
+import { passed } from "./quietMove";
 import { aboutBetter, ofYourMove } from "./yourMove";
 
 /** Stockfish's look at a position, if it has had one. */
@@ -45,6 +49,34 @@ export function whySteps(c: WhyAsked): PlayableStep[] {
   // (gone through step by step already: their reply and what it costs, then the better move)
   if (c.steps) return c.asked === "why" ? c.steps.slice(1, 3) : c.steps.slice(3);
   return (c.slip && c.now?.best ? toldBy(c, c.slip, c.now.best) : undefined) ?? unnamed(c);
+}
+
+/** A slip as a headline and its story on the board: Why? your move and what came of it, Show best the better move and
+ *  what it was for. Undefined without a reason to give (then `whySteps` speaks). */
+export function storySteps(c: WhyAsked): PlayableStep[] | undefined {
+  const { asked, before, played, now, find, viewer, slip, tag } = c;
+  const best = now?.best;
+  const reply = find(afterMove(before, played));
+  if (c.steps || !slip || !best || !reply?.line) return undefined;
+  const better = find(afterMove(before, best)) ?? { score: now.score, line: restOf(now) };
+  const other = passed(before);
+  const it = readSlip(before, played, best, { played: reply, better, pass: other && find(other) });
+  if (!it) return undefined;
+  // (what the phrasebook says, to the side that slipped)
+  const mine = { ...c, text: slip.words, viewer: before.turn, theirSlip: false };
+  const words = whySteps({ ...mine, asked: "why" }).map((s) => s.text).join(" > ");
+  const [good] = whySteps({ ...mine, asked: "bestWhy" });
+  const loss = winningChance(now.score, before.turn) - winningChance(reply.score, before.turn);
+  const head = headline(words, it, loss, slip.share);
+  const [mover, top] = [asLine(makeUci(played), reply.line), asLine(makeUci(best), better.line)];
+  const told = storyOf(before, it, head, readingSpeaks(words, it, loss), mover, top, { text: good.text, marks: good.drawing?.marks ?? [] });
+  const says = (text: string) => {
+    if (viewer !== null && !c.theirSlip) return text;
+    const plain = text.replace(/\bthe opponent\b/g, "them");
+    return viewer === null ? nameWords(plain, before.turn) : turnWords(plain);
+  };
+  const list = asked === "why" ? onBoard(before, mover, told.why, true, tag) : onBoard(before, top, told.best, false, tag);
+  return list.map((step) => ({ ...step, text: says(step.text), drawing: { ...step.drawing!, marks: c.theirSlip ? turnMarks(step.drawing!.marks) : step.drawing!.marks } }));
 }
 
 /** Ideas that are about a line: the squares the arrow runs over are coloured in. */

@@ -11,6 +11,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.136",
+    items: [
+      { icon: "target", title: "A headline first, then the board shows you", text: "In a review, tap Why? on a weak move and the coach names the idea in a few words, like \"You missed a chance to play a fork\" or \"You've allowed the opponent to develop with tempo\". Keep tapping to see the moves that prove it, one at a time." },
+      { icon: "star", title: "See what the better move leads to", text: "Tap Show best, then Why?, to play the better move out: what it attacks, how they answer, and what you get from it." },
+      { icon: "bulb", title: "Better reasons for quiet moves", text: "The coach now spots chances to gain a tempo, gain space, open a line for another piece, or offer a poisoned pawn: one that costs them more if they take it." },
+      { icon: "eye", title: "The right piece named", text: "Sometimes the coach said a queen was free to take when it was really a pawn. It now names the piece the better move takes." },
+    ],
+  },
+  {
     version: "3.135",
     items: [
       { icon: "school", title: "Play it out, when the moves teach you something", text: "In a review, tap Why? and then Play it out to go through the moves that show why a move was good or bad, a tap at a time. The button is only there when they lead somewhere: a piece lost, checkmate, an outpost, a passed pawn, a king that can't castle." },
