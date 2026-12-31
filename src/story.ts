@@ -1,14 +1,18 @@
 // A slip told on the board: the headline over your move, then Stockfish's moves one tap at a time, each with a line
 // that says what the move does (attacks, takes, opens) and arrows for it. The story stops when the point has been made:
 // the piece is gone, or the tempo is gained. Moves with nothing to say play by themselves on the way to the next. Pure.
+import { attacks } from "chessops/attacks";
 import type { Chess } from "chessops/chess";
 import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, opposite, parseSquare } from "chessops/util";
 
-import { isCastling } from "./coach";
+import { ideaWords } from "./better";
+import { afterMove, isCastling } from "./coach";
 import { type Answer, danger, does, walk } from "./coachRead";
 import type { Mark } from "./drawings";
 import type { PlayableStep } from "./playable";
+import { mainPoint } from "./pointArrows";
+import { exchangeGain } from "./tactics";
 
 const POINTS: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 const FURTHEST = 9; // moves of the line, the first included: what falls later than that is another story
@@ -71,6 +75,65 @@ function outcome(line: Line, side: Color, ply: number): string {
   if (won.length && !lost.length) return b ? `You win ${b}.` : "You win more than you lose.";
   if (!a || !b) return "";
   return lead(line.at[ply], side) < lead(line.at[0], side) ? `You lose ${a} for ${b}.` : `You win ${b} for ${a}.`;
+}
+
+const FILLER = /pieces behind it\.$|more room to work\.$|on a better square\.$/;
+/** What another piece goes on doing: said after what the move itself does. */
+const OTHERS = /^.* keeps your (\w+) guarding (.+)\.$/;
+const VAGUE = /pieces behind it\.$|more room to work\.$|on a better square\.$|stays safe on [a-h][1-8]\.$|^(?:You could win|Win) .*[^.]$|^Your \w+ has to move\.$| but I can't point /;
+/** Could they play it all the same: legal, and nothing more of theirs to be won after it than before? */
+function costsNothing(at: Chess, role: Role, to: number): boolean {
+  const most = (p: Chess) => Math.max(0, ...[...p.allDests()].flatMap(([from, dests]) => [...dests.intersect(p.board[opposite(p.turn)])].map((s) => exchangeGain(p, { from, to: s }))));
+  const idle = at.clone();
+  idle.turn = opposite(at.turn);
+  idle.epSquare = undefined;
+  const base = at.isCheck() ? 0 : most(idle);
+  return [...at.board.pieces(at.turn, role)].some((from) => at.isLegal({ from, to }) && !(role === "pawn" && (to >> 3 === 0 || to >> 3 === 7)) && most(afterMove(at, { from, to })) <= base);
+}
+/** A piece of yours they're looking at, that the better move guards and nothing did as well from where it stood. */
+function guardsNow(before: Chess, top: Line): Beat | undefined {
+  const [you, m, at] = [before.turn, top.moves[0], top.at[1]];
+  if (isCastling(before, m) || m.promotion) return undefined;
+  const mover = at.board.get(m.to)!;
+  const was = attacks(before.board.get(m.from)!, m.from, before.board.occupied);
+  const s = [...attacks(mover, m.to, at.board.occupied).intersect(at.board[you])].filter((x) => at.board.get(x)!.role !== "king" && !was.has(x)
+    && [...at.board[opposite(you)]].some((e) => attacks(at.board.get(e)!, e, at.board.occupied).has(x))).sort((a, b) => POINTS[at.board.get(b)!.role] - POINTS[at.board.get(a)!.role])[0];
+  if (s === undefined) return undefined;
+  const role = at.board.get(s)!.role;
+  return { ply: 0, text: `${mover.role[0].toUpperCase()}${mover.role.slice(1)} to ${makeSquare(m.to)} guards your ${role === "pawn" ? `${makeSquare(s)} pawn` : `${role} on ${makeSquare(s)}`}.`, marks: [{ kind: "arrow", from: m.to, to: s, tone: "good" }, { kind: "ring", at: s, tone: "good" }] };
+}
+function pointOf(before: Chess, m: NormalMove, you: Color, line: string): Beat | undefined {
+  const point = mainPoint(before, m, you, line);
+  return point && { ply: 0, text: point.words, marks: point.arrows.map((a): Mark => ({ kind: "arrow", from: a.from, to: a.to, tone: a.kind === "threat" ? "bad" : "good" })) };
+}
+/** What the coach's other checks say of it; or, honestly, nothing. */
+function idea(before: Chess, m: NormalMove, you: Color): Beat {
+  const role = before.board.get(m.from)!.role;
+  const name = isCastling(before, m) ? "Castling" : `${role[0].toUpperCase()}${role.slice(1)} ${before.board.get(m.to) ? "takes on" : "to"} ${makeSquare(m.to)}`;
+  const words = ideaWords(before, m, you).replace(/\.$/, "");
+  const says = /^(?:Moves|Puts|Gives|Makes room)\b/.test(words) ? "is better, but I can't point to one clear reason" : words.replace(/^./, (c) => c.toLowerCase());
+  return { ply: 0, text: `${name} ${says}.`, marks: [] };
+}
+
+/** The piece your move loses, moved out of danger or guarded by the better one: that's what it's for. */
+function saves(before: Chess, yours: Line, top: Line, by: number): Beat | undefined {
+  const [you, m] = [before.turn, top.moves[0]];
+  if (!by || taken(top, 0) || isCastling(before, m) || top.at[1].isCheck()) return undefined;
+  const i = yours.moves.slice(0, by).findIndex((_, j) => yours.at[j].turn !== you && taken(yours, j) !== undefined);
+  const at = i < 0 ? undefined : yours.moves[i].to;
+  const role = at === undefined ? undefined : before.board.get(at)?.role;
+  if (at !== undefined && at === m.from && role && role !== "pawn" && role === taken(yours, i) && before.board.get(at)!.color === you) {
+    const from = yours.moves[i].from;
+    const taker = before.board.get(from);
+    // (attacked where it stood, by the piece that takes it, and safe where it goes)
+    if (!taker || taker.color === you || !attacks(taker, from, before.board.occupied).has(at) || danger(top.at[1], you).has(m.to)) return undefined;
+    return { ply: 0, text: `${role[0].toUpperCase()}${role.slice(1)} to ${makeSquare(m.to)} gets your ${role} away from their ${taker.role}.`, marks: [{ kind: "square", at: m.to, tone: "good" }] };
+  }
+  if (at === undefined || !role || at === m.from || at === m.to || before.board.get(at)!.color !== you || role !== taken(yours, i)) return undefined;
+  const guards = (p: Chess, s: number) => attacks(p.board.get(s)!, s, p.board.occupied).has(at);
+  if (!guards(top.at[1], m.to) || guards(before, m.from) || !danger(yours.at[1], you).has(at) || danger(top.at[1], you).has(at)) return undefined;
+  const mover = before.board.get(m.from)!.role;
+  return { ply: 0, text: `${mover[0].toUpperCase()}${mover.slice(1)} to ${makeSquare(m.to)} guards your ${role === "pawn" ? `${makeSquare(at)} pawn` : `${role} on ${makeSquare(at)}`}.`, marks: [{ kind: "arrow", from: m.to, to: at, tone: "good" }, { kind: "ring", at, tone: "good" }] };
 }
 
 /** What one move of a line does, in a few words with its arrows (undefined: nothing worth a tap). */
@@ -192,14 +255,31 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   }
   const done = top.at.findIndex((at) => at.isCheckmate());
   if (done > 0 && done <= FURTHEST) until = done;
-  const start = beat(top, 0, you);
+  const start = saves(before, yours, top, falls ? bad.ply : 0) ?? beat(top, 0, you);
   const rest = tell(top, beats(top, 1, until, you));
-  const said = speaks && it.show === "best" ? it.kind === "level" ? undefined : it.say.replace(/ After your move, .*$/, "") : undefined;
+  // (a sentence about your own move isn't one about the better one)
+  const said = speaks && it.show === "best" && !/^(?:You (?:give|let|lose|allow)|Your move|They get)\b/.test(it.say) ? it.kind === "level" ? undefined : it.say.replace(/ After your move, .*$/, "").replace(/^The check (?:doesn't lead anywhere|is too early: [^.]*)\. (?=.)/, "") : undefined;
   const tells = !said && (!start || start.takesBack || /^You castle/.test(start.text)); // (nothing it attacks or takes: what the phrasebook says of it, with its picture)
   const lead_: Told = { text: said ?? (!tells ? start!.text : better.text.replace(/^Covers/, `${before.board.get(from)!.role.replace(/^./, (c) => c.toUpperCase())} to ${makeSquare(top.moves[0].to)} covers`)), ply: 0, via: [], marks: tells && better.marks.length ? better.marks : start?.marks.length ? start.marks : [{ kind: "square", at: top.moves[0] && !isCastling(before, top.moves[0]) ? top.moves[0].to : before.board.kingOf(you)!, tone: "good" }] };
   // ("Knight to a5 fails now": say whose; the board shows after which move)
   const fails = /^(.+) fails now\.?$/.exec(lead_.text)?.[1];
   if (fails) lead_.text = `Their ${fails[0].toLowerCase()}${fails.slice(1)} no longer works.`;
+  // (their move "no longer works" only when it would lose them something now; and words that would do for many moves give
+  // way to what this one does)
+  const over = /\b(king|queen|rook|bishop|knight|pawn) (?:to|takes on) ([a-h][1-8]) (?:check )?no longer works\.$/i.exec(lead_.text);
+  const hollow = !!over && costsNothing(top.at[1], over[1].toLowerCase() as Role, parseSquare(over[2])!);
+  if (hollow && /, so /.test(lead_.text)) lead_.text = lead_.text.replace(/, so .*$/, ".");
+  else if (hollow || VAGUE.test(lead_.text) || OTHERS.test(lead_.text)) {
+    const still = OTHERS.exec(lead_.text);
+    const plain = guardsNow(before, top) ?? (start && !start.takesBack ? start : undefined) ?? pointOf(before, top.moves[0], you, best) ?? idea(before, top.moves[0], you);
+    // (nothing to say of the move itself, but it wins something a few moves on)
+    const later = wins ? /^You win (?!more)(.+)\.$/.exec(outcome(top, you, good.ply))?.[1] : undefined;
+    if (later && / but I can't point /.test(plain.text)) plain.text = plain.text.replace(/ is better, but I can't point .*$/, ` wins ${later} a few moves on.`);
+    // (nothing better to say of it: the words stand, when they're a sentence and true)
+    const nothing = / but I can't point /.test(plain.text);
+    if (still && !nothing && !plain.text.includes(still[2])) plain.text += ` Your ${still[1]} still guards ${still[2]}.`;
+    if (!(nothing && !hollow && !FILLER.test(lead_.text) && /\.$/.test(lead_.text))) [lead_.text, lead_.marks] = [plain.text, plain.marks.length ? plain.marks : [{ kind: "square", at: top.moves[0].to, tone: "good" }]];
+  }
   lead_.text = lead_.text.replace(/ You keep the \w+\.$/, ""); // (another tap, for what the picture shows)
   const won = wins ? outcome(top, you, good.ply) : "";
   if (won && rest.length) rest[rest.length - 1].text += ` ${won}`;
@@ -225,6 +305,11 @@ function sharpen(head: string, it: Answer, before: Chess, yours: Line, top: Line
   if (said && bad.net >= 0 && goes(yours, said[1], false)) head = NO_REASON;
   said = /^(You missed a chance to )(gain a tempo and )?win (?:their|a) (pawn|knight|bishop|rook|queen)$/.exec(head);
   if (said && good.net <= 0 && goes(top, said[3], true)) head = said[2] ? `${said[1]}gain a tempo` : taken(top, 0) === said[3] ? `${said[1]}take their ${said[3]}` : NO_REASON;
+  if (said && good.net > 0 && !goes(top, said[3], true) && taken(top, 0) !== said[3]) head = "You missed a chance to win material";
+  if (/^You lose material$/.test(head) && bad.net >= 0) head = NO_REASON;
+  // (a pawn of theirs that really gets that far, in the line)
+  const far = you === "white" ? (s: number) => s >> 3 <= 2 : (s: number) => s >> 3 >= 5;
+  if (/pawn get close to queening$/.test(head) && !yours.at.some((at) => [...at.board.pieces(opposite(you), "pawn")].some(far))) head = NO_REASON;
   if (CLEAR.test(head) || / take their /.test(head)) return head;
   const gap = good.net - bad.net;
   if (gap >= (loss > BIG && good.net < 2 ? 2 : 1)) {

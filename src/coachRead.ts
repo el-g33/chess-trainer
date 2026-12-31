@@ -224,6 +224,8 @@ export function does(p: any, m: any, you: any, limit = 2) {
     for (const f of n.kingAttackers(s, me, n.board.occupied)) {
       const a = n.board.get(f)!;
       if (f !== m.to && p.board.get(f) && attacks(a, f, p.board.occupied).has(s)) continue;
+      // (it attacked it from where it stood, too)
+      if (f === m.to && p.board.get(s)?.role === x.role && attacks(it, m.from, p.board.occupied).has(s)) continue;
       const g = now.get(s) ?? 0;
       if (g < 1 || (g <= (was.get(s) ?? 0) && f !== m.to)) continue;
       if (!hits.some((h) => h.s === s)) hits.push({ s, by: f, role: x.role, open: f !== m.to, g });
@@ -467,7 +469,7 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
         const sameFirst = pw && reply && pw.moves[0] && pw.moves[0].to === reply.m.to && pw.moves[0].from === reply.m.from;
         const movedPiece = k.square === played.to && i === 1;
         const wasDanger = danger(b, you).has(spot);
-        const already = !movedPiece && origin(w, spot, i) === spot && (wasDanger || (inPass && sameFirst));
+        const already = !movedPiece && origin(w, spot, i) === spot && b.board.get(spot)?.role === k.role && (wasDanger || (inPass && sameFirst));
         const mover = b.board.get(played.from)!;
         const guarded =
           spot !== played.to &&
@@ -598,12 +600,12 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
         if (i === 0) {
           mech = "free";
           how = `Their ${P0} could be taken`;
-          say = `You could have won ${win.replace(/^win /, "")}: ${bm}.`;
+          say = `You could have ${good.kingAttackers(best.to, them, good.board.occupied).isEmpty() || exchangeGain(b, best) > 0 ? "won" : "taken"} ${win.replace(/^win /, "")}: ${bm}.`;
         } else if (idea?.kind === "fork") {
           mech = "fork";
           const o = [...new Set(idea.hits as string[])];
           how = `A fork: ${o.length === 1 ? `two ${o[0]}s` : `their ${o.join(" and ")}`} at once`;
-          say = `${cap(bm)} ${i === 2 ? "is" : "leads to"} a fork: it attacks ${o.length === 1 ? `two ${o[0]}s` : `their ${o.join(" and ")}`} at once.`;
+          say = `${cap(bm)} ${i === 2 ? "is" : "leads to"} a fork${i === 2 ? ": it attacks" : " of"} ${o.length === 1 ? `two ${o[0]}s` : `their ${o.join(" and ")}`}${i === 2 ? " at once" : ""}.`;
         } else if (fk) {
           mech = "fork";
           const h = [...(fk.check ? ["king"] : []), ...fk.hits.map((h: any) => h.role)].slice(0, 2);
@@ -620,14 +622,16 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
             guard: `You take the ${idea?.guard} that guards it first`,
             trap: `Their ${k.role} has nowhere safe to go`,
             count: `You get more attackers on it than they have guards`,
-            loose: `Nothing guards their ${P0}`,
+            ...(good.kingAttackers(k.square, them, good.board.occupied).isEmpty() ? { loose: `Nothing guards their ${P0}` } : {}),
           };
           how = t[mech] ?? `${cap(bm)} goes after it`;
           say = t[mech]
             ? `${cap(bm)} wins ${win.replace(/^win /, "")}. ${how}.`
             : x.g.exchange || x.g.forWhat
               ? `${cap(bm)} wins ${win.replace(/^win /, "")}.`
-              : `${cap(bm)} goes after ${win.replace(/^win /, "")}, and they can't hold on to it.`;
+              : mech === "loose"
+                ? `${cap(bm)} wins ${win.replace(/^win /, "")}.`
+                : `${cap(bm)} goes after ${win.replace(/^win /, "")}, and they can't hold on to it.`;
         }
         if (i > 0 && origin(w, k.square, i) !== k.square && !idea && !fk) {
           mech = "later";
@@ -1208,7 +1212,7 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
       const m = new Map<number, number>();
       for (const g of goal) if (g) m.set(g.s, (m.get(g.s) ?? 0) + 1);
       const top = [...m].sort((a, b) => b[1] - a[1])[0];
-      if (top && top[1] >= 3 && !b.isLegal({ from: best.from, to: top[0] })) {
+      if (top && top[1] >= 3 && top[0] !== best.from && !b.isLegal({ from: best.from, to: top[0] })) {
         const g = goal.filter((g) => g?.s === top[0]).at(-1)!;
         const aim = aims(g.w.at[g.j0 + 1], top[0], "their");
         if (aim)
@@ -1616,7 +1620,7 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
       why = `On ${sq(played.to)} your ${pi.role} gets chased: ${rs} attacks ${it_(pi.role)}.`;
       showBest = false;
       end = 1;
-    } else if (extra !== undefined) why = `It attacks their ${pieceOn(good.board.get(extra)!.role, extra)} too.`;
+    } else if (extra !== undefined && attacks(good.board.get(best.to)!, best.to, good.board.occupied).has(extra)) why = `It attacks their ${pieceOn(good.board.get(extra)!.role, extra)} too.`;
     else if (top0() && ["guardLeft", "opened"].includes(top0().mech)) {
       why = top0().say;
       showBest = false;
@@ -1681,7 +1685,7 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
   // c. the piece you moved was shielding something, or standing in front of their pawn
   if (R && !castP && ra && !(played.to === best.to && cp_)) {
     const at_ = ra.board.get(R.to)!;
-    const hit = sliders.includes(at_.role) ? strong(danger(ra, you), danger(after, you)).find((s) => s !== R.to && between(R.to, s).has(played.from) && V[ra.board.get(s)!.role] >= 3) : undefined;
+    const hit = sliders.includes(at_.role) ? strong(danger(ra, you), danger(after, you)).find((s) => s !== R.to && s !== played.to && between(R.to, s).has(played.from) && V[ra.board.get(s)!.role] >= 3) : undefined;
     const inB = count(B, (w: any) => w.moves[1] && w.moves[1].from === R.from && w.moves[1].to === R.to);
     if (hit !== undefined && inB <= 1) {
       const r_ = ra.board.get(hit)!.role;
@@ -1743,7 +1747,7 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
         });
       } else if (sk) {
         sk.say = `${A} ${cap(BM)} has something behind ${it_(r_)}: when ${r_ === "queen" ? "she" : "it"} moves, you win their ${/win their (\w+)/.exec(sk.say)?.[1] ?? sk.say.match(/wins their (\w+)/)?.[1] ?? "rook"}.`;
-      } else if (more !== undefined && !c.some((x) => x.kind === "missedMaterial" && x.worth > 200))
+      } else if (more !== undefined && attacks(good.board.get(best.to)!, best.to, good.board.occupied).has(more) && !c.some((x) => x.kind === "missedMaterial" && x.worth > 200))
         add({
           kind: "alsoHits",
           mode: "missed",

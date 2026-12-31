@@ -99,6 +99,11 @@ npm run build          # production build into dist/ (+ offline copy)
   same plain sentence ("Allows pawn to e5. It attacks your knight on f6. It can't move: your queen is behind it. You lose a knight."). `soft`: true of many moves
 - `node tools/why-check.mjs` runs both over the saved slips (`batch/slips.json`, in the data repo) and counts silent answers, missing drawings, answers about the wrong move and blanks, idea by idea; it fails above 1% silent.
   Run it after any change to the coach's words
+- `node tools/fact-check.mjs` puts every sentence said about the saved slips to the board (`tools/factCheck.ts`, which never asks the code that wrote it): is it so, is it this move
+  that does it, was it so already, is it just as true of the move you played, has it been said? Fails above 0.3% of slips. Run it with `why-check` after any change to the coach's words
+  and before every publish; a new kind of sentence needs a rule there. It can't tell a true reason from the best one: read a fresh 50 slips as well
+- `src/exact.ts` the last look at a sentence before it's said ("adds another guard", "keeps attacking", "keeps up the threat"); filler ("a better square", "makes room") gives way to what the
+  move does, or to "I can't point to one clear reason" (`VAGUE`, `FILLER` in `src/story.ts`)
 - A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts
   White and Black in place of "you" and "they"
 - A piece pinned already, to the king or to something dearer, and a quiet move that goes after it: `hitsPinned` in `src/winIdea.ts`
@@ -139,7 +144,7 @@ Then, stopping on any failure:
 2. Add a `"3.N"` entry at the top of `RELEASES` in `src/whatsNew.ts` (a test fails
    without it). Spell out each gameplay change (what it does, how to use it); fold
    all look-and-feel changes into one item: "A streamlined look ... for a better experience".
-3. `set -e`; type-check, `npm test` (grep for "All 6 test files passed"), `npm run build`.
+3. `set -e`; type-check, `npm test` (grep for "All 6 test files passed"), `node tools/fact-check.mjs` (with the data repo's `batch/`), `npm run build`.
 4. Commit, ending the message with
    `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, and push to `main`.
    GitHub Actions (`.github/workflows/pages.yml`) tests, builds and deploys.

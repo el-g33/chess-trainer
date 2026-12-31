@@ -165,7 +165,7 @@ export function spelled({ about, move = "", does = "", target = "", because, cos
   // ("develops with tempo: bishop to d6 hits your bishop": the move is said already)
   // (one step after another: where it's going, and what that does)
   const goes = /^gets ready for (?:.*, which gets ready for )?([^,]*), which (.*)$/.exec(body);
-  if (goes) return `${start} gets ready for ${goes[1]}. It ${goes[2]}.${why}${result}`;
+  if (goes) return `${start} gets ready for ${goes[1]}. Then ${/^\w+ (?:to|taking)/.test(goes[1]) ? `the ${goes[1].split(" ")[0]}` : "it"} ${goes[2]}.${why}${result}`;
   if (/^moves (?:your|the|their) \w+ to [a-h][1-8]$/.test(body)) return `${start} was a little more accurate.`;
   return `${start} ${body.replace(/^develops with tempo: .*?\b(hits|comes)\b/, (_, verb: string) => (verb === "hits" ? "develops with tempo, and hits" : "develops with tempo, and comes"))}.${why}${result}`;
 }

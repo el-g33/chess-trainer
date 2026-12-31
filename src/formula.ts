@@ -93,6 +93,10 @@ function effect(f: Future, ply: number, cause: Cause, whose: string): Effect {
   if (other !== undefined) return { does: `attacks ${whose} ${thing(then.board.get(other)!.role, other)} first, and then goes after`, target };
   const next = f.moves[ply + 2];
   const more = ply + 2 <= cause.ply && next ? effect(f, ply + 2, cause, whose) : {};
+  // (a square it could go to at once isn't one it has to get ready for)
+  if (next && next.from === move.to && !castles && at.isLegal({ from: move.from, to: next.to })) return { target };
+  // (nor taking something that isn't there yet)
+  if (next && !isCastling(f.at[ply + 2], next) && f.at[ply + 2].board.get(next.to) && !then.board.get(next.to)) return { target };
   return more.does ? { does: `gets ready for ${called(f.at[ply + 2], next)}, which ${more.does}`, target: more.target } : { target };
 }
 
@@ -140,22 +144,26 @@ function stays(before: Chess, played: NormalMove, best: NormalMove, reply: Norma
 function saves(before: Chess, played: NormalMove, best: NormalMove, f: Future, cause: Cause, reply: NormalMove | undefined): Effect {
   const [a, b] = [f.at[1], afterMove(before, best)];
   const it = `your ${thing(cause.role, cause.from)}`;
-  if (best.from === cause.from) return before.board.get(best.to) ? { does: "takes", target: `their ${before.board.get(best.to)!.role} and gets your ${cause.role} away` } : { does: "gets", target: `your ${cause.role} away in time` };
+  // (somewhere it can't just be taken)
+  const lost = [...b.board[b.turn]].some((from) => b.isLegal({ from, to: best.to }) && exchangeGain(b, { from, to: best.to }) > 0);
+  if (best.from === cause.from && (before.board.get(best.to) || !lost)) return before.board.get(best.to) ? { does: "takes", target: `their ${before.board.get(best.to)!.role} and gets your ${cause.role} away` } : { does: "gets", target: `your ${cause.role} away in time` };
   if (reply && best.to === reply.from) return { does: "takes", target: `their ${a.board.get(reply.from)!.role}, which would do the damage` };
   const lands = isCastling(before, best) ? undefined : b.board.get(best.to)!;
   const over = b.board.occupied;
   // (possible only because of your own move: the better one leaves that piece where it did its job)
   const opened = reply && !b.isLegal(reply) && !b.isCheck() ? stays(before, played, best, reply) : undefined;
   if (opened) return opened;
+  if (reply && best.to === reply.to && before.board.get(reply.from)?.role === "pawn" && wasComing(before, reply)) return { does: "blocks", target: `their ${"abcdefgh"[reply.to & 7]}-pawn` };
   if (reply && !b.isLegal(reply) && (b.isCheck() || wasComing(before, reply))) return { does: b.isCheck() ? "gives check, so there's no time for" : "stops", target: called(a, reply) };
-  if (lands && attacks(lands, best.to, over).has(cause.from)) return { does: "guards", target: it };
+  // (where it stands: one that has moved on by the time it falls wasn't lost for want of a guard there)
+  if (lands && cause.square === cause.from && attacks(lands, best.to, over).has(cause.from)) return { does: "guards", target: it };
   const taker = f.moves[cause.ply];
   if (lands && taker && attacks(lands, best.to, over).has(taker.from) && b.board.get(taker.from)?.color === b.turn) return { does: "attacks", target: `their ${b.board.get(taker.from)!.role} first` };
   if (before.board.get(best.to) && !isCastling(before, best)) return { does: "takes", target: `their ${before.board.get(best.to)!.role} first` };
   if (b.isCheck()) return { does: "gives check first, to save", target: it };
   const was = before.board.get(played.from)!;
   if (played.from === cause.from) return { does: "leaves", target: `your ${cause.role} on ${makeSquare(cause.from)}, where it was safe` };
-  if (attacks(was, played.from, before.board.occupied).has(cause.from)) return { does: `keeps your ${was.role} guarding`, target: it };
+  if (best.from !== played.from && attacks(was, played.from, before.board.occupied).has(cause.from) && attacks(was, played.from, over).has(cause.from) && !(a.board.get(played.to) && attacks(a.board.get(played.to)!, played.to, a.board.occupied).has(cause.from))) return { does: `keeps your ${was.role} guarding`, target: it };
   if (reply && lands && attacks(lands, best.to, over).has(reply.to)) return { does: "guards", target: `${makeSquare(reply.to)}, where their ${a.board.get(reply.from)!.role} wants to go` };
   if (was.role === "pawn" && !before.board.get(played.to)) return { does: "leaves", target: `your pawn on ${makeSquare(played.from)}, where it was needed` };
   const hits = lands ? targetsOf(b, best.to).sort((x, y) => VALUE[b.board.get(y)!.role] - VALUE[b.board.get(x)!.role])[0] : undefined;
@@ -211,10 +219,16 @@ export function formula(asked: "why" | "bestWhy", said: Said | undefined, before
   const about = asked === "why" ? "misses" as const : "does" as const;
   if (said && group === "missed" && said.id !== "retake") {
     if (said.id === "mate" || said.id === "mateSoon") return done(about, { move: better, does: said.id === "mate" ? "checkmates" : "starts a forced checkmate of", target: "their king", cost: "the game" }, ["move", "does", "target", "cost"]);
-    const cause = said.cause ?? findCause(good, before, opposite(you), said.words) ?? atOnce(before, best);
+    const sure = said.cause ?? findCause(good, before, opposite(you), said.words);
+    const cause = sure ?? atOnce(before, best);
+    // (nothing falls in the line: what it does, not what it wins)
+    if (!sure && cause && !before.board.get(best.to)) return done(about, { move: better, ...effect(good, 0, cause, "their") }, ["move", "does", "target"]);
     if (!cause) return done(about, { move: better }, ["move", "does", "target", "because", "cost"]);
     const hit = effect(good, 0, cause, "their");
-    return done(about, { move: better, ...hit, because: hit.because ?? because(good, cause), cost: price(cause) }, ["move", "does", "target", "because", "cost"]);
+    // (won back at once, all told: what it goes after, not what it wins)
+    const worth = (at: Chess) => [...at.board.occupied].reduce((sum, s) => sum + (at.board.get(s)!.color === you ? 1 : -1) * (at.board.get(s)!.role === "king" ? 0 : VALUE[at.board.get(s)!.role]), 0);
+    const wins = good.at.slice(1).some((at) => worth(at) > worth(before) && at.turn === you) || worth(good.at.at(-1)!) > worth(before);
+    return done(about, { move: better, ...hit, because: hit.because ?? because(good, cause), cost: wins ? price(cause) : NOTHING }, ["move", "does", "target", "because", "cost"]);
   }
   // Nothing falls: what the better move does, or what yours does wrong
   const general = (): Formula => done(about, { move: better, does: ideaWords(before, best, you).replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase()), target: "", soft: true }, ["move", "does"]);

@@ -95,7 +95,8 @@ export function forkOf(before: Chess, best: NormalMove): Fork | undefined {
   const them = opposite(piece.color);
   const moved = after.board.get(best.to);
   if (!moved) return undefined;
-  const check = after.isCheck();
+  // (by the piece itself: another one's check behind it is a discovered check, not a fork)
+  const check = after.isCheck() && attacks(moved, best.to, after.board.occupied).has(after.board.kingOf(them)!);
   const hits: { role: Role; square: number }[] = [];
   for (const square of attacks(moved, best.to, after.board.occupied).intersect(after.board[them])) {
     const target = after.board.get(square)!;
@@ -107,7 +108,7 @@ export function forkOf(before: Chess, best: NormalMove): Fork | undefined {
   hits.sort((a, b) => VALUE[b.role] - VALUE[a.role]);
   if ((check ? 1 : 0) + hits.length < 2) return undefined;
   // (the forking piece mustn't just be taken: taking it has to cost them)
-  if (!check) {
+  if (!after.isCheck()) {
     const taker = cheapest(after, them, best.to, after.board.occupied);
     if (taker !== undefined && exchangeGain(after, { from: taker, to: best.to }) > 0) return undefined;
   }

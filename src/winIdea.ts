@@ -160,7 +160,7 @@ function tacticOf(from: Chess, line: string, ply: number): Idea | undefined {
   if (!mover || !still) return undefined;
   if (take.from === setup.to) {
     const fork = forkOf(was, setup);
-    if (fork?.check && !checksItself(then, setup.to) && fork.hits.some((h) => h.square === take.to)) return { kind: "check" };
+    if (then.isCheck() && !checksItself(then, setup.to) && attacks(mover, setup.to, then.board.occupied).has(take.to)) return { kind: "check" };
     if (fork && fork.hits.some((h) => h.square === take.to)) {
       const hits: Role[] = [...(fork.check ? ["king" as Role] : []), ...fork.hits.map((h) => h.role)];
       // (the one taken is named, with the best of the others)

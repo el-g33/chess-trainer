@@ -8,6 +8,7 @@ import { makeSquare, makeUci, opposite } from "chessops/util";
 import { ideaWords } from "./better";
 import { afterMove, isCastling } from "./coach";
 import { type Mark, drawingOf, withLines } from "./drawings";
+import { exact } from "./exact";
 import { formula } from "./formula";
 import { looksAt, turned } from "./futures";
 import { headline, readSlip, readingSpeaks } from "./headline";
@@ -50,7 +51,14 @@ export interface WhyAsked {
 export function whySteps(c: WhyAsked): PlayableStep[] {
   // (gone through step by step already: their reply and what it costs, then the better move)
   if (c.steps) return c.asked === "why" ? c.steps.slice(1, 3) : c.steps.slice(3);
-  return (c.slip && c.now?.best ? toldBy(c, c.slip, c.now.best) : undefined) ?? unnamed(c);
+  return ((c.slip && c.now?.best ? toldBy(c, c.slip, c.now.best) : undefined) ?? unnamed(c)).map((step) => precise(step, c));
+}
+
+/** Each sentence saying exactly what the move on its board adds (`src/exact.ts`). */
+function precise(step: PlayableStep, c: WhyAsked): PlayableStep {
+  const [from, move] = [step.board?.from ?? c.before, step.board ? step.board.last : c.played];
+  if (!move || c.viewer === null) return step;
+  return { ...step, text: step.text.split(/(?<=\.) /).map((words) => exact(words, from, move, c.viewer!)).join(" ") };
 }
 
 /** A slip as a headline and its story on the board: Why? your move and what came of it, Show best the better move and
@@ -78,7 +86,13 @@ export function storySteps(c: WhyAsked): PlayableStep[] | undefined {
     return viewer === null ? nameWords(plain, before.turn) : turnWords(plain);
   };
   const list = asked === "why" ? onBoard(before, mover, told.why, true, tag) : onBoard(before, top, told.best, false, tag);
-  return list.map((step) => ({ ...step, text: says(step.text), drawing: { ...step.drawing!, marks: c.theirSlip ? turnMarks(step.drawing!.marks) : step.drawing!.marks } }));
+  // (the reason's own sentence comes again as the move is played: said once, on the board that shows it)
+  const once = list.flatMap((step, i) => {
+    const next = list[i + 1];
+    if (next && step.text !== next.text && step.text.startsWith(`${next.text} `)) return [];
+    return [i && list[i - 1].text !== step.text && list[i - 1].text.startsWith(`${step.text} `) ? { ...step, text: list[i - 1].text } : step];
+  }).map((step) => precise(step, { ...c, viewer: before.turn }));
+  return once.map((step, i) => ({ ...step, text: says(step.text), drawing: { ...step.drawing!, ...(step.drawing!.at ? { at: [i, once.length] as [number, number] } : {}), marks: c.theirSlip ? turnMarks(step.drawing!.marks) : step.drawing!.marks } }));
 }
 
 /** Ideas that are about a line: the squares the arrow runs over are coloured in. */
@@ -159,7 +173,7 @@ function leftAlone(before: Chess, played: NormalMove, best: NormalMove, target: 
     return { text: `${point ? `${point.words} ` : ""}Your ${role} on ${on} ${goes}.`, marks: [...pointed, ...kept] };
   }
   if (point) return { text: point.words, marks: pointed };
-  if (holds && /where it was safe$/.test(target)) return { text: `Your ${role} stays safe on ${on}.`, marks: [{ kind: "ring", at, tone: "good" }] };
+  if (holds && played.from !== best.from && /where it was safe$/.test(target)) return { text: `Your ${role} stays safe on ${on}.`, marks: [{ kind: "ring", at, tone: "good" }] };
   const idea = goodIdea(ideaWords(before, best, you));
   return { text: idea, marks: pictureOf(before, best, idea, true, you) };
 }

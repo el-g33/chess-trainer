@@ -48,6 +48,8 @@ import { pictureOf } from "../../src/pictures";
 import { leadsTo, sequenceSteps, worthPlaying } from "../../src/sequence";
 import { laterWords, overPicture, plainWords, spelled } from "../../src/plainWords";
 import { emptyReason, whySteps } from "../../src/why";
+import { exact } from "../../src/exact";
+import { factCheck } from "../../tools/factCheck";
 import { nameWords, turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
@@ -795,5 +797,23 @@ export default async function run() {
   check("Story: nothing won or lost, so no reason is made up", storyTold("r3kbnr/1pp2pp1/p1n4p/q4b2/8/P1N3P1/1P1PPPBP/R1BQK1NR w KQkq - 0 10", "g2c6", "g1f3", [160, "b7c6 d2d3 g8f6 g1f3 f5h3"], [250, "g8f6 e1g1 f8e7 d2d4 a8d8"], "You missed a chance to castle.").split(" || ")[0], "There was a better move.");
   check("Story: castling later on isn't the reason", storyTold("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "g2g4", "e2e4", [-120, "d7d5 h2h3 e7e5 f1g2 c7c6 d2d3"], [30, "e7e5 g1f3 b8c6 f1c4 g8f6 e1g1"], "You missed a chance to castle.").split(" || ")[0], "There was a better move.");
   check("Story: a rook swapped isn't a rook lost", storyTold("3r2k1/5ppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 30", "d8d2", "g8f8", [600, "d1d2 g8f8 g1f1"], [100, "g1f1 f8e7"], "Your rook falls, but only a few moves on.").split(" || ")[0], "There was a better move.");
+  // The last look at a sentence: the verb says exactly what the move adds (made-up positions)
+  const exactly = (text: string, fen: string, move: string) => exact(text, pos(fen), uci(move), pos(fen).turn);
+  check("Exact: guarded by nobody yet", exactly("Rook to d1 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/8/5PPP/R5K1 w - - 0 30", "a1d1"), "Rook to d1 guards your knight on d4.");
+  check("Exact: guarded already", exactly("Rook to d1 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/4P3/5PPP/R5K1 w - - 0 30", "a1d1"), "Rook to d1 adds another guard to your knight on d4.");
+  check("Exact: guarded by the same piece from its old square", exactly("Rook to d1 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/8/5PPP/3R2K1 w - - 0 30", "d1d2") && exactly("Rook to d2 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/8/5PPP/3R2K1 w - - 0 30", "d1d2"), "Rook to d2 keeps guarding your knight on d4.");
+  check("Exact: attacked from its old square too", exactly("Rook to d2 attacks their knight on d6.", "4r1k1/5ppp/3n4/8/8/8/5PPP/3R2K1 w - - 0 30", "d1d2"), "Rook to d2 keeps attacking their knight on d6.");
+  check("Exact: what another piece goes on doing", exactly("Bishop to g3 keeps your rook guarding your d4 pawn.", "4r1k1/5ppp/8/8/3P3B/8/5PPP/3R2K1 w - - 0 30", "h4g3"), "Your rook still guards your d4 pawn.");
+  // The fact checker catches a sentence that isn't so (made-up)
+  const facts = (text: string, fen: string, move: string) => {
+    const before = pos(fen);
+    const [best, played] = [uci(move), uci("g1f1")];
+    return factCheck({ before, played, best, playedLine: ["g1f1"], bestLine: [move], why: [], bestWhy: [{ text, from: before, last: best, at: afterMove(before, best) }] }).found.map((f) => f.problem);
+  };
+  check("Facts: a true sentence passes", facts("Rook to d1 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/8/5PPP/R5K1 w - - 0 30", "a1d1"), []);
+  check("Facts: guarded already", facts("Rook to d1 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/4P3/5PPP/R5K1 w - - 0 30", "a1d1"), ["already"]);
+  check("Facts: it attacks nothing there", facts("Rook to d1 attacks their rook on e8.", "4r1k1/5ppp/8/8/3N4/8/5PPP/R5K1 w - - 0 30", "a1d1"), ["false"]);
+  // A check from the piece behind isn't a fork by the one that moves
+  check("Fork: a discovered check isn't one", forkOf(pos("4k3/8/8/q7/8/4N3/8/4R1K1 w - - 0 30"), uci("e3c4")), undefined);
   return { name: "Coaching reasons", checks, failures };
 }

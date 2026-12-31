@@ -22,8 +22,8 @@ const ADDS = /^(You (win|lose|keep) |It's attacked |A \w+ is worth more |Its gua
 export interface Slip { fen: string; played: string; best: string | NormalMove; rating: string; own: boolean; looks: Looks }
 export interface Checked { fen: string; played: string; best: string; rating: string; own: boolean; id: string; asked: "why" | "bestWhy"; shows: string[]; empty: boolean; drawn: boolean; wrong: boolean; again: boolean; theirs: string[]; theirsEmpty: boolean; formula: Formula }
 
-/** `seen`: called with the steps themselves (for looking at the drawings). */
-export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said | undefined, steps: PlayableStep[]) => void): Checked[] {
+/** A saved slip, with Stockfish's looks at it where the coach would find them. */
+export function setUp(slip: Slip) {
   const before = Chess.fromSetup(parseFen(slip.fen).unwrap()).unwrap();
   const played = parseUci(slip.played) as NormalMove;
   const best = typeof slip.best === "string" ? (parseUci(slip.best) as NormalMove) : slip.best;
@@ -39,6 +39,12 @@ export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said |
   const find = (position: Chess) => known.get(fenOf(position));
   const now = { score: slip.looks.better!.score, line: `${makeUci(best)} ${slip.looks.better!.line ?? ""}`, best } as Evaluation;
   const review = { rating: slip.rating, bestSan: "", symbol: "", chanceBefore: winningChance(now.score, before.turn), chanceAfter: winningChance(find(after)!.score, before.turn) } as unknown as Review;
+  return { before, played, best, after, find, now, review };
+}
+
+/** `seen`: called with the steps themselves (for looking at the drawings). */
+export function check(slip: Slip, seen?: (asked: "why" | "bestWhy", said: Said | undefined, steps: PlayableStep[]) => void): Checked[] {
+  const { before, played, best, after, find, now, review } = setUp(slip);
   const old = verdict(review, before, after, find(after), before.turn, 1, false, now);
   const said: Said | undefined = slipSays(slip.rating, before, played, now, find, old);
   return (["why", "bestWhy"] as const).map((asked) => {
