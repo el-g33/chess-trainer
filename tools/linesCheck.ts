@@ -1,0 +1,168 @@
+// Does the reason hold in Stockfish's other lines? The coach reads one line after each move; here every reason is put to
+// all the lines Stockfish has about level with its first (batch/lines.jsonl, from tools/lines-look.mjs): is the knight
+// lost whichever way you defend, is the pawn won whatever they answer, does the queen really have to move, is the pawn
+// you should have guarded really in danger? tools/factCheck.ts asks whether a sentence is true; this whether it matters.
+import { attacks } from "chessops/attacks";
+import { Chess } from "chessops/chess";
+import type { Color, NormalMove, Role } from "chessops/types";
+import { makeUci, opposite, parseSquare, parseUci } from "chessops/util";
+
+import { afterMove } from "../src/coach";
+import { type Score, winningChance } from "../src/review";
+import { exchangeGain } from "../src/tactics";
+import { slipSteps } from "./factCheckSlips";
+import type { Slip } from "./whyCheck";
+
+export interface Line { score: Score; line: string }
+export interface Lines { slip: number; reply: string; replies: Line[]; defences: Line[]; answers: Line[] }
+/** `holds` in every level line, in `most` (half or more), in `few`, in `none`; `anyway`: it happens after the other move as well. */
+export type Verdict = "holds" | "most" | "few" | "none" | "anyway";
+export interface Held { asked: "why" | "bestWhy"; claim: string; text: string; verdict: Verdict; note: string; told: string }
+
+const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+/** Lines this close to the first (winning chance, of 100) are as good. */
+const LEVEL = 2.5;
+const ROLE = "pawn|knight|bishop|rook|queen|king";
+const NUMBER: Record<string, number> = { a: 1, two: 2, three: 3, several: 2, 2: 2, 3: 3 };
+
+/** The lines as good as the first for whoever chooses between them. */
+export function level(lines: Line[], chooser: Color): Line[] {
+  const chance = (l: Line) => winningChance(flip(l.score, chooser), chooser);
+  return lines.filter((l) => chance(lines[0]) - chance(l) <= LEVEL);
+}
+// (Stockfish's score is for the side to move; the app's for White)
+const flip = (s: Score, turn: Color): Score => (turn === "white" ? s : s.mate !== undefined ? { mate: -s.mate } : { cp: -s.cp! }) as Score;
+
+interface Played { taken: { ply: number; side: Color; role: Role; from: number; square: number }[]; net: number; moves: { ply: number; side: Color; from: number; to: number; first: number }[]; end: Chess; mate: boolean }
+/** A line played out from `at`: what was taken (and where it stood at the start), and the count for `side`. */
+export function playOut(at: Chess, line: string, side: Color): Played {
+  let now = at;
+  const home = new Map<number, number>([...at.board.occupied].map((s) => [s, s]));
+  const it: Played = { taken: [], net: 0, moves: [], end: at, mate: false };
+  line.split(" ").filter(Boolean).forEach((u, ply) => {
+    const m = parseUci(u) as NormalMove | undefined;
+    if (!m || !now.isLegal(m)) return;
+    const mover = now.board.get(m.from)!;
+    const hit = now.board.get(m.to);
+    const passing = mover.role === "pawn" && !hit && (m.from & 7) !== (m.to & 7) ? m.to + (mover.color === "white" ? -8 : 8) : m.to;
+    const taken = hit?.color === mover.color ? undefined : now.board.get(passing);
+    if (taken && taken.color !== mover.color) {
+      it.taken.push({ ply, side: taken.color, role: taken.role, from: home.get(passing) ?? passing, square: passing });
+      it.net += (taken.color === side ? -1 : 1) * VALUE[taken.role];
+    }
+    if (m.promotion) it.net += (mover.color === side ? 1 : -1) * (VALUE[m.promotion] - 1);
+    it.moves.push({ ply, side: mover.color, from: m.from, to: m.to, first: home.get(m.from) ?? m.from });
+    home.set(m.to, home.get(m.from) ?? m.from);
+    home.delete(m.from);
+    now = afterMove(now, m);
+  });
+  // (a line that stops in the middle of an exchange: what the side to move can still take)
+  const last = it.taken[it.taken.length - 1];
+  if (last && last.ply === it.moves.length - 1) {
+    const back = [...now.board[now.turn]].map((from) => ({ from, to: last.square })).filter((m) => now.isLegal(m)).map((m) => exchangeGain(now, m));
+    it.net += (now.turn === side ? 1 : -1) * Math.max(0, ...back);
+  }
+  it.end = now;
+  it.mate = now.isCheckmate();
+  return it;
+}
+
+const share = (list: Played[], holds: (p: Played) => boolean): Verdict => {
+  const n = list.filter(holds).length;
+  return n === list.length ? "holds" : n * 2 >= list.length ? "most" : n ? "few" : "none";
+};
+
+export function holds(slip: Slip, lines: Lines): Held[] {
+  const asked = slipSteps(slip);
+  if (!asked || !lines.replies.length || !lines.answers.length) return [];
+  const { before, played, best } = asked;
+  const you = before.turn, they = opposite(you);
+  const [a, b] = [afterMove(before, played), afterMove(before, best)];
+  const reply = parseUci(lines.reply) as NormalMove;
+  const from0 = (move: NormalMove, at: Chess, l: Line[], turn: Color) => level(l, turn).map((x) => playOut(at, `${makeUci(move)} ${x.line}`, you));
+  // the whole of each line, from the position before the slip
+  const replies = from0(played, before, lines.replies, they);
+  const answers = from0(best, before, lines.answers, they);
+  const defences = lines.defences.length ? level(lines.defences, you).map((x) => playOut(before, `${makeUci(played)} ${makeUci(reply)} ${x.line}`, you)) : replies.slice(0, 1);
+  const mateFor = (l: Line[], good: boolean) => l.length > 0 && l[0].score.mate !== undefined && (good ? l[0].score.mate! > 0 : l[0].score.mate! < 0);
+  const out: Held[] = [];
+  const say = (side: "why" | "bestWhy", claim: string, text: string, verdict: Verdict, note = "") => out.push({ asked: side, claim, text, verdict, note, told: [asked.why, asked.bestWhy].map((l) => l.map((x) => x.text).join(" > ")).join(" || ") });
+  const nets = (l: Played[]) => l.map((p) => p.net).join(",");
+  const falls = (p: Played, side: Color, role?: string, from?: number) => p.taken.some((t) => t.side === side && (!role || t.role === role) && (from === undefined || t.from === from));
+
+  // --- the headline ---
+  const head = asked.why[0]?.text ?? "";
+  let m: RegExpExecArray | null;
+  if ((m = new RegExp(`^You lose (a|your|two|three|several) (${ROLE})s?(?: for (a|two|three) (${ROLE})s?)?\\.$`).exec(head))) {
+    const due = VALUE[m[2] as Role] * (NUMBER[m[1]] ?? 1) - (m[3] ? VALUE[m[4] as Role] * NUMBER[m[3]] : 0);
+    const lost = (p: Played) => p.net <= -Math.max(1, due * 0.6) || p.mate;
+    const v = share(defences, lost);
+    const same = answers.every(lost) && answers[0].net <= defences[0].net;
+    say("why", "you lose", head, v === "holds" && same ? "anyway" : v, `after yours ${nets(defences)}; after the better one ${nets(answers)}`);
+  } else if ((m = new RegExp(`^You missed a chance to (?:gain a tempo and )?win (a|two|three|several|their) (${ROLE})s?(?: for (a|two|three) (${ROLE})s?)?\\.$`).exec(head))) {
+    const due = VALUE[m[2] as Role] * (NUMBER[m[1]] ?? 1) - (m[3] ? VALUE[m[4] as Role] * NUMBER[m[3]] : 0);
+    const won = (p: Played) => p.net >= Math.max(1, due * 0.6) || p.mate;
+    // (won back what they'd just taken counts too: the count against the line after the move played)
+    const ahead = (p: Played) => p.net - replies[0].net >= Math.max(1, due * 0.6);
+    const v = share(answers, (p) => won(p) || ahead(p));
+    say("why", "missed: win", head, v === "holds" && replies.every(won) && replies[0].net >= answers[0].net ? "anyway" : v, `after the better one ${nets(answers)}; after yours ${nets(replies)}`);
+  } else if (/allowed checkmate/.test(head)) say("why", "allowed mate", head, mateFor(lines.replies, true) ? "holds" : "none", JSON.stringify(lines.replies[0].score));
+  else if (/force checkmate/.test(head)) say("why", "missed mate", head, mateFor(lines.answers, false) ? "holds" : "none", JSON.stringify(lines.answers[0].score));
+  else if (/^You've allowed |^You walk into|^You let|^Your piece is pinned|^Your pinned|^You move the piece/.test(head)) {
+    // the move of theirs it shows is one Stockfish would play, in every line as good
+    const theirs = asked.why.find((s) => s.last && s.from.turn === they)?.last;
+    if (theirs) say("why", head.replace(/^(You\S* \S+ (?:their |the |a |to )?\w+).*/, "$1").slice(0, 34), head, share(replies, (p) => p.moves.some((x) => x.side === they && x.to === theirs.to && x.from === theirs.from && x.ply <= 5)), `${makeUci(theirs)} of ${level(lines.replies, they).map((l) => l.line.split(" ")[0])}`);
+  } else if (/tempo|with check/.test(head) && /missed/.test(head)) say("why", "missed: tempo", head, "holds");
+
+  // --- Show best ---
+  const text = asked.bestWhy[0]?.text ?? "";
+  const list = (s: string) => [...s.matchAll(/([a-h][1-8])/g)].map((x) => parseSquare(x[1])!);
+  if ((m = /( attacks| threatens| comes with check and attacks) their (?:(\w+) on )?([a-h][1-8])( pawn)?/.exec(text)) && /has to move|have to answer|deal with it|can't get out/.test(text)) {
+    const target = parseSquare(m[3])!;
+    const role = b.board.get(target)?.role;
+    // they answer it: it moves, the attacker goes, something guards it or comes between; or it's lost
+    const answered = (p: Played) => {
+      const x = p.moves[1];
+      if (!x) return true;
+      if (x.from === target || x.to === best.to || b.isCheck()) return true;
+      if (falls(p, they, role, target) || p.net > (replies[0]?.net ?? 0)) return true;
+      const then = afterMove(b, { from: x.from, to: x.to });
+      return then.isCheck() || (!/has to move/.test(text) && guarded(then, target, they) > guarded(b, target, they));
+    };
+    say("bestWhy", "they have to answer", text, share(answers, answered), `answers ${level(lines.answers, they).map((l) => l.line.split(" ")[0])}`);
+  } else if ((m = new RegExp(`(guards|adds another guard to|keeps guarding|stays safe|gets) your (?:(${ROLE}) on ([a-h][1-8])|([a-h][1-8]) pawn)`).exec(text)) || (m = new RegExp(`^(Your (${ROLE}))(?: on ([a-h][1-8]))? (?:stays safe|gets away)`).exec(text))) {
+    const at = list(m[0])[0];
+    if (at !== undefined && before.board.get(at)?.color === you) {
+      const lost = (l: Played[]) => share(l, (p) => falls(p, you, undefined, at));
+      const [x, y] = [lost(replies.concat(defences)), lost(answers)];
+      // (in danger: it falls after the move played, or it's attacked there more than it's guarded)
+      const danger = x !== "none" || (a.board.get(at) !== undefined && guarded(a, at, they) > guarded(a, at, you));
+      say("bestWhy", "guards", text, !danger ? "none" : y === "holds" && x === "holds" ? "anyway" : "holds", `falls after yours: ${x}, after the better one: ${y}`);
+    }
+  } else if (/no longer works|won't come with check|^\S+ to \S+ stops | keeping their |wants to go/.test(text)) {
+    const sq = list(text).filter((s) => s !== best.to);
+    const wants = (l: Played[]) => share(l, (p) => p.moves.some((x) => x.side === they && x.ply <= 5 && sq.includes(x.to)));
+    if (sq.length) {
+      const [x, y] = [wants(replies.concat(defences)), wants(answers)];
+      say("bestWhy", "stops", text, x === "none" ? "none" : x === "holds" && y === "holds" ? "anyway" : "holds", `they play it after yours: ${x}, after the better one: ${y}`);
+    }
+  } else if ((m = /(?:gets ready for|makes way for|buys time for|threatens) (?:your )?(?:\w+) (?:to|takes on) ([a-h][1-8])/.exec(text))) {
+    const to = parseSquare(m[1])!;
+    const v = share(answers, (p) => p.moves.some((x) => x.side === you && x.ply > 0 && x.to === to));
+    if (/threatens/.test(text)) return out; // (a threat they stop never comes)
+    say("bestWhy", "gets ready for", text, v, `in the lines: ${v}`);
+  } else if ((m = /goes after their|and it falls|wins (?:their|a|2|two)|could have won their|leads to a fork/.exec(text))) {
+    say("bestWhy", "wins", text, share(answers, (p) => p.net > 0 || p.net > replies[0].net), `after the better one ${nets(answers)}; after yours ${nets(replies)}`);
+  } else if (/gets you an outpost/.test(text)) {
+    const to = list(text)[0];
+    say("bestWhy", "outpost", text, share(answers, (p) => p.moves.some((x) => x.side === you && x.to === to) || p.moves.length < 4), "");
+  }
+  return out;
+}
+
+const guarded = (at: Chess, square: number, side: Color): number => {
+  let n = 0;
+  for (const s of at.board[side]) if (s !== square && at.board.get(s) && reaches(at, s, square)) n++;
+  return n;
+};
+const reaches = (at: Chess, from: number, to: number) => attacks(at.board.get(from)!, from, at.board.occupied).has(to);

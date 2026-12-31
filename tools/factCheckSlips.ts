@@ -1,11 +1,14 @@
 // The fact checker over a saved slip: what the app shows under Why? and Show best, Why? (src/why.ts), each picture with
 // its board, handed to tools/factCheck.ts.
-import { makeUci } from "chessops/util";
+import type { NormalMove } from "chessops/types";
+import { makeUci, parseUci } from "chessops/util";
 
 import { afterMove } from "../src/coach";
+import { otherLines } from "../src/otherLines";
 import { slipSays } from "../src/phrasebook";
 import { verdict } from "../src/narrate";
 import type { PlayableStep } from "../src/playable";
+import { fenOf } from "../src/review";
 import { storySteps, whySteps } from "../src/why";
 import { type Asked, type Shown, factCheck } from "./factCheck";
 import { type Slip, setUp } from "./whyCheck";
@@ -22,7 +25,24 @@ export function slipSteps(slip: Slip): Asked | undefined {
     }));
   };
   const line = (move: typeof best, rest?: string) => [makeUci(move), ...(rest ?? "").split(" ").filter(Boolean)];
-  return { before, played, best, playedLine: line(played, slip.looks.played?.line), bestLine: line(best, slip.looks.better?.line), why: steps("why"), bestWhy: steps("bestWhy") };
+  const [why, bestWhy] = [steps("why"), steps("bestWhy")];
+  // (the story may be told on another of Stockfish's level lines: the one its boards come from)
+  const others = otherLines(before, played, best, find);
+  const told = (main: string[], rest: string[], shown: Shown[]) => {
+    const lines = [main, ...rest.map((l) => l.split(" "))];
+    const met = lines.map((l) => {
+      const boards = new Set<string>();
+      let at = before;
+      for (const u of l) {
+        const m = parseUci(u) as NormalMove | undefined;
+        if (!m || !at.isLegal(m)) break;
+        boards.add(fenOf((at = afterMove(at, m))));
+      }
+      return shown.filter((x) => boards.has(fenOf(x.at))).length;
+    });
+    return lines[met.indexOf(Math.max(...met))];
+  };
+  return { before, played, best, playedLine: told(line(played, slip.looks.played?.line), others.yours, why), bestLine: told(line(best, slip.looks.better?.line), others.better, bestWhy), why, bestWhy };
 }
 
 export function checkFacts(slip: Slip) {

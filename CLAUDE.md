@@ -102,6 +102,10 @@ npm run build          # production build into dist/ (+ offline copy)
 - `node tools/fact-check.mjs` puts every sentence said about the saved slips to the board (`tools/factCheck.ts`, which never asks the code that wrote it): is it so, is it this move
   that does it, was it so already, is it just as true of the move you played, has it been said? Fails above 0.3% of slips. Run it with `why-check` after any change to the coach's words
   and before every publish; a new kind of sentence needs a rule there. It can't tell a true reason from the best one: read a fresh 50 slips as well
+- `src/otherLines.ts` Stockfish's other lines have their say before a reason is given (31 December 2026): your best defences to their best answer, and their second answer to the better move, when level with
+  the first (`Evaluation.secondLine`; `defend` in `src/futures.ts`). `src/story.ts` tells the line in the middle (`typical`) and only calls something won or lost when it stays so (`settled`, `lasting`)
+- `node tools/lines-check.mjs` puts every headline to four of Stockfish's lines (`tools/linesCheck.ts`; the lines are in `batch/lines.jsonl`, made by `node tools/lines-look.mjs`) and fails when more than 10% don't hold.
+  Run it with `fact-check` after any change to headlines. The app reads the first two of the same lines, so a deeper look at a sample (`lines-look.mjs 16 300 deep.jsonl`) is the fairer test
 - `src/exact.ts` the last look at a sentence before it's said ("adds another guard", "keeps attacking", "keeps up the threat"); filler ("a better square", "makes room") gives way to what the
   move does, or to "I can't point to one clear reason" (`VAGUE`, `FILLER` in `src/story.ts`)
 - A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts

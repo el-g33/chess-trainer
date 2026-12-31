@@ -190,7 +190,9 @@ export function moveReviews(): (Review | undefined)[] {
       ask = !!said && wantsLooks(said);
       unexplained.set(key, ask);
     }
-    if (ask) for (const position of Object.values(questions(before, move, was.best, is?.best))) if (position && !analyser.isDeep(position)) wonder(i, [position]);
+    const looks = questions(before, move, was.best, is?.best);
+    // (your best defences to their answer, for every slip: is what falls really lost?)
+    for (const position of ask ? Object.values(looks) : [looks.defend]) if (position && !analyser.isDeep(position)) wonder(i, [position]);
   });
   // The slip on the screen, whoever's it is: the look at the better move too, so its reason is final before it's said
   const slip = reviewing && here >= 0 && here < game.length ? reviews[here] : undefined;

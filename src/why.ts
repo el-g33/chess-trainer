@@ -21,6 +21,7 @@ import { laterWords, overPicture, plainWords, spelled } from "./plainWords";
 import type { PlayableStep } from "./playable";
 import { type PointArrow, mainPoint } from "./pointArrows";
 import { type Evaluation, winningChance } from "./review";
+import { otherLines } from "./otherLines";
 import { asLine, steps as onBoard, storyOf } from "./story";
 import { passed } from "./quietMove";
 import { exchangeGain } from "./tactics";
@@ -79,13 +80,13 @@ export function storySteps(c: WhyAsked): PlayableStep[] | undefined {
   const loss = winningChance(now.score, before.turn) - winningChance(reply.score, before.turn);
   const head = headline(words, it, loss, slip.share);
   const [mover, top] = [asLine(makeUci(played), reply.line), asLine(makeUci(best), better.line)];
-  const told = storyOf(before, it, head, readingSpeaks(words, it, loss), mover, top, { text: good.text, marks: good.drawing?.marks ?? [] }, loss);
+  const told = storyOf(before, it, head, readingSpeaks(words, it, loss), mover, top, { text: good.text, marks: good.drawing?.marks ?? [] }, loss, otherLines(before, played, best, find));
   const says = (text: string) => {
     if (viewer !== null && !c.theirSlip) return text;
     const plain = text.replace(/\bthe opponent\b/g, "them");
     return viewer === null ? nameWords(plain, before.turn) : turnWords(plain);
   };
-  const list = asked === "why" ? onBoard(before, mover, told.why, true, tag) : onBoard(before, top, told.best, false, tag);
+  const list = asked === "why" ? onBoard(before, told.lines.why, told.why, true, tag) : onBoard(before, told.lines.best, told.best, false, tag);
   // (the reason's own sentence comes again as the move is played: said once, on the board that shows it)
   const once = list.flatMap((step, i) => {
     const next = list[i + 1];

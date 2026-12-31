@@ -453,6 +453,7 @@ function toEvaluation(position: Chess, lines: AnalysisLine[]): Evaluation {
   if (lines[1]?.pv.length) {
     evaluation.second = lineMove(position, lines[1]);
     evaluation.secondScore = lineScore(position, lines[1]);
+    evaluation.secondLine = lines[1].pv.slice(0, 12).join(" ");
   }
   return evaluation;
 }

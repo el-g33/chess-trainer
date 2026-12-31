@@ -2,6 +2,7 @@
 // spot and say, checked one by one. (A threat they had that the move didn't
 // deal with; the weakness a quiet slip made.)
 import { headline, readSlip, readingSpeaks } from "../../src/headline";
+import { otherLines } from "../../src/otherLines";
 import { storyOf } from "../../src/story";
 import { ofYourMove } from "../../src/yourMove";
 import type { NormalMove } from "chessops/types";
@@ -759,11 +760,11 @@ export default async function run() {
   check("Why?: a small difference, said as it is", nothingFalls(idea("level", "Pawn to h4 was a little more accurate."), false), "Just a small difference.");
   check("Why?: a good move isn't only what it gives up", goodIdea("Gives up your knight for a pawn."), "It gives something up, and gets more back a few moves on.");
   // A slip as a headline, and the moves that tell the rest
-  const storyTold = (fen: string, played: string, best: string, after: [number, string], better: [number, string], words: string) => {
+  const storyTold = (fen: string, played: string, best: string, after: [number, string], better: [number, string], words: string, others?: { yours: string[]; better: string[] }) => {
     const before = pos(fen);
     const it = readSlip(before, uci(played), uci(best), { played: { score: { cp: after[0] }, line: after[1] }, better: { score: { cp: better[0] }, line: better[1] } })!;
     const loss = 30;
-    const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] });
+    const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] }, 0, others);
     return [story.why, story.best].map((list) => list.map((t) => t.text).join(" > ")).join(" || ");
   };
   const gave = (best: string) => storyTold("6k1/5pp1/7p/8/3N4/8/5PPP/6K1 b - - 0 30", "g7g6", best, [60, "d4c6 g8g7 g1f1"], [0, "g1f1 g8f8"], "The move gives them time.").split(" || ")[0].split(" > ");
@@ -797,6 +798,19 @@ export default async function run() {
   check("Story: nothing won or lost, so no reason is made up", storyTold("r3kbnr/1pp2pp1/p1n4p/q4b2/8/P1N3P1/1P1PPPBP/R1BQK1NR w KQkq - 0 10", "g2c6", "g1f3", [160, "b7c6 d2d3 g8f6 g1f3 f5h3"], [250, "g8f6 e1g1 f8e7 d2d4 a8d8"], "You missed a chance to castle.").split(" || ")[0], "There was a better move.");
   check("Story: castling later on isn't the reason", storyTold("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "g2g4", "e2e4", [-120, "d7d5 h2h3 e7e5 f1g2 c7c6 d2d3"], [30, "e7e5 g1f3 b8c6 f1c4 g8f6 e1g1"], "You missed a chance to castle.").split(" || ")[0], "There was a better move.");
   check("Story: a rook swapped isn't a rook lost", storyTold("3r2k1/5ppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 30", "d8d2", "g8f8", [600, "d1d2 g8f8 g1f1"], [100, "g1f1 f8e7"], "Your rook falls, but only a few moves on.").split(" || ")[0], "There was a better move.");
+  // Stockfish's other lines have their say: a pawn that an equal defence keeps isn't lost, nor one that's won straight back (made-up positions)
+  const thrown = "3r2k1/p4ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30";
+  const lostPawn = (line: string, ...others: string[]) => storyTold(thrown, "d1c1", "g2g3", [-250, line], [0, "g7g6 g1g2 g8g7 d1d2"], "You left your d4 pawn hanging.", { yours: others.map((l) => `d1c1 ${l}`), better: [] }).split(" > ")[0].split(" || ")[0];
+  check("Lines: a pawn that's gone in all of them is lost", lostPawn("d8d4 g2g3 g7g6 g1g2 g8g7 h2h4", "d8d4 h2h3 g7g6 g1h2 g8g7 h2g3"), "You lose a pawn.");
+  check("Lines: ...not one that's won straight back", lostPawn("d8d4 c1c7 g7g6 c7a7 g8g7 g2g3") === "You lose a pawn.", false);
+  check("Lines: ...nor one a defence just as good keeps", lostPawn("g7g6 g1f1 d8d4 g2g3 g8g7 f1g2", "g7g6 c1d1 g8g7 g2g3 h7h5 g1g2") === "You lose a pawn.", false);
+  {
+    const [before, one, two] = [pos(thrown), uci("d1c1"), uci("g2g3")];
+    const look = (cp: number, line: string, second: number, secondLine: string) => ({ score: { cp }, line, best: uci(line.split(" ")[0]), secondScore: { cp: second }, secondLine });
+    const [mine, good] = [afterMove(before, one), afterMove(before, two)];
+    const seen = new Map([[fenOf(mine), look(-20, "g7g6 g1f1", 90, "d8d4 g1f1")], [fenOf(afterMove(mine, uci("g7g6"))), look(-20, "g1f1 g8g7", -25, "c1d1 g8g7")], [fenOf(good), look(0, "g7g6 g1g2", 200, "h7h5 g1g2")]]);
+    check("Lines: only those as good as the first count", otherLines(before, one, two, (p) => seen.get(fenOf(p)) as never), { yours: ["d1c1 g7g6 g1f1 g8g7", "d1c1 g7g6 c1d1 g8g7"], better: [] });
+  }
   // The last look at a sentence: the verb says exactly what the move adds (made-up positions)
   const exactly = (text: string, fen: string, move: string) => exact(text, pos(fen), uci(move), pos(fen).turn);
   check("Exact: guarded by nobody yet", exactly("Rook to d1 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/8/5PPP/R5K1 w - - 0 30", "a1d1"), "Rook to d1 guards your knight on d4.");

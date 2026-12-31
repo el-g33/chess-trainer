@@ -1471,6 +1471,8 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
           t === "atHome"
             ? `You fall behind in development: ${spotP !== undefined ? `your ${last.board.get(spotP)?.role} on ${sq(spotP)} is still at home` : "your pieces are still at home"}.`
             : `You end up with ${label[t][1]}${spotP !== undefined ? ` on ${sq(spotP)}` : ""}.`;
+        // (only a pawn opens a file itself)
+        if (t === "kingFile" && b.board.get(best.from)?.role !== "pawn" && b.board.get(best.to)?.role !== "pawn") continue;
         if (t === "kingFile") {
           how = "Your king loses its pawn cover";
           say = "Your king is left with an open file next to it.";
@@ -1495,6 +1497,8 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
           what = "your lead in development";
           how = "They get their pieces out";
         }
+        // (only a pawn opens a file itself)
+        if (t === "kingFile" && b.board.get(best.from)?.role !== "pawn" && b.board.get(best.to)?.role !== "pawn") continue;
         if (t === "kingFile") {
           what = "the chance to open up their king";
           say = `${cap(bm)} opens a file next to their king.`;

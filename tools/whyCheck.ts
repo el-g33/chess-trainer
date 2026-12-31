@@ -9,6 +9,7 @@ import { afterMove } from "../src/coach";
 import { type Formula, formula } from "../src/formula";
 import { type Looks, questions } from "../src/futures";
 import { type Said, slipSays } from "../src/phrasebook";
+import type { Score } from "../src/coach";
 import { verdict } from "../src/narrate";
 import { type Evaluation, type Review, fenOf, winningChance } from "../src/review";
 import { aboutPlayed } from "../src/grades";
@@ -34,7 +35,8 @@ export function setUp(slip: Slip) {
   for (const [name, position] of Object.entries(questions(before, played, best, reply))) {
     const look = slip.looks[name as keyof Looks];
     const move = parseUci((look?.line ?? "").split(" ")[0]) as NormalMove | undefined;
-    if (position && look) known.set(fenOf(position), { ...look, ...(move ? { best: move } : {}) } as Evaluation);
+    const second = (look as { second?: { score: Score; line: string } } | undefined)?.second;
+    if (position && look) known.set(fenOf(position), { ...look, second: undefined, ...(move ? { best: move } : {}), ...(second ? { secondScore: second.score, secondLine: second.line } : {}) } as Evaluation);
   }
   const find = (position: Chess) => known.get(fenOf(position));
   const now = { score: slip.looks.better!.score, line: `${makeUci(best)} ${slip.looks.better!.line ?? ""}`, best } as Evaluation;

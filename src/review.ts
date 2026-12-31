@@ -63,6 +63,7 @@ export interface Evaluation {
   best?: NormalMove;
   second?: NormalMove; // the next best move, when there is one
   secondScore?: Score;
+  secondLine?: string; // ...and the moves expected after it, itself first
   line?: string; // the moves Stockfish expects from here (UCI, space-separated, the best move first)
 }
 
