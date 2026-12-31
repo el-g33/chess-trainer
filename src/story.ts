@@ -229,9 +229,11 @@ export function whole(line: Line, side: Color): number {
 }
 const most = (list: number[], so: (n: number) => boolean) => list.filter(so).length * 3 >= list.length * 2;
 const COUNT: Record<string, number> = { a: 1, two: 2, 2: 2, three: 3, several: 2 };
+/** Stockfish's scores for the two moves are this far apart (centipawns) when a pawn is what's between them. */
+const PAWN = 100;
 /** The last question before "you lose" or "you missed a chance to win" is said: do all the lines bear it out, to their ends, and isn't it so
  *  whichever move you play? */
-function agreed(head: string, yours: Line[], better: Line[]): boolean {
+function agreed(head: string, yours: Line[], better: Line[], between: number): boolean {
   const you = yours[0].at[0].turn;
   const said = /^(You lose|You missed a chance to (?:gain a tempo and )?win) (a|your|their|two|2|three|several) (pawn|knight|bishop|rook|queen)s?(?: for (a|two|three|several) (pawn|knight|bishop|rook)s?)?$/.exec(head);
   // (a fork or a pin that wins nothing isn't what you missed)
@@ -240,6 +242,7 @@ function agreed(head: string, yours: Line[], better: Line[]): boolean {
     return /threaten/.test(head) ? more.every((n) => n >= 1) : most(more, (n) => n >= 1); // (one that's only threatened can be answered: every line has to win something)
   }
   if (!said) return true;
+  if (said[3] === "pawn" && between < PAWN) return false; // (worth less than a pawn between the two moves: a pawn isn't the story)
   const due = Math.max(1, 0.6 * (POINTS[said[3] as Role] * (COUNT[said[2]] ?? 1) - (said[4] ? POINTS[said[5] as Role] * COUNT[said[4]] : 0)));
   // (lines that come to the same position are one line, not two that agree)
   const apart = (lines: Line[]) => [...new Map(lines.map((line) => [makeBoardFen(line.at[line.moves.length].board), line])).values()];
@@ -249,8 +252,8 @@ function agreed(head: string, yours: Line[], better: Line[]): boolean {
   return most(top, (n) => n >= due || n - mine[0] >= due) && !(mine.every((n) => n >= due) && mine[0] >= top[0]);
 }
 
-/** `others`: Stockfish's other lines as good as these (src/otherLines.ts). `head`: the headline; `speaks`: it comes from the reading (`it`); `better`: what else can be said of the better move. */
-export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean, played: string, best: string, better: { text: string; marks: Mark[] }, loss = 0, others: { yours: string[]; better: string[] } = { yours: [], better: [] }): Story {
+/** `others`: Stockfish's other lines as good as these (src/otherLines.ts). `head`: the headline; `speaks`: it comes from the reading (`it`); `better`: what else can be said of the better move; `between`: the two moves' scores apart, in centipawns. */
+export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean, played: string, best: string, better: { text: string; marks: Mark[] }, loss = 0, others: { yours: string[]; better: string[] } = { yours: [], better: [] }, between = Infinity): Story {
   const you = before.turn;
   const all = [[played, ...others.yours], [best, ...others.better]].map((list) => list.map((line) => walk(before, line) as Line));
   // (a checkmate is told as it comes)
@@ -291,7 +294,7 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   const vague = /^(There was a better move|A little more accurate)$/.test(head);
   if (vague && stays && /^You lose /.test(fell)) head = fell.slice(0, -1);
   if (pushed && (/^You've allowed .+ to [a-h][1-8]$/.test(head) || head === "You lose a pawn")) head = "You've overextended your pawn";
-  if (!agreed(head, all[0], all[1])) head = NO_REASON;
+  if (!agreed(head, all[0], all[1], between)) head = NO_REASON;
   // (what it came to, unless the last picture shows another piece going)
   const last = taken(yours, end - 1);
   if (fell && why.length && `${head}.` !== fell && last && (fell.includes(last) || /take back\.$/.test(why[why.length - 1].text))) why[why.length - 1].text += ` ${fell}`;

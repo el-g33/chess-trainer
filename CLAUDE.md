@@ -104,10 +104,10 @@ npm run build          # production build into dist/ (+ offline copy)
   and before every publish; a new kind of sentence needs a rule there. It can't tell a true reason from the best one: read a fresh 50 slips as well
 - `src/otherLines.ts` Stockfish's other lines have their say before a reason is given (31 December 2026): your best defences to their best answer (`defend`), their second answer to the better move, and how
   you go on after their first (`win`; both in `src/futures.ts`). `src/story.ts` tells the line in the middle (`typical`); the last gate (`agreed`) only lets "you lose", "you missed a chance to win", a missed
-  fork or pin through when two in three of the lines bear it out to their ends
+  fork or pin through when two in three of the lines bear it out to their ends, and a pawn only when the two moves score a pawn apart (`PAWN`)
 - `node tools/lines-check.mjs` puts every headline to a stronger look (depth 19, four lines; `tools/linesCheck.ts`) than the one the coach sees (depth 16, two lines, as in the app) and fails when more than 3%
-  don't hold. The looks are in the data repo's `batch/` (`node tools/lines-look.mjs app`, then `exam`). Run it with `fact-check` after any change to headlines. Rules were made on slips 1 to 300 of the exam;
-  301 to 600 are kept for marking (`lines-check.mjs 301 600`): don't make rules from those
+  don't hold. The looks are in the data repo's `batch/` (`node tools/lines-look.mjs app`, then `exam`). Run it with `fact-check` after any change to headlines. Rules were made on slips 1 to 600 of the exam;
+  601 to 900 are kept for marking (`lines-check.mjs 601 900`): don't make rules from those
 - `src/exact.ts` the last look at a sentence before it's said ("adds another guard", "keeps attacking", "keeps up the threat"); filler ("a better square", "makes room") gives way to what the
   move does, or to "I can't point to one clear reason" (`VAGUE`, `FILLER` in `src/story.ts`)
 - A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts
