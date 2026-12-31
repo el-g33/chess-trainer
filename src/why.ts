@@ -152,10 +152,10 @@ function leftAlone(before: Chess, played: NormalMove, best: NormalMove, target: 
   const job = /, (?:where it (shields .*)|(in the way of .*))$/.exec(target);
   if (job && holds && reply) {
     const lands = isCastling(before, best) ? undefined : after.board.get(best.to)!;
-    const guards = !!lands && attacks(lands, best.to, after.board.occupied).has(at) && !!point?.words.includes(" now guards ") && point.arrows.some((a) => a.to === at);
+    const guards = !!lands && attacks(lands, best.to, after.board.occupied).has(at) && / now guards | adds another guard to /.test(point?.words ?? "") && !!point?.arrows.some((a) => a.to === at);
     const kept: Mark[] = [{ kind: "arrow", from: reply.from, to: at, tone: "bad", thin: true }, ...(job[1] ? [{ kind: "ring", at: reply.to, tone: "good" } as Mark] : [])];
     const goes = job[1] ? `still ${job[1]}` : `is still ${job[2]}`;
-    if (guards) return { text: `Your ${lands!.role} guards your ${role} on ${on}. The ${role} ${goes}.`, marks: [{ kind: "arrow", from: best.to, to: at, tone: "good" }, ...kept] };
+    if (guards) return { text: `Your ${lands!.role} ${point!.words.includes(" adds ") ? "adds another guard to" : "guards"} your ${role} on ${on}. The ${role} ${goes}.`, marks: [{ kind: "arrow", from: best.to, to: at, tone: "good" }, ...kept] };
     return { text: `${point ? `${point.words} ` : ""}Your ${role} on ${on} ${goes}.`, marks: [...pointed, ...kept] };
   }
   if (point) return { text: point.words, marks: pointed };

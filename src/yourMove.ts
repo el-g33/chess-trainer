@@ -62,7 +62,7 @@ function without(does: string, a: Chess, you: Chess["turn"]): string | undefined
   if (m) return `After your move, ${m[1]} comes with check.`;
   m = /^guards ([a-h][1-8]), so (.+) no longer works$/.exec(does) ;
   if (m) return `Your move still allows ${m[2]}.`;
-  m = /^guards (your .+?)(?: from their \w+|, which .+)?$/.exec(does);
+  m = /^(?:guards|adds another guard to) (your .+?)(?: from their \w+|, which .+)?$/.exec(does);
   if (m && !/ and \w+s /.test(m[1])) {
     // (only when it's so: nothing of yours guards it after your move)
     const square = /[a-h][1-8]/.exec(m[1])?.[0];
@@ -102,7 +102,7 @@ function without(does: string, a: Chess, you: Chess["turn"]): string | undefined
   if (m) return `You missed a chance to avoid ${m[1]}.`;
   // (one thing at a time: what comes after it is Show best's to tell)
   const [verb, ...rest] = does.replace(/, (?:and|then) .+ (?:comes|come) next.*$/, "").split(" ");
-  return `You missed a chance to ${base(verb)} ${rest.join(" ").replace(/ and (\w+s) /g, (all, v: string) => (/^(hits|attacks|guards|opens|goes|stops|takes|puts|gives|keeps|makes|clears|brings|covers)$/.test(v) ? ` and ${base(v)} ` : all))}.`;
+  return `You missed a chance to ${base(verb)} ${rest.join(" ").replace(/ and (\w+s) /g, (all, v: string) => (/^(hits|attacks|guards|adds|opens|goes|stops|takes|puts|gives|keeps|makes|clears|brings|covers)$/.test(v) ? ` and ${base(v)} ` : all))}.`;
 }
 
 /** Their second choice, when Stockfish has it level with the first: worth showing if it does something you can see and the first doesn't. */

@@ -113,7 +113,9 @@ export function mainPoint(before: Chess, move: NormalMove, listener: Color | nul
       }
       if (winningTake(after, them, square) || !safe) continue;
       if (reachNow.has(square) && !reachWas.has(square)) {
-        return { words: `${me} now guards ${whose(side)} ${named(after, square)} from ${whose(them)} ${attacker}.`,
+        // (guarded already, only not enough: one more guard)
+        const more = [...before.board[side]].some((s) => s !== move.from && s !== square && attacks(before.board.get(s)!, s, before.board.occupied).has(square));
+        return { words: more ? `${me} adds another guard to ${whose(side)} ${named(after, square)}.` : `${me} now guards ${whose(side)} ${named(after, square)} from ${whose(them)} ${attacker}.`,
           arrows: [{ from: take.from, to: square, kind: "threat" }, { from: move.to, to: square, kind: "point" }] };
       }
       if (between(take.from, square).has(move.to)) {

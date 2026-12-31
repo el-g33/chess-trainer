@@ -176,13 +176,13 @@ function aimAt(position: Chess, move: NormalMove, line: string | undefined, you:
   if (/forks|pins/.test(point?.words ?? "") && point) {
     return point.words.replace(/^(Your|Their) \w+ /, "").replace(/\.$/, "").replace(/^forks (\w+) (\w\d pawn) and (\w\d pawn)$/, "hits $1 $2 and $3 at once");
   }
-  if (shown && roleAt(after, shown.to) !== "king" && !/guards|blocks|joins/.test(point!.words)) {
+  if (shown && roleAt(after, shown.to) !== "king" && !/guard|blocks|joins/.test(point!.words)) {
     const what = roleAt(after, shown.to)!;
     // (a pawn it only looks at is no reason: it has to be there for the taking, or taken in the line)
     if (what !== "pawn" || exchangeGain(turned(after, side), { from: to, to: shown.to }) > 0 || (own && moves.some((m, i) => i > 0 && i % 2 === 0 && m.to === shown.to))) return `goes after ${theirs} ${what === "pawn" ? `${makeSquare(shown.to)} pawn` : what}`;
   }
   // what else it's for: guarding, blocking, keeping a piece out, making way
-  const also = point && /^(?:That|(?:Your|Their) \w+)(?: now)? ((?:guards|blocks|joins|saves|stops|keeps|backs up|makes way|makes room|clears|opens the way|gets away) .+)\.$/.exec(point.words)?.[1];
+  const also = point && /^(?:That|(?:Your|Their) \w+)(?: now)? ((?:guards|adds another guard to|blocks|joins|saves|stops|keeps|backs up|makes way|makes room|clears|opens the way|gets away) .+)\.$/.exec(point.words)?.[1];
   if (also) return also;
   // a queen swap offered, and taken in the line
   if (role === "queen" && own && [...seen].some((s) => after.board.get(s)?.color === them && roleAt(after, s) === "queen") && at[3] && at[3].board.queen.isEmpty()) return "swaps the queens off";

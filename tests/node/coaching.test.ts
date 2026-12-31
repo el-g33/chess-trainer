@@ -784,7 +784,8 @@ export default async function run() {
     return whySteps({ asked: "bestWhy", before, played: uci(played), best: uci(best), now, find: (p) => (fenOf(p) === after ? reply : fenOf(p) === fenOf(afterMove(before, uci(best))) ? better : undefined), viewer: "black", tag: "Top move", text: "", arrows: [], slip })[0].text;
   };
   check("Show best: the move guards the piece that shields another", stayed("3qr2k/6pp/8/5b2/8/3n4/1B1R1PPP/1Q4K1 b - - 0 30", "d3b2", "e8d8", "b1f5 b2c4 f5f7").includes("leaves"), false);
-  check("Show best: ...and says who does what", stayed("4rq1k/6pp/8/5b2/4n3/2N5/2Q3BP/6K1 b - - 0 30", "e4c3", "f8b4", "c2f5 c3e2 g1f2"), "Your queen guards your knight on e4. The knight still shields your bishop on f5.");
+  check("Show best: ...and says who does what", stayed("4rq1k/6pp/8/5b2/4n3/2N5/2Q3BP/6K1 b - - 0 30", "e4c3", "f8b4", "c2f5 c3e2 g1f2"), "Your queen adds another guard to your knight on e4. The knight still shields your bishop on f5.");
+  check("Main point: guarded already, so it's one more guard", mainPoint(pos("4rq1k/6pp/8/5b2/4n3/2N5/2Q3BP/6K1 b - - 0 30"), uci("f8b4"), "black")?.words, "Your queen adds another guard to your knight.");
   check("Story: a fork missed", storyTold("r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w q - 0 30", "g1f1", "d5c7", [-200, "e8d7 f1e2 a8a2"], [300, "e8d7 c7a8 g7g6 g1f1"], "One of your pieces could have attacked two of theirs."),
     "You missed a chance to play a fork. || Knight to c7 comes with check and attacks their rook on a8. > Their king to d7 attacks your knight on c7. > Your knight takes their rook on a8. You win a rook.");
   check("Story: a piece left where a pawn takes it", storyTold("4k3/2p2ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3e4", [300, "c7c6 g1f1 c6d5 f1e2"], [400, "e8e7 g1f1 e7e6"], "Your knight has gone to a square they control.").split(" || ")[0].split(" > ").pop(), "Their pawn takes your knight on d5.");
