@@ -36,6 +36,7 @@ import { type PhraseId, type Said, showsReply, slipSays } from "../phrasebook";
 import { leadsTo, sequenceSteps, worthPlaying } from "../sequence";
 import { type PlayableStep, playableReply, playableSteps } from "../playable";
 import { type WhyAsked, drawnSteps, storySteps, whySteps } from "../why";
+import { NO_REASON } from "../story";
 import { type PointArrow, mainPoint, slipArrow } from "../pointArrows";
 import { controlledSquares, dangerAfter, ignoredThreat, midFight, moveInWords, narrateMove, quietReason, reallyChased, stopsPawn, targetsOf, verdict, whyMove } from "../narrate";
 import { REASON_LESSON, isKingHole, reasonWords, recaptureReason } from "../reasons";
@@ -501,6 +502,11 @@ function whySays(ply: number, review: Review, asked: "why" | "bestWhy", out: boo
   // (a slip: a headline, and the board tells the rest)
   const steps = told.whys.get(key) ?? storySteps(about) ?? whySteps(about);
   told.whys.set(key, steps);
+  // (no reason you could point at in your move: straight to the better one and what it does, not a tap that says nothing)
+  if (asked === "why" && best && steps.length === 1 && steps[0].text === `${NO_REASON}.`) {
+    if (askedOf(ply) === "why") asking = { ...asking, what: "bestWhy" }; // (a step aside from the game, like Show best)
+    return whySays(ply, review, "bestWhy", false, c);
+  }
   return {
     mood: moodForRating(asked === "why" ? review.rating : "Best"), text: steps.map((s) => s.text).join(" "), steps, buttons: [STRATEGY],
     label, below: belowButtons(ply, review, asked, out && new Set(steps.map((s) => s.board?.position)).size < 2), key: `${asked}:${ply}:${steps.map((s) => s.text).join(" ")}`,

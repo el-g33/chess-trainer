@@ -3,7 +3,7 @@
 // the piece is gone, or the tempo is gained. Moves with nothing to say play by themselves on the way to the next. Pure.
 import type { Chess } from "chessops/chess";
 import type { Color, NormalMove, Role } from "chessops/types";
-import { makeSquare, opposite } from "chessops/util";
+import { makeSquare, opposite, parseSquare } from "chessops/util";
 
 import { isCastling } from "./coach";
 import { type Answer, danger, does, walk } from "./coachRead";
@@ -170,7 +170,18 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   // (nothing to point at yet: the piece that had something better to do)
   const [from, moved] = [top.moves[0].from, yours.moves[0]];
   if (!first.marks.length && it.kind !== "level") first.marks = [{ kind: "ring", at: from !== moved.from ? from : isCastling(before, moved) ? yours.at[1].board.kingOf(you)! : moved.to, tone: "good" }];
-  const how = speaks && it.show === "played" && !SHOWN.has(it.mech) ? adds(it.say, head) : "";
+  const hole = /^You gave up the ([a-h][1-8]) square$/.exec(head)?.[1];
+  if (hole) {
+    const [to, moved, reply] = [parseSquare(hole)!, yours.moves[0], yours.moves[1]];
+    first.marks = [{ kind: "square", at: to, tone: "bad" }];
+    const [who, hit] = [yours.at[1].board.get(reply.from)!.role, beat(yours, 1, you)];
+    const lands = `Their ${who} lands on ${hole}`;
+    const goes = hit && !hit.plain && !hit.takesBack ? hit.text.replace(/^.*? to [a-h][1-8] /, `${lands} and `) : "";
+    why.splice(0, why.length,
+      { ...first, text: `Your pawn on ${makeSquare(moved.from)} was guarding ${hole}.` },
+      { text: goes.startsWith(lands) ? goes : `${lands}, and no pawn can chase it away.`, ply: 1, via: [], marks: [{ kind: "square", at: to, tone: "bad" }, ...(hit?.marks ?? [])] });
+  }
+  const how = !hole && speaks && it.show === "played" && !SHOWN.has(it.mech) ? adds(it.say, head) : "";
 
   // -- the better one
   const wins = good.net >= 1 && good.net >= bad.net + 1;
@@ -186,6 +197,9 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   const said = speaks && it.show === "best" ? it.kind === "level" ? undefined : it.say.replace(/ After your move, .*$/, "") : undefined;
   const tells = !said && (!start || start.takesBack || /^You castle/.test(start.text)); // (nothing it attacks or takes: what the phrasebook says of it, with its picture)
   const lead_: Told = { text: said ?? (!tells ? start!.text : better.text.replace(/^Covers/, `${before.board.get(from)!.role.replace(/^./, (c) => c.toUpperCase())} to ${makeSquare(top.moves[0].to)} covers`)), ply: 0, via: [], marks: tells && better.marks.length ? better.marks : start?.marks.length ? start.marks : [{ kind: "square", at: top.moves[0] && !isCastling(before, top.moves[0]) ? top.moves[0].to : before.board.kingOf(you)!, tone: "good" }] };
+  // ("Knight to a5 fails now": say whose; the board shows after which move)
+  const fails = /^(.+) fails now\.?$/.exec(lead_.text)?.[1];
+  if (fails) lead_.text = `Their ${fails[0].toLowerCase()}${fails.slice(1)} no longer works.`;
   lead_.text = lead_.text.replace(/ You keep the \w+\.$/, ""); // (another tap, for what the picture shows)
   const won = wins ? outcome(top, you, good.ply) : "";
   if (won && rest.length) rest[rest.length - 1].text += ` ${won}`;
@@ -197,7 +211,7 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   return { why: [first, ...(how ? [{ ...first, text: how }] : []), ...why], best: [lead_, ...rest] };
 }
 
-const NO_REASON = "There was a better move";
+export const NO_REASON = "There was a better move";
 /** Reasons you can point at: something won or lost, two things attacked at once, a pin, a checkmate, a new queen. */
 export const CLEAR = /^You lose (?!a tempo|the right)|\bwin |fork|skewer|\bpin|discovered attack|two things|two pieces|checkmate|new queen|to queen|save the game|passed pawn|with the wrong piece/;
 const BIG = 20; // points of winning chance: a tempo or a better square doesn't cost that much
@@ -225,6 +239,8 @@ function sharpen(head: string, it: Answer, before: Chess, yours: Line, top: Line
     const hit = now.all.filter((h) => h.by === m.to && h.g >= 2);
     if (hit.length + (now.check ? 1 : 0) >= 2 && hit.length) return "You missed a chance to play a fork";
   }
+  const hole = loss <= BIG ? gaveUp(before, yours, top) : undefined;
+  if (hole !== undefined) return `You gave up the ${makeSquare(hole)} square`;
   return loss <= BIG && shows(head, before, yours, top, it) ? head : NO_REASON;
 }
 /** The softer reasons worth saying: only when the board shows them. The rest ("the initiative", "a better square") were
@@ -243,6 +259,21 @@ function shows(head: string, before: Chess, yours: Line, top: Line, it: Answer):
   if (/chance to castle$/.test(head)) return isCastling(before, top.moves[0]);
   if (head === "You lose the right to castle") return !!yours.at[2]?.isCheck();
   return false;
+}
+
+/** The square your pawn guarded until it moved, when their knight or bishop goes straight there and no pawn of yours can ever
+ *  chase it away (the better move keeps it guarded). */
+function gaveUp(before: Chess, yours: Line, top: Line): number | undefined {
+  const [you, m, reply, answer] = [before.turn, yours.moves[0], yours.moves[1], yours.moves[2]];
+  if (!reply || before.board.get(m.from)?.role !== "pawn" || isCastling(yours.at[1], reply) || taken(yours, 1) !== undefined) return undefined;
+  const [to, mover] = [reply.to, yours.at[1].board.get(reply.from)!];
+  const up = you === "white" ? 1 : -1;
+  const [file, rank] = [to & 7, to >> 3];
+  if (!["knight", "bishop"].includes(mover.role) || (you === "white" ? rank : 7 - rank) > 4 || answer?.to === to) return undefined;
+  // (a pawn on a file beside it that hits it now, or, `ever`, could still come forward to)
+  const pawns = (at: Chess, ever: boolean) => [...at.board.pieces(you, "pawn")].some((s) => Math.abs((s & 7) - file) === 1 && (ever ? (rank - (s >> 3)) * up >= 1 : s >> 3 === rank - up));
+  if (!pawns(before, false) || pawns(yours.at[1], true) || !pawns(top.at[1], false)) return undefined;
+  return danger(yours.at[2], mover.color).has(to) ? undefined : to;
 }
 
 /** Your pawn, just pushed past the middle with no pawn beside it to guard it, attacked there and gone a few moves on. */

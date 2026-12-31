@@ -764,6 +764,11 @@ export default async function run() {
     const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] });
     return [story.why, story.best].map((list) => list.map((t) => t.text).join(" > ")).join(" || ");
   };
+  const gave = (best: string) => storyTold("6k1/5pp1/7p/8/3N4/8/5PPP/6K1 b - - 0 30", "g7g6", best, [60, "d4c6 g8g7 g1f1"], [0, "g1f1 g8f8"], "The move gives them time.").split(" || ")[0].split(" > ");
+  check("Story: no square given up when their piece goes elsewhere", gave("g8f8")[0].startsWith("You gave up"), false);
+  const square = (fen: string, best: string) => storyTold(fen, "g6g5", best, [90, "d4f5 g8h7 g1f1"], [0, "g1f1 h7g7"], "The move gives them time.").split(" || ")[0].split(" > ");
+  check("Story: the square your pawn was guarding", square("6k1/1p3p2/6pp/8/3N4/8/5PPP/6K1 b - - 0 30", "g8h7").slice(0, 2), ["You gave up the f5 square.", "Your pawn on g6 was guarding f5."]);
+  check("Story: ...but not when another pawn guards it", square("6k1/1p3p2/4p1pp/8/3N4/8/5PPP/6K1 b - - 0 30", "g8h7")[0].startsWith("You gave up"), false);
   const kept = (fen: string, played: string, best: string, line: string, piece: string) =>
     formula("bestWhy", { id: "outnumbered", words: `Your move left your ${piece} open to attack.`, share: 1 }, pos(fen), uci(played), uci(best), { played: { score: { cp: 300 }, line }, better: { score: { cp: 0 }, line: "g1h1 h8g8" } });
   const shield = kept("4r2k/6pp/8/5b2/8/3n4/1B3PPP/1Q4K1 b - - 0 30", "d3b2", "e8d8", "b1f5 b2c4 f5d5", "bishop");

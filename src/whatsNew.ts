@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.138",
+    items: [
+      { icon: "target", title: "The square you gave up", text: "When you push a pawn that was guarding a square, and their knight or bishop goes straight there for good, Why? now says so: \"You gave up the f5 square\", with the square marked and their piece landing on it." },
+      { icon: "eye", title: "One tap to the better move", text: "When there's no clear reason your move was wrong, Why? now goes straight to the better move and shows what it does. You no longer have to tap twice to hear the same thing." },
+    ],
+  },
+  {
     version: "3.137",
     items: [
       { icon: "target", title: "Only reasons you can see", text: "In a review, Why? now gives a reason only when the board shows one: a piece won or lost, two pieces attacked at once, a piece that has to move, checkmate. When there isn't one, the coach just says there was a better move. Tap Show best to see it." },
