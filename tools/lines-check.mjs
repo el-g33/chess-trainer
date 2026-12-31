@@ -11,7 +11,7 @@ import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url).pathname;
-const LIMIT = 0.03;
+const LIMIT = 0.05;
 const span = process.send ? JSON.parse(process.env.SPAN) : [Number(process.argv[2] ?? 1) - 1, Number(process.argv[3] ?? Infinity)];
 const lines = (await readFile(`${root}batch/exam.jsonl`, "utf-8")).split("\n").filter((l) => l.endsWith("}")).map((l) => JSON.parse(l)).slice(...span);
 

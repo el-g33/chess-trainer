@@ -78,11 +78,9 @@ export function storySteps(c: WhyAsked): PlayableStep[] | undefined {
   const words = whySteps({ ...mine, asked: "why" }).map((s) => s.text).join(" > ");
   const [good] = whySteps({ ...mine, asked: "bestWhy" });
   const loss = winningChance(now.score, before.turn) - winningChance(reply.score, before.turn);
-  const cp = (s: Evaluation["score"]) => (s.mate !== undefined ? (s.mate > 0 ? 1e4 : -1e4) : s.cp ?? 0) * (before.turn === "white" ? 1 : -1);
-  const between = cp(now.score) - cp(reply.score);
   const head = headline(words, it, loss, slip.share);
   const [mover, top] = [asLine(makeUci(played), reply.line), asLine(makeUci(best), better.line)];
-  const told = storyOf(before, it, head, readingSpeaks(words, it, loss), mover, top, { text: good.text, marks: good.drawing?.marks ?? [] }, loss, otherLines(before, played, best, find), between);
+  const told = storyOf(before, it, head, readingSpeaks(words, it, loss), mover, top, { text: good.text, marks: good.drawing?.marks ?? [] }, loss, otherLines(before, played, best, find));
   const says = (text: string) => {
     if (viewer !== null && !c.theirSlip) return text;
     const plain = text.replace(/\bthe opponent\b/g, "them");

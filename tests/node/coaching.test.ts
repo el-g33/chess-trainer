@@ -760,11 +760,11 @@ export default async function run() {
   check("Why?: a small difference, said as it is", nothingFalls(idea("level", "Pawn to h4 was a little more accurate."), false), "Just a small difference.");
   check("Why?: a good move isn't only what it gives up", goodIdea("Gives up your knight for a pawn."), "It gives something up, and gets more back a few moves on.");
   // A slip as a headline, and the moves that tell the rest
-  const storyTold = (fen: string, played: string, best: string, after: [number, string], better: [number, string], words: string, others?: { yours: string[]; better: string[] }, between?: number) => {
+  const storyTold = (fen: string, played: string, best: string, after: [number, string], better: [number, string], words: string, others?: { yours: string[]; better: string[] }) => {
     const before = pos(fen);
     const it = readSlip(before, uci(played), uci(best), { played: { score: { cp: after[0] }, line: after[1] }, better: { score: { cp: better[0] }, line: better[1] } })!;
     const loss = 30;
-    const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] }, 0, others, between);
+    const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] }, 0, others);
     return [story.why, story.best].map((list) => list.map((t) => t.text).join(" > ")).join(" || ");
   };
   const gave = (best: string) => storyTold("6k1/5pp1/7p/8/3N4/8/5PPP/6K1 b - - 0 30", "g7g6", best, [60, "d4c6 g8g7 g1f1"], [0, "g1f1 g8f8"], "The move gives them time.").split(" || ")[0].split(" > ");
@@ -805,7 +805,6 @@ export default async function run() {
   check("Lines: ...not one that's won straight back", lostPawn("d8d4 c1c7 g7g6 c7a7 g8g7 g2g3") === "You lose a pawn.", false);
   check("Lines: ...nor one a defence just as good keeps", lostPawn("g7g6 g1f1 d8d4 g2g3 g8g7 f1g2", "g7g6 c1d1 g8g7 g2g3 h7h5 g1g2") === "You lose a pawn.", false);
   const [gone, gone2, kept_] = ["d8d4 g2g3 g7g6 g1g2 g8g7 h2h4", "d8d4 h2h3 g7g6 g1h2 g8g7 h2g3", "g7g6 c1d1 g8g7 g2g3 h7h5 g1g2"];
-  check("Lines: ...nor when the two moves score less than a pawn apart", [60, 140].map((apart) => storyTold(thrown, "d1c1", "g2g3", [-250, gone], [0, "g7g6 g1g2 g8g7 d1d2"], "You left your d4 pawn hanging.", { yours: [`d1c1 ${gone2}`], better: [] }, apart).startsWith("You lose a pawn.")), [false, true]);
   check("Lines: two in three say it's lost, so it is", lostPawn(gone, gone2, kept_), "You lose a pawn.");
   check("Lines: ...one in two isn't enough, and the same line twice is still one", [lostPawn(gone, kept_), lostPawn(gone, gone, kept_)].includes("You lose a pawn."), false);
   {
