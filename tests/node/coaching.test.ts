@@ -17,7 +17,7 @@ import { aboutPlayed, betterReason, goodIdea, gradeWords, nothingFalls } from ".
 import { RATING_NAMES } from "../../src/ratingNames";
 import { materialWords } from "../../src/materialWords";
 import { pieceRoute } from "../../src/plans";
-import { isSacrifice } from "../../src/review";
+import { fenOf, isSacrifice } from "../../src/review";
 import { forkOf, freeTake, pinWins, replyWins } from "../../src/tactics";
 import { Game } from "../../src/game";
 import { asGerund, ignoredThreat, isTrade, midFight, narrateMove, reallyChased, stopsPawn, verdict, whyMove } from "../../src/narrate";
@@ -47,7 +47,7 @@ import { formula } from "../../src/formula";
 import { pictureOf } from "../../src/pictures";
 import { leadsTo, sequenceSteps, worthPlaying } from "../../src/sequence";
 import { laterWords, overPicture, plainWords, spelled } from "../../src/plainWords";
-import { emptyReason } from "../../src/why";
+import { emptyReason, whySteps } from "../../src/why";
 import { nameWords, turnMarks, turnWords } from "../../src/otherSide";
 import { PHRASES, type PhraseId, atThatMoment, fits, phrase, showsReply, slipSays, wantsLooks } from "../../src/phrasebook";
 
@@ -775,6 +775,16 @@ export default async function run() {
   check("Formula: a move that only your own move made possible isn't 'stopped'", [shield.does, shield.target], ["leaves", "your knight on d3, where it shields your bishop on f5"]);
   const taken = kept("4r2k/6pp/8/2n5/8/5P2/3B2PP/1Q4K1 b - - 0 30", "c5e4", "e8d8", "f3e4 e8e4 d2c3", "knight");
   check("Formula: a piece you put where it's taken", [taken.does, taken.target], ["leaves", "your knight on c5, where it was safe"]);
+  // The better move is said to do what it does, never what another piece goes on doing
+  const stayed = (fen: string, played: string, best: string, line: string) => {
+    const before = pos(fen);
+    const [reply, better] = [{ score: { cp: 300 }, line, best: uci(line.split(" ")[0]) }, { score: { cp: 0 }, line: "g1h1 h8g8", best: uci("g1h1") }];
+    const [now, after] = [{ score: { cp: 0 }, line: `${best} g1h1 h8g8`, best: uci(best) }, fenOf(afterMove(before, uci(played)))];
+    const slip = { id: "outnumbered" as const, words: "Your move left your bishop open to attack.", share: 1 };
+    return whySteps({ asked: "bestWhy", before, played: uci(played), best: uci(best), now, find: (p) => (fenOf(p) === after ? reply : fenOf(p) === fenOf(afterMove(before, uci(best))) ? better : undefined), viewer: "black", tag: "Top move", text: "", arrows: [], slip })[0].text;
+  };
+  check("Show best: the move guards the piece that shields another", stayed("3qr2k/6pp/8/5b2/8/3n4/1B1R1PPP/1Q4K1 b - - 0 30", "d3b2", "e8d8", "b1f5 b2c4 f5f7").includes("leaves"), false);
+  check("Show best: ...and says who does what", stayed("4rq1k/6pp/8/5b2/4n3/2N5/2Q3BP/6K1 b - - 0 30", "e4c3", "f8b4", "c2f5 c3e2 g1f2"), "Your queen guards your knight on e4. The knight still shields your bishop on f5.");
   check("Story: a fork missed", storyTold("r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w q - 0 30", "g1f1", "d5c7", [-200, "e8d7 f1e2 a8a2"], [300, "e8d7 c7a8 g7g6 g1f1"], "One of your pieces could have attacked two of theirs."),
     "You missed a chance to play a fork. || Knight to c7 comes with check and attacks their rook on a8. > Their king to d7 attacks your knight on c7. > Your knight takes their rook on a8. You win a rook.");
   check("Story: a piece left where a pawn takes it", storyTold("4k3/2p2ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3e4", [300, "c7c6 g1f1 c6d5 f1e2"], [400, "e8e7 g1f1 e7e6"], "Your knight has gone to a square they control.").split(" || ")[0].split(" > ").pop(), "Their pawn takes your knight on d5.");

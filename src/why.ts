@@ -2,7 +2,8 @@
 // (`whySays` in src/app/coach.ts) and the check for empty reasons (tools/why-check) both get it from here. Pure.
 import type { Chess } from "chessops/chess";
 import type { Color, NormalMove } from "chessops/types";
-import { makeUci } from "chessops/util";
+import { attacks } from "chessops/attacks";
+import { makeSquare, makeUci, opposite } from "chessops/util";
 
 import { ideaWords } from "./better";
 import { afterMove, isCastling } from "./coach";
@@ -21,6 +22,7 @@ import { type PointArrow, mainPoint } from "./pointArrows";
 import { type Evaluation, winningChance } from "./review";
 import { asLine, steps as onBoard, storyOf } from "./story";
 import { passed } from "./quietMove";
+import { exchangeGain } from "./tactics";
 import { aboutBetter, ofYourMove } from "./yourMove";
 
 /** Stockfish's look at a position, if it has had one. */
@@ -106,6 +108,10 @@ function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | un
   // the better move, when the slip lost something: what it does about that
   if (asked === "bestWhy" && yours) {
     if (!detail || slip.id === "lostTempo") return undefined;
+    if (it.does === "leaves") {
+      const does = leftAlone(before, played, best, `${it.target}`, reply?.best, looks.better?.line ?? restOf(now));
+      return [{ text: told(does.text), arrows: [], board: bestBoard(before, best), drawing: drawing(does.marks) }];
+    }
     return [{ text: told(detail), arrows: [], board: bestBoard(before, best), drawing: drawing(pictureOf(before, best, `${it.does} ${it.target}`, true, before.turn)) }];
   }
   // the reason is all in the better move: Why? says what that means for the one played, and leaves the better move to Show best
@@ -130,6 +136,32 @@ function toldBy(c: WhyAsked, first: Said, best: NormalMove): PlayableStep[] | un
   const board = picture ? picture.board : allows ? undefined : bestBoard(before, best);
   const words = asked === "why" ? overPicture(slip, whole ? it : undefined, turn) : [detail ?? betterReason(slip)];
   return words.map((text, i) => ({ text: told(text), arrows: [], ...(board ? { board } : {}), drawing: drawing(marks, words.length > 1 ? [i, words.length] : undefined) }));
+}
+
+/** The better move, when what counts is that another piece stays where it is: what the better move does itself (it guards
+ *  that piece, say), and only then what the other piece goes on doing. "Queen to e7 leaves your knight on e4, where it
+ *  shields your bishop" gave the queen the credit for what the knight does. */
+function leftAlone(before: Chess, played: NormalMove, best: NormalMove, target: string, reply: NormalMove | undefined, line?: string): { text: string; marks: Mark[] } {
+  const you = before.turn;
+  const after = afterMove(before, best);
+  const [at, role, on] = [played.from, before.board.get(played.from)!.role, makeSquare(played.from)];
+  const point = mainPoint(before, best, you, line);
+  const pointed: Mark[] = (point?.arrows ?? []).map((a) => ({ kind: "arrow", from: a.from, to: a.to, tone: a.kind === "threat" ? "bad" : "good" }));
+  // (it can be won there after the better move too: then it isn't safe, and shields nothing)
+  const holds = ![...after.board[opposite(you)]].some((from) => after.isLegal({ from, to: at }) && exchangeGain(after, { from, to: at }) > 0);
+  const job = /, (?:where it (shields .*)|(in the way of .*))$/.exec(target);
+  if (job && holds && reply) {
+    const lands = isCastling(before, best) ? undefined : after.board.get(best.to)!;
+    const guards = !!lands && attacks(lands, best.to, after.board.occupied).has(at) && !!point?.words.includes(" now guards ") && point.arrows.some((a) => a.to === at);
+    const kept: Mark[] = [{ kind: "arrow", from: reply.from, to: at, tone: "bad", thin: true }, ...(job[1] ? [{ kind: "ring", at: reply.to, tone: "good" } as Mark] : [])];
+    const goes = job[1] ? `still ${job[1]}` : `is still ${job[2]}`;
+    if (guards) return { text: `Your ${lands!.role} guards your ${role} on ${on}. The ${role} ${goes}.`, marks: [{ kind: "arrow", from: best.to, to: at, tone: "good" }, ...kept] };
+    return { text: `${point ? `${point.words} ` : ""}Your ${role} on ${on} ${goes}.`, marks: [...pointed, ...kept] };
+  }
+  if (point) return { text: point.words, marks: pointed };
+  if (holds && /where it was safe$/.test(target)) return { text: `Your ${role} stays safe on ${on}.`, marks: [{ kind: "ring", at, tone: "good" }] };
+  const idea = goodIdea(ideaWords(before, best, you));
+  return { text: idea, marks: pictureOf(before, best, idea, true, you) };
 }
 /** No reason worked out for it (a good move, or a slip of theirs with nothing falling): what the coach's other checks said. */
 function unnamed(c: WhyAsked): PlayableStep[] {

@@ -94,6 +94,7 @@ npm run build          # production build into dist/ (+ offline copy)
   `src/story.ts` plays the moves out, one a tap, each with what it does and its arrows, and stops when the point is made. How the rules were tested (50 new slips at a time) is in the data repo, `trial/method`
 - `src/yourMove.ts` Why? is about the move you played, Show best about the better one, and they never say the same (`why-check` counts it): when the reason is all in the better
   move, Why? says what yours gives them time for (Stockfish's first reply, or its second when level with it, if it does something you can see and the better move takes that away; a missed fork, win or checkmate comes first), what it doesn't do, or else what chance was missed, on your own move's board
+  Show best never credits the better move with what another piece goes on doing ("leaves your knight on e4"): it says what the move itself does, then what the other piece still does (`leftAlone` in `src/why.ts`)
 - `src/formula.ts` the formula every reason has to fit: which move, what it does, to what, why, what it costs; blanks filled from the board and Stockfish's two lines, always the
   same plain sentence ("Allows pawn to e5. It attacks your knight on f6. It can't move: your queen is behind it. You lose a knight."). `soft`: true of many moves
 - `node tools/why-check.mjs` runs both over the saved slips (`batch/slips.json`, in the data repo) and counts silent answers, missing drawings, answers about the wrong move and blanks, idea by idea; it fails above 1% silent.
