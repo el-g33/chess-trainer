@@ -21,7 +21,7 @@ import { makeSquare, opposite, parseUci, parseSquare } from "chessops/util";
 
 import { type Score, afterMove, isCastling } from "./coach";
 import { type Item, type Term, items } from "./ledger";
-import { passed, subject } from "./quietMove";
+import { passed, subject, wasComing } from "./quietMove";
 import { type Evaluation, winningChance } from "./review";
 import { exchangeGain, forkOf, replyWins } from "./tactics";
 import { checksItself, ideaOf, otherwise, withIdea } from "./winIdea";
@@ -442,7 +442,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     // ("taking your c5 pawn", not "pawn takes your c5 pawn")
     const said = loot ? `taking your ${loot.role === "pawn" ? `${makeSquare(reply.to)} pawn` : loot.role}` : name(a, reply, you);
     // (stepping out of your check isn't a plan to stop)
-    if (!b.isLegal(reply)) { if (!b.isCheck() && !a.isCheck() && b.board.get(reply.from)?.color === them) give("prevents", 0.7, `stops ${loot ? `their ${a.board.get(reply.from)!.role} ` : ""}${said}`); }
+    if (!b.isLegal(reply)) { if (wasComing(before, reply) && !b.isCheck() && !a.isCheck() && b.board.get(reply.from)?.color === them) give("prevents", 0.7, `stops ${loot ? `their ${a.board.get(reply.from)!.role} ` : ""}${said}`); }
     // (when doing nothing loses as much, it's the threat, not the answer)
     else if (meets && chance(meets) - chance(better) >= 5 && !(threat && chance(threat) >= chance(meets) - 5 && passes! >= 25)) {
       const f = future(afterMove(b, reply), meets.line);
@@ -635,7 +635,7 @@ export function reasons(before: Chess, played: NormalMove, best: NormalMove, loo
     }
   }
   // their answer, which it takes away, and what that was for
-  if (reply && a.isLegal(reply) && !isCastling(a, reply) && !a.board.get(reply.to) && !b.isLegal(reply) && !b.isCheck() && b.board.get(reply.from)?.color === them) {
+  if (reply && a.isLegal(reply) && wasComing(before, reply) && !isCastling(a, reply) && !a.board.get(reply.to) && !b.isLegal(reply) && !b.isCheck() && b.board.get(reply.from)?.color === them) {
     const why = purpose(a, reply);
     // (stepping out of your check isn't a plan to stop)
     if (why && !why.startsWith("where") && !a.isCheck()) give("gain", 0.75, reply.to === best.to ? `gets there before their ${a.board.get(reply.from)!.role}, ${would(why)}` : `stops ${name(a, reply, you)}, ${would(why)}`);

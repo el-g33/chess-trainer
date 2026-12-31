@@ -8,6 +8,7 @@ import type { Color, NormalMove, Role } from "chessops/types";
 import { makeSquare, opposite } from "chessops/util";
 
 import { afterMove, isCastling } from "./coach";
+import { wasComing } from "./quietMove";
 import { ideaWords } from "./better";
 import { targetsOf } from "./narrate";
 import { type Future, type Looks, fates, future, hauls } from "./futures";
@@ -124,6 +125,17 @@ function findCause(f: Future, before: Chess, side: Color, words: string): Cause 
   return lost && { ply: lost.ply, role: lost.role, square: lost.square, from: lost.from, ...(haul?.paid ? { paid: haul.paid } : {}) };
 }
 
+/** Their reply was only possible because your piece moved: it stood in the way, or it's the one they take. */
+function stays(before: Chess, played: NormalMove, best: NormalMove, reply: NormalMove): Effect | undefined {
+  if (wasComing(before, reply) || best.from === played.from || isCastling(before, played)) return undefined;
+  const role = before.board.get(played.from)!.role;
+  if (between(reply.from, reply.to).has(played.from)) {
+    const behind = before.board.get(reply.to);
+    return { does: "leaves", target: `your ${role} on ${makeSquare(played.from)}, ${behind?.color === before.turn ? `where it shields your ${thing(behind.role, reply.to)}` : `in the way of their ${before.board.get(reply.from)?.role ?? "piece"}`}` };
+  }
+  return reply.to === played.to ? { does: "leaves", target: `your ${role} on ${makeSquare(played.from)}, where it was safe` } : undefined;
+}
+
 /** How the better move keeps what yours loses. */
 function saves(before: Chess, played: NormalMove, best: NormalMove, f: Future, cause: Cause, reply: NormalMove | undefined): Effect {
   const [a, b] = [f.at[1], afterMove(before, best)];
@@ -132,7 +144,10 @@ function saves(before: Chess, played: NormalMove, best: NormalMove, f: Future, c
   if (reply && best.to === reply.from) return { does: "takes", target: `their ${a.board.get(reply.from)!.role}, which would do the damage` };
   const lands = isCastling(before, best) ? undefined : b.board.get(best.to)!;
   const over = b.board.occupied;
-  if (reply && !b.isLegal(reply)) return { does: b.isCheck() ? "gives check, so there's no time for" : "stops", target: called(a, reply) };
+  // (possible only because of your own move: the better one leaves that piece where it did its job)
+  const opened = reply && !b.isLegal(reply) && !b.isCheck() ? stays(before, played, best, reply) : undefined;
+  if (opened) return opened;
+  if (reply && !b.isLegal(reply) && (b.isCheck() || wasComing(before, reply))) return { does: b.isCheck() ? "gives check, so there's no time for" : "stops", target: called(a, reply) };
   if (lands && attacks(lands, best.to, over).has(cause.from)) return { does: "guards", target: it };
   const taker = f.moves[cause.ply];
   if (lands && taker && attacks(lands, best.to, over).has(taker.from) && b.board.get(taker.from)?.color === b.turn) return { does: "attacks", target: `their ${b.board.get(taker.from)!.role} first` };
@@ -183,6 +198,8 @@ export function formula(asked: "why" | "bestWhy", said: Said | undefined, before
       const mate = said.id === "mated" ? "the game" : "the game";
       if (asked === "why") return done("allows", { move: called(worse.at[1], reply), does: said.id === "mated" ? "checkmates" : "starts a forced checkmate of", target: "your king", cost: mate }, ["move", "does", "target", "cost"]);
       const b = afterMove(before, best);
+      const kept = b.isLegal(reply) ? undefined : stays(before, played, best, reply);
+      if (kept) return done("avoids", { move: better, ...kept, cost: "your king safe" }, ["move", "does", "target", "cost"]);
       return done("avoids", { move: better, does: b.isLegal(reply) ? "gets out of" : "stops", target: b.isLegal(reply) ? "the checkmate" : called(worse.at[1], reply), cost: "your king safe" }, ["move", "does", "target", "cost"]);
     }
     const cause = said.cause ?? findCause(worse, before, you, said.words);
@@ -226,6 +243,8 @@ export function formula(asked: "why" | "bestWhy", said: Said | undefined, before
     const does = /^That (?:move )?(.*)\.$/.exec(said.words)?.[1];
     return does ? quiet(called(before, played), does, "does") : quiet(better, said.words.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase()));
   }
-  if (reply && !afterMove(before, best).isLegal(reply)) return done("avoids", { move: better, does: "stops", target: called(worse.at[1], reply) }, ["move", "does", "target"]);
+  const kept = reply && !afterMove(before, best).isLegal(reply) ? stays(before, played, best, reply) : undefined;
+  if (kept) return done("avoids", { move: better, ...kept }, ["move", "does", "target"]);
+  if (reply && !afterMove(before, best).isLegal(reply) && wasComing(before, reply)) return done("avoids", { move: better, does: "stops", target: called(worse.at[1], reply) }, ["move", "does", "target"]);
   return general();
 }

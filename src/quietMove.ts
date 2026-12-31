@@ -255,6 +255,12 @@ export function passed(before: Chess): Chess | undefined {
   return other.isCheck() || other.isEnd() || [...other.board.pieces(before.turn, "king")].some((k) => other.kingAttackers(k, other.turn, other.board.occupied).nonEmpty()) ? undefined : other;
 }
 
+/** Could they have played this already, before your move? If not, your own move made it possible (a line opened, a piece put
+ *  where it's taken), and a better move doesn't "stop" it. */
+export function wasComing(before: Chess, reply: NormalMove): boolean {
+  return before.isCheck() || turned(before, opposite(before.turn)).isLegal(reply);
+}
+
 /** The slips worth asking about. */
 export const asksWhy = (rating: string) => ["Inaccuracy", "Mistake", "Miss"].includes(rating);
 

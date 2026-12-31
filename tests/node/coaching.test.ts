@@ -764,6 +764,12 @@ export default async function run() {
     const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] });
     return [story.why, story.best].map((list) => list.map((t) => t.text).join(" > ")).join(" || ");
   };
+  const kept = (fen: string, played: string, best: string, line: string, piece: string) =>
+    formula("bestWhy", { id: "outnumbered", words: `Your move left your ${piece} open to attack.`, share: 1 }, pos(fen), uci(played), uci(best), { played: { score: { cp: 300 }, line }, better: { score: { cp: 0 }, line: "g1h1 h8g8" } });
+  const shield = kept("4r2k/6pp/8/5b2/8/3n4/1B3PPP/1Q4K1 b - - 0 30", "d3b2", "e8d8", "b1f5 b2c4 f5d5", "bishop");
+  check("Formula: a move that only your own move made possible isn't 'stopped'", [shield.does, shield.target], ["leaves", "your knight on d3, where it shields your bishop on f5"]);
+  const taken = kept("4r2k/6pp/8/2n5/8/5P2/3B2PP/1Q4K1 b - - 0 30", "c5e4", "e8d8", "f3e4 e8e4 d2c3", "knight");
+  check("Formula: a piece you put where it's taken", [taken.does, taken.target], ["leaves", "your knight on c5, where it was safe"]);
   check("Story: a fork missed", storyTold("r3k3/5ppp/8/3N4/8/8/5PPP/6K1 w q - 0 30", "g1f1", "d5c7", [-200, "e8d7 f1e2 a8a2"], [300, "e8d7 c7a8 g7g6 g1f1"], "One of your pieces could have attacked two of theirs."),
     "You missed a chance to play a fork. || Knight to c7 comes with check and attacks their rook on a8. > Their king to d7 attacks your knight on c7. > Your knight takes their rook on a8. You win a rook.");
   check("Story: a piece left where a pawn takes it", storyTold("4k3/2p2ppp/8/8/8/2N5/5PPP/6K1 w - - 0 30", "c3d5", "c3e4", [300, "c7c6 g1f1 c6d5 f1e2"], [400, "e8e7 g1f1 e7e6"], "Your knight has gone to a square they control.").split(" || ")[0].split(" > ").pop(), "Their pawn takes your knight on d5.");
