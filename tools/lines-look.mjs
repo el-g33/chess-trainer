@@ -13,7 +13,7 @@ import { availableParallelism } from "node:os";
 const root = new URL("../", import.meta.url).pathname;
 const [depth, most, name] = [Number(process.argv[2] ?? 12), Number(process.argv[3] ?? Infinity), process.argv[4] ?? "lines.jsonl"];
 const out = `${root}batch/${name}`;
-const slips = JSON.parse(readFileSync(`${root}batch/slips.json`, "utf-8"));
+const slips = JSON.parse(readFileSync(`${root}batch/${process.env.FROM ?? "slips.json"}`, "utf-8"));
 const uci = (m) => (typeof m === "string" ? m : "abcdefgh"[m.from & 7] + ((m.from >> 3) + 1) + "abcdefgh"[m.to & 7] + ((m.to >> 3) + 1) + (m.promotion ? { queen: "q", rook: "r", bishop: "b", knight: "n" }[m.promotion] : ""));
 // (castling is saved as the king taking its rook; Stockfish wants the square the king lands on, and stops at anything else)
 const standard = (fen, move) => {
@@ -27,7 +27,8 @@ const standard = (fen, move) => {
 };
 const done = new Set(existsSync(out) ? readFileSync(out, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l).slip) : []);
 // (spread out, so a part of them is a fair sample)
-const queue = slips.map((_, i) => (i * 1777) % slips.length).slice(0, most).filter((i) => !done.has(i));
+const only = process.env.SLIPS?.split(",").map(Number); // (or just these)
+const queue = (only ?? slips.map((_, i) => (i * 1777) % slips.length)).slice(0, most).filter((i) => !done.has(i));
 
 function engine() {
   const child = spawn("node", [`${root}node_modules/stockfish/bin/stockfish-19-lite-single.js`], { stdio: ["pipe", "pipe", "ignore"] });
@@ -42,7 +43,7 @@ function engine() {
     }
   });
   child.on("exit", (code) => code && (console.log(`Stockfish stopped: ${last}`), process.exit(1)));
-  child.stdin.write("setoption name MultiPV value 4\nsetoption name Hash value 32\n");
+  child.stdin.write(`setoption name MultiPV value ${process.env.WIDE ?? 4}\nsetoption name Hash value 32\n`);
   return { look: (fen, moves) => new Promise((ok) => {
     [lines, end, last] = [{}, ok, `${fen} ${moves.join(" ")}`];
     child.stdin.write(`position fen ${fen}${moves.length ? ` moves ${moves.join(" ")}` : ""}\ngo depth ${depth}\n`);
@@ -56,7 +57,7 @@ await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }
     const [played, best] = [slips[i].played, uci(slips[i].best)].map((m) => standard(fen, m));
     const it = { slip: i, replies: await e.look(fen, [played]), answers: await e.look(fen, [best]) };
     // (the answer the coach talks about: the one in the saved look)
-    it.reply = (slips[i].looks.played?.line ?? it.replies[0]?.line ?? "").split(" ")[0];
+    it.reply = ((process.env.WIDE === "2" ? undefined : slips[i].looks.played?.line) ?? it.replies[0]?.line ?? "").split(" ")[0];
     it.defences = it.reply ? await e.look(fen, [played, it.reply]) : [];
     appendFileSync(out, `${JSON.stringify(it)}\n`);
   }

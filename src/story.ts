@@ -215,6 +215,32 @@ function typical(lines: Line[], side: Color, less: "gain" | "loss"): Line {
   return lines[nets.indexOf(order[less === "gain" ? (order.length - 1) >> 1 : order.length >> 1])];
 }
 
+/** What a line comes to by its very end, with what can still be taken back there. */
+export function whole(line: Line, side: Color): number {
+  const at = line.at[line.moves.length];
+  if (at.isCheckmate()) return at.turn === side ? -100 : 100;
+  const net = lead(at, side) - lead(line.at[0], side);
+  const last = line.moves.length - 1;
+  if (last < 0 || taken(line, last) === undefined) return net;
+  const to = line.moves[last].to;
+  const back = Math.max(0, ...[...at.board[at.turn]].filter((from) => at.isLegal({ from, to })).map((from) => exchangeGain(at, { from, to })));
+  return net + (at.turn === side ? back : -back);
+}
+const COUNT: Record<string, number> = { a: 1, two: 2, 2: 2, three: 3, several: 2 };
+/** The last question before "you lose" or "you missed a chance to win" is said: do all the lines bear it out, to their ends, and isn't it so
+ *  whichever move you play? */
+function agreed(head: string, yours: Line[], better: Line[]): boolean {
+  const you = yours[0].at[0].turn;
+  const said = /^(You lose|You missed a chance to (?:gain a tempo and )?win) (a|your|their|two|2|three|several) (pawn|knight|bishop|rook|queen)s?(?: for (a|two|three|several) (pawn|knight|bishop|rook)s?)?$/.exec(head);
+  // (a fork or a pin that wins nothing isn't what you missed)
+  if (/^You missed a chance to .*(fork|pin a|skewer|discovered|two pieces)/.test(head)) return better.every((line) => whole(line, you) - whole(yours[0], you) >= 1);
+  if (!said) return true;
+  const due = Math.max(1, 0.6 * (POINTS[said[3] as Role] * (COUNT[said[2]] ?? 1) - (said[4] ? POINTS[said[5] as Role] * COUNT[said[4]] : 0)));
+  const [mine, top] = [yours, better].map((lines) => lines.map((line) => whole(line, you)));
+  if (said[1] === "You lose") return mine.every((n) => n <= -due) && !(top.every((n) => n <= -due) && top[0] <= mine[0]);
+  return top.every((n) => n >= due || n - mine[0] >= due) && !(mine.every((n) => n >= due) && mine[0] >= top[0]);
+}
+
 /** `others`: Stockfish's other lines as good as these (src/otherLines.ts). `head`: the headline; `speaks`: it comes from the reading (`it`); `better`: what else can be said of the better move. */
 export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean, played: string, best: string, better: { text: string; marks: Mark[] }, loss = 0, others: { yours: string[]; better: string[] } = { yours: [], better: [] }): Story {
   const you = before.turn;
@@ -257,6 +283,7 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   const vague = /^(There was a better move|A little more accurate)$/.test(head);
   if (vague && stays && /^You lose /.test(fell)) head = fell.slice(0, -1);
   if (pushed && (/^You've allowed .+ to [a-h][1-8]$/.test(head) || head === "You lose a pawn")) head = "You've overextended your pawn";
+  if (!agreed(head, all[0], all[1])) head = NO_REASON;
   // (what it came to, unless the last picture shows another piece going)
   const last = taken(yours, end - 1);
   if (fell && why.length && `${head}.` !== fell && last && (fell.includes(last) || /take back\.$/.test(why[why.length - 1].text))) why[why.length - 1].text += ` ${fell}`;

@@ -18,7 +18,7 @@ if (process.send) {
   globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   const server = await createServer({ root, appType: "custom", logLevel: "error", server: { middlewareMode: true, hmr: false, ws: false } });
   const { holds } = await createServerModuleRunner(server.environments.ssr, { hmr: false }).import("/tools/linesCheck.ts");
-  const slips = JSON.parse(await readFile(`${root}batch/slips.json`, "utf-8"));
+  const slips = JSON.parse(await readFile(`${root}batch/${process.env.FROM ?? "slips.json"}`, "utf-8"));
   const found = lines.filter((_, i) => i % n === k).flatMap((l) => holds(slips[l.slip], l).map((h) => ({ slip: l.slip, rating: slips[l.slip].rating, ...h })));
   await server.close();
   process.send(found, () => process.exit(0));

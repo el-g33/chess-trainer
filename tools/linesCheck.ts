@@ -87,6 +87,12 @@ export function holds(slip: Slip, lines: Lines): Held[] {
   const mateFor = (l: Line[], good: boolean) => l.length > 0 && l[0].score.mate !== undefined && (good ? l[0].score.mate! > 0 : l[0].score.mate! < 0);
   const out: Held[] = [];
   const say = (side: "why" | "bestWhy", claim: string, text: string, verdict: Verdict, note = "") => out.push({ asked: side, claim, text, verdict, note, told: [asked.why, asked.bestWhy].map((l) => l.map((x) => x.text).join(" > ")).join(" || ") });
+  // (a piece named: it's really gone, no piece as good came back for it, and it isn't paid for in pawns; how many pawns came with it matters less)
+  const pieces = (p: Played, sign: 1 | -1, role: Role, for_?: string) => {
+    if (VALUE[role] < 3 || p.net * sign < 1) return false;
+    const net = p.taken.reduce((sum, t) => sum + (t.role === "pawn" ? 0 : (t.side === you ? -1 : 1) * VALUE[t.role]), 0) * sign;
+    return net >= VALUE[role] - (for_ && for_ !== "pawn" ? VALUE[for_ as Role] : 0) && p.taken.some((t) => t.role === role && (t.side === you) === (sign < 0));
+  };
   const nets = (l: Played[]) => l.map((p) => p.net).join(",");
   const falls = (p: Played, side: Color, role?: string, from?: number) => p.taken.some((t) => t.side === side && (!role || t.role === role) && (from === undefined || t.from === from));
 
@@ -95,13 +101,13 @@ export function holds(slip: Slip, lines: Lines): Held[] {
   let m: RegExpExecArray | null;
   if ((m = new RegExp(`^You lose (a|your|two|three|several) (${ROLE})s?(?: for (a|two|three) (${ROLE})s?)?\\.$`).exec(head))) {
     const due = VALUE[m[2] as Role] * (NUMBER[m[1]] ?? 1) - (m[3] ? VALUE[m[4] as Role] * NUMBER[m[3]] : 0);
-    const lost = (p: Played) => p.net <= -Math.max(1, due * 0.6) || p.mate;
+    const lost = (p: Played) => p.net <= -Math.max(1, due * 0.6) || p.mate || pieces(p, -1, m![2] as Role, m![4]);
     const v = share(defences, lost);
     const same = answers.every(lost) && answers[0].net <= defences[0].net;
     say("why", "you lose", head, v === "holds" && same ? "anyway" : v, `after yours ${nets(defences)}; after the better one ${nets(answers)}`);
   } else if ((m = new RegExp(`^You missed a chance to (?:gain a tempo and )?win (a|two|three|several|their) (${ROLE})s?(?: for (a|two|three) (${ROLE})s?)?\\.$`).exec(head))) {
     const due = VALUE[m[2] as Role] * (NUMBER[m[1]] ?? 1) - (m[3] ? VALUE[m[4] as Role] * NUMBER[m[3]] : 0);
-    const won = (p: Played) => p.net >= Math.max(1, due * 0.6) || p.mate;
+    const won = (p: Played) => p.net >= Math.max(1, due * 0.6) || p.mate || pieces(p, 1, m![2] as Role, m![4]);
     // (won back what they'd just taken counts too: the count against the line after the move played)
     const ahead = (p: Played) => p.net - replies[0].net >= Math.max(1, due * 0.6);
     const v = share(answers, (p) => won(p) || ahead(p));
@@ -113,6 +119,12 @@ export function holds(slip: Slip, lines: Lines): Held[] {
     const theirs = asked.why.find((s) => s.last && s.from.turn === they)?.last;
     if (theirs) say("why", head.replace(/^(You\S* \S+ (?:their |the |a |to )?\w+).*/, "$1").slice(0, 34), head, share(replies, (p) => p.moves.some((x) => x.side === they && x.to === theirs.to && x.from === theirs.from && x.ply <= 5)), `${makeUci(theirs)} of ${level(lines.replies, they).map((l) => l.line.split(" ")[0])}`);
   } else if (/tempo|with check/.test(head) && /missed/.test(head)) say("why", "missed: tempo", head, "holds");
+  // (a fork or a pin has to come to something: a piece or a pawn more than after your own move)
+  else if (/^You missed a chance to .*(fork|pin a|skewer|discovered|two pieces)/.test(head)) say("why", `missed: ${/fork|pin|skewer|discovered|two/.exec(head)![0]}`, head, share(answers, (p) => p.net - replies[0].net >= 1 || p.mate), `after the better one ${nets(answers)}; after yours ${nets(replies)}`);
+  else if (/^You lose (more than you win|material)/.test(head)) say("why", "you lose", head, share(defences, (p) => p.net < 0 || p.mate), `after yours ${nets(defences)}; after the better one ${nets(answers)}`);
+  else if (/win material/.test(head)) say("why", "missed: win", head, share(answers, (p) => p.net > 0 && p.net > replies[0].net), `after the better one ${nets(answers)}; after yours ${nets(replies)}`);
+  else if (/save the game/.test(head)) say("why", "missed: draw", head, share(answers, (p) => p.net >= replies[0].net));
+  else if (/passed pawn|new queen/.test(head) && /missed/.test(head) && before.board.get(best.from)?.role === "pawn") say("why", "missed: passed pawn", head, share(answers, (p) => p.moves.filter((x) => x.side === you && x.first === best.from).length >= 2 || p.net > replies[0].net));
 
   // --- Show best ---
   const text = asked.bestWhy[0]?.text ?? "";
