@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.137",
+    items: [
+      { icon: "target", title: "Only reasons you can see", text: "In a review, Why? now gives a reason only when the board shows one: a piece won or lost, two pieces attacked at once, a piece that has to move, checkmate. When there isn't one, the coach just says there was a better move. Tap Show best to see it." },
+      { icon: "eye", title: "Lost means lost", text: "\"You lose a rook\" is only said when you end up behind, not when the rooks are swapped. And when a pawn goes too far forward to be held, the coach says so." },
+    ],
+  },
+  {
     version: "3.136",
     items: [
       { icon: "target", title: "A headline first, then the board shows you", text: "In a review, tap Why? on a weak move and the coach names the idea in a few words, like \"You missed a chance to play a fork\" or \"You've allowed the opponent to develop with tempo\". Keep tapping to see the moves that prove it, one at a time." },

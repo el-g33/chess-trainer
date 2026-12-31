@@ -69,7 +69,7 @@ export function storySteps(c: WhyAsked): PlayableStep[] | undefined {
   const loss = winningChance(now.score, before.turn) - winningChance(reply.score, before.turn);
   const head = headline(words, it, loss, slip.share);
   const [mover, top] = [asLine(makeUci(played), reply.line), asLine(makeUci(best), better.line)];
-  const told = storyOf(before, it, head, readingSpeaks(words, it, loss), mover, top, { text: good.text, marks: good.drawing?.marks ?? [] });
+  const told = storyOf(before, it, head, readingSpeaks(words, it, loss), mover, top, { text: good.text, marks: good.drawing?.marks ?? [] }, loss);
   const says = (text: string) => {
     if (viewer !== null && !c.theirSlip) return text;
     const plain = text.replace(/\bthe opponent\b/g, "them");

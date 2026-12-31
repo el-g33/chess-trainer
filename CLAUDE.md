@@ -88,6 +88,7 @@ npm run build          # production build into dist/ (+ offline copy)
 - In a review, a slip's Why? is a headline and then the board (30 December 2026, the owner's wording: "You missed a chance to play a fork", "You've allowed the opponent to develop
   with tempo", "You lose a rook"): `storySteps` in `src/why.ts` (when it has nothing to go on, `whySteps` speaks as before; so do Playable, coached games and why-check).
   `src/coachRead.ts` reads Stockfish's two lines for what was conceded and how; `src/headline.ts` picks between it and the phrasebook's words and makes the headline;
+  a reason is only given when the board shows it (`sharpen`, `shows` and `CLEAR` in `src/story.ts`, 31 December 2026: "rather a non-reason than a misleading one"); otherwise "There was a better move", and Show best tells the rest;
   `src/story.ts` plays the moves out, one a tap, each with what it does and its arrows, and stops when the point is made. How the rules were tested (50 new slips at a time) is in the data repo, `trial/method`
 - `src/yourMove.ts` Why? is about the move you played, Show best about the better one, and they never say the same (`why-check` counts it): when the reason is all in the better
   move, Why? says what yours gives them time for (Stockfish's first reply, or its second when level with it, if it does something you can see and the better move takes that away; a missed fork, win or checkmate comes first), what it doesn't do, or else what chance was missed, on your own move's board

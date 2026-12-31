@@ -152,6 +152,22 @@ function read(w: any, you: any) {
 const count = (xs: any[], t: (x: any) => boolean) => xs.filter(t).length;
 const med = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
 
+/** Taking a knight with the bishop that sits behind its own pawn by your king ("light" or "dark": the squares it leaves weak). */
+function guardBishop(b: any, m: any): "light" | "dark" | undefined {
+  const you = b.turn;
+  if (b.board.get(m.from)?.role !== "bishop" || b.board.get(m.to)?.role !== "knight") return undefined;
+  const [file, up] = [m.from & 7, you === "white" ? 8 : -8];
+  if (![1, 6].includes(file) || m.from >> 3 !== (you === "white" ? 1 : 6)) return undefined;
+  const front = b.board.get(m.from + up);
+  if (front?.role !== "pawn" || front.color !== you) return undefined;
+  const king = b.board.kingOf(you);
+  const [kf, home] = [king & 7, king >> 3 === (you === "white" ? 0 : 7)];
+  // (castled behind it, or still on its way there)
+  const toCome = kf === 4 && [...b.castles.castlingRights].some((r: number) => r >> 3 === king >> 3 && r > king === file > 4);
+  if (!home || !(toCome || Math.abs(kf - file) <= 1)) return undefined;
+  return ((m.from >> 3) + file) % 2 ? "light" : "dark";
+}
+
 /** what a piece bears on from a square, in words: something it can win, or a square by the king */
 function aims(p: any, s: number, whose: string): string | undefined {
   const it = p.board.get(s);
@@ -993,20 +1009,35 @@ function method(b: Chess, L: Lines): Omit<Answer, "head" | "falls"> | undefined 
         end: P[3].moves.findIndex((m: any, j: number) => j % 2 === 1 && (m.to & 7) === f),
       });
   }
-  if (count(br, (f) => f.castled.you) >= 3 && !count(pr, (f) => f.castled.you) && br[0].canCastle && !c.some((x) => x.kind === "castle"))
+  // the bishop that guards your king's squares (on g2, behind the g3 pawn), swapped for a knight
+  const wing = guardBishop(b, played);
+  const keeps = (m: any) => B.every((w) => w.at[Math.min(3, w.at.length - 1)].board.pieces(you, "bishop").size() >= b.board.pieces(you, "bishop").size()) && b.board.get(m.from)?.role !== "king";
+  if (wing !== undefined && P[0].moves[1]?.to === played.to && cost >= 40 && keeps(best))
     add({
-      kind: "castleSoon",
-      mode: "missed",
-      what: "a safe king",
-      how: isCastling(b, best) ? "You could castle now, and after your move you don't get round to it" : "You don't get the time to castle",
-      say: isCastling(b, best) ? "Castle first. After your move, you don't get the time to." : `After ${mv(b, best, you, true)} you get to castle. After your move, you don't.`,
-      mech: "castleSoon",
-      worth: 75,
-      n: count(br, (f) => f.castled.you),
-      w: B[3],
-      end: br[3].castled.youAt ?? 0,
-      best: true,
+      kind: "guardBishop",
+      mode: "allowed",
+      what: "the bishop by your king",
+      how: "That bishop guards the squares around your king",
+      say: `With your ${sq(played.from)} bishop gone, the ${wing} squares around your king are weak.`,
+      mech: "guardBishop",
+      worth: 85,
+      n: 4,
+      w: P[3],
+      end: 1,
     });
+  // castling later in the better line isn't the reason, however often it comes: what the better move does itself is
+  if (count(br, (f) => f.castled.you) >= 3 && !count(pr, (f) => f.castled.you) && br[0].canCastle && !c.some((x) => x.kind === "castle")) {
+    const plain = { mode: "missed", worth: 75, n: count(br, (f) => f.castled.you), w: B[3], end: br[3].castled.youAt ?? 0, best: true };
+    const it = b.board.get(best.from)!;
+    const next = count(B, (w: any) => w.moves[2] && isCastling(w.at[2], w.moves[2])) >= 3 ? ", and castling comes next" : "";
+    const atHome = best.from >> 3 === (you === "white" ? 0 : 7);
+    if (isCastling(b, best))
+      add({ ...plain, kind: "castleSoon", what: "a safe king", how: "You could castle now, and after your move you don't get round to it", say: "Castle first. After your move, you don't get the time to.", mech: "castleSoon" });
+    else if (!b.board.get(best.to) && it.role === "pawn" && [27, 28, 35, 36].includes(best.to))
+      add({ ...plain, kind: "takeCentre", what: "the centre", how: "The centre was there to take", say: `${cap(mv(b, best, you, true))} takes space in the centre${next}.`, mech: "takeCentre" });
+    else if (!b.board.get(best.to) && atHome && (it.role === "knight" || it.role === "bishop"))
+      add({ ...plain, kind: "develop", what: "development", how: `Your ${it.role} was still at home`, say: `${cap(mv(b, best, you, true))} develops your ${it.role}${next}.`, mech: "develop" });
+  }
 
   // 4. time: chased, or back where it came from; and what they did with it
   const spent = (w: any) => {
@@ -2803,6 +2834,9 @@ export function explain(b: Chess, playedU: string, bestU: string, L: Lines): Ans
       theirCastle: MISS + "stop them castling",
       castle: "You lose the right to castle",
       castleNow: MISS + "castle",
+      takeCentre: MISS + "take space in the centre",
+      develop: MISS + `develop your ${bi.role}`,
+      guardBishop: "You gave up the bishop guarding your king",
       perpetual: MISS + "save the game with a draw",
       stopPawn: MISS + "stop their passed pawn",
       queens: "You've allowed their pawn to queen",
