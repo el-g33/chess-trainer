@@ -2,12 +2,16 @@
 // a move that's really in its line (a typo would silently drop it), arrows
 // point between real squares, each lesson belongs to an opening in the
 // repertoire, and its intro setup plays legally too.
+import { readFileSync } from "node:fs";
+
 import { Chess } from "chessops/chess";
+import { makeBoardFen } from "chessops/fen";
 import { parseSan } from "chessops/san";
 import { makeSquare, parseSquare } from "chessops/util";
 
 import { DEMOS, demoSteps, introMoves } from "../../src/demos";
 import { REPERTOIRE } from "../../src/openings";
+import { LINE_NAMES, TEACHES } from "../../src/lineNames";
 import { LESSONS } from "../../src/lessons";
 import { COURSES, PLANS, STORIES, courseOf, type Beat, answerWords, courseRecord, courseStories, firstMoves, nextStory, replyOf, scoreOf, gradeAnswer, storyById, storyMove, storyRecord } from "../../src/storyLessons";
 import { courseBook, ideaOf, judgeKnown, judgeMove, lookBack, playMiddles, playReplies, positionKey, startOf } from "../../src/coursePlay";
@@ -186,5 +190,34 @@ export default async function run() {
   const lions: Parameters<typeof courseRecord>[1] = [{ result: "win", opening: "Black Lion", section: "e4" }, { result: "loss", opening: "Black Lion", section: "d4" }];
   same("a Black course's score is against its first move", [scoreOf(courseRecord(lion, lions)), scoreOf(courseRecord(lion, lions, "d4"))], [100, 0]);
   same("the course's score", [record, scoreOf(record)], [{ win: 1, loss: 0, draw: 1 }, 75]);
+  // Every course says which variation it teaches, and a lesson's name is what the opening list calls its line
+  const book = new Map<string, string>();
+  for (const file of "abcde") for (const row of readFileSync(`public/openings/${file}.tsv`, "utf-8").split("\n").slice(1)) {
+    const [, name, pgn] = row.split("\t");
+    if (!pgn) continue;
+    const at = Chess.default();
+    for (const san of pgn.trim().split(/\s+/).filter((t) => !/^\d+\./.test(t))) at.play(parseSan(at, san)!);
+    book.set(makeBoardFen(at.board) + at.turn, name);
+  }
+  same("every course says what it teaches", COURSES.filter((c) => !TEACHES[c.id]).map((c) => c.id), []);
+  const OTHER_WORDS = ["og-c3", "ae-8a3"]; // (the list calls 4.c3 the Classical; 8.a3 comes from the Reversed Dragon)
+  const named = new Map(COURSES.flatMap(courseStories).map((s) => [s.id, s]));
+  for (const [id, name] of Object.entries(LINE_NAMES)) {
+    checks++;
+    const line = named.get(id)?.line;
+    if (!line) {
+      failures.push(`${id}: "${name}" names no lesson with a line`);
+      continue;
+    }
+    const at = Chess.default();
+    let known = "";
+    for (const san of line.split(" ")) {
+      at.play(parseSan(at, san)!);
+      known = book.get(makeBoardFen(at.board) + at.turn) ?? known;
+    }
+    const list = known.toLowerCase().replace(/defense/g, "defence").replace("petrov", "petroff");
+    const missing = name.toLowerCase().split(/[ ,]+/).filter((w) => !["variation", "setup"].includes(w) && !list.includes(w));
+    if (missing.length && !OTHER_WORDS.includes(id)) failures.push(`${id}: "${name}", but the list says "${known}"`);
+  }
   return { name: "Opening lessons", checks, failures };
 }

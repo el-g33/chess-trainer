@@ -2,6 +2,7 @@
 // coach's bubble (always four rows, so the board never moves), your moves as
 // coloured dots, and a panel that explains a wrong move: take it back, or play
 // on and see. Tap the bubble to go on without waiting.
+import { LINE_NAMES, TEACHES } from "../lineNames";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import type { DrawShape } from "@lichess-org/chessground/draw";
@@ -241,7 +242,7 @@ export function drawCourses() {
       const row = element("div", "train-row story-row course-row");
       const open = button("course-row-open", () => unfold(row, which.opening));
       const label = element("span", "tr-label");
-      label.append(element("b", "", which.title), element("small", "", [done ? `${done} of ${all} lessons` : `${all} lessons`, score].filter(Boolean).join(", ")));
+      label.append(element("b", "", which.title), teaches(which), element("small", "", [done ? `${done} of ${all} lessons` : `${all} lessons`, score].filter(Boolean).join(", ")));
       open.append(thumb(which, "row"), label);
       row.append(open, addButton(which.opening));
       return row;
@@ -265,7 +266,7 @@ export function drawCourses() {
       const label = element("span", "course-now-words");
       if (which) {
         const { all, done, score } = about(which, slot);
-        label.append(element("b", "", which.title), progress(done, all), element("small", "", [`${done} of ${all} lessons`, score].filter(Boolean).join(", ")));
+        label.append(element("b", "", which.title), teaches(which), progress(done, all), element("small", "", [`${done} of ${all} lessons`, score].filter(Boolean).join(", ")));
       } else label.append(element("b", "", opening), element("small", "", "Quick guide"));
       const row = button("train-row course-row", () => unfold(row, opening, slot));
       row.append(thumb(which ?? guidePicture(opening), `row-${slot}`), label, element("span", "tr-go"));
@@ -326,7 +327,7 @@ export function openingCard(opening: string, slot?: Slot): HTMLElement {
     openCourse(which);
   });
   const words = element("span", "course-now-words");
-  words.append(element("b", "", which?.title ?? opening), element("small", "", `As ${user}${played(record) ? `, ${scoreOf(record)}% so far` : ""}`));
+  words.append(element("b", "", which?.title ?? opening), ...(which ? [teaches(which)] : []), element("small", "", `As ${user}${played(record) ? `, ${scoreOf(record)}% so far` : ""}`));
   if (which) {
     const see = element("small", "see-all", `${done} of ${lessons.length} lessons`);
     see.append(element("i", "", "See all ›"));
@@ -440,6 +441,7 @@ export function openingWork(on: Extract<WorkingOn, { opening: string }>, back: (
 export function openCourse(which: Course) {
   course = which;
   $("course-title").textContent = which.title;
+  $("course-teaches").textContent = TEACHES[which.id] ?? "";
   drawCourse();
   showScreen("course");
   const board = $("course-board");
@@ -449,6 +451,9 @@ export function openCourse(which: Course) {
   drawArrows(courseGround, which.board.arrows);
   requestAnimationFrame(() => courseGround?.redrawAll());
 }
+
+/** Which variation the course teaches, under its name. */
+const teaches = (which: Course) => element("small", "teaches", TEACHES[which.id] ?? "");
 
 function drawCourse() {
   const games = myGames();
@@ -482,6 +487,12 @@ function drawCourse() {
     const head = element("span", "course-head");
     const words = element("span", "tr-label");
     words.append(element("b", "", chapter.title), element("small", "", chapter.sub));
+    // (every lesson in it on the same variation: its name once, not on each)
+    // (nor the course's own variation: that's at the top)
+    const names = lessons.map((s) => ((TEACHES[told.id] ?? "").startsWith(LINE_NAMES[s.id] ?? "-") ? undefined : LINE_NAMES[s.id]));
+    const shared = names[0] && names.every((name) => name === names[0]) ? names[0] : undefined;
+    const named = !shared && names.some(Boolean);
+    if (shared) words.append(element("small", "teaches", shared));
     head.append(words);
     if (chapter.play) head.append(element("span", "course-go", "Play ›"));
     else if (single) head.append(dotsFor(single, last) ?? element("span", "course-go", "Start"));
@@ -490,8 +501,8 @@ function drawCourse() {
     if (lessons.length > 1) {
       // replies show your score against each; tactics just their names
       const tactics = lessons.every((s) => !s.line);
-      const tiles = element("span", `course-replies ${tactics ? "tactics" : ""}`);
-      tiles.append(...lessons.map((s) => {
+      const tiles = element("span", `course-replies ${tactics ? "tactics" : named ? "named" : ""}`);
+      tiles.append(...lessons.map((s, k) => {
         const tile = button("course-reply", () => openStory(s));
         if (tactics) {
           tile.append(element("b", "", replyOf(s)), dotsFor(s, last) ?? element("em", "", "Start"));
@@ -499,7 +510,7 @@ function drawCourse() {
         }
         const mine = storyRecord(s, games);
         const n = played(mine);
-        tile.append(element("b", "", replyOf(s)), element("span", `course-pc ${n && scoreOf(mine) < 50 ? "low" : ""}`, n ? `${scoreOf(mine)}%` : "–"),
+        tile.append(element("b", "", replyOf(s)), ...(named ? [element("small", "line-name", names[k] ?? "")] : []), element("span", `course-pc ${n && scoreOf(mine) < 50 ? "low" : ""}`, n ? `${scoreOf(mine)}%` : "–"),
           element("small", "", n ? `${n} game${n === 1 ? "" : "s"}` : "no games"), dotsFor(s, last) ?? element("em", "", "Start"));
         return tile;
       }));
@@ -632,7 +643,7 @@ export function openStory(which: Story, from: (() => void) | null = null) {
   const its = courseOf(which);
   if (COURSES.includes(its)) remember(its); // (not the middlegame plans: they're no opening)
   $("story-title").textContent = which.title;
-  $("story-record").textContent = which.about;
+  $("story-record").textContent = [LINE_NAMES[which.id], which.about].filter((words, i) => words && !(i === 0 && which.about.includes(words))).join(" · ");
   showScreen("story");
   const board = $("story-board");
   board.className = `story-board ${themeBox.value}`;
