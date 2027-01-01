@@ -13,6 +13,7 @@ import { type Answer, danger, does, walk } from "./coachRead";
 import type { Mark } from "./drawings";
 import type { PlayableStep } from "./playable";
 import { mainPoint } from "./pointArrows";
+import { similar } from "./similar";
 import { exchangeGain } from "./tactics";
 
 const POINTS: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
@@ -69,12 +70,12 @@ function lasting(line: Line, side: Color, it: Settled): Settled {
 }
 
 /** "You're a rook down.", "That's a knight for a pawn." What it came to, once the even swaps are crossed off. */
-function outcome(line: Line, side: Color, ply: number): string {
+function outcome(line: Line, side: Color, ply: number, pawns = true): string {
   if (line.moves.slice(0, ply).some((m) => m.promotion)) return "";
   const [lost, won]: Role[][] = [[], []];
   for (let i = 0; i < ply; i++) {
     const role = taken(line, i);
-    if (role) (line.at[i].turn === side ? won : lost).push(role);
+    if (role && (pawns || role !== "pawn")) (line.at[i].turn === side ? won : lost).push(role);
   }
   const first = { lost: [...lost], won: [...won] };
   // (a bishop for a bishop first, then a bishop for a knight)
@@ -291,15 +292,27 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   const vague = /^(There was a better move|A little more accurate)$/.test(head);
   if (vague && stays && /^You lose /.test(fell)) head = fell.slice(0, -1);
   if (pushed && (/^You've allowed .+ to [a-h][1-8]$/.test(head) || head === "You lose a pawn")) head = "You've overextended your pawn";
+  // (your extra pawn, left where they just take it: that's so whatever comes later)
+  const gave = head === "You lose a pawn" && bad.ply === 2 && pawnsUp(before, you) === 1 && taken(yours, 1) === "pawn" && lost.net === -1;
+  if (gave) head = "You gave back your extra pawn";
   if (!agreed(head, all[0], all[1])) head = NO_REASON;
+  if (/^You missed a chance to (gain a tempo and )?win a pawn$/.test(head) && pawnsUp(before, you) === -1 && gained.net === 1) head = head.replace("win a pawn", "win a pawn back");
+  // (nothing lost or missed to name: the two moves side by side)
+  const beside = head === NO_REASON || head === "The check leads nowhere" || (/^You missed a chance to win/.test(head) && sameJob(before, yours, top)) ? similar(before, it, all[0], all[1]) : undefined;
+  if (beside) {
+    head = beside.head;
+    // (nothing it left behind to show: what their reply does, when there's something to see)
+    if (beside.steps.length) why.splice(0, why.length, ...beside.steps.map((step): Told => ({ ...step, via: [] })));
+  }
   // (what it came to, unless the last picture shows another piece going)
   const last = taken(yours, end - 1);
-  if (fell && why.length && `${head}.` !== fell && last && (fell.includes(last) || /take back\.$/.test(why[why.length - 1].text))) why[why.length - 1].text += ` ${fell}`;
+  if (fell && !gave && why.length && `${head}.` !== fell && last && (fell.includes(last) || /take back\.$/.test(why[why.length - 1].text))) why[why.length - 1].text += ` ${fell}`;
   const first: Told = { text: `${head}.`, ply: 0, via: [], marks: /overextended/.test(head) ? [{ kind: "square", at: yours.moves[0].to, tone: "bad" }] : why.length && allowed ? opening(before, yours, end, you) : watch(before, top, you) };
   if (!first.marks.length) first.marks = named(it.say, yours.at[1], you);
   // (nothing to point at yet: the piece that had something better to do)
   const [from, moved] = [top.moves[0].from, yours.moves[0]];
   if (!first.marks.length && it.kind !== "level") first.marks = [{ kind: "ring", at: from !== moved.from ? from : isCastling(before, moved) ? yours.at[1].board.kingOf(you)! : moved.to, tone: "good" }];
+  if (beside) first.marks = [{ kind: "square", at: moved.to, tone: "bad" }];
   const hole = /^You gave up the ([a-h][1-8]) square$/.exec(head)?.[1];
   if (hole) {
     const [to, moved, reply] = [parseSquare(hole)!, yours.moves[0], yours.moves[1]];
@@ -374,6 +387,19 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   return { why: [first, ...(how ? [{ ...first, text: how }] : []), ...why], best: [lead_, ...rest], lines };
 }
 
+/** How many pawns `side` is ahead, with the same pieces on both sides (a bishop is as good as a knight); undefined when the pieces differ. */
+const pawnsUp = (at: Chess, side: Color) => {
+  const count = (who: Color, ...roles: Role[]) => roles.reduce((n, role) => n + at.board.pieces(who, role).size(), 0);
+  const even = ([["queen"], ["rook"], ["knight", "bishop"]] as Role[][]).every((roles) => count("white", ...roles) === count("black", ...roles));
+  return even ? count(side, "pawn") - count(opposite(side), "pawn") : undefined;
+};
+
+/** The other rook (or knight) to the same square. */
+const sameJob = (before: Chess, yours: Line, top: Line) => {
+  const [m, b] = [yours.moves[0], top.moves[0]];
+  return m.to === b.to && m.from !== b.from && !isCastling(before, b) && before.board.get(m.from)!.role !== "pawn" && before.board.get(m.from)!.role === before.board.get(b.from)?.role;
+};
+
 export const NO_REASON = "There was a better move";
 /** Reasons you can point at: something won or lost, two things attacked at once, a pin, a checkmate, a new queen. */
 export const CLEAR = /^You lose (?!a tempo|the right)|\bwin |fork|skewer|\bpin|discovered attack|two things|two pieces|checkmate|new queen|to queen|save the game|passed pawn|with the wrong piece/;
@@ -399,7 +425,9 @@ function sharpen(head: string, it: Answer, before: Chess, yours: Line, top: Line
   const gains = good.net >= 1 && good.net - bad.net >= 1; // (more than your own move brings in)
   if (wins && gains && good.net < POINTS[wins[3] as Role] * 0.6) {
     const won = /^You win (?!more)(.+)\.$/.exec(outcome(top, you, good.end));
-    head = won ? `${wins[1]}${wins[2] ?? ""}win ${won[1]}` : NO_REASON;
+    // (a pawn that falls on the way is left out: their queen for a rook)
+    const swap = won ? undefined : new RegExp(`^You win ((?:their|a) ${wins[3]} for .+)\\.$`).exec(outcome(top, you, good.end, false));
+    head = won || swap ? `${wins[1]}${wins[2] ?? ""}win ${(won ?? swap)![1]}` : NO_REASON;
   } else if (wins && !gains) head = wins[2] ? `${wins[1]}gain a tempo` : taken(top, 0) === wins[3] ? `${wins[1]}take their ${wins[3]}` : NO_REASON;
   said = /^(You missed a chance to )(gain a tempo and )?win (?:their|a) (pawn|knight|bishop|rook|queen)$/.exec(head);
   if (said && good.net <= 0 && goes(top, said[3], true)) head = said[2] ? `${said[1]}gain a tempo` : taken(top, 0) === said[3] ? `${said[1]}take their ${said[3]}` : NO_REASON;
@@ -407,7 +435,7 @@ function sharpen(head: string, it: Answer, before: Chess, yours: Line, top: Line
   if (/^You lose material$/.test(head) && bad.net >= 0) head = NO_REASON;
   // (a pawn of theirs that really gets that far, in the line)
   const far = you === "white" ? (s: number) => s >> 3 <= 2 : (s: number) => s >> 3 >= 5;
-  if (/pawn get close to queening$/.test(head) && !yours.at.some((at) => [...at.board.pieces(opposite(you), "pawn")].some(far))) head = NO_REASON;
+  if (/pawn get close to queening$/.test(head) && !yours.moves.some((m, i) => yours.at[i].turn !== you && yours.at[i].board.get(m.from)?.role === "pawn" && far(m.to))) head = NO_REASON;
   if (CLEAR.test(head) || / take their /.test(head)) return head;
   const gap = good.net - bad.net;
   if (gap >= (loss > BIG && good.net < 2 ? 2 : 1)) {

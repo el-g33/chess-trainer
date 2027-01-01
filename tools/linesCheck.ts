@@ -97,7 +97,14 @@ export function holds(slip: Slip, lines: Lines): Held[] {
   const falls = (p: Played, side: Color, role?: string, from?: number) => p.taken.some((t) => t.side === side && (!role || t.role === role) && (from === undefined || t.from === from));
 
   // --- the headline ---
-  const head = asked.why[0]?.text ?? "";
+  // (your extra pawn, or a pawn won back: a pawn lost or won all the same)
+  const told = asked.why[0]?.text ?? "";
+  const head = told.replace("You gave back your extra pawn", "You lose a pawn").replace("win a pawn back", "win a pawn");
+  // what the better move attacks and yours doesn't: it falls, it moves, or they guard it
+  const [aim, mine] = [[b, best], [a, played]].map(([at, move]) => [...(at as Chess).board[they]].filter((s) => reaches(at as Chess, (move as NormalMove).to, s) && (at as Chess).board.get(s)!.role !== "king"));
+  const fresh = aim.filter((s) => !mine.includes(s));
+  const minded = (p: Played) => fresh.some((s) => p.taken.some((t) => t.side === they && t.from === s) || p.moves.slice(0, 7).some((x) => x.side === they && x.first === s)
+    || (!!p.moves[1] && guarded(afterMove(b, { from: p.moves[1].from, to: p.moves[1].to }), s, they) > guarded(b, s, they)));
   let m: RegExpExecArray | null;
   if ((m = new RegExp(`^You lose (a|your|two|three|several) (${ROLE})s?(?: for (a|two|three) (${ROLE})s?)?\\.$`).exec(head))) {
     const due = VALUE[m[2] as Role] * (NUMBER[m[1]] ?? 1) - (m[3] ? VALUE[m[4] as Role] * NUMBER[m[3]] : 0);
@@ -112,7 +119,11 @@ export function holds(slip: Slip, lines: Lines): Held[] {
     const ahead = (p: Played) => p.net - replies[0].net >= Math.max(1, due * 0.6);
     const v = share(answers, (p) => won(p) || ahead(p));
     say("why", "missed: win", head, v === "holds" && replies.every(won) && replies[0].net >= answers[0].net ? "anyway" : v, `after the better one ${nets(answers)}; after yours ${nets(replies)}`);
-  } else if (/allowed checkmate/.test(head)) say("why", "allowed mate", head, mateFor(lines.replies, true) ? "holds" : "none", JSON.stringify(lines.replies[0].score));
+  } else if (/went to the wrong square|one piece instead of two/.test(head)) say("why", "wrong square", head, share(answers, minded), `the better one attacks ${fresh.length}`);
+  else if (/^(Right idea, wrong|You (?:took|take back) with the wrong)/.test(head)) say("why", "wrong piece", head, played.to === best.to && played.from !== best.from ? "holds" : "none");
+  else if (/^There was no rush/.test(head)) say("why", "no rush", head, share(answers, (p) => p.moves.slice(1, 7).some((x) => x.side === you && x.to === played.to) || p.taken.some((t) => t.side === they && t.from === played.to)));
+  else if (/gave them a free move/.test(head)) say("why", "free move", head, share(answers.concat(replies), (p) => p.moves.slice(0, 3).some((x) => x.side === you && x.to === best.to)));
+  else if (/allowed checkmate/.test(head)) say("why", "allowed mate", head, mateFor(lines.replies, true) ? "holds" : "none", JSON.stringify(lines.replies[0].score));
   else if (/force checkmate/.test(head)) say("why", "missed mate", head, mateFor(lines.answers, false) ? "holds" : "none", JSON.stringify(lines.answers[0].score));
   else if (/^You've allowed |^You walk into|^You let|^Your piece is pinned|^Your pinned|^You move the piece/.test(head)) {
     // the move of theirs it shows is one Stockfish would play: in one of the lines as good as its first, for it's there to be played
@@ -177,4 +188,4 @@ const guarded = (at: Chess, square: number, side: Color): number => {
   for (const s of at.board[side]) if (s !== square && at.board.get(s) && reaches(at, s, square)) n++;
   return n;
 };
-const reaches = (at: Chess, from: number, to: number) => attacks(at.board.get(from)!, from, at.board.occupied).has(to);
+const reaches = (at: Chess, from: number, to: number) => at.board.get(from) !== undefined && attacks(at.board.get(from)!, from, at.board.occupied).has(to); // (castling: nobody stands there)

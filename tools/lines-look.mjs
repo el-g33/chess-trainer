@@ -29,7 +29,8 @@ const standard = (fen, move) => {
 };
 const done = new Set(existsSync(out) ? readFileSync(out, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l).slip) : []);
 // (spread out, so a part of them is a fair sample)
-const queue = slips.map((_, i) => (i * 1777) % slips.length).slice(0, most).filter((i) => !done.has(i));
+// (2196: shares no factor with 3,553, and lands in every grade, blunders and missed wins too)
+const queue = slips.map((_, i) => (i * 2196) % slips.length).slice(0, most).filter((i) => !done.has(i));
 
 function engine() {
   const child = spawn("node", [`${root}node_modules/stockfish/bin/stockfish-19-lite-single.js`], { stdio: ["pipe", "pipe", "ignore"] });

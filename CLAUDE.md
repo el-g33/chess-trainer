@@ -109,6 +109,8 @@ npm run build          # production build into dist/ (+ offline copy)
   don't hold. The looks are in the data repo's `batch/` (`node tools/lines-look.mjs app`, then `exam`). Run it with `fact-check` after any change to headlines. Rules were made on slips 1 to 600 of the exam;
   601 to 900 are kept for marking (`lines-check.mjs 601 900`): don't make rules from those. The mark can't go much below 3 to 4%: a depth-22 look at 60 headlines (1 January 2027) overturned 11 of the 17
   the judge had failed, and 3 of the 43 it had passed. Judge a rule by the slips it wasn't made on: one that looked like 2% on its own slips was no better than chance on new ones
+- `src/similar.ts` the move played beside the better one, when nothing lost or missed can be named (1 January 2027, from 50 slips at full strength for 90 seconds a position): the other rook, the other
+  capturer, the wrong square, one piece attacked instead of two, a pawn that could wait, a check that gives them a free move. Still missing: right moves in the wrong order, and who gets the open file
 - `src/exact.ts` the last look at a sentence before it's said ("adds another guard", "keeps attacking", "keeps up the threat"); filler ("a better square", "makes room") gives way to what the
   move does, or to "I can't point to one clear reason" (`VAGUE`, `FILLER` in `src/story.ts`)
 - A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts

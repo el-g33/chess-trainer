@@ -4,6 +4,8 @@
 import { headline, readSlip, readingSpeaks } from "../../src/headline";
 import { otherLines } from "../../src/otherLines";
 import { storyOf } from "../../src/story";
+import { similar } from "../../src/similar";
+import { walk } from "../../src/coachRead";
 import { ofYourMove } from "../../src/yourMove";
 import type { NormalMove } from "chessops/types";
 import { parseUci } from "chessops/util";
@@ -814,6 +816,22 @@ export default async function run() {
     const seen = new Map([[fenOf(mine), look(-20, "g7g6 g1f1", 90, "d8d4 g1f1")], [fenOf(afterMove(mine, uci("g7g6"))), look(-20, "g1f1 g8g7", -25, "c1d1 g8g7")], [fenOf(good), look(0, "g7g6 g1g2", 200, "h7h5 g1g2")]]);
     check("Lines: only those as good as the first count", otherLines(before, one, two, (p) => seen.get(fenOf(p)) as never), { yours: ["d1c1 g7g6 g1f1 g8g7", "d1c1 g7g6 c1d1 g8g7"], better: [] });
   }
+  // The move beside the better one: right idea, wrong piece (made-up positions)
+  const beside = (fen: string, yours: string, better: string) => {
+    const it = similar(pos(fen), { mech: "none", say: "" } as never, [walk(pos(fen), yours)] as never, [walk(pos(fen), better)] as never);
+    return it && [it.head, ...it.steps.map((x) => x.text)].join(" > ");
+  };
+  check("Similar: the other rook, and what this one was behind", beside("4k3/p7/8/8/8/8/P4PPP/R4RK1 w - - 0 20", "a1d1 a7a5 g2g3", "f1d1 a7a5 g2g3"), "Right idea, wrong rook > This rook was behind your a2 pawn.");
+  check("Similar: the other rook, and what this one was attacking", beside("4k3/p5pp/8/8/8/8/5PPP/R4RK1 w - - 0 20", "a1d1 a7a5 g2g3", "f1d1 g7g6 a1a7"), "Right idea, wrong rook > This rook was attacking their a7 pawn.");
+  check("Similar: a capture with the other piece", beside("4k3/8/8/3p4/8/2N5/8/3R2K1 w - - 0 20", "d1d5 e8e7", "c3d5 e8e7"), "You took with the wrong piece");
+  check("Similar: two pieces to an empty square is another story", beside("4k3/8/8/8/8/2N5/8/3R2K1 w - - 0 20", "d1d5 e8e7", "c3d5 e8e7"), undefined);
+  check("Similar: a check that hands them a move", beside("4k3/8/8/8/8/8/8/3Q2K1 w - - 0 20", "d1e2 e8f7 e2d2 f7f6", "d1d2 e8f7 g1g2"), "Your check gave them a free move > Their king wanted to go to f7 anyway. > Your queen could have gone to d2 at once. Now it's their turn.");
+  check("Similar: the same piece to the wrong square", beside("4k3/8/8/2p5/8/8/8/2B3K1 w - - 0 20", "c1b2 e8e7", "c1e3 e8e7 e3c5"), "Your bishop went to the wrong square");
+  check("Similar: ...not when it attacks nothing your move doesn't", beside("4k3/8/8/2p5/8/8/8/2B3K1 w - - 0 20", "c1a3 e8e7", "c1e3 e8e7 e3c5"), undefined);
+  check("Similar: no rush to take", beside("4k3/8/8/3p4/8/2N5/8/3R1BK1 w - - 0 20", "d1d5 e8e7", "f1e2 e8e7 c3d5"), "There was no rush to take the pawn");
+  const gaveBack = (fen: string) => storyTold(fen, "d1c1", "g2g3", [0, "d8d4 g2g3 g7g6 g1g2 g8g7 h2h4"], [120, "g7g6 g1g2 g8g7 d1d2"], "You left your d4 pawn hanging.").split(" > ")[0].split(" || ")[0];
+  check("Story: your extra pawn given back", gaveBack("3r2k1/5ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30"), "You gave back your extra pawn.");
+  check("Story: ...not when a knight stands against pawns", gaveBack("3r2k1/5ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30".replace("5ppp", "4nppp")) === "You gave back your extra pawn.", false);
   // The last look at a sentence: the verb says exactly what the move adds (made-up positions)
   const exactly = (text: string, fen: string, move: string) => exact(text, pos(fen), uci(move), pos(fen).turn);
   check("Exact: guarded by nobody yet", exactly("Rook to d1 guards your knight on d4.", "4r1k1/5ppp/8/8/3N4/8/5PPP/R5K1 w - - 0 30", "a1d1"), "Rook to d1 guards your knight on d4.");
