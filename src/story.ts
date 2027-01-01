@@ -295,7 +295,11 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   // (your extra pawn, left where they just take it: that's so whatever comes later)
   const gave = head === "You lose a pawn" && bad.ply === 2 && pawnsUp(before, you) === 1 && taken(yours, 1) === "pawn" && lost.net === -1;
   if (gave) head = "You gave back your extra pawn";
-  if (!agreed(head, all[0], all[1])) head = NO_REASON;
+  if (!agreed(head, all[0], all[1])) {
+    // (how much falls depends on how they go on, but something does in every line: that much is so)
+    const [mine, theirs] = all.map((lines) => lines.map((line) => whole(line, you)));
+    head = /^You lose /.test(head) && mine.length > 1 && mine.every((n) => n <= -2) && Math.min(...theirs) >= Math.max(...mine) + 2 ? "You lose material" : NO_REASON;
+  }
   if (/^You missed a chance to (gain a tempo and )?win a pawn$/.test(head) && pawnsUp(before, you) === -1 && gained.net === 1) head = head.replace("win a pawn", "win a pawn back");
   // (nothing lost or missed to name: the two moves side by side)
   const beside = head === NO_REASON || head === "The check leads nowhere" || (/^You missed a chance to win/.test(head) && sameJob(before, yours, top)) ? similar(before, it, all[0], all[1]) : undefined;

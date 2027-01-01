@@ -72,7 +72,7 @@ function behind(before: Chess, yours: Line[], top: Line[]): Similar["steps"] {
   // (something of theirs it was attacking, and that it takes after the better move)
   for (const line of top) for (const i of [2, 4]) {
     const then = line.moves[i];
-    if (then && then.from === m.from && takes(line, i) && done(then.to) && pieceAt(before, then.to)?.color === pieceAt(line.at[i], then.to)!.color)
+    if (then && then.from === m.from && then.to !== m.to && takes(line, i) && done(then.to) && pieceAt(before, then.to)?.color === pieceAt(line.at[i], then.to)!.color)
       return [{ ply: 0, text: `This ${role} was attacking their ${name(pieceAt(before, then.to)!.role, then.to)}.`, marks: [{ kind: "ring", at: then.to, tone: "good" }] }];
   }
   // (something of yours it was guarding, and that they take now)
