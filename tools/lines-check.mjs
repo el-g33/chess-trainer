@@ -41,6 +41,9 @@ if (process.send) {
   const heads = all.filter((h) => h.asked === "why");
   const wrong = heads.filter((h) => !["holds", "most"].includes(h.verdict)).length;
   console.log(`Headlines that don't hold: ${wrong} of ${heads.length} (${((100 * wrong) / heads.length).toFixed(1)}%)`);
-  if (wrong > heads.length * LIMIT) process.exitCode = 1;
+  const better = all.filter((h) => h.asked === "bestWhy");
+  const off = better.filter((h) => !["holds", "most"].includes(h.verdict)).length;
+  console.log(`Show best's reasons that don't hold: ${off} of ${better.length} (${((100 * off) / better.length).toFixed(1)}%)`);
+  if (wrong > heads.length * LIMIT || off > better.length * LIMIT) process.exitCode = 1;
   await writeFile(`${root}batch/lines-check.json`, JSON.stringify(all));
 }

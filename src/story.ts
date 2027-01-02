@@ -126,10 +126,14 @@ function pointOf(before: Chess, m: NormalMove, you: Color, line: string): Beat |
   const point = mainPoint(before, m, you, line);
   return point && { ply: 0, text: point.words, marks: point.arrows.map((a): Mark => ({ kind: "arrow", from: a.from, to: a.to, tone: a.kind === "threat" ? "bad" : "good" })) };
 }
+/** "Knight to d4", "Castling": the move by name. */
+const moveName = (before: Chess, m: NormalMove) => {
+  const role = before.board.get(m.from)!.role;
+  return isCastling(before, m) ? "Castling" : `${role[0].toUpperCase()}${role.slice(1)} ${before.board.get(m.to) ? "takes on" : "to"} ${makeSquare(m.to)}`;
+};
 /** What the coach's other checks say of it; or, honestly, nothing. */
 function idea(before: Chess, m: NormalMove, you: Color): Beat {
-  const role = before.board.get(m.from)!.role;
-  const name = isCastling(before, m) ? "Castling" : `${role[0].toUpperCase()}${role.slice(1)} ${before.board.get(m.to) ? "takes on" : "to"} ${makeSquare(m.to)}`;
+  const name = moveName(before, m);
   const words = ideaWords(before, m, you).replace(/\.$/, "");
   const says = /^(?:Moves|Puts|Gives|Makes room)\b|out of check$/.test(words) ? "is better, but I can't point to one clear reason" : words.replace(/^./, (c) => c.toLowerCase());
   return { ply: 0, text: `${name} ${says}.`, marks: [] };
@@ -354,18 +358,57 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   if (fails) lead_.text = `Their ${fails[0].toLowerCase()}${fails.slice(1)} no longer works.`;
   // (their move "no longer works" only when it would lose them something now; and words that would do for many moves give
   // way to what this one does)
-  // (a plan that none of Stockfish's lines carries out)
+  // (a plan that fewer than half of Stockfish's lines carry out)
   const idle = (text: string) => {
     const to = /(?:gets ready for|makes way for) (?:your )?\w+ (?:to|takes on|taking on) ([a-h][1-8])/.exec(text)?.[1];
-    return !!to && !all[1].some((line) => line.moves.some((m, i) => i > 0 && line.at[i].turn === you && m.to === parseSquare(to)));
+    return !!to && all[1].filter((line) => line.moves.some((m, i) => i > 0 && line.at[i].turn === you && m.to === parseSquare(to))).length * 2 < all[1].length;
   };
-  // (a guard for something nobody is about to take: it falls in none of the lines after your move, and it's guarded enough there)
-  const needless = (text: string) => {
-    const at = /^[A-Z]\w+ (?:to|takes on) [a-h][1-8] (?:guards|adds another guard to|keeps guarding) your (?:\w+ on )?([a-h][1-8])(?: pawn)?\.$/.exec(text)?.[1];
-    if (!at) return false;
+  // (a guard for something nobody is about to take: it falls in none of the lines after your move, and it isn't in danger
+  // there; or one that's no use, for it falls after the better move as well)
+  const takenThere = (line: Line, square: number, by = Infinity) => line.moves.some((m, i) => i > 0 && i <= by && m.to === square && taken(line, i) !== undefined && line.at[i].turn !== you);
+  const spare = (at: string) => {
     const [square, after] = [parseSquare(at)!, yours.at[1]];
-    const near = (side: Color) => [...after.board[side]].filter((s) => s !== square && attacks(after.board.get(s)!, s, after.board.occupied).has(square)).length;
-    return after.board.get(square)?.color === you && near(opposite(you)) <= near(you) && !all[0].some((line) => line.moves.some((m, i) => i > 0 && m.to === square && taken(line, i) !== undefined && line.at[i].turn !== you));
+    if (after.board.get(square)?.color !== you) return false;
+    return (!danger(after, you).has(square) && !all[0].some((line) => takenThere(line, square))) || all[1].every((line) => takenThere(line, square, 3));
+  };
+  const GUARD = /(?:now |still )?\b(?:guards|adds another guard to|keeps guarding) your (?:\w+ on )?([a-h][1-8])(?: pawn)?(?: from their \w+)?\.$/;
+  const MIDDLE = /^(\w+ (?:to|takes on) [a-h][1-8] )guards your (?:\w+ on )?([a-h][1-8])(?: pawn)? and (?=\w+s )/;
+  const needless = (text: string) => {
+    const at = (GUARD.exec(text)?.[1]) ?? MIDDLE.exec(text)?.[2];
+    // (with check, the check is what it does; and what's "still" guarded has to last)
+    return !!at && (spare(at) || top.at[1].isCheck() || (/\bstill guards\b/.test(text) && all[1].some((line) => takenThere(line, parseSquare(at)!))));
+  };
+  // (a square they never go to, after your move, isn't one they had to be kept out of)
+  const barred = (text: string) => {
+    const at = /\bout of ([a-h][1-8])(?:,.*)?\.$/.exec(text)?.[1];
+    return !!at && !all[0].some((line) => line.moves.some((m, i) => i > 0 && line.at[i].turn !== you && m.to === parseSquare(at)));
+  };
+  // ("a key square": which one, and only when their piece goes there after your move and not whatever you play)
+  const KEY = /^(?:\w+ (?:to|takes on) [a-h][1-8] )?(?:takes|covers) a key square\b/i;
+  const keySquare = (): Beat | undefined => {
+    const [m, at] = [top.moves[0], top.at[1]];
+    if (isCastling(before, m) || m.promotion) return undefined;
+    const [was, now] = [attacks(before.board.get(m.from)!, m.from, before.board.occupied), attacks(at.board.get(m.to)!, m.to, at.board.occupied)];
+    const goes = (line: Line, square: number) => line.moves.findIndex((x, i) => i > 0 && i <= 5 && line.at[i].turn !== you && x.to === square && taken(line, i) === undefined && !["pawn", "king"].includes(line.at[i].board.get(x.from)!.role));
+    for (const line of all[0]) for (const square of now) {
+      const rank = you === "white" ? square >> 3 : 7 - (square >> 3);
+      if (rank < 1 || rank > 4) continue; // (a square on their own side is theirs to use)
+      const i = goes(line, square);
+      if (i < 0 || was.has(square) || at.board.get(square) || all[1].every((other) => goes(other, square) >= 0)) continue;
+      if (line.moves[i + 1]?.to === square) continue; // (taken there at once: they were welcome)
+      const who = line.at[i].board.get(line.moves[i].from)!.role;
+      return { ply: 0, text: `${moveName(before, m)} guards ${makeSquare(square)}, where their ${who} wants to go.`, marks: [{ kind: "arrow", from: m.to, to: square, tone: "good" }, { kind: "square", at: square, tone: "bad" }] };
+    }
+    return undefined;
+  };
+  /** The sentence, without a guard nobody needed; undefined when nothing is left of it. */
+  const worth = (it: Beat | undefined): Beat | undefined => {
+    if (!it || barred(it.text) || idle(it.text)) return undefined;
+    if (KEY.test(it.text)) return keySquare();
+    if (!needless(it.text)) return it;
+    const rest = / and (?=(?:now |still )?(?:guards|adds another guard to|keeps guarding) your [^.]*\.$)/.exec(it.text);
+    if (!rest && MIDDLE.test(it.text)) return { ...it, text: it.text.replace(MIDDLE, "$1"), marks: [] };
+    return rest ? { ...it, text: `${it.text.slice(0, rest.index)}.`, marks: [] } : undefined;
   };
   const over = /\b(king|queen|rook|bishop|knight|pawn) (?:to|takes on) ([a-h][1-8]) (?:check )?no longer works\.$/i.exec(lead_.text);
   // ("wins" when the line comes to that much)
@@ -373,17 +416,27 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   const empty = !!claim && gained.net < Math.max(1, claim[1] ? POINTS[claim[1] as Role] * 0.6 : 1) && done < 0;
   const hollow = empty || !!over && costsNothing(top.at[1], over[1].toLowerCase() as Role, parseSquare(over[2])!);
   if (hollow && !empty && /, so /.test(lead_.text)) lead_.text = lead_.text.replace(/, so .*$/, ".");
-  else if (hollow || VAGUE.test(lead_.text) || OTHERS.test(lead_.text) || idle(lead_.text) || needless(lead_.text)) {
+  else if (hollow || VAGUE.test(lead_.text) || OTHERS.test(lead_.text) || idle(lead_.text) || needless(lead_.text) || barred(lead_.text) || KEY.test(lead_.text)) {
     const still = OTHERS.exec(lead_.text);
-    const plain = (needless(lead_.text) ? undefined : guardsNow(before, top)) ?? (start && !needless(start.text) && !start.takesBack ? start : undefined) ?? pointOf(before, top.moves[0], you, best) ?? idea(before, top.moves[0], you);
+    const plain = worth(guardsNow(before, top)) ?? (KEY.test(lead_.text) ? keySquare() : undefined) ?? worth(start && !start.takesBack ? start : undefined) ?? worth(pointOf(before, top.moves[0], you, best)) ?? worth(idea(before, top.moves[0], you))
+      ?? { ply: 0, text: `${moveName(before, top.moves[0])} is better, but I can't point to one clear reason.`, marks: [] };
     // (nothing to say of the move itself, but it wins something a few moves on)
     const later = wins ? /^You win (?!more)(.+)\.$/.exec(outcome(top, you, good.ply))?.[1] : undefined;
     if (later && / but I can't point /.test(plain.text)) plain.text = plain.text.replace(/ is better, but I can't point .*$/, ` wins ${later} a few moves on.`);
     // (nothing better to say of it: the words stand, when they're a sentence and true)
     const nothing = / but I can't point /.test(plain.text);
-    if (still && !nothing && !plain.text.includes(still[2])) plain.text += ` Your ${still[1]} still guards ${still[2]}.`;
-    if (!(nothing && !hollow && !FILLER.test(lead_.text) && /\.$/.test(lead_.text))) [lead_.text, lead_.marks] = [plain.text, plain.marks.length ? plain.marks : [{ kind: "square", at: top.moves[0].to, tone: "good" }]];
+    if (still && !nothing && !plain.text.includes(still[2]) && !needless(`${still[1]} still guards ${still[2]}.`)) plain.text += ` Your ${still[1]} still guards ${still[2]}.`;
+    if (!(nothing && !hollow && !needless(lead_.text) && !barred(lead_.text) && !KEY.test(lead_.text) && !OTHERS.test(lead_.text) && !FILLER.test(lead_.text) && /\.$/.test(lead_.text))) [lead_.text, lead_.marks] = [plain.text, plain.marks.length ? plain.marks : [{ kind: "square", at: top.moves[0].to, tone: "good" }]];
   }
+  // ("first" is for when your own move comes after it)
+  if (/ attacks their [^.]* first\.$/.test(lead_.text) && all[1].filter((line) => line.moves.some((m, i) => i > 0 && line.at[i].turn === you && m.from === moved.from && m.to === moved.to)).length * 2 < all[1].length) lead_.text = lead_.text.replace(/ first\.$/, ".");
+  // (true of your move as well: you moved that piece away too; or a way out of check, as every move there is)
+  const [b, castled] = [top.moves[0], isCastling(before, moved) || isCastling(before, top.moves[0])];
+  const sides = () => [moved.to, b.to].map(makeSquare);
+  if (!castled && b.from === moved.from && / gets away from their \w+\.$| gets your \w+ away (?:from their \w+|in time)\.$/.test(lead_.text) && !all[0].some((line) => takenThere(line, moved.to, 1))) {
+    lead_.text = `Both moves get your ${before.board.get(b.from)!.role} away, but ${sides()[1]} is a better square than ${sides()[0]}.`;
+    lead_.marks = [{ kind: "square", at: b.to, tone: "good" }];
+  } else if (/^Gets the king out of check\.$/.test(lead_.text)) lead_.text = castled || b.from !== moved.from ? `${moveName(before, b)} is the better way out of check.` : `You have to get out of check, and ${sides()[1]} is a better square for your king than ${sides()[0]}.`;
   lead_.text = lead_.text.replace(/ You keep the \w+\.$/, ""); // (another tap, for what the picture shows)
   const won = wins ? outcome(top, you, good.ply) : "";
   if (won && rest.length) rest[rest.length - 1].text += ` ${won}`;

@@ -183,6 +183,15 @@ export function holds(slip: Slip, lines: Lines): Held[] {
     say("bestWhy", "gets ready for", text, v, `in the lines: ${v}`);
   } else if ((m = /goes after their|and it falls|wins (?:their|a|2|two)|could have won their|leads to a fork/.exec(text))) {
     say("bestWhy", "wins", text, share(answers, (p) => p.net > 0 || p.net > replies[0].net), `after the better one ${nets(answers)}; after yours ${nets(replies)}`);
+  } else if ((m = /^\w+ (?:to|takes on) [a-h][1-8] (?:\w[^.]* and )?(?:attacks|puts pressure on|keeps up the pressure on|keeps attacking) their (?:\w+ on )?([a-h][1-8])(?: pawn)?( first)?\.$/.exec(text))) {
+    // (an attack they don't mind is no reason: it falls, it moves, they guard it, or they go for the attacker)
+    const target = parseSquare(m[1])!;
+    say("bestWhy", "attacks", text, share(answers, (p) => falls(p, they, undefined, target) || p.moves.slice(0, 8).some((x) => x.side === they && (x.first === target || x.to === best.to)) || p.net > (replies[0]?.net ?? 0) || b.isCheck()
+      || p.moves.slice(1, 6).some((x, k) => x.side === they && k < 5 && !!b.board.get(x.from) && b.board.get(x.from)!.color === they && b.isLegal({ from: x.from, to: x.to }) && guarded(afterMove(b, { from: x.from, to: x.to }), target, they) > guarded(b, target, they))));
+  } else if ((m = /out of ([a-h][1-8])(?:,|\.)/.exec(text))) {
+    const to = parseSquare(m[1])!;
+    const [x, y] = [replies.concat(defences), answers].map((l) => share(l, (p) => p.moves.some((z) => z.side === they && z.ply <= 7 && z.to === to)));
+    say("bestWhy", "keeps out", text, x === "none" ? "none" : x === "holds" && y === "holds" ? "anyway" : "holds", `they go there after yours: ${x}, after the better one: ${y}`);
   } else if (/gets you an outpost/.test(text)) {
     const to = list(text)[0];
     say("bestWhy", "outpost", text, share(answers, (p) => p.moves.some((x) => x.side === you && x.to === to) || p.moves.length < 4), "");

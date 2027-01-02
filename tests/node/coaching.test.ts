@@ -763,11 +763,11 @@ export default async function run() {
   check("Why?: a small difference, said as it is", nothingFalls(idea("level", "Pawn to h4 was a little more accurate."), false), "Just a small difference.");
   check("Why?: a good move isn't only what it gives up", goodIdea("Gives up your knight for a pawn."), "It gives something up, and gets more back a few moves on.");
   // A slip as a headline, and the moves that tell the rest
-  const storyTold = (fen: string, played: string, best: string, after: [number, string], better: [number, string], words: string, others?: { yours: string[]; better: string[] }) => {
+  const storyTold = (fen: string, played: string, best: string, after: [number, string], better: [number, string], words: string, others?: { yours: string[]; better: string[] }, text = "") => {
     const before = pos(fen);
     const it = readSlip(before, uci(played), uci(best), { played: { score: { cp: after[0] }, line: after[1] }, better: { score: { cp: better[0] }, line: better[1] } })!;
     const loss = 30;
-    const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text: "", marks: [] }, 0, others);
+    const story = storyOf(before, it, headline(words, it, loss), readingSpeaks(words, it, loss), `${played} ${after[1]}`, `${best} ${better[1]}`, { text, marks: [] }, 0, others);
     return [story.why, story.best].map((list) => list.map((t) => t.text).join(" > ")).join(" || ");
   };
   const gave = (best: string) => storyTold("6k1/5pp1/7p/8/3N4/8/5PPP/6K1 b - - 0 30", "g7g6", best, [60, "d4c6 g8g7 g1f1"], [0, "g1f1 g8f8"], "The move gives them time.").split(" || ")[0].split(" > ");
@@ -801,6 +801,17 @@ export default async function run() {
   check("Story: nothing won or lost, so no reason is made up", storyTold("r3kbnr/1pp2pp1/p1n4p/q4b2/8/P1N3P1/1P1PPPBP/R1BQK1NR w KQkq - 0 10", "g2c6", "g1f3", [160, "b7c6 d2d3 g8f6 g1f3 f5h3"], [250, "g8f6 e1g1 f8e7 d2d4 a8d8"], "You missed a chance to castle.").split(" || ")[0], "There was a better move.");
   check("Story: castling later on isn't the reason", storyTold("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "g2g4", "e2e4", [-120, "d7d5 h2h3 e7e5 f1g2 c7c6 d2d3"], [30, "e7e5 g1f3 b8c6 f1c4 g8f6 e1g1"], "You missed a chance to castle.").split(" || ")[0], "There was a better move.");
   check("Story: a rook swapped isn't a rook lost", storyTold("3r2k1/5ppp/8/8/8/8/3R1PPP/3R2K1 b - - 0 30", "d8d2", "g8f8", [600, "d1d2 g8f8 g1f1"], [100, "g1f1 f8e7"], "Your rook falls, but only a few moves on.").split(" || ")[0], "There was a better move.");
+  // Show best only says what helps: not what's as true of your own move, nor a guard nobody needed (made-up positions)
+  const shown = (fen: string, played: string, best: string, after: string, better: string, text: string) => storyTold(fen, played, best, [-60, after], [0, better], "The move gives them time.", undefined, text).split(" || ")[1].split(" > ")[0];
+  const chased = "4k3/p4ppp/8/4b3/5P2/8/P5PP/4N1K1 b - - 0 30";
+  check("Show best: both moves get the piece away, so that isn't the reason", shown(chased, "e5b8", "e5f6", "g1f2 e8e7 f2e3", "g1f2 e8e7 f2e3", "Your bishop gets away from their pawn."), "Both moves get your bishop away, but f6 is a better square than b8.");
+  check("Show best: ...it is when yours left it there", shown(chased, "a7a6", "e5f6", "f4e5 e8e7 g1f2", "g1f2 e8e7 f2e3", "Your bishop gets away from their pawn.").includes("Both moves"), false);
+  check("Show best: every king move gets out of check", shown("4k3/5ppp/8/8/8/8/5PPP/4R1K1 b - - 0 30", "e8f8", "e8d7", "g1f1 g7g6 f1e2", "g1f1 g7g6 f1e2", "Gets the king out of check."), "You have to get out of check, and d7 is a better square for your king than f8.");
+  const calm = (reply: string) => shown("2r3k1/5ppp/8/8/8/8/P4PPP/1N4K1 w - - 0 30", "h2h3", "b1c3", `${reply} g1h2 g7g6`, "g7g6 g1f1 g8g7", "Knight to c3 adds another guard to your a2 pawn.");
+  check("Show best: a guard for a pawn nobody is after isn't a reason", calm("g8f8").includes("guard"), false);
+  const wanted = (reply: string) => shown("6k1/5ppp/5n2/8/8/8/P4PPP/2R3K1 w - - 0 30", "h2h3", "c1c4", `${reply} g1h2 g7g6`, "g7g6 g1f1 g8g7", "Rook to c4 covers a key square, keeping their knight out.");
+  check("Show best: the square their piece wants, by name", wanted("f6e4"), "Rook to c4 guards e4, where their knight wants to go.");
+  check("Show best: ...only when it goes there", wanted("g8f8").includes("square"), false);
   // Stockfish's other lines have their say: a pawn that an equal defence keeps isn't lost, nor one that's won straight back (made-up positions)
   const thrown = "3r2k1/p4ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30";
   const lostPawn = (line: string, ...others: string[]) => storyTold(thrown, "d1c1", "g2g3", [-250, line], [0, "g7g6 g1g2 g8g7 d1d2"], "You left your d4 pawn hanging.", { yours: others.map((l) => `d1c1 ${l}`), better: [] }).split(" > ")[0].split(" || ")[0];

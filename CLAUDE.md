@@ -109,6 +109,9 @@ npm run build          # production build into dist/ (+ offline copy)
   don't hold. The looks are in the data repo's `batch/` (`node tools/lines-look.mjs app`, then `exam`). Run it with `fact-check` after any change to headlines. Rules were made on slips 1 to 600 of the exam;
   601 to 900 are kept for marking (`lines-check.mjs 601 900`): don't make rules from those. The mark can't go much below 3 to 4%: a depth-22 look at 60 headlines (1 January 2027) overturned 11 of the 17
   the judge had failed, and 3 of the 43 it had passed. Judge a rule by the slips it wasn't made on: one that looked like 2% on its own slips was no better than chance on new ones
+- Show best's reasons count in `lines-check` too, with the same 5% limit (2 January 2027: they were marked but never counted). In `storyOf`: a guard is only said when the piece would fall without it
+  and doesn't fall anyway (`needless`), a plan when half of Stockfish's lines carry it out (`idle`), a "key square" by name and only when their piece goes there (`keySquare`), and what's as true
+  of your own move (both get the piece away, any king move gets out of check) is said as "Both moves…, but f4 is a better square than h4"
 - `src/similar.ts` the move played beside the better one, when nothing lost or missed can be named (1 January 2027, from 50 slips at full strength for 90 seconds a position): the other rook, the other
   capturer, the wrong square, one piece attacked instead of two, a pawn that could wait, a check that gives them a free move.
 - `src/missedMove.ts` the last thing tried before "There was a better move" (2 January 2027): what the better move does that yours doesn't (attacks a piece, hits two, takes, swaps, castles,
