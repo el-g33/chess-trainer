@@ -22,6 +22,7 @@ import { SLAV } from "./stories/slav";
 import { CARO } from "./stories/caro-kann";
 import { FRENCH } from "./stories/french";
 import { SICILIAN } from "./stories/sicilian";
+import { KAN } from "./stories/kan";
 import { LONDON } from "./stories/london";
 import { ITALIAN } from "./stories/italian";
 import { QUEENS_GAMBIT } from "./stories/queens-gambit";
@@ -57,7 +58,7 @@ export const GRADE_WORDS: Record<StoryGrade, string> = {
 export type { Ask, Beat, Story } from "./stories/beats";
 
 /** Every course's lessons (each course has its own file in src/stories). */
-export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...KINGS_GAMBIT, ...QGA, ...BENONI, ...CATALAN];
+export const STORIES: Story[] = [...JOBAVA, ...JOBAVA_MORE, ...LION, ...PIRC, ...KID, ...OPEN_GAME, ...SCANDINAVIAN, ...QGD, ...SLAV, ...CARO, ...FRENCH, ...SICILIAN, ...KAN, ...LONDON, ...ITALIAN, ...QUEENS_GAMBIT, ...RUY_LOPEZ, ...SCOTCH, ...ENGLISH, ...ANTI_ENGLISH, ...NIMZO, ...STAFFORD, ...ALIEN, ...ALAPIN, ...VIENNA, ...FRENCH_ADVANCE, ...ANTI_SCANDINAVIAN, ...CARO_ADVANCE, ...DUTCH, ...MIDDLEGAME, ...ANTI_PIRC, ...PHILIDOR, ...PETROFF, ...KINGS_GAMBIT, ...QGA, ...BENONI, ...CATALAN];
 
 export const askCount = (story: Story) => story.beats.filter((b) => "ask" in b).length;
 
@@ -339,6 +340,25 @@ export const COURSES: Course[] = [
       { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
     ],
     middles: ["si-cfile", "si-d5plan", "si-swap"],
+  },
+  {
+    id: "kan",
+    title: "Kan Sicilian",
+    user: "black",
+    opening: "Kan Sicilian",
+    board: { fen: "rnb1k2r/1bqp1ppp/p3pn2/1p6/3NP3/2NBB3/PPP2PPP/R2Q1RK1 b kq - 0 8", arrows: ["b7e4", "c7c3"] },
+    chapters: [
+      { title: "The idea", sub: "A flexible wall, and a queen on c7", stories: ["kn-idea"] },
+      { title: "When White opens the middle", sub: "After 5.Nc3: your setup against each move", stories: ["kn-be3", "kn-be3qd2", "kn-be3f3", "kn-be3f4", "kn-bd3", "kn-be2", "kn-g3", "kn-a3", "kn-bc4", "kn-f4"] },
+      { title: "When White keeps the c-pawn free", sub: "The bishop first, or pawn to c4", stories: ["kn-5bd3", "kn-5bd3c3", "kn-c4", "kn-c4e5", "kn-c4f3", "kn-c4bd2", "kn-c4push"] },
+      { title: "Other fifth moves", sub: "A bishop comes out early", stories: ["kn-5bc4", "kn-5be3", "kn-5be2"] },
+      { title: "When White plays something else", sub: "Other third and fourth moves", stories: ["kn-qxd4", "kn-4c3", "kn-3bc4", "kn-3bc4a4", "kn-3c3", "kn-3c3e5", "kn-3nc3", "kn-3nc3g3", "kn-3d3", "kn-3b3", "kn-3e5"] },
+      { title: "From move two on", sub: "No knight on f3 yet", stories: ["kn-2bc4", "kn-2qf3", "kn-2nc3", "kn-2c3", "kn-2f4", "kn-morra", "kn-2qxd4", "kn-2b4", "kn-2qh5"] },
+      { title: "Tactics", sub: "A fork, a shut door, and a pin that comes too soon", stories: ["kn-fork", "kn-door", "kn-pin"] },
+      { title: "The middlegame", sub: "Three plans, for the positions you'll have", stories: ["kn-e4", "kn-d5plan", "kn-swap"] },
+      { title: "Play it", sub: "Use it all, in games against the coach", stories: [], play: true },
+    ],
+    middles: ["kn-e4", "kn-d5plan", "kn-swap"],
   },
   {
     id: "london",

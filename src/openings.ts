@@ -343,6 +343,18 @@ export const REPERTOIRE: Opening[] = [
   },
   // ---- Added in the web version (no desktop equivalent) ----
   {
+    name: "Kan Sicilian", colour: "black", tier: 2, against: "e4",
+    plan: "Against 1.e4: ...c5 and ...e6, trade your c-pawn for White's d-pawn, then ...a6 " +
+      "and the queen to c7. After that ...Nf6, ...b5 and ...Bb7 put pressure on e4, and the " +
+      "other bishop goes to b4 or c5. (Against 1.d4, Stockfish uses the King's Indian setup instead.)",
+    systems: [
+      { when: ["e4"], label: "Kan Sicilian", families: ["Sicilian Defense: Kan Variation"],
+        setup: [["P", ["c5"]], ["P", ["e6"]], ["P", ["a6"]], ["Q", ["c7"]], ["N", ["f6"]], ["P", ["b5"]], ["B", ["b7"]], "O-O", ["P", ["d5"], "break"]] },
+      { when: null, label: "King's Indian", families: ["King's Indian Defense", "East Indian Defense"],
+        setup: [["N", ["f6"]], ["P", ["g6"]], ["B", ["g7"]], ["P", ["d6"]], "O-O", ["P", ["e5", "c5"], "break"]] },
+    ],
+  },
+  {
     name: "Catalan", colour: "white", tier: 3,
     plan: "Pawns to d4 and c4 like the Queen's Gambit, but the bishop goes to g2 " +
       "(after g3), where it presses on the long diagonal towards b7 and Black's " +
@@ -984,6 +996,7 @@ const ADAPTATIONS: Record<string, Adaptation[]> = {
   "Pirc": [BIG_CENTRE_C5, KID_VS_LONDON],
   "King's Indian": [BIG_CENTRE_C5, SAEMISCH, KID_VS_LONDON],
   "Sicilian": [OPEN_SICILIAN, ALAPIN, MOSCOW, GRAND_PRIX],
+  "Kan Sicilian": [OPEN_SICILIAN],
   "Catalan": [ENGLUND, ALBIN, CATALAN_OPEN],
   "Black Lion": [LION_NG5],
   "Stafford Gambit": [SCOTCH, WAYWARD_QUEEN, KINGS_GAMBIT],

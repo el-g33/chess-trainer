@@ -241,6 +241,12 @@ export function openingOfGame(played: SummaryGame, repertoire: MyRepertoire): Op
   if (game.sans.slice(0, 4).join(" ") === "e4 e5 Nf3 d6") return openingNamed(lion() ? "Black Lion" : "Philidor");
   // 2...Nf6 there is the Petroff, unless it goes on as a Stafford Gambit or a Four Knights (a knight to c6 next)
   if (game.sans.slice(0, 4).join(" ") === "e4 e5 Nf3 Nf6" && !(game.sans[5] === "Nc6" && ["Nxe5", "Nc3"].includes(game.sans[4]))) return openingNamed("Petroff");
+  // The Sicilian with pawns on e6 and a6 before anything else comes out on that side: the Kan
+  if (game.sans[0] === "e4" && game.sans[1] === "c5") {
+    const mine = game.sans.filter((_, i) => i % 2 === 1).slice(0, 5);
+    const [e6, a6] = [mine.indexOf("e6"), mine.indexOf("a6")];
+    if (e6 > 0 && a6 > e6 && !mine.slice(0, a6).some((san) => ["Nc6", "d6", "g6", "Nf6", "d5"].includes(san))) return openingNamed("Kan Sicilian");
+  }
   // ...and against 1.d4, the f-pawn's two steps in the first two moves make it a Dutch
   if (game.sans[0] === "d4" && (game.sans[1] === "f5" || game.sans[3] === "f5")) return openingNamed("Dutch");
   // The d-pawn taking on c4 before a pawn backs it up: the Queen's Gambit Accepted
