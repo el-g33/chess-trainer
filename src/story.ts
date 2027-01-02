@@ -11,6 +11,7 @@ import { ideaWords } from "./better";
 import { afterMove, isCastling } from "./coach";
 import { type Answer, danger, does, walk } from "./coachRead";
 import type { Mark } from "./drawings";
+import { missedMove } from "./missedMove";
 import type { PlayableStep } from "./playable";
 import { mainPoint } from "./pointArrows";
 import { similar } from "./similar";
@@ -302,11 +303,14 @@ export function storyOf(before: Chess, it: Answer, head: string, speaks: boolean
   }
   if (/^You missed a chance to (gain a tempo and )?win a pawn$/.test(head) && pawnsUp(before, you) === -1 && gained.net === 1) head = head.replace("win a pawn", "win a pawn back");
   // (nothing lost or missed to name: the two moves side by side)
-  const beside = head === NO_REASON || head === "The check leads nowhere" || (/^You missed a chance to win/.test(head) && sameJob(before, yours, top)) ? similar(before, it, all[0], all[1]) : undefined;
+  const beside = head === NO_REASON || head === "The check leads nowhere" || (/^You missed a chance to win/.test(head) && sameJob(before, yours, top)) ? similar(before, it, all[0], all[1]) ?? (head === NO_REASON ? missedMove(before, all[0], all[1], loss, better.text, whole as Parameters<typeof missedMove>[5]) : undefined) : undefined;
   if (beside) {
     head = beside.head;
     // (nothing it left behind to show: what their reply does, when there's something to see)
-    if (beside.steps.length) why.splice(0, why.length, ...beside.steps.map((step): Told => ({ ...step, via: [] })));
+    if (beside.steps.length) why.splice(0, why.length, ...beside.steps.map((step, k): Told => {
+      const from = k ? beside.steps[k - 1].ply + 1 : 1;
+      return { ...step, via: Array.from({ length: Math.max(0, step.ply - from) }, (_, i) => from + i) };
+    }));
   }
   // (what it came to, unless the last picture shows another piece going)
   const last = taken(yours, end - 1);

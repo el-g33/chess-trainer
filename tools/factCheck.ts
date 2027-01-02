@@ -514,6 +514,31 @@ const RULES: Rule[] = [
     if (!along(asked.before, asked.bestLine, 9).some((x) => x.from.turn === you(asked) && x.from.board.get(x.move.from)!.role === m[1] && (things(x.at, m[2], you(asked)) ?? []).some((t) => attacks(x.at.board.get(x.move.to) ?? { role: "pawn", color: you(asked) }, x.move.to, x.at.board.occupied).has(t.square)))) say("false", "then attacks", "no move in the line does");
     return true;
   }],
+  // (what the better move does that yours doesn't: src/missedMove.ts)
+  [/^You missed a chance to attack their (queen|rook|bishop|knight)\b/, (m, _step, asked, say) => {
+    const [at, other] = [play(asked.before, asked.best), play(asked.before, asked.played)];
+    const sees = (now: Chess, from: number) => [...now.board[now.turn]].filter((s) => now.board.get(s)!.role === m[1] && now.board.get(from) && attacks(now.board.get(from)!, from, now.board.occupied).has(s));
+    if (!sees(at, asked.best.to).length) say("false", "attacks", `the better move attacks no ${m[1]}`);
+    else if (sees(at, asked.best.to).every((s) => sees(other, asked.played.to).includes(s))) say("both", "attacks", "your move attacks it too");
+    return true;
+  }],
+  [/^You missed a chance to swap (?:(\w+?)s|your (\w+) for their (\w+))\.?$/, (m, _step, asked, say) => {
+    const [mine, theirs] = [asked.before.board.get(asked.best.from)?.role, asked.before.board.get(asked.best.to)?.role];
+    if (mine !== (m[1] ?? m[2]) || theirs !== (m[1] ?? m[3])) say("false", "swap", "those aren't the pieces");
+    return true;
+  }],
+  [/^You missed an exchange sacrifice/, (_m, _step, asked, say) => {
+    if (asked.before.board.get(asked.best.from)?.role !== "rook" || !["knight", "bishop"].includes(asked.before.board.get(asked.best.to)?.role ?? "")) say("false", "exchange", "no rook takes a knight or bishop");
+    return true;
+  }],
+  [/^(?:They get the open file first|You missed a chance to take the open file)/, (_m, _step, asked, say) => {
+    if (asked.before.board.get(asked.best.from)?.role !== "rook" || [...asked.before.board.pawn].some((s) => (s & 7) === (asked.best.to & 7))) say("false", "open file", "no rook goes to an open file");
+    return true;
+  }],
+  [/^You missed a chance to stop them castling/, (_m, _step, asked, say) => {
+    if (!play(asked.before, asked.best).isCheck()) say("false", "castling", "it isn't check");
+    return true;
+  }],
   [/^The check (?:doesn't lead anywhere|leads nowhere)/, (_m, _step, asked, say) => { if (!play(asked.before, asked.played).isCheck()) say("false", "check", "it isn't check"); return true; }],
   [/^You let their pawn get close to queening/, (_m, _step, asked, say) => {
     const last = you(asked) === "white" ? [1, 2] : [6, 5];

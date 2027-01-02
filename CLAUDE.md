@@ -110,7 +110,10 @@ npm run build          # production build into dist/ (+ offline copy)
   601 to 900 are kept for marking (`lines-check.mjs 601 900`): don't make rules from those. The mark can't go much below 3 to 4%: a depth-22 look at 60 headlines (1 January 2027) overturned 11 of the 17
   the judge had failed, and 3 of the 43 it had passed. Judge a rule by the slips it wasn't made on: one that looked like 2% on its own slips was no better than chance on new ones
 - `src/similar.ts` the move played beside the better one, when nothing lost or missed can be named (1 January 2027, from 50 slips at full strength for 90 seconds a position): the other rook, the other
-  capturer, the wrong square, one piece attacked instead of two, a pawn that could wait, a check that gives them a free move. Still missing: right moves in the wrong order, and who gets the open file
+  capturer, the wrong square, one piece attacked instead of two, a pawn that could wait, a check that gives them a free move.
+- `src/missedMove.ts` the last thing tried before "There was a better move" (2 January 2027): what the better move does that yours doesn't (attacks a piece, hits two, takes, swaps, castles,
+  stops them castling, the open file, the pawn break, an exchange sacrifice), for slips of 10 points or more and only when two in three of Stockfish's lines bear it out; and, for any slip, the right moves
+  in the wrong order and who gets the open file. A quiet move with none of these stays without a reason
 - `src/exact.ts` the last look at a sentence before it's said ("adds another guard", "keeps attacking", "keeps up the threat"); filler ("a better square", "makes room") gives way to what the
   move does, or to "I can't point to one clear reason" (`VAGUE`, `FILLER` in `src/story.ts`)
 - A game between two others gets the same reasons and drawings, for both sides' slips, worked out for the side that slipped; `nameWords` in `src/otherSide.ts` puts

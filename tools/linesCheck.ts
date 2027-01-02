@@ -120,7 +120,14 @@ export function holds(slip: Slip, lines: Lines): Held[] {
     const v = share(answers, (p) => won(p) || ahead(p));
     say("why", "missed: win", head, v === "holds" && replies.every(won) && replies[0].net >= answers[0].net ? "anyway" : v, `after the better one ${nets(answers)}; after yours ${nets(replies)}`);
   } else if (/went to the wrong square|one piece instead of two/.test(head)) say("why", "wrong square", head, share(answers, minded), `the better one attacks ${fresh.length}`);
-  else if (/^(Right idea, wrong|You (?:took|take back) with the wrong)/.test(head)) say("why", "wrong piece", head, played.to === best.to && played.from !== best.from ? "holds" : "none");
+  else if (/^You missed a chance to attack/.test(head)) say("why", "missed: attack", head, share(answers, minded), `the better one attacks ${fresh.length}`);
+  else if (/take the open file/.test(head)) say("why", "missed: open file", head, share(answers, (p) => !p.taken.some((t) => t.side === you && t.square === best.to && t.ply === 1)));
+  else if (/^You missed a chance to swap/.test(head)) say("why", "missed: swap", head, share(answers, (p) => p.taken.some((t) => t.ply <= 3 && t.side === you && t.square === best.to) || p.net > replies[0].net));
+  else if (/^You missed a chance to take/.test(head)) say("why", "missed: take", head, share(answers, (p) => p.net >= 0 && p.net >= replies[0].net));
+  else if (/^Right moves, wrong order/.test(head)) say("why", "order", head, share(answers, (p) => p.moves.slice(1, 7).some((x) => x.side === you && x.to === played.to && x.first === played.from)));
+  else if (/^They get the open file/.test(head)) say("why", "open file", head, share(replies, (p) => p.moves.slice(1, 5).some((x) => x.side === they && (x.to & 7) === (best.to & 7))));
+  else if (/stop them castling/.test(head)) say("why", "stop castling", head, share(answers, (p) => p.moves[1]?.from === b.board.kingOf(they)));
+  else if (/^(Right idea, wrong|You (?:took|take back|attacked their \w+) with the wrong)/.test(head)) say("why", "wrong piece", head, played.from !== best.from && (played.to === best.to || aim.some((x) => mine.includes(x))) ? "holds" : "none");
   else if (/^There was no rush/.test(head)) say("why", "no rush", head, share(answers, (p) => p.moves.slice(1, 7).some((x) => x.side === you && x.to === played.to) || p.taken.some((t) => t.side === they && t.from === played.to)));
   else if (/gave them a free move/.test(head)) say("why", "free move", head, share(answers.concat(replies), (p) => p.moves.slice(0, 3).some((x) => x.side === you && x.to === best.to)));
   else if (/allowed checkmate/.test(head)) say("why", "allowed mate", head, mateFor(lines.replies, true) ? "holds" : "none", JSON.stringify(lines.replies[0].score));

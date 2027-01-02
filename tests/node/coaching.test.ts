@@ -4,6 +4,7 @@
 import { headline, readSlip, readingSpeaks } from "../../src/headline";
 import { otherLines } from "../../src/otherLines";
 import { storyOf } from "../../src/story";
+import { missedMove } from "../../src/missedMove";
 import { similar } from "../../src/similar";
 import { walk } from "../../src/coachRead";
 import { ofYourMove } from "../../src/yourMove";
@@ -829,6 +830,22 @@ export default async function run() {
   check("Similar: the same piece to the wrong square", beside("4k3/8/8/2p5/8/8/8/2B3K1 w - - 0 20", "c1b2 e8e7", "c1e3 e8e7 e3c5"), "Your bishop went to the wrong square");
   check("Similar: ...not when it attacks nothing your move doesn't", beside("4k3/8/8/2p5/8/8/8/2B3K1 w - - 0 20", "c1a3 e8e7", "c1e3 e8e7 e3c5"), undefined);
   check("Similar: no rush to take", beside("4k3/8/8/3p4/8/2N5/8/3R1BK1 w - - 0 20", "d1d5 e8e7", "f1e2 e8e7 c3d5"), "There was no rush to take the pawn");
+  // What the better move did, when nothing stronger can be said (made-up positions)
+  const missed = (fen: string, yours: string, better: string[], loss = 20, said = "") =>
+    missedMove(pos(fen), [walk(pos(fen), yours)] as never, better.map((line) => walk(pos(fen), line)) as never, loss, said, () => 0)?.head;
+  const PUSH = "4k3/8/5q2/8/4P3/8/8/6K1 w - - 0 20";
+  check("Missed: a pawn to attack their queen", missed(PUSH, "g1g2 e8e7", ["e4e5 f6f5 g1g2"]), "You missed a chance to attack their queen");
+  check("Missed: ...not for a small slip", missed(PUSH, "g1g2 e8e7", ["e4e5 f6f5 g1g2"], 5), undefined);
+  check("Missed: ...not when they can leave it there", missed(PUSH, "g1g2 e8e7", ["e4e5 e8e7 g1g2 e7e8 g2g1"]), undefined);
+  check("Missed: two pieces at once", missed("4k3/8/3n1r2/8/4P3/8/8/6K1 w - - 0 20", "g1g2 e8e7", ["e4e5 d6e4 e5f6"]), "You missed a chance to attack two pieces at once");
+  check("Missed: the same target, the wrong pawn", missed("4k3/8/5q2/8/4P1P1/8/8/6K1 w - - 0 20", "g4g5 f6g5", ["e4e5 f6f4"]), "Right idea, wrong pawn");
+  check("Missed: a check that stops them castling", missed("4k2r/7p/8/8/8/8/5PPP/R5K1 w k - 0 20", "h2h3 e8g8", ["a1a8 e8e7"]), "You missed a chance to stop them castling");
+  check("Missed: castling", missed("6k1/8/8/8/8/8/5PPP/4K2R w K - 0 20", "e1e2 g8g7", ["e1h1 g8g7"]), "You missed a chance to castle");
+  check("Missed: they get the open file first", missed("r5k1/p4ppp/8/8/8/8/P4PPP/R5K1 w - - 0 20", "h2h3 a8d8", ["a1d1 g7g6"], 5), "They get the open file first");
+  check("Missed: the open file", missed("r5k1/p4ppp/8/8/8/8/P4PPP/R5K1 w - - 0 20", "h2h3 a7a5", ["a1d1 g7g6"]), "You missed a chance to take the open file");
+  check("Missed: the right moves in the wrong order", missed("6k1/5ppp/8/8/8/8/PP3PPP/2B3K1 w - - 0 20", "a2a4 g7g6", ["b2b3 g7g6 a2a4", "b2b3 h7h6 a2a4"], 5), "Right moves, wrong order");
+  check("Missed: bishops to swap", missed("6k1/1p3ppp/2b5/8/8/5B2/5PPP/6K1 w - - 0 20", "h2h3 c6d5", ["f3c6 b7c6"]), "You missed a chance to swap bishops");
+  check("Missed: the pawn break", missed("6k1/8/8/3p4/8/2P5/8/6K1 w - - 0 20", "g1g2 g8g7", ["c3c4 g8g7"], 20, "Pawn to c4 is the pawn break, challenging their d5 pawn."), "You missed the pawn break");
   const gaveBack = (fen: string) => storyTold(fen, "d1c1", "g2g3", [0, "d8d4 g2g3 g7g6 g1g2 g8g7 h2h4"], [120, "g7g6 g1g2 g8g7 d1d2"], "You left your d4 pawn hanging.").split(" > ")[0].split(" || ")[0];
   check("Story: your extra pawn given back", gaveBack("3r2k1/5ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30"), "You gave back your extra pawn.");
   check("Story: ...not when a knight stands against pawns", gaveBack("3r2k1/5ppp/8/8/3P4/8/5PPP/3R2K1 w - - 0 30".replace("5ppp", "4nppp")) === "You gave back your extra pawn.", false);
