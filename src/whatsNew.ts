@@ -11,6 +11,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.142",
+    items: [
+      { icon: "eye", title: "More reasons from the coach", text: "In a game review, when a slip lost nothing, the coach now says more often what the better move would have done: attacked a piece, hit two at once, swapped pieces, castled, or played the pawn break. It also tells you when you had the right moves in the wrong order, and when they get the open file first. Tap Why? or Show best to see it on the board. When there's no clear reason, the coach still just shows you the better move." },
+    ],
+  },
+  {
     version: "3.141",
     items: [
       { icon: "school", title: "New course: the Kan Sicilian", text: "A second Sicilian, with less to remember: pawns on e6 and a6, the queen on c7, then knight, bishops and pressure on White's pawn on e4. The same setup works against nearly everything White plays. 47 lessons: every common move for White, three tactics (how to catch a bishop on b3 is one), three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
