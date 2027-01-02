@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.140",
+    items: [
+      { icon: "book", title: "Which variation you're learning", text: "Every opening course now says which variation it teaches, under its title. The Sicilian course, for example, is the Accelerated Dragon. You'll see it in My repertoire, in Other openings and on the course's own page." },
+      { icon: "school", title: "Lessons by name", text: "Lessons now carry the name of the line they teach, such as Smith-Morra Gambit or Maróczy Bind, beside the move. Lines without a name of their own show just the move." },
+    ],
+  },
+  {
     version: "3.139",
     items: [
       { icon: "target", title: "One accuracy score", text: "Accuracy is now worked out the same way everywhere: Home, your game list, each phase and every review. It's based on how much winning chance you give away per move, on average, so one blunder no longer sinks a whole game. Home's figures are lower than before: that's the new measure, not your play." },
