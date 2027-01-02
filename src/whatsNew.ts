@@ -11,6 +11,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.141",
+    items: [
+      { icon: "school", title: "New course: the Kan Sicilian", text: "A second Sicilian, with less to remember: pawns on e6 and a6, the queen on c7, then knight, bishops and pressure on White's pawn on e4. The same setup works against nearly everything White plays. 47 lessons: every common move for White, three tactics (how to catch a bishop on b3 is one), three middlegame plans, and games against the coach. Find it in Training, under Openings, As Black." },
+      { icon: "book", title: "The Kan, by name", text: "Your Black games with pawns to c5, e6 and a6 early on are now counted as the Kan Sicilian in your statistics, apart from your other Sicilians. You can add it to My repertoire, or pick it when you play the coach." },
+    ],
+  },
+  {
     version: "3.140",
     items: [
       { icon: "book", title: "Which variation you're learning", text: "Every opening course now says which variation it teaches, under its title. The Sicilian course, for example, is the Accelerated Dragon. You'll see it in My repertoire, in Other openings and on the course's own page." },

@@ -774,6 +774,47 @@ export const DEMOS: Demo[] = [
     ],
   },
   {
+    opening: "Kan Sicilian",
+    intro: "Pawns on e6 and a6, the queen on c7, then the knight and the bishops.",
+    setup: "e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6",
+    lines: [
+      {
+        title: "Knight variation",
+        moves: "e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6 Nc3 Qc7 Be3 Nf6 Bd3 b5 O-O Bb7 f3 Nc6",
+        notes: {
+          "2...e6": "Let the bishop out, and keep d5 covered.",
+          "4...a6": "No white piece lands on b5 now.",
+          "5...Qc7": "She looks down the c-file, and she watches e5.",
+          "6...Nf6": "Hit the e-pawn.",
+          "8...Bb7": "Bishop and knight both look at e4.",
+          "9...Nc6": "Ask White's best piece a question.",
+        },
+        arrows: { "5...Qc7": ["c7c3", "c7e5"], "8...Bb7": ["b7e4", "f6e4"] },
+      },
+      {
+        title: "5.Bd3 variation",
+        about: "White keeps the c-pawn free. The knight on d4 has lost its guard.",
+        moves: "e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6 Bd3 Bc5 Nb3 Ba7 O-O Nc6",
+        notes: {
+          "5...Bc5": "Hit the knight on d4.",
+          "6...Ba7": "Stay on the long line to f2.",
+        },
+        arrows: { "5...Bc5": ["c5d4"], "6...Ba7": ["a7f2"] },
+      },
+      {
+        title: "5.c4 variation",
+        about: "White takes space with two pawns. Hit e4, then its guard.",
+        moves: "e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6 c4 Nf6 Nc3 Bb4 Bd3 Nc6",
+        notes: {
+          "5...Nf6": "Hit the pawn in the middle.",
+          "6...Bb4": "Go for its guard.",
+          "7...Nc6": "The knight on d4 has lost its queen.",
+        },
+        arrows: { "6...Bb4": ["b4c3", "f6e4"], "7...Nc6": ["c6d4"] },
+      },
+    ],
+  },
+  {
     opening: "Sicilian",
     intro: "Fight for the centre from the side with the c-pawn, then develop and castle.",
     setup: "e4 c5",

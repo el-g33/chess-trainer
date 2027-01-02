@@ -14,6 +14,7 @@ const FILES: Record<string, () => File> = {
   slav: () => import("./stories/answers/slav"),
   "caro-kann": () => import("./stories/answers/caro-kann"),
   french: () => import("./stories/answers/french"),
+  kan: () => import("./stories/answers/kan"),
   sicilian: () => import("./stories/answers/sicilian"),
   london: () => import("./stories/answers/london"),
   italian: () => import("./stories/answers/italian"),
